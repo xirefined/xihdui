@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3
+
+- Window type 1 in HD: the background's stripes exact at full resolution (no longer blurred into bands), and the
+  frame's side lines crisp like the title lines (`ui\window1.py`)
+
 ## 0.8.2
 
 - Window titles: each set as a whole word in the font's own spacing (kerning included), evenly fitted to the game's
