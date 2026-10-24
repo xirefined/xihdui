@@ -23,9 +23,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from otkern import kerning
 
 out, prev = sys.argv[1:3]
-SETS = []
+SETS, SMALLS = [], []
 for i, a in enumerate(sys.argv):
     if a == '--set': SETS.append(sys.argv[i + 1:i + 6])
+    if a == '--small': SMALLS.append(sys.argv[i + 1:i + 5])       # <small_font.json> <51.DAT> <font> <game|natural>
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
 # small-font cells the game uses inside names (found in a frame log): period, comma, space
@@ -95,8 +96,11 @@ def build(setno, gj, fitj, fpath, caps, extra):
         base[ch] = rows.max() + 1 - WEIGHT if len(rows) else None
     tall = [v for c, v in base.items() if v and glyphs[c]['cell'][3] >= (23 if extra == 'names' else 0)]
     std = float(np.median(tall))
+    # one baseline for every single glyph: the game's pixel art puts some a texel higher (6, 8, 9, B...), but our
+    # glyphs come from the font, which has its own overshoot; cells shorter than the row (u, w, x) sit on its bottom
+    H0 = float(np.median([g['cell'][3] for c, g in glyphs.items() if len(c) == 1]))
     for ch, g in glyphs.items():
-        if ch in DESC or base.get(ch) is None: base[ch] = std if g['cell'][3] >= 23 else std - (g['cell'][1] - 227)
+        if len(ch) == 1 or base.get(ch) is None: base[ch] = std - max(0.0, H0 - g['cell'][3]) if g['cell'][3] < H0 else std
     print(f'  baseline {std:.2f} texels below the cell top')
 
     items = []
@@ -128,11 +132,119 @@ def build(setno, gj, fitj, fpath, caps, extra):
     space = adv[' '] * T if ' ' in adv else 0.0
     return items, pairs, space, dict(R=R, XS=XS, YS=YS, baseline=std)
 
+def ink_of(fill, radius_px):
+    """the outline layer: everything within radius_px of the fill's edge, anti-aliased at the atlas pixel"""
+    m = fill > 0.5
+    edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+    ey, ex = np.nonzero(edge)
+    if not len(ey): return fill.copy()
+    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+    py, px = yy.ravel().astype(np.float32), xx.ravel().astype(np.float32)
+    dist = np.full(py.shape, 1e9, np.float32)
+    for i in range(0, len(ey), 512):
+        dy = py[:, None] - ey[None, i:i + 512]; dx = px[:, None] - ex[None, i:i + 512]
+        dist = np.minimum(dist, np.sqrt(dy * dy + dx * dx).min(axis=1))
+    d = dist.reshape(m.shape); d[m] = 0
+    return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
+
+# the small font's glyphs that are not letters of a font: drawn from the game's own pixels, smoothed
+SYMBOLS = {'cursor', 'circle', 'triangle', 'square', 'cross', '©'}
+SMALL_CHAR = {'…': '…', '©': '©'}
+# natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
+NAME_PUNCT = ':%()-+\''
+
+def build_small(setno, sj, dat, fpath, mode):
+    """The small font (menu labels and buttons): 'game' fits the font's glyph into each of the game's fill boxes
+    (Square Enix's shapes, in HD), 'natural' draws the font's own glyph at the game's cap height. Cells are the
+    glyphs' ink boxes (fill and outline), matched by the rectangle the game draws containing the fill."""
+    from measure import sheet
+    S = json.load(open(sj, encoding='utf-8'))
+    _, rgba = sheet(dat)
+    lum = rgba[..., :3].mean(-1) / 255
+    fills = [lum[g['fill'][1] + y, g['fill'][0] + x] for g in S.values() for y, row in enumerate(g['mask']) for x, v in enumerate(row) if v]
+    FILL = float(np.median(fills))
+    RADIUS = 1.0 * R                                           # the game's outline: one texel
+    cap = S['H']['baseline'] - S['H']['fill'][1]               # texels
+    f0 = ImageFont.truetype(fpath, 200)
+    probe = Image.new('L', (400, 400), 0); ImageDraw.Draw(probe).text((50, 300), 'H', font=f0, fill=255, anchor='ls')
+    ys = np.nonzero(np.asarray(probe).max(axis=1) > 127)[0]
+    fnt = ImageFont.truetype(fpath, int(round(200 * cap * R * SS / (ys.max() - ys.min() + 1))))
+    items = []
+    for name, g in S.items():
+        ix, iy, iw, ih = g['ink']; fx, fy, fw, fh = g['fill']
+        ch = SMALL_CHAR.get(name, name[-1] if name.startswith(('tiny', 'small')) else name)
+        cp = ord(ch) if len(ch) == 1 and name not in SYMBOLS and not name.startswith(('tiny', 'small')) else next(private)
+        if name in SYMBOLS or mode == 'game':
+            if name in SYMBOLS:                                # the game's pixels, smoothed at R px per texel
+                m = Image.fromarray((np.array(g['mask'], np.float32) * 255).astype(np.uint8))
+                f = np.asarray(m.resize((fw * R, fh * R), Image.BICUBIC), np.float32) / 255
+                f = np.clip((f - 0.5) * 3 + 0.5, 0, 1)
+            else:                                              # the font's glyph stretched into the game's fill box
+                im = Image.new('L', (int(cap * 3 * R * SS) + 40, int(cap * 3 * R * SS) + 40), 0)
+                ImageDraw.Draw(im).text((20, int(cap * 2.2 * R * SS)), ch, font=fnt, fill=255, anchor='ls')
+                a = np.asarray(im)
+                yy, xx = np.nonzero(a > 127)
+                crop = im.crop((xx.min(), yy.min(), xx.max() + 1, yy.max() + 1)).resize((fw * R * SS, fh * R * SS), Image.LANCZOS)
+                f = np.asarray(crop, np.float32).reshape(fh * R, SS, fw * R, SS).mean(axis=(1, 3)) / 255
+            pad = int(RADIUS) + 2
+            fill = np.zeros((fh * R + 2 * pad, fw * R + 2 * pad), np.float32); fill[pad:-pad, pad:-pad] = f
+            ox, oy = pad - R, pad + (g['baseline'] - fy) * R     # pen: the ink box's left edge, on the baseline
+            adv, sq = float(iw), 0.0
+        else:
+            W, H = int((cap * 2 + 10) * R) * SS, int((cap * 2.4 + 8) * R) * SS
+            px0, py0 = 6 * R * SS, int((cap * 1.5 + 4) * R * SS)
+            im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
+            f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
+            fill, ox, oy = f, px0 / SS, py0 / SS
+            adv = fnt.getlength(ch) / (R * SS) + 2.0             # its advance, plus the outline on both sides
+            sq = (iw - adv) / 2                                  # centred where the game's glyph is
+            ox -= R                                              # pen one outline width before the glyph
+        ink = ink_of(fill, RADIUS)
+        ys_, xs_ = np.nonzero(ink > 0.002)
+        t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
+        fill, ink = fill[t:b, l:r], ink[t:b, l:r]
+        items.append(dict(ch=name, cp=cp, cell=(ix, iy, iw, ih), kind=3, set=setno, res=1, adv=adv, sq=float(sq),
+                          base=float(g['baseline'] - iy), outl=0.0,
+                          slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
+    print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {cap} texels, fill {FILL:.2f}, {len(items)} glyphs')
+    return items
+
+def build_punct(setno, fpath, caps, fitj):
+    """NAME_PUNCT in the nameplate font at the names' scale (no cell of their own: the DLL finds them by codepoint)"""
+    fit = json.load(open(fitj, encoding='utf-8'))
+    ol = fit['outline']
+    XS = float(np.median([g['xscale'] for c, g in fit['glyphs'].items() if len(c) == 1 and c not in 'MWmw/©']))
+    f0 = ImageFont.truetype(fpath, 200)
+    probe = Image.new('L', (400, 400), 0); ImageDraw.Draw(probe).text((50, 300), 'H', font=f0, fill=255, anchor='ls')
+    ys = np.nonzero(np.asarray(probe).max(axis=1) > 127)[0]
+    size = 200 * float(caps) * R * SS / (ys.max() - ys.min() + 1)
+    fnt = ImageFont.truetype(fpath, int(round(size)))
+    items = []
+    for ch in NAME_PUNCT:
+        W, H = int(float(caps) * 2 * R) * SS, int(float(caps) * 2.2 * R) * SS
+        px0, py0 = 6 * R * SS, int(float(caps) * 1.6 * R * SS)
+        im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
+        im = im.transform(im.size, Image.AFFINE, (1 / XS, 0, px0 - px0 / XS, 0, 1, 0), resample=Image.BILINEAR)
+        k = int(round(fit['weight_px'] * R * SS))
+        if k > 0: im = im.filter(ImageFilter.MaxFilter(2 * k + 1))
+        f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
+        ink = ink_of(f, ol['radius_px'] * R)
+        ys_, xs_ = np.nonzero(ink > 0.002)
+        t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
+        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=fnt.getlength(ch) / (R * SS) * XS,
+                          sq=0.0, base=0.0, outl=ol['colour'],
+                          slot=dict(fill=f[t:b, l:r], ink=ink[t:b, l:r], flum=np.full((b - t, r - l), ol['fill']), ox=px0 / SS - l, oy=py0 / SS - t)))
+    return items
+
 items, pairs, space, metas = [], [], None, []
 for n, s in enumerate(SETS):
     it, pr, sp, meta = build(n, *s)
     items += it; pairs += pr; metas.append(meta)
     if space is None: space = sp
+if SMALLS:
+    items += build_punct(0, SETS[0][2], SETS[0][3], SETS[0][1])
+    for n, s in enumerate(SMALLS):
+        items += build_small(len(SETS) + n, *s)
 
 AW = 2048
 x = y = rowh = 0
@@ -171,7 +283,7 @@ with open(out, 'wb') as f:
         f.write(struct.pack('<4h2H2f', *it['cell'], it['cp'], it['kind'], it.get('base', 0.0), it['adv']))
         f.write(struct.pack('<4H4H3f', *(s['at_fill'] if s else (0, 0, 0, 0)), *(s['at_ink'] if s else (0, 0, 0, 0)),
                             s['ox'] if s else 0, s['oy'] if s else 0, it.get('sq', 0.0)))
-        f.write(struct.pack('<2H', it['set'], 0))
+        f.write(struct.pack('<2H', it['set'], it.get('res', 0)))
     for a, b, v in pairs: f.write(struct.pack('<2Hf', a, b, v))
     for lv in levels: f.write(lv.tobytes())
 print(f'{len(items)} glyphs, {len(pairs)} kerning pairs, {len(levels)} levels -> {out} ({os.path.getsize(out) / 1e6:.1f} MB)')
@@ -182,11 +294,11 @@ a = np.clip(g[..., 1] * 255 / 0x80, 0, 1)
 Image.fromarray((g[..., 0] * a * 255 + 110 * (1 - a)).astype(np.uint8)).save(prev)
 def rec(it):
     s = it['slot']
-    return dict(cell=it['cell'], kind=it['kind'], set=it['set'], cp=it['cp'], fill=s['at_fill'] if s else None, ink=s['at_ink'] if s else None,
-                ox=s['ox'] if s else 0, oy=s['oy'] if s else 0, adv=it['adv'], base=float(it.get('base', 0.0)), sqex=it.get('sq', 0.0))
-inv = {it['cp']: it['ch'] for it in items}
+    return dict(cell=[int(v) for v in it['cell']], kind=it['kind'], set=it['set'], cp=it['cp'], fill=s['at_fill'] if s else None, ink=s['at_ink'] if s else None,
+                ox=float(s['ox']) if s else 0, oy=float(s['oy']) if s else 0, adv=float(it['adv']), base=float(it.get('base', 0.0)), sqex=it.get('sq', 0.0))
+inv = {it['cp']: it['ch'] for it in items if not it.get('res')}
 json.dump(dict(R=R, XS=metas[0]['XS'], YS=metas[0]['YS'], baseline=metas[0]['baseline'], space=space, sets=metas,
-               glyphs={it['ch']: rec(it) for it in items if it['set'] == 0},
-               glyphs_by_set=[{it['ch']: rec(it) for it in items if it['set'] == n} for n in range(len(SETS))],
+               glyphs={it['ch']: rec(it) for it in items if it['set'] == 0 and not it.get('res')},
+               glyphs_by_set=[{it['ch']: rec(it) for it in items if it['set'] == n} for n in range(len(SETS) + len(SMALLS))],
                kern={inv[a] + inv[b]: v for a, b, v in pairs}),
           open(os.path.splitext(out)[0] + '.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=0)

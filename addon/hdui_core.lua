@@ -37,6 +37,12 @@ local function check_onoff(v)
     if (v == 'off' or v == '0' or v == 'false' or v == 'no') then return 'off'; end
     return nil, 'on or off';
 end
+local function check_glyphs(v)
+    v = tostring(v):lower();
+    if (v == 'game' or v == 'sqex' or v == 'original') then return 'game'; end
+    if (v == 'natural' or v == 'font') then return 'natural'; end
+    return nil, 'game (Square Enix\'s shapes, like the tall +) or natural (the font\'s own, like a square +)';
+end
 local function check_depth(v)
     v = tostring(v):lower();
     if (v == 'off' or v == 'all') then return v; end
@@ -91,14 +97,21 @@ core.settings = {
       apply = apply_size(DAMAGE), words = size_words },
     { key = 'menuspacing', group = 'Menus', label = 'Menu text spacing', default = 'sqex', check = check_spacing,
       apply = apply_spacing(MENUS), words = spacing_words },
+    { key = 'glyphs', group = 'Menus', label = 'Menu letter shapes', default = 'game', check = check_glyphs,
+      apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
+      words = function (v)
+          if (v == 'natural') then return 'the font\'s own (a square +, brackets and dashes matching the numbers beside them)'; end
+          return 'Square Enix\'s (the tall +), redrawn in HD';
+      end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth' };
+local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+                [check_glyphs] = 'glyphs' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', glyphs = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus' };
 
 -- current values

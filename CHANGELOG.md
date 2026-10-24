@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- The small menu font in HD: menu buttons, status labels (STR, HP...), the clock and map grid, the network panel,
+  slashes, the green +, brackets, dashes, colons and %. Each glyph is found by the rectangle the game draws around it.
+- A choice of letter shapes for it (`/hdui glyphs game|natural`, Menus tab): Square Enix's own shapes redrawn in HD
+  (the tall +), or the font's (a square +; punctuation beside numbers drawn in the numbers' font)
+- Menu text spacing works: menu text is gathered by line even where the game overlaps letters, leaves a gap for a
+  space or draws a number from the right. Numbers stay right-aligned; squeezed button labels stay in their button.
+- Digits share one baseline (the 6 in 1163 no longer sits higher)
+- `replay.exe` draws a logged menu frame through hdui into an image, to check menus without the game
+
 ## 0.3.1
 
 Fixes from a code review, each with a test:

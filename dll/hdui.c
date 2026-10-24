@@ -28,6 +28,7 @@
 #include <string.h>
 #include <math.h>
 #include <stddef.h>
+#include <ctype.h>
 
 #define EXPORT __declspec(dllexport)
 
@@ -332,8 +333,14 @@ typedef struct { float x, y, z, rhw; DWORD c; float u, v; } vtx_t;          /* t
 typedef struct { int16_t cx, cy, cw, ch; uint16_t cp, kind; float base, adv; uint16_t fs[4], is[4]; float ox, oy, sq; uint16_t set, res; } glyph_t;
 typedef struct { uint16_t a, b; float v; } kpair_t;
 #pragma pack(pop)
-enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2 };
-static glyph_t g_gl[256]; static int g_ngl;
+/* kinds: a nameplate cell (matched by its exact rectangle), punctuation, a space, a glyph of the small menu font
+ * (matched by the rectangle the game draws containing its fill: the game's rectangles vary around a glyph).
+ * res flags: 1 match by containment (small font), 2 no cell (punctuation found by codepoint, set 0) */
+enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
+enum { SET_SMALL = 2, SET_SMALL_NATURAL = 3 };  /* the small font in Square Enix's shapes / the font's own */
+static glyph_t g_gl[512]; static int g_ngl;
+static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
+static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
 #define MAXRUN 96
@@ -349,9 +356,11 @@ static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f };
 #define SQEX_PUNCT 2.0f                     /* in Square Enix's spacing: room on each side of a period or comma, texels */
 static double g_stats_runs, g_stats_glyphs;
 
-typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; vtx_t v[4]; } elem_t;
-/* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref) */
+typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t v[4]; } elem_t;
+/* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
+ * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];
+static int g_run_dir;                       /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
 static IDirect3DBaseTexture8 *g_cand_tex;
 static DWORD g_cand_aref;                   /* its alpha-test reference: the game sets another one for the font */
@@ -360,12 +369,52 @@ static DWORD g_cand_aref;                   /* its alpha-test reference: the gam
 static int is_quad(const vtx_t *q) {
     return q[0].y == q[1].y && q[2].y == q[3].y && q[0].x == q[2].x && q[1].x == q[3].x && q[1].x > q[0].x && q[2].y > q[0].y;
 }
-static int find_glyph(const vtx_t *q) {
-    int tx = (int)lroundf(q[0].u * 256), ty = (int)lroundf(q[0].v * 256);
-    int tw = (int)lroundf((q[1].u - q[0].u) * 256), th = (int)lroundf((q[2].v - q[0].v) * 256);
+/* the quad's texture rectangle on the sheet, in texels */
+static void rect_of(const vtx_t *q, int r[4]) {
+    r[0] = (int)lroundf(q[0].u * 256); r[1] = (int)lroundf(q[0].v * 256);
+    r[2] = (int)lroundf((q[1].u - q[0].u) * 256); r[3] = (int)lroundf((q[2].v - q[0].v) * 256);
+}
+/* small: also look for small-font glyphs (menus only) */
+static int find_glyph(const vtx_t *q, int small) {
+    int r[4]; rect_of(q, r);
     for (int i = 0; i < g_ngl; i++)
-        if (g_gl[i].cx == tx && g_gl[i].cy == ty && g_gl[i].cw == tw && g_gl[i].ch == th) return i;
+        if (!g_gl[i].res && g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
+    if (!small || r[2] <= 0 || r[3] <= 0) return -1;
+    int want = g_natural ? SET_SMALL_NATURAL : SET_SMALL;
+    for (int i = 0; i < g_ngl; i++) {
+        const glyph_t *g = &g_gl[i];
+        if (g->kind != K_SMALL || g->set != want) continue;
+        int fx = g->cx + 1, fy = g->cy + 1, fw = g->cw - 2, fh = g->ch - 2;   /* the fill: the ink box less its outline */
+        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3]) return i;
+    }
     return -1;
+}
+/* where a glyph's baseline is on screen, from its quad (cells and small-font glyphs; NAN for anything else) */
+static float baseline_of(int gi, const vtx_t *q) {
+    if (gi < 0 || (g_gl[gi].kind != K_CELL && g_gl[gi].kind != K_SMALL)) return NAN;
+    int r[4]; rect_of(q, r);
+    return q[0].y + (g_gl[gi].cy - r[1] + g_gl[gi].base) * (q[2].y - q[0].y) / r[3];
+}
+/* names and menu text one family, damage numbers another: a run never mixes them */
+static int family(int gi) { return g_gl[gi].set == 1; }
+/* Does this glyph quad continue the menu text collected so far? The game draws menu text with cells overlapping a
+ * pixel, leaves a few pixels for a space it does not draw, and draws numbers from the right. Returns 1 (to the
+ * right of the last glyph), -1 (to its left: drawn right to left), 0 (not the same text). */
+static int menu_next(const elem_t *last, const vtx_t *q, int gi, float bl) {
+    if (q[0].c != last->v[0].c || fabsf(q[0].z - last->v[0].z) > 1e-5f) return 0;
+    if (gi < 0 || last->g < 0)                              /* something not in the tables: only exactly after */
+        return g_run_dir >= 0 && fabsf(q[0].x - last->v[1].x) < 0.05f && fabsf(q[0].y - last->v[0].y) < 0.05f;
+    if (family(gi) != family(last->g)) return 0;
+    /* the same baseline, give or take the pixel the game's rectangles vary by (lines are a glyph height apart) */
+    float h = fmaxf(q[2].y - q[0].y, last->v[2].y - last->v[0].y);
+    if (!isnan(bl) && !isnan(last->bl)) { if (fabsf(bl - last->bl) > 0.25f * h) return 0; }
+    else if (q[0].y > last->v[2].y || q[2].y < last->v[0].y) return 0;   /* a space: on the same line at least */
+    /* long button labels are squeezed: letters overlap by up to a third of their height */
+    float lo = -0.4f * h, hi = 0.45f * h;
+    float fwd = q[0].x - last->v[1].x, rev = last->v[0].x - q[1].x;
+    if (g_run_dir >= 0 && fwd >= lo && fwd <= hi) return 1;
+    if (g_run_dir <= 0 && rev >= lo && rev <= hi) return -1;
+    return 0;
 }
 static float kern(uint16_t a, uint16_t b) {
     for (int i = 0; i < g_nkp; i++) if (g_kp[i].a == a && g_kp[i].b == b) return g_kp[i].v;
@@ -422,13 +471,116 @@ static void release_run(int n) {
     for (int i = 0; i < n; i++) if (g_run[i].tex) { IDirect3DBaseTexture8_Release(g_run[i].tex); g_run[i].tex = NULL; }
 }
 
+/* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
+ * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
+static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *gd) {
+    const glyph_t *rg = &g_gl[g_run[ref].g];
+    const vtx_t *rq = g_run[ref].v;
+    int set = rg->set < STYLE_MENU ? rg->set : 0;
+    int sqex = g_sqex[set];
+    float tracking = g_tracking[set];
+    float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
+    float base = rq[0].y + rg->base * sy;     /* the game's baseline stays; a bigger name grows upward */
+    sx *= g_size[set]; sy *= g_size[set];
+    float pen = 0, trail = 0, pens[MAXRUN];
+    int prev = -1;
+    for (int i = 0; i < n; i++) {
+        const elem_t *e = &g_run[i];
+        gd[i] = e->g; es[i] = sx; ey[i] = sy;
+        if (e->g < 0) { pens[i] = pen; pen += (e->v[1].x - e->v[0].x) / sx; prev = -1; trail = 0; continue; }
+        const glyph_t *g = &g_gl[e->g];
+        if (sqex) {                         /* Square Enix's cell widths; punctuation gets its real width */
+            if (g->kind == K_CELL) { pens[i] = pen + g->sq; pen += g->cw; }
+            else if (g->kind == K_PUNCT) { pens[i] = pen + SQEX_PUNCT; pen += g->adv + 2 * SQEX_PUNCT; }
+            else { pens[i] = pen; pen += g->cw; }
+            continue;
+        }
+        if (g->kind == K_SPACE) { pens[i] = pen; pen += g_space + tracking; prev = -1; trail = tracking; continue; }
+        if (prev >= 0) pen += kern((uint16_t)prev, g->cp);
+        pens[i] = pen; pen += g->adv + tracking; prev = g->cp; trail = tracking;
+    }
+    float total = pen - trail;
+    float start = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f - total * sx * 0.5f;
+    for (int i = 0; i < n; i++) px[i] = start + pens[i] * sx;
+    return base;
+}
+
+/* Text on the menu canvas: each glyph at its own scale (the game draws the small font at one screen pixel per
+ * texel, nameplate cells at about half), on the line's baseline. Square Enix's spacing keeps every glyph where the
+ * game put it; the font's spacing lays the line out again from its left edge (or its right edge, for numbers the
+ * game draws from the right), keeping the gaps the game left for spaces. With natural glyphs on, punctuation
+ * beside nameplate digits is drawn in the nameplate font. */
+static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
+    int sqex = g_sqex[STYLE_MENU];
+    float tracking = g_tracking[STYLE_MENU], size = g_size[STYLE_MENU];
+    const elem_t *re = &g_run[ref];
+    int rr[4]; rect_of(re->v, rr);
+    float rsx = (re->v[1].x - re->v[0].x) / rr[2], rsy = (re->v[2].y - re->v[0].y) / rr[3];
+    float base = re->bl;
+    int named = 0;
+    for (int i = 0; i < n; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) named = 1;
+    /* tracking is in nameplate texels; a small-font texel is about twice one on screen */
+    float tpx = tracking * (g_gl[re->g].kind == K_SMALL ? 0.5f * rsx : rsx);
+    float pen = 0, trail = 0, rel[MAXRUN], squeeze = 0;
+    int prev = -1;
+    for (int i = 0; i < n; i++) {
+        const elem_t *e = &g_run[i];
+        const vtx_t *q = e->v;
+        float gap = i ? q[0].x - g_run[i - 1].v[1].x : 0;
+        if (gap > 1.0f && !sqex) pen += gap;              /* room the game left: a space it does not draw */
+        if (gap < 0) squeeze += gap;
+        if (e->g < 0) {
+            gd[i] = -1; es[i] = ey[i] = 1; rel[i] = pen; px[i] = q[0].x;
+            pen += q[1].x - q[0].x; prev = -1; trail = 0;
+            continue;
+        }
+        const glyph_t *g = &g_gl[e->g];
+        int r[4]; rect_of(q, r);
+        float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
+        int dg = e->g;
+        if (g->kind == K_SMALL && g_natural && named && g->cp < 128 && ispunct(g->cp) && g_cp0[g->cp] >= 0) dg = g_cp0[g->cp];
+        const glyph_t *G = &g_gl[dg];
+        float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
+        gd[i] = dg; es[i] = s * size; ey[i] = t * size;
+        if (sqex) {
+            if (dg != e->g) px[i] = q[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[i] * 0.5f;   /* centred */
+            else if (g->kind == K_SMALL) px[i] = q[0].x + (g->cx - r[0] + g->sq) * sx;
+            else px[i] = q[0].x + g->sq * sx;            /* a cell: Square Enix's pen in it */
+            continue;
+        }
+        if (G->kind == K_SPACE) { rel[i] = pen; pen += g_space * rsx + tpx; prev = -1; trail = tpx; continue; }
+        if (prev >= 0 && G->set == 0) pen += kern((uint16_t)prev, G->cp) * rsx;
+        rel[i] = pen;
+        if (G->set == SET_SMALL) {                         /* Square Enix's shapes keep Square Enix's advances */
+            const vtx_t *nx = i + 1 < n ? g_run[i + 1].v : NULL;
+            pen += (nx && nx[0].x < q[1].x ? nx[0].x : q[1].x) - q[0].x;
+        } else pen += G->adv * es[i];
+        pen += tpx;
+        prev = G->set == 0 ? G->cp : -1; trail = tpx;
+    }
+    if (!sqex) {
+        float total = pen - trail, span = g_run[n - 1].v[1].x - g_run[0].v[0].x;
+        /* text the game squeezed to fit (a long button label) never grows past the room it was given */
+        if (n > 1 && squeeze / (n - 1) < -1.5f && total > span && total > 0) {
+            for (int i = 0; i < n; i++) rel[i] *= span / total;
+            total = span;
+        }
+        float start = g_run_dir < 0 ? g_run[n - 1].v[1].x - total : g_run[0].v[0].x;
+        for (int i = 0; i < n; i++) px[i] = start + rel[i];
+    }
+    return base;
+}
+
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush(IDirect3DDevice8 *d) {
     int n = g_nrun;
     if (!n || g_in_flush) return;
     g_in_flush = 1; g_nrun = 0;
+    if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
+        for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) ref = i;
+    for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_SMALL) ref = i;
     struct saved s = before_draw(d);
     if (ref < 0) {                              /* only punctuation or spaces: draw them as the game would */
         for (int i = 0; i < n; i++) {
@@ -438,46 +590,21 @@ static void flush(IDirect3DDevice8 *d) {
             draw_quad(d, q[0].x, q[0].y, q[1].x, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q);
         }
     } else {
-        const glyph_t *rg = &g_gl[g_run[ref].g];
-        const vtx_t *rq = g_run[ref].v;
-        int set = g_canvas_pass ? STYLE_MENU : rg->set < STYLE_MENU ? rg->set : 0;
-        int sqex = g_sqex[set];
-        float tracking = g_tracking[set];
-        float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
-        float base = rq[0].y + rg->base * sy;     /* the game's baseline stays; a bigger name grows upward */
-        sx *= g_size[set]; sy *= g_size[set];
-        float pen = 0, trail = 0, pens[MAXRUN];
-        int prev = -1, foreign = 0;
-        for (int i = 0; i < n; i++) {
-            const elem_t *e = &g_run[i];
-            if (e->g < 0) { pens[i] = pen; pen += (e->v[1].x - e->v[0].x) / sx; prev = -1; trail = 0; foreign = 1; continue; }
-            const glyph_t *g = &g_gl[e->g];
-            if (sqex) {                         /* Square Enix's cell widths; punctuation gets its real width */
-                if (g->kind == K_CELL) { pens[i] = pen + g->sq; pen += g->cw; }
-                else if (g->kind == K_PUNCT) { pens[i] = pen + SQEX_PUNCT; pen += g->adv + 2 * SQEX_PUNCT; }
-                else { pens[i] = pen; pen += g->cw; }
-                continue;
-            }
-            if (g->kind == K_SPACE) { pens[i] = pen; pen += g_space + tracking; prev = -1; trail = tracking; continue; }
-            if (prev >= 0) pen += kern((uint16_t)prev, g->cp);
-            pens[i] = pen; pen += g->adv + tracking; prev = g->cp; trail = tracking;
-        }
-        float total = pen - trail;
-        /* names and numbers in the scene stay centred where the game put them; text in menus keeps its left edge */
-        float start = g_canvas_pass ? g_run[0].v[0].x : (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f - total * sx * 0.5f;
+        float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
+        int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
+        float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
-        float px[MAXRUN];                                 /* each element's pen on screen */
-        for (int i = 0; i < n; i++) px[i] = start + pens[i] * sx;
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
         for (int layer = 0; layer < 2; layer++) {        /* all outlines in one draw, then all fills in another */
             for (int i = 0; i < n; i++) {
                 const elem_t *e = &g_run[i];
                 if (e->g < 0) continue;
-                const glyph_t *g = &g_gl[e->g];
+                const glyph_t *g = &g_gl[gd[i]];
                 if (g->kind == K_SPACE) continue;
                 const uint16_t *sl = layer ? g->fs : g->is;
-                float x0 = px[i] - g->ox * k * sx, y0 = base - g->oy * k * sy;
-                add_quad(&g_batch, x0, y0, x0 + sl[2] * k * sx, y0 + sl[3] * k * sy,
+                float x0 = px[i] - g->ox * k * es[i], y0 = base - g->oy * k * ey[i];
+                add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
                          sl[0] / g_aw, sl[1] / g_ah, (sl[0] + sl[2]) / g_aw, (sl[1] + sl[3]) / g_ah, &e->v[0]);
                 if (layer) g_stats_glyphs++;
             }
@@ -498,6 +625,7 @@ static void flush(IDirect3DDevice8 *d) {
     ORIG(SetTex_t, V_SETTEX)(d, 0, g_swapped ? (IDirect3DBaseTexture8 *)g_hd : g_tex0);
     after_draw(d, s);
     release_run(n);
+    g_run_dir = 0;
     g_in_flush = 0;
 }
 
@@ -508,10 +636,13 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
         if (is_quad(q) && g_swapped) {
-            int gi = find_glyph(q);
+            int gi = find_glyph(q, g_canvas_pass);
+            float bl = baseline_of(gi, q);
             const elem_t *last = g_nrun ? &g_run[g_nrun - 1] : NULL;
-            int cont = last && fabsf(q[0].x - last->v[1].x) < 0.05f && q[0].c == last->v[0].c && fabsf(q[0].z - last->v[0].z) < 1e-5f &&
-                       !(gi >= 0 && last->g >= 0 && g_gl[gi].set != g_gl[last->g].set);
+            int dir = 0, cont = 0;
+            if (last && g_canvas_pass) cont = (dir = menu_next(last, q, gi, bl)) != 0;
+            else cont = last && fabsf(q[0].x - last->v[1].x) < 0.05f && q[0].c == last->v[0].c && fabsf(q[0].z - last->v[0].z) < 1e-5f &&
+                        !(gi >= 0 && last->g >= 0 && g_gl[gi].set != g_gl[last->g].set);
             if (!g_nrun && gi >= 0 && g_have_cand && fabsf(g_cand[1].x - q[0].x) < 0.05f && fabsf(g_cand[0].z - q[0].z) < 1e-5f) {
                 elem_t *e = &g_run[g_nrun++];               /* the icon just left of this name: part of the name */
                 e->g = -1; e->tex = g_cand_tex; e->aref = g_cand_aref; memcpy(e->v, g_cand, sizeof e->v);
@@ -522,8 +653,9 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             if (gi >= 0 || cont) {
                 if (!cont || g_nrun == MAXRUN) flush(self);
                 if (gi >= 0 || g_nrun) {
+                    if (g_nrun == 1 && dir) g_run_dir = dir;     /* the second glyph tells which way the text goes */
                     elem_t *e = &g_run[g_nrun++];
-                    e->g = gi; e->tex = NULL;
+                    e->g = gi; e->tex = NULL; e->bl = bl;
                     memcpy(e->v, q, sizeof e->v);
                     return D3D_OK;
                 }
@@ -604,7 +736,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 void hdui_before_reset(void) {
-    release_run(g_nrun); g_nrun = 0;
+    release_run(g_nrun); g_nrun = 0; g_run_dir = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     g_tex0 = NULL; g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }
@@ -660,9 +792,16 @@ static int load_glyphs(const char *path) {
     if (fread(g_gl, sizeof(glyph_t), h[3], f) != h[3] || fread(g_kp, sizeof(kpair_t), h[4], f) != h[4]) { fclose(f); return -13; }
     g_ngl = h[3]; g_nkp = h[4]; g_aw = h[0]; g_ah = h[1]; g_R = rs2[0]; g_space = rs2[1];
     int sane = h[0] && h[1] && h[0] <= 8192 && h[1] <= 8192 && h[2] && h[2] <= 14 && g_R > 0 && isfinite(g_R) && isfinite(g_space);
-    for (int i = 0; i < g_ngl && sane; i++)
+    for (int i = 0; i < g_ngl && sane; i++) {
         if (g_gl[i].kind == K_CELL && (g_gl[i].cw <= 0 || g_gl[i].ch <= 0)) sane = 0;
+        if (g_gl[i].kind == K_SMALL && (g_gl[i].cw <= 2 || g_gl[i].ch <= 2)) sane = 0;
+    }
     if (!sane) { g_ngl = g_nkp = 0; fclose(f); return -13; }
+    /* set 0 by codepoint: its own punctuation (no cell) first, then any of its glyphs */
+    memset(g_cp0, 0xff, sizeof g_cp0);
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < g_ngl; i++)
+            if (g_gl[i].set == 0 && g_gl[i].cp < 128 && g_cp0[g_gl[i].cp] < 0 && (pass || g_gl[i].res == 2)) g_cp0[g_gl[i].cp] = (int16_t)i;
     if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, h[0], h[1], h[2], 0, D3DFMT_A8L8, D3DPOOL_MANAGED, &g_atlas))) { fclose(f); return -14; }
     for (uint32_t l = 0; l < h[2]; l++) {
         uint32_t lw = h[0] >> l ? h[0] >> l : 1, lh = h[1] >> l ? h[1] >> l : 1;
@@ -781,6 +920,10 @@ EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
     if (tracking > -100) g_tracking[set] = tracking;
     if (size > 0.1f && size < 10) g_size[set] = size;
 }
+
+/* the small menu font: 0 Square Enix's glyph shapes in HD (the tall +), 1 the font's own (and punctuation beside
+ * nameplate digits in the nameplate font) */
+EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

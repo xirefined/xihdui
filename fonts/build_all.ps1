@@ -2,8 +2,8 @@
 #   .\build_all.ps1                 fits, atlases, DLL build + tests (about 15 minutes; the fits are the slow part)
 #   .\build_all.ps1 -SkipFits       reuse the fits in out\ (atlases, DLL and tests only: a minute)
 #   .\build_all.ps1 -Install        also copy the DLL, the addon and the atlases into the game's addons\hdui folder
-# Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique and Helvetica Condensed Bold Oblique (licensed
-# copies in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
+# Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique, Bold Oblique and Black Oblique (licensed copies
+# in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
 # never committed (they are made from the game's files and licensed fonts).
 param([switch]$SkipFits, [switch]$Install, [string]$Version = '')
 $ErrorActionPreference = 'Stop'
@@ -12,17 +12,19 @@ $dat = 'C:\Games\FFXI\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT'
 $fonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
+$small = "$fonts\Helvetica Condensed Black Oblique.otf"     # the small menu font (labels, buttons, punctuation)
 $addon = 'C:\Games\FFXI\ashita\addons\hdui'
 $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
 $lua = Join-Path $root 'addon\hdui.lua'
-foreach ($f in $dat, $names, $dmg) { if (-not (Test-Path $f)) { throw "missing: $f" } }
+foreach ($f in $dat, $names, $dmg, $small) { if (-not (Test-Path $f)) { throw "missing: $f" } }
 Push-Location $here
 try {
     function py { python -I @args; if ($LASTEXITCODE) { throw "python $($args[0]) failed" } }
     # 1. the game's glyphs: nameplate cells (measure.py) and the big damage digits (dmg_glyphs.py)
     py measure.py $dat out | Out-Null
     py dmg_glyphs.py $dat out\dmg | Out-Null
+    py small_font.py $dat out\small_font.json out\small_font.png | Out-Null
     # 2. per-glyph fits (the slow part)
     if (-not $SkipFits) {
         py fit_glyphs.py out\glyphs.json $names 0.0 0.25 2.4 out | Select-String 'mean|outline'
@@ -33,7 +35,8 @@ try {
     py build_hd_sheet.py $dat out\hd4_cells.npz out\glyphs.json unused out\atlas_preview.png --atlas out\hdui_sheet.bin `
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
-        --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none
+        --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
+        --small out\small_font.json $dat $small game --small out\small_font.json $dat $small natural
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }

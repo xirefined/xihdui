@@ -184,16 +184,24 @@ int main(int argc, char **argv) {
     /* relayout: "Zof" drawn as the game does (one quad per glyph, cells side by side, 4 px per texel) */
     config(1, 0, 1, -1);
     layout(1, 0, 1.5f);
-    struct gl { short cx, cy, cw, ch; unsigned short cp, kind; float base, adv; unsigned short fs[4], is[4]; float ox, oy, sq; unsigned short set, res; } __attribute__((packed)) gls[256];
+    struct gl { short cx, cy, cw, ch; unsigned short cp, kind; float base, adv; unsigned short fs[4], is[4]; float ox, oy, sq; unsigned short set, res; } __attribute__((packed)) gls[512];
     unsigned hdr[5] = { 0 };
     f = fopen(argv[3], "rb");
-    if (f) { fseek(f, 4, SEEK_SET); fread(hdr, 4, 5, f); fseek(f, 8, SEEK_CUR); fread(gls, sizeof gls[0], hdr[3] < 256 ? hdr[3] : 256, f); fclose(f); }
+    if (f) { fseek(f, 4, SEEK_SET); fread(hdr, 4, 5, f); fseek(f, 8, SEEK_CUR); fread(gls, sizeof gls[0], hdr[3] < 512 ? hdr[3] : 512, f); fclose(f); }
+    {   /* one baseline for every nameplate cell of a row's height (the game's pixels put a few a texel higher) */
+        float b1 = -1, b6 = -2;
+        for (unsigned k = 0; k < hdr[3] && k < 512; k++) if (gls[k].set == 0 && !gls[k].res && gls[k].kind == 0) {
+            if (gls[k].cp == '1') b1 = gls[k].base;
+            if (gls[k].cp == '6') b6 = gls[k].base;
+        }
+        CHECK(b1 == b6, "digits share a baseline (1: %.2f, 6: %.2f)", b1, b6);
+    }
     const char *word = "Zof";
     struct { float x, y, z, rhw; DWORD c; float u, v; } gq[3][4];
     float x = 300, y = 200, S = 4;
     for (int i = 0; i < 3; i++) {
         struct gl *g = NULL;
-        for (unsigned k = 0; k < hdr[3]; k++) if (gls[k].cp == (unsigned char)word[i]) g = &gls[k];
+        for (unsigned k = 0; k < hdr[3] && !g; k++) if (gls[k].cp == (unsigned char)word[i] && gls[k].set == 0 && !gls[k].res) g = &gls[k];
         if (!g) { CHECK(0, "glyph %c in the atlas", word[i]); break; }
         float x1 = x + g->cw * S, y1 = y + g->ch * S, u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
         float vv[4][4] = { { x, y, u0, v0 }, { x1, y, u1, v0 }, { x, y1, u0, v1 }, { x1, y1, u1, v1 } };
@@ -338,8 +346,46 @@ int main(int argc, char **argv) {
                 for (int k = 0; k < 4; k++) { q2[k] = gq[i][k]; q2[k].x = (gq[i][k].x - 300) / 4 + 20; q2[k].y = (gq[i][k].y - 200) / 4 + 20; }
                 IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
             }
+            double glyphs_menu = s[10];
+            if (fr == 1) {
+                /* numbers the game's way: drawn from the right, each cell overlapping the last by a pixel */
+                const char *num = "1163";
+                float xr = 200, sc = 9.0f / 19.0f;
+                for (int i = 3; i >= 0; i--) {
+                    struct gl *g = NULL;
+                    for (unsigned k = 0; k < hdr[3] && !g; k++) if (gls[k].cp == (unsigned char)num[i] && gls[k].set == 0 && !gls[k].res && gls[k].kind == 0) g = &gls[k];
+                    if (!g) { CHECK(0, "digit %c in the atlas", num[i]); break; }
+                    float w = g->cw * sc, h = g->ch * sc, u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
+                    float vv[4][4] = { { xr - w, 100, u0, v0 }, { xr, 100, u1, v0 }, { xr - w, 100 + h, u0, v1 }, { xr, 100 + h, u1, v1 } };
+                    typeof(gq[0][0]) q2[4];
+                    for (int k = 0; k < 4; k++) { q2[k] = gq[0][k]; q2[k].x = vv[k][0]; q2[k].y = vv[k][1]; q2[k].u = vv[k][2]; q2[k].v = vv[k][3]; }
+                    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
+                    xr -= w - 1;
+                }
+                /* the small font: rectangles a texel taller than the glyph (the game's vary), one pixel per texel, on
+                 * one baseline, and two pixels left for a space the game does not draw */
+                const char *w2 = "Job Lv";
+                float x2 = 20;
+                for (int i = 0; w2[i]; i++) {
+                    if (w2[i] == ' ') { x2 += 2; continue; }
+                    struct gl *g = NULL;
+                    for (unsigned k = 0; k < hdr[3] && !g; k++) if (gls[k].cp == (unsigned char)w2[i] && gls[k].set == 2 && gls[k].kind == 3) g = &gls[k];
+                    if (!g) { CHECK(0, "small-font %c in the atlas", w2[i]); break; }
+                    float rx = g->cx, ry = g->cy - 1, rw = g->cw, rh = g->ch + 1;
+                    float y0 = 150 - (g->cy - ry + g->base);
+                    float vv[4][4] = { { x2, y0, rx / 256, ry / 256 }, { x2 + rw, y0, (rx + rw) / 256, ry / 256 },
+                                       { x2, y0 + rh, rx / 256, (ry + rh) / 256 }, { x2 + rw, y0 + rh, (rx + rw) / 256, (ry + rh) / 256 } };
+                    typeof(gq[0][0]) q2[4];
+                    for (int k = 0; k < 4; k++) { q2[k] = gq[0][k]; q2[k].x = vv[k][0]; q2[k].y = vv[k][1]; q2[k].u = vv[k][2]; q2[k].v = vv[k][3]; }
+                    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
+                    x2 += rw;
+                }
+            }
             IDirect3DDevice8_EndScene(dev);
             stats(s); double runs1 = s[9];
+            if (fr == 1) CHECK(runs1 == runs0 + 3 && s[10] == glyphs_menu + 12,
+                               "menus: a name, a number drawn from the right, small-font words with a gap: 3 runs, 12 glyphs (runs %g, glyphs %g)",
+                               runs1 - runs0, s[10] - glyphs_menu);
             IDirect3DDevice8_SetRenderTarget(dev, bb2, zs2);
             IDirect3DDevice8_BeginScene(dev);
             IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)cv);
@@ -349,8 +395,8 @@ int main(int argc, char **argv) {
             IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
             if (fr == 0) CHECK(runs1 == runs0, "glyphs on a small target before the canvas is known: left to the game");
             else {
-                CHECK(runs1 == runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
-                if (runs1 != runs0 + 1) {
+                CHECK(runs1 >= runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
+                if (runs1 < runs0 + 1) {
                     void (*cstats)(double *) = (void *)GetProcAddress(m, "hdui_canvas_stats");
                     double c[24]; cstats(c);
                     printf("      canvas: active %g on %g found %g %gx%g shadow %gx%g redirects %g failures %g; device %#lx\n",

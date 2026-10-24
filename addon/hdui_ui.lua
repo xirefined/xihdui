@@ -100,7 +100,19 @@ local function draw_depth(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth };
+local function draw_glyphs(imgui, env, s)
+    local v = env.core.values[s.key];
+    imgui.Text(s.label);
+    imgui.Indent(16);
+    if (imgui.RadioButton('Square Enix\'s##' .. s.key, v == 'game')) then set(env, s.key, 'game'); end
+    tooltip(imgui, 'The game\'s own letter shapes (the tall, narrow +), redrawn in HD.');
+    imgui.SameLine();
+    if (imgui.RadioButton('Natural##' .. s.key, v == 'natural')) then set(env, s.key, 'natural'); end
+    tooltip(imgui, 'The font\'s own shapes: a square +, and brackets, dashes and colons that match the numbers beside them.');
+    imgui.Unindent(16);
+end
+
+local draw = { onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

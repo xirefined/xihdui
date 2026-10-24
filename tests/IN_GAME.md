@@ -28,6 +28,10 @@ anything that looks wrong (`/screenshot`), and `/hdui log` or `/hdui canvaslog` 
 - Windows over windows (open the main menu over the chat), scrolling the chat log, the map: all as before.
 - `/hdui canvas off` and on: the game's way and back, with no leftovers.
 - Party list names: Square Enix's spacing by default; try `/hdui menuspacing 1`.
+- Party list and status digits on one baseline (1163: the 6 level with the 1s and the 3).
+- Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/hdui menuspacing 1`
+  changes their spacing (numbers stay right-aligned, long button labels stay inside their button).
+- `/hdui glyphs natural` and back: the + square or tall; (D-11) and 21:30 by the map in the digits' font.
 
 ## Device changes
 
