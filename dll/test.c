@@ -224,10 +224,17 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[i], sizeof gq[i][0]);
         stats(s);
         CHECK(s[9] == runs, "%s: glyphs collected, nothing drawn yet", pass ? "sqex" : "font spacing");
-        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 7 + pass);    /* a state change draws the name */
+        /* a state change only ends the name if it is still in effect at the next glyph; anything else drawn, or the
+         * end of the scene, draws it (with the states it was collected under), and leaves the game's state set */
+        DWORD aref0 = 0; IDirect3DDevice8_GetRenderState(dev, D3DRS_ALPHAREF, &aref0);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 7 + pass);
+        stats(s);
+        CHECK(s[9] == runs, "%s: a state change alone does not end the name", pass ? "sqex" : "font spacing");
+        IDirect3DDevice8_EndScene(dev);
         stats(s);
         CHECK(s[9] == runs + 1 && s[10] == glyphs + 3, "%s: drawn as one name of 3 glyphs (names %g, glyphs %g)", pass ? "sqex" : "font spacing", s[9], s[10]);
-        IDirect3DDevice8_EndScene(dev);
+        DWORD aref1 = 0; IDirect3DDevice8_GetRenderState(dev, D3DRS_ALPHAREF, &aref1);
+        CHECK(aref1 == (DWORD)(7 + pass) && aref0 != aref1, "%s: the game's state left as it set it (%lu)", pass ? "sqex" : "font spacing", (unsigned long)aref1);
         IDirect3DSurface8 *b2 = NULL; D3DLOCKED_RECT lb;
         int minx = 99999, maxx = -1, n = 0;
         if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b2)) && SUCCEEDED(IDirect3DSurface8_LockRect(b2, &lb, NULL, D3DLOCK_READONLY))) {
@@ -368,6 +375,11 @@ int main(int argc, char **argv) {
                 float x2 = 20;
                 for (int i = 0; w2[i]; i++) {
                     if (w2[i] == ' ') { x2 += 2; continue; }
+                    /* as the game does around every menu glyph: blending off, then on again before the next */
+                    IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, FALSE);
+                    IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+                    IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+                    IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, TRUE);
                     struct gl *g = NULL;
                     for (unsigned k = 0; k < hdr[3] && !g; k++) if (gls[k].cp == (unsigned char)w2[i] && gls[k].set == 2 && gls[k].kind == 3) g = &gls[k];
                     if (!g) { CHECK(0, "small-font %c in the atlas", w2[i]); break; }

@@ -517,9 +517,49 @@ static void emit_cand(IDirect3DDevice8 *d) {
     IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL;
     g_in_flush = 0;
 }
+/* States the game changes while a run of glyphs is held. Around every menu glyph the game turns alpha blending off
+ * and on again and changes the texture addressing, then sets them back before the next glyph; so a change only
+ * ends a run if the state is still different when the next glyph comes. Until then it is noted, and a run is
+ * always drawn under the states it was collected with (they are put back for the draw, then the game's again). */
+typedef struct { char kind; DWORD a, b, old, now; } pend_t;
+#define MAXPEND 48
+static pend_t g_pend[MAXPEND];
+static int g_npend;
+static void pend_apply(IDirect3DDevice8 *d, int now) {
+    for (int i = 0; i < g_npend; i++) {
+        const pend_t *p = &g_pend[i];
+        DWORD v = now ? p->now : p->old;
+        if (p->kind == 'R') ORIG(SetRS_t, V_SETRS)(d, (D3DRENDERSTATETYPE)p->a, v);
+        else if (p->kind == 'S') ORIG(SetTSS_t, V_SETTSS)(d, p->a, (D3DTEXTURESTAGESTATETYPE)p->b, v);
+        else ORIG(SetVS_t, V_SETVS)(d, v);
+    }
+}
+/* note a change; 0 when there is no room (then the run is drawn now) */
+static int pend_note(char kind, DWORD a, DWORD b, DWORD old, DWORD v) {
+    for (int i = 0; i < g_npend; i++)
+        if (g_pend[i].kind == kind && g_pend[i].a == a && g_pend[i].b == b) { g_pend[i].now = v; return 1; }
+    if (g_npend == MAXPEND) return 0;
+    g_pend[g_npend++] = (pend_t){ kind, a, b, old, v };
+    return 1;
+}
+/* every noted state is back to what it was: the run goes on */
+static int pend_settled(char *why, size_t n) {
+    for (int i = 0; i < g_npend; i++)
+        if (g_pend[i].old != g_pend[i].now) {
+            snprintf(why, n, "%s %lu%s: %lu -> %lu (since the last glyph)", g_pend[i].kind == 'R' ? "render state" : g_pend[i].kind == 'S' ? "stage state" : "vertex format",
+                     (unsigned long)(g_pend[i].kind == 'S' ? g_pend[i].b : g_pend[i].a), g_pend[i].kind == 'S' ? " (stage 0)" : "", (unsigned long)g_pend[i].old, (unsigned long)g_pend[i].now);
+            return 0;
+        }
+    return 1;
+}
 static void sync(IDirect3DDevice8 *d) {
+    char tmp[8];
+    int restore = g_npend && !pend_settled(tmp, sizeof tmp);
+    if (restore) pend_apply(d, 0);              /* the held run's own states */
     if (g_have_cand) emit_cand(d);
     if (g_nrun) flush(d);
+    if (restore) pend_apply(d, 1);              /* and the game's again */
+    g_npend = 0;
 }
 static void release_run(int n) {
     for (int i = 0; i < n; i++) if (g_run[i].tex) { IDirect3DBaseTexture8_Release(g_run[i].tex); g_run[i].tex = NULL; }
@@ -606,6 +646,10 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
         small[i] = dg == e->g && g->kind == K_SMALL;
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
+        /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
+         * letters only look apart. A capital after a small letter starts a word: give it a space. */
+        if (small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
+            gap[i] = 0.3f * (g->ch - 2) * sx;
         if (i && g_run[i - 1].g >= 0 && !gap[i]) {        /* kerning (the nameplate font's, for both fonts) */
             const glyph_t *P = &g_gl[gd[i - 1]];
             if (P->kind != K_SPACE && G->kind != K_SPACE)
@@ -644,6 +688,15 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         pen += adv[i] + tpx; trail = tpx;
     }
     float total = pen - trail;
+    /* menu labels (small-font text only) grow at most a tenth past the room the game gave them, so a label stays
+     * in its button however much space is added */
+    int labels = 1;
+    for (int i = 0; i < n; i++) if (!small[i]) labels = 0;
+    float room = (g_run[n - 1].v[1].x - g_run[0].v[0].x) * 1.1f;
+    if (labels && n > 1 && total > room && total > 0) {
+        for (int i = 0; i < n; i++) rel[i] *= room / total;
+        total = room;
+    }
     float left = small[0] ? ink_left(&g_run[0]) : g_run[0].v[0].x;
     float start = g_run_dir < 0 ? g_run[n - 1].v[1].x - total : left;
     for (int i = 0; i < n; i++) px[i] = start + rel[i];
@@ -736,6 +789,10 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
         if (is_quad(q) && g_swapped) {
+            if (g_npend) {                              /* states changed since the last glyph: set back, or the run ends */
+                if (pend_settled(g_whybuf, sizeof g_whybuf)) g_npend = 0;
+                else { g_why = g_whybuf; sync(self); }
+            }
             int gi = find_glyph(q, g_canvas_pass);
             float bl = baseline_of(gi, q);
             const elem_t *last = g_nrun ? &g_run[g_nrun - 1] : NULL;
@@ -817,9 +874,12 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
     cap("R %d %lu\n", (int)st, (unsigned long)v);
     /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
     int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
-    if (!keep && (g_nrun || g_have_cand) && !g_in_flush && rs(self, st) != v) {
-        snprintf(g_whybuf, sizeof g_whybuf, "render state %d: %lu -> %lu", (int)st, (unsigned long)rs(self, st), (unsigned long)v);
-        g_why = g_whybuf; sync(self);
+    if (!keep && (g_nrun || g_have_cand) && !g_in_flush) {
+        DWORD cur = rs(self, st);
+        if (cur != v && !(g_nrun && pend_note('R', st, 0, cur, v))) {
+            snprintf(g_whybuf, sizeof g_whybuf, "render state %d: %lu -> %lu", (int)st, (unsigned long)cur, (unsigned long)v);
+            g_why = g_whybuf; sync(self);
+        }
     }
     return ORIG(SetRS_t, V_SETRS)(self, st, v);
 }
@@ -827,7 +887,9 @@ static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD s
     cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
     if ((g_nrun || g_have_cand) && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
-        if (cur != v) { snprintf(g_whybuf, sizeof g_whybuf, "stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self); }
+        if (cur != v && !(g_nrun && stage == 0 && pend_note('S', stage, t, cur, v))) {
+            snprintf(g_whybuf, sizeof g_whybuf, "stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self);
+        }
     }
     return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
 }
@@ -837,7 +899,9 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
     cap("V %lu\n", (unsigned long)h);
     if ((g_nrun || g_have_cand) && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
-        if (cur != h) { snprintf(g_whybuf, sizeof g_whybuf, "vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self); }
+        if (cur != h && !(g_nrun && pend_note('V', 0, 0, cur, h))) {
+            snprintf(g_whybuf, sizeof g_whybuf, "vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self);
+        }
     }
     return ORIG(SetVS_t, V_SETVS)(self, h);
 }
@@ -862,7 +926,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 void hdui_before_reset(void) {
-    release_run(g_nrun); g_nrun = 0; g_run_dir = 0;
+    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     g_tex0 = NULL; g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }

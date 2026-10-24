@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3
+
+- Menu text stays whole: around every menu letter the game turns blending off and on again, and each of those
+  ended the word, so every letter was laid out on its own (the cause of "Zofij a", "Ninj a", the stray comma and
+  +, letters running into each other, and the extra-space slider doing nothing). A state change now only ends a word
+  if it is still in effect at the next letter, and a word is always drawn under the states it was collected with.
+- Menu labels grow at most a tenth past the room the game gave them, so they stay in their buttons
+- A word break where the game squeezed a label ("Master Levels")
+- replay_cap.exe skips the game's own vertex declarations (it crashed on a real capture)
+
 ## 0.5.2
 
 - `/hdui capture` records one frame of everything the game draws; `replay_cap.exe` draws it again through hdui

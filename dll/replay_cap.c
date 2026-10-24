@@ -99,6 +99,7 @@ int main(int argc, char **argv) {
     IDirect3DTexture8 *cv = NULL; IDirect3DSurface8 *cvs = NULL; UINT cw = 0, ch = 0;   /* the menu canvas */
     static uint8_t vbuf[1 << 20];
     int saved = 0;
+    int trace = getenv("REPLAY_TRACE") != NULL, shader = 0;   /* shader: the game's own vertex declaration is set */
     for (int pass = 0; pass < 2 && !saved; pass++) {
         if (pass == 1 && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
         IDirect3DDevice8_BeginScene(dev);
@@ -106,6 +107,7 @@ int main(int argc, char **argv) {
         while (*p) {
             char *e = strchr(p, '\n'); if (e) *e = 0;
             char c = p[0];
+            if (trace) { fprintf(stderr, "%.60s\n", p); fflush(stderr); }
             if (c == 'T') {
                 unsigned long st, fmt; char id[24]; unsigned tw, th; int sheet;
                 if (sscanf(p + 2, "%lu %23s %u %u %lu %d", &st, id, &tw, &th, &fmt, &sheet) == 6) {
@@ -120,7 +122,7 @@ int main(int argc, char **argv) {
             } else if (c == 'S') {
                 unsigned long sg, v; int t; if (sscanf(p + 2, "%lu %d %lu", &sg, &t, &v) == 3) IDirect3DDevice8_SetTextureStageState(dev, sg, t, v);
             } else if (c == 'V') {
-                unsigned long v; if (sscanf(p + 2, "%lu", &v) == 1 && v < 0x10000) IDirect3DDevice8_SetVertexShader(dev, v);
+                unsigned long v; if (sscanf(p + 2, "%lu", &v) == 1) { shader = v & 1; if (!shader) IDirect3DDevice8_SetVertexShader(dev, v); }   /* odd: a declaration of the game's own */
             } else if (c == 'P') {
                 IDirect3DDevice8_SetPixelShader(dev, 0);
             } else if (c == 'X') {
@@ -150,7 +152,7 @@ int main(int argc, char **argv) {
                     char *q = p + 2 + used;
                     DWORD *wds = (DWORD *)vbuf;
                     for (unsigned i = 0; i < nv * stride / 4; i++) wds[i] = strtoul(q, &q, 16);
-                    if ((fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride);
+                    if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride);
                     else other();
                 }
             } else if (c == 'E') {
