@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6
+
+- The compass letters (N, E, W, S) in HD from Monotype Corsiva, each fitted to the game's letter (`ui\compass.py`)
+
 ## 0.7.5
 
 - The true-proportions option is gone again (the Nameplate addon already fixes the 16:9 stretch)

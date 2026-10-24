@@ -56,6 +56,11 @@ try {
             $lit = @('out\ref\buttons.tex', 'out\ui\buttons_lit.png')
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
         }
+        $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }
+        if ((Test-Path out\ref\compass.tex) -and (Test-Path $cors)) {   # the compass letters, from Monotype Corsiva
+            py ..\ui\compass.py out\ref\compass.tex $cors out\ui\compass.png out\ui\compass_preview.png | Out-Null
+            $pairs += @('out\ref\compass.tex', 'out\ui\compass.png')
+        }
         foreach ($n in 'hline', 'hcorner') {              # window type 1's silver lines, softened
             if (Test-Path out\ref\$n.tex) { py ..\ui\lines.py out\ui out\ref\$n.tex | Out-Null; $pairs += @("out\ref\$n.tex", "out\ui\$n.png") }
         }
