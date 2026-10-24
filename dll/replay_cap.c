@@ -121,8 +121,6 @@ int main(int argc, char **argv) {
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
         void (*pills)(int) = (void *)GetProcAddress(m, "hdui_pills");
         if (pills && !strcmp(k, "pills")) pills(!strcmp(v, "even"));
-        void (*aspect)(int) = (void *)GetProcAddress(m, "hdui_aspect");
-        if (aspect && !strcmp(k, "aspect")) aspect(!strcmp(v, "true"));
         void (*smooth)(int) = (void *)GetProcAddress(m, "hdui_smooth");
         if (smooth && !strcmp(k, "smooth")) smooth(atoi(v));
         int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");

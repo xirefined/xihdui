@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5
+
+- The true-proportions option is gone again (the Nameplate addon already fixes the 16:9 stretch)
+- `build_all.ps1 -MenuFont <file>` builds the menu labels from another font (tried: Nimbus Sans L Bold Italic, a
+  regular-width Helvetica squeezed to the game's width)
+
 ## 0.7.4
 
 - `/hdui aspect true|game` (Names tab, "Name and number width"): names and damage numbers at their letters' own

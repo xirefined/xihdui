@@ -5,14 +5,14 @@
 # Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique, Bold Oblique and Black Oblique (licensed copies
 # in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
 # never committed (they are made from the game's files and licensed fonts).
-param([switch]$SkipFits, [switch]$Install, [string]$Version = '')
+param([switch]$SkipFits, [switch]$Install, [string]$Version = '', [string]$MenuFont = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $dat = 'C:\Games\FFXI\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT'
 $fonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
-$small = "$fonts\Helvetica Condensed Bold Oblique.otf"      # the small menu font (labels, buttons), made a little bolder
+$small = if ($MenuFont) { $MenuFont } else { "$fonts\Helvetica Condensed Bold Oblique.otf" }      # the small menu font (labels, buttons), made a little bolder
 $addon = 'C:\Games\FFXI\ashita\addons\hdui'
 $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
