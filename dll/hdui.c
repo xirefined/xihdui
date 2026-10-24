@@ -903,9 +903,10 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 float f = room / natural;
                 for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; }
                 a *= f; b *= f;
-            } else if (sqex && j - i > 1 && rel[j - 1] > 0) {   /* spread the letters to the game's width */
-                float f = (room - a - b) / rel[j - 1];
-                for (int m = i; m < j; m++) rel[m] *= f;
+            } else if (sqex && j - i > 1 && rel[j - 1] > 0) {   /* the letters spread to the game's width: the room
+                 * left over shared evenly between them (scaling the pens would leave more after a wide letter) */
+                float extra = (room - a - b - rel[j - 1]) / (j - i - 1);
+                for (int m = i; m < j; m++) rel[m] += extra * (m - i);
             } else if (sqex) {                            /* one letter: centred on the game's */
                 rel[i] = (room - a - b) * 0.5f;
             }

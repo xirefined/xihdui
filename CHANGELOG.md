@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Words fitted to the game's width (titles, and labels in Square Enix's spacing) share the room evenly between
+  their letters, instead of in proportion to each letter's width (no more "H elp", "S olo")
+
 ## 0.7.0
 
 - Window titles drawn by hdui as text: each title letter the game draws is recognised, the title collected as a
