@@ -42,23 +42,37 @@ if __name__ == '__main__':
         ix, iy, iw, ih = g['ink']
         fill, ox, oy, sq, adv = font.glyph(name, 'game')
         ink = ink_of(fill, K * 1.0)
-        # clear the game's glyph, then draw ours with its pen at the ink box's left (plus sq) on the row's baseline
-        A[iy * K:(iy + ih) * K, ix * K:(ix + iw) * K] = 0
-        x0 = int(round((ix + sq) * K - ox)); y0 = int(round(g['baseline'] * K - oy))
+        cx0, cy0, cx1, cy1 = ix * K, iy * K, (ix + iw) * K, (iy + ih) * K       # the cell the game samples
+        # where ours lands: pen at the ink box's left (plus sq), on the row's baseline
+        x0 = (ix + sq) * K - ox; y0 = g['baseline'] * K - oy
+        ys_, xs_ = np.nonzero(ink > 0.02)
+        L, R_, T, B = x0 + xs_.min(), x0 + xs_.max() + 1, y0 + ys_.min(), y0 + ys_.max() + 1
+        # a letter that does not fit its cell is made smaller (not cut): uniformly, about its middle and its bottom
+        s = min(1.0, (cx1 - cx0) / (R_ - L), (cy1 - cy0) / (B - T))
+        if s < 0.999:
+            h, w = fill.shape
+            nh, nw = max(1, int(round(h * s))), max(1, int(round(w * s)))
+            rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((nw, nh), Image.LANCZOS), np.float32).clip(0, 1)
+            midx, bot = (L + R_) / 2, B
+            fill, ink = rs(fill), rs(ink)
+            ys_, xs_ = np.nonzero(ink > 0.02)
+            x0 = midx - (xs_.min() + xs_.max() + 1) / 2; y0 = bot - (ys_.max() + 1)
+            L, R_, T, B = x0 + xs_.min(), x0 + xs_.max() + 1, y0 + ys_.min(), y0 + ys_.max() + 1
+        x0 += max(0, cx0 - L) - max(0, R_ - cx1); y0 += max(0, cy0 - T) - max(0, B - cy1)   # nudged inside
+        x0, y0 = int(round(x0)), int(round(y0))
+        # The game's cell keeps its dark backing (its letter's outline, darkened): the title line the game draws
+        # under the whole title stays hidden near the letters, so it seems to fade into them as in the game.
+        cell = (slice(cy0, cy1), slice(cx0, cx1))
+        C[cell] = np.minimum(C[cell], 0.08)
         h, w = fill.shape
-        ys, xs = slice(max(0, y0), min(A.shape[0], y0 + h)), slice(max(0, x0), min(A.shape[1], x0 + w))
+        ys, xs = slice(max(cy0, y0), min(cy1, y0 + h)), slice(max(cx0, x0), min(cx1, x0 + w))
         f = fill[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
         k = ink[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
-        # only inside the letter's own cell: the game samples exactly that, and a neighbour's would show at its edge
-        cy0, cx0 = iy * K - ys.start, ix * K - xs.start
-        inside = np.zeros_like(k)
-        inside[max(0, cy0):max(0, cy0 + ih * K), max(0, cx0):max(0, cx0 + iw * K)] = 1
-        k = k * inside; f = f * inside
         a_new = k * AMAX
         lum_new = FILL * f + 0.08 * (1 - f)              # white fill, a dark outline as the game's
-        keep = a_new > A[ys, xs]
-        A[ys, xs] = np.where(keep, a_new, A[ys, xs])
+        keep = a_new >= A[ys, xs]
         C[ys, xs] = np.where(keep[..., None], lum_new[..., None], C[ys, xs])
+        A[ys, xs] = np.maximum(a_new, A[ys, xs])
     img = np.dstack([C * 255, A[..., None] * 255]).clip(0, 255).round().astype(np.uint8)
     Image.fromarray(img, 'RGBA').save(out)
     print(len([n for n in S if len(n) == 1]), 'title glyphs redrawn ->', out, img.shape[1], 'x', img.shape[0])

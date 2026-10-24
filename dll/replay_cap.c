@@ -135,8 +135,8 @@ int main(int argc, char **argv) {
     static uint8_t vbuf[1 << 20];
     int saved = 0;
     int trace = getenv("REPLAY_TRACE") != NULL, shader = 0;   /* shader: the game's own vertex declaration is set */
-    for (int pass = 0; pass < 2 && !saved; pass++) {
-        if (pass == 1 && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
+    for (int pass = 0; pass < 3 && !saved; pass++) {     /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
+        if (pass == 2 && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
         IDirect3DDevice8_BeginScene(dev);
         char *p = text;
         while (*p) {
@@ -202,7 +202,7 @@ int main(int argc, char **argv) {
                 IDirect3DDevice8_BeginScene(dev);
             } else if (c == 'F') {
                 IDirect3DDevice8_EndScene(dev);
-                if (pass == 0) { IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL); }
+                if (pass < 2) { IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL); }
                 else saved = 1;
                 if (e) *e = '\n';
                 break;

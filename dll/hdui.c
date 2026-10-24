@@ -86,28 +86,30 @@ void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1;
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them
- * are scaled about one point, the right edge of the numbers, halfway down them (as seen last frame), so they
- * shrink together and stay in the window; hidden, both go. */
-static float g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
+ * are scaled about one point, the middle of the two together (as seen last frame), so they shrink together and stay
+ * centred in the window; hidden, both go. The arrows are told apart from the window's own small pieces (the title
+ * line's ends, the frame) by the alpha the game draws them with (0x91) and by lying in the numbers' band. */
+static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay, g_band_t, g_band_b;
 static int net_area(const void *v) {
     const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     return cw && q[0] > cw * 0.84f && q[1] < ch * 0.1f;
 }
-static void net_seen(float r, float t, float b) { if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
+static void net_seen(float l, float r, float t, float b) { if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
 static void net_anchor(float *ax, float *ay) {
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     *ax = g_net_ax > 0 ? g_net_ax : cw * 0.965f;
     *ay = g_net_ay > 0 ? g_net_ay : ch * 0.055f;
 }
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
-    if (g_net_r > 0) { g_net_ax = g_net_r; g_net_ay = (g_net_t + g_net_b) * 0.5f; }
-    g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
+    if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; g_band_t = g_net_t; g_band_b = g_net_b; }
+    g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
 }
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
-static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
+static float g_nudge_extra;
+static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */                  /* more, for what is being drawn now (damage numbers) */
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
 
@@ -467,7 +469,10 @@ static void log_draw(IDirect3DDevice8 *d, const char *kind, D3DPRIMITIVETYPE pt,
 struct saved { int active, top, repl; DWORD z, mip, mn, mg; };
 static struct saved before_draw(IDirect3DDevice8 *d) {
     struct saved s = { 0 };
-    if (!g_swapped && g_bound0 && g_bound0 != g_tex0) {     /* a replacement: filtered smoothly, from its mips */
+    /* A replacement is filtered smoothly, from its mips. So is all menu art on the 4x canvas: the game magnifies it
+     * with point filtering, counting on the stretch of its small canvas to smooth it (dithered shading included);
+     * drawn at 4x, it would show every texel and the dither. */
+    if (!g_swapped && g_bound0 && (g_bound0 != g_tex0 || (g_canvas_pass && g_smooth_art))) {
         s.repl = 1; g_stats_repl_drawn++;
         s.mn = tss(d, D3DTSS_MINFILTER); s.mg = tss(d, D3DTSS_MAGFILTER); s.mip = tss(d, D3DTSS_MIPFILTER);
         g_own++;
@@ -925,9 +930,9 @@ static void flush(IDirect3DDevice8 *d) {
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
         if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && net_area(g_run[0].v)) {
             float ax, ay; net_anchor(&ax, &ay);
-            float r = 0, t = 1e9f, b = -1e9f;
-            for (int i = 0; i < n; i++) { r = fmaxf(r, g_run[i].v[1].x); t = fminf(t, g_run[i].v[0].y); b = fmaxf(b, g_run[i].v[2].y); }
-            net_seen(r, t, b);
+            float l = 1e9f, r = 0, t = 1e9f, b = -1e9f;
+            for (int i = 0; i < n; i++) { l = fminf(l, g_run[i].v[0].x); r = fmaxf(r, g_run[i].v[1].x); t = fminf(t, g_run[i].v[0].y); b = fmaxf(b, g_run[i].v[2].y); }
+            net_seen(l, r, t, b);
             if (!g_net_show) goto done;
             if (g_net_size != 1.0f) {
                 for (int i = 0; i < n; i++) { px[i] = ax - (ax - px[i]) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
@@ -1042,8 +1047,10 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
-        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) &&
+        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && (q[0].c >> 24) == 0x91 &&
+            g_band_b > g_band_t && q[0].y >= g_band_t - 2 && q[2].y <= g_band_b + 2 &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
+            net_seen(q[0].x, q[1].x, q[0].y, q[2].y);
             if (!g_net_show) return D3D_OK;
             float ax, ay; net_anchor(&ax, &ay);
             vtx_t c[4];
@@ -1374,6 +1381,9 @@ EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
 /* the small menu font: 0 Square Enix's glyph shapes in HD (the tall +), 1 the font's own (and punctuation beside
  * nameplate digits in the nameplate font) */
 EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
+
+/* menu art on the 4x canvas: 1 smooth (the game's look), 0 as the game filters it (every texel shows) */
+EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }

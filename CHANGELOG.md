@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.8
+
+- Menu art on the full-resolution menus is drawn smoothly, as the game's own stretch of its small menus did (the
+  game magnifies it unfiltered and relied on that stretch, dithered shading included): the compass, frames, icons
+  and buttons look as they should. /hdui smooth off shows every texel.
+- Window titles: the line under a title fades into it again (the game's dark backing behind each letter is kept),
+  and letters too big for their cell are made smaller rather than cut ("Solo")
+- Network panel: only the green arrows scale with the numbers (the Commands window's red arrows and the frame's
+  pieces no longer move), all about the panel's centre
+- replay_cap plays a frame three times (what one frame learns, the next uses)
+
 ## 0.5.7
 
 - The menu font back to 0.5.4's (the per-letter fit made letters blobby: their holes filled in; uneven lean)
