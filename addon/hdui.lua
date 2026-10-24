@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.8.3';
+addon.version   = '0.8.4';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -37,6 +37,7 @@ ffi.cdef[[
     int hdui_textures(const char* path);
     void hdui_smooth(int on);
     void hdui_netarrows(int show);
+    void hdui_perf(double* out);
     void hdui_pills(int under);
     int hdui_log(const char* path, int frames);
     void hdui_stats(double* out);
@@ -66,7 +67,7 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -167,6 +168,9 @@ local function run(args)
     elseif (cmd == 'log') then
         local p = dir .. '\\frames.log';
         if (lib.hdui_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
+    elseif (cmd == 'perf') then
+        local o = ffi.new('double[4]'); lib.hdui_perf(o);
+        say(('hdui per frame: text %.3f ms, finding glyphs %.3f ms, textures %.3f ms; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
     elseif (cmd == 'capture') then
         local p = dir .. '\\capture.txt';
         if (lib.hdui_capture(p, 1) == 0) then say(('Recording everything the game draws in the next frame to %s.'):fmt(p)); else warn('Could not open capture.txt.'); end

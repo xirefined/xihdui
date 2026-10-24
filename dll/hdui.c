@@ -242,7 +242,16 @@ static uint64_t tex_hash(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d) {
     return h;
 }
 static int g_repl_idx = -1;                /* the replacement replacement() last found, or -1 */
-static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) {
+/* --- performance: time hdui spends on its own work, per frame (QueryPerformanceCounter ticks) ---------------- */
+static LARGE_INTEGER g_qpf;
+static double g_t_layout, g_t_lookup, g_t_repl;      /* this frame: relaying out and drawing text; finding glyphs; textures */
+static double g_p_layout, g_p_lookup, g_p_repl, g_p_frame;   /* averaged over recent frames, in ms */
+static LARGE_INTEGER g_last_present;
+static double now_ms(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf); return t.QuadPart * 1000.0 / g_qpf.QuadPart; }
+
+static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b);
+static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) { double t = now_ms(); IDirect3DBaseTexture8 *r = replacement_impl(b); g_t_repl += now_ms() - t; return r; }
+static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     g_repl_idx = -1;
     if (!g_nrepl || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
     D3DSURFACE_DESC d;
@@ -628,7 +637,9 @@ static void rect_of(const vtx_t *q, int r[4]) {
     r[2] = (int)lroundf((q[1].u - q[0].u) * 256); r[3] = (int)lroundf((q[2].v - q[0].v) * 256);
 }
 /* small: also look for small-font glyphs (menus only) */
-static int find_glyph(const vtx_t *q, int small) {
+static int find_glyph_impl(const vtx_t *q, int small);
+static int find_glyph(const vtx_t *q, int small) { double t = now_ms(); int r = find_glyph_impl(q, small); g_t_lookup += now_ms() - t; return r; }
+static int find_glyph_impl(const vtx_t *q, int small) {
     int r[4]; rect_of(q, r);
     for (int i = 0; i < g_ngl; i++)                 /* in menus, the period and comma are the small font's */
         if (!g_gl[i].res && !(small && g_gl[i].kind == K_PUNCT) &&
@@ -645,7 +656,9 @@ static int find_glyph(const vtx_t *q, int small) {
 }
 /* A letter of a title sheet (glyph set set): the game's rectangle covers most of the letter's fill (it often
  * leaves the outline out, and varies from window to window); the one it covers best. */
-static int find_title(const vtx_t *q, int set) {
+static int find_title_impl(const vtx_t *q, int set);
+static int find_title(const vtx_t *q, int set) { double t = now_ms(); int r = find_title_impl(q, set); g_t_lookup += now_ms() - t; return r; }
+static int find_title_impl(const vtx_t *q, int set) {
     int r[4]; rect_of(q, r);
     int best = -1, bestc = 0;
     for (int i = 0; i < g_ngl; i++) {
@@ -965,7 +978,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
 }
 
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
-static void flush(IDirect3DDevice8 *d) {
+static void flush_impl(IDirect3DDevice8 *d);
+static void flush(IDirect3DDevice8 *d) { double t = now_ms(); flush_impl(d); g_t_layout += now_ms() - t; }
+static void flush_impl(IDirect3DDevice8 *d) {
     int n = g_nrun;
     if (!n || g_in_flush) return;
     g_in_flush = 1; g_nrun = 0;
@@ -1316,6 +1331,13 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     FLUSH(self);
     cap("F\n");
     net_frame();
+    {                                            /* performance: this frame's times into the running averages */
+        double t = now_ms(), a = 0.02;
+        if (g_last_present.QuadPart) { double f = t - g_last_present.QuadPart * 1000.0 / g_qpf.QuadPart; g_p_frame += a * (f - g_p_frame); }
+        QueryPerformanceCounter(&g_last_present);
+        g_p_layout += a * (g_t_layout - g_p_layout); g_p_lookup += a * (g_t_lookup - g_p_lookup); g_p_repl += a * (g_t_repl - g_p_repl);
+        g_t_layout = g_t_lookup = g_t_repl = 0;
+    }
     if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; }
     if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;
@@ -1570,6 +1592,10 @@ EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
 
 /* buttons: 1 the shadow under the whole pill (even), 0 the game's (offset, the pill's top shows lighter through it) */
 EXPORT void hdui_pills(int under) { g_pill_under = under ? 1 : 0; }
+
+/* out[4]: ms per frame, averaged: hdui's text relayout and drawing, its glyph lookups, its texture matching, and the
+ * whole frame */
+EXPORT void hdui_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; out[2] = g_p_repl; out[3] = g_p_frame; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }

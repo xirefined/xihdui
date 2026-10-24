@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.4
+
+- `/hdui perf`: how long hdui's text layout, glyph lookups and texture replacements take per frame, against the
+  whole frame
+
 ## 0.8.3
 
 - Window type 1 in HD: the background's stripes exact at full resolution (no longer blurred into bands), and the
