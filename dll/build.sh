@@ -10,4 +10,5 @@ i686-w64-mingw32-gcc -O2 -Wall -shared -static-libgcc -s -o "$here/hdui-$v.dll" 
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/replay.exe" "$here/replay.c" -ld3d8 -lgdi32
-echo "built $here/hdui-$v.dll, test.exe, test_canvas.exe and replay.exe"
+i686-w64-mingw32-gcc -O1 -Wall -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32
+echo "built $here/hdui-$v.dll, test.exe, test_canvas.exe, replay.exe and replay_cap.exe"

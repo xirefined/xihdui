@@ -29,6 +29,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <ctype.h>
+#include <stdarg.h>
 
 #define EXPORT __declspec(dllexport)
 
@@ -163,12 +164,51 @@ static int g_nrun, g_in_flush;              /* glyphs of a name collected for re
 static int g_have_cand;                     /* a quad of another texture held back: the icon before a name? */
 static void sync(IDirect3DDevice8 *d);      /* draws whatever is held back (the icon, or the collected name) */
 static void flush(IDirect3DDevice8 *d);
-#define FLUSH(d) do { if ((g_nrun || g_have_cand) && !g_in_flush) sync(d); } while (0)
+/* what ended the run being drawn (written to the frame log and the capture) */
+static const char *g_why = "";
+static char g_whybuf[160];
+#define FLUSH(d) do { if ((g_nrun || g_have_cand) && !g_in_flush) { g_why = __func__; sync(d); } } while (0)
+
+/* --- capture: every call the game makes, in order, for replay.exe to make again --------------------------------
+ * One line per call (hdui's own are left out):
+ *   T stage texture w h format sheet   R state value        S stage type value     V fvf     P shader
+ *   X type m00..m33                     W x y w h minz maxz  C count flags colour z stencil
+ *   G w h z (render target)             B (state block)      D (a draw from a vertex buffer)
+ *   U prim count stride fvf n, then the n*stride/4 dwords of the vertices (hex)     E (EndScene)   F (Present)
+ *   # comments: what ended each run of glyphs */
+static FILE *g_cap, *g_cap_next;             /* recording; opened, waiting for the frame to start */
+static int g_cap_frames, g_own;              /* g_own: hdui's own calls are being made (not recorded) */
+static void cap(const char *fmt, ...) {
+    if (!g_cap || g_own) return;
+    va_list a; va_start(a, fmt); vfprintf(g_cap, fmt, a); va_end(a);
+}
+static int recognise(IDirect3DBaseTexture8 *b);
+static void cap_tex(DWORD stage, IDirect3DBaseTexture8 *t) {
+    if (!g_cap || g_own) return;
+    UINT w = 0, h = 0; DWORD fmt = 0;
+    if (t && IDirect3DBaseTexture8_GetType(t) == D3DRTYPE_TEXTURE) {
+        D3DSURFACE_DESC d;
+        if (SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) { w = d.Width; h = d.Height; fmt = d.Format; }
+    }
+    fprintf(g_cap, "T %lu %p %u %u %lu %d\n", (unsigned long)stage, (void *)t, w, h, (unsigned long)fmt, t ? recognise(t) : 0);
+}
+static void cap_up(D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride, UINT nv) {
+    if (!g_cap) return;
+    DWORD fvf = 0; IDirect3DDevice8_GetVertexShader(g_dev, &fvf);
+    fprintf(g_cap, "U %d %u %u %lu %u", (int)pt, count, stride, (unsigned long)fvf, nv);
+    const DWORD *w = data;
+    for (UINT i = 0; data && i < nv * stride / 4; i++) fprintf(g_cap, " %lx", (unsigned long)w[i]);
+    fputc('\n', g_cap);
+}
 
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
+    cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
-    if (!keep && (stage != 0 || tex != g_tex0)) FLUSH(self);
+    if (!keep && (stage != 0 || tex != g_tex0) && (g_nrun || g_have_cand) && !g_in_flush) {
+        snprintf(g_whybuf, sizeof g_whybuf, "texture on stage %lu: %p -> %p", (unsigned long)stage, (void *)g_tex0, (void *)tex);
+        g_why = g_whybuf; sync(self);
+    }
     if (stage != 0) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     g_tex0 = tex;
     return bind0(self);
@@ -183,6 +223,7 @@ static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
 /* a state block sets states and textures without going through the setters: draw what is held first, then see what
  * stage 0 holds now (a block recorded while swapped holds our sheet: the game's is still the one it meant) */
 static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token) {
+    cap("B %lu\n", (unsigned long)token);
     FLUSH(self);
     HRESULT hr = ORIG(ApplySB_t, V_APPLYSB)(self, token);
     if (SUCCEEDED(hr)) {
@@ -197,6 +238,7 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
 }
 
 static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSurface8 *rt, IDirect3DSurface8 *z) {
+    if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
@@ -284,17 +326,22 @@ static struct saved before_draw(IDirect3DDevice8 *d) {
     s.active = 1;
     g_stats_draws++;
     s.top = g_on_top == 2 && !g_canvas_pass;
+    g_own++;                                     /* our own calls: not the game's (not captured) */
     if (s.top) { s.z = rs(d, D3DRS_ZENABLE); IDirect3DDevice8_SetRenderState(d, D3DRS_ZENABLE, D3DZB_FALSE); }
     if (g_on_mips) { s.mip = tss(d, D3DTSS_MIPFILTER); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR); }
+    g_own--;
     return s;
 }
 static void after_draw(IDirect3DDevice8 *d, struct saved s) {
     if (!s.active) return;
+    g_own++;
     if (s.top) IDirect3DDevice8_SetRenderState(d, D3DRS_ZENABLE, s.z);
     if (g_on_mips) IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, s.mip);
+    g_own--;
 }
 
 static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT start, UINT count) {
+    cap("D\n");
     FLUSH(self);
     log_draw(self, "DP", pt, count, NULL, 0, start, 0);
     struct saved s = before_draw(self);
@@ -303,6 +350,7 @@ static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT
     return hr;
 }
 static HRESULT __stdcall hk_DIP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIndex, UINT numV, UINT startIndex, UINT count) {
+    cap("D\n");
     FLUSH(self);
     log_draw(self, "DIP", pt, count, NULL, 0, minIndex, numV);
     struct saved s = before_draw(self);
@@ -607,6 +655,14 @@ static void flush(IDirect3DDevice8 *d) {
     int n = g_nrun;
     if (!n || g_in_flush) return;
     g_in_flush = 1; g_nrun = 0;
+    if (g_log || g_cap) {                       /* the run's text and what ended it */
+        char text[MAXRUN + 1]; int k = 0;
+        for (int i = 0; i < n; i++) { int g = g_run[g_run_dir < 0 ? n - 1 - i : i].g; text[k++] = g >= 0 && g_gl[g].cp > 31 && g_gl[g].cp < 127 ? (char)g_gl[g].cp : '?'; }
+        text[k] = 0;
+        if (g_log) fprintf(g_log, "   run \"%s\" (%d) ended by %s\n", text, n, g_why);
+        cap("# run \"%s\" (%d) ended by %s\n", text, n, g_why);
+    }
+    g_why = "";
     if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
@@ -673,6 +729,7 @@ static void flush(IDirect3DDevice8 *d) {
 }
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
     DWORD fvf = 0;
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
@@ -694,7 +751,13 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             }
             if (g_have_cand) emit_cand(self);
             if (gi >= 0 || cont) {
-                if (!cont || g_nrun == MAXRUN) flush(self);
+                if ((!cont || g_nrun == MAXRUN) && g_nrun) {
+                    const elem_t *l = &g_run[g_nrun - 1];
+                    snprintf(g_whybuf, sizeof g_whybuf, "the next glyph (%s %d) at x %.1f y %.1f baseline %.1f is not next to the last (x %.1f..%.1f, baseline %.1f)",
+                             gi >= 0 ? "cp" : "cell", gi >= 0 ? g_gl[gi].cp : -1, q[0].x, q[0].y, bl, l->v[0].x, l->v[1].x, l->bl);
+                    g_why = g_nrun == MAXRUN ? "a full run" : g_whybuf;
+                    flush(self);
+                }
                 if (gi >= 0 || g_nrun) {
                     if (g_nrun == 1 && dir) g_run_dir = dir;     /* the second glyph tells which way the text goes */
                     elem_t *e = &g_run[g_nrun++];
@@ -728,6 +791,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     return hr;
 }
 static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIdx, UINT numV, UINT count, const void *idx, D3DFORMAT ifmt, const void *data, UINT stride) {
+    cap("D\n");
     FLUSH(self);
     log_draw(self, "DIPUP", pt, count, data ? (const uint8_t *)data + (size_t)minIdx * stride : NULL, stride, minIdx, numV);
     struct saved s = before_draw(self);
@@ -736,34 +800,53 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
     return hr;
 }
 
-static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) { FLUSH(self); return ORIG(Scene_t, V_ENDSCENE)(self); }
+static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) { cap("E\n"); FLUSH(self); return ORIG(Scene_t, V_ENDSCENE)(self); }
 static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
+    cap("C %lu %lu %08lx %g %lu\n", (unsigned long)n, (unsigned long)f, (unsigned long)c, z, (unsigned long)st);
     FLUSH(self); return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
 }
 static HRESULT __stdcall hk_SetTransform(IDirect3DDevice8 *self, D3DTRANSFORMSTATETYPE t, const D3DMATRIX *m) {
+    if (g_cap && m) { cap("X %d", (int)t); for (int i = 0; i < 16; i++) cap(" %g", ((const float *)m)[i]); cap("\n"); }
     FLUSH(self); return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
 }
-static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) { FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
+static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) {
+    if (vp) cap("W %lu %lu %lu %lu %g %g\n", vp->X, vp->Y, vp->Width, vp->Height, vp->MinZ, vp->MaxZ);
+    FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
 /* state changes draw the collected name first, unless they set what is already set */
 static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTATETYPE st, DWORD v) {
+    cap("R %d %lu\n", (int)st, (unsigned long)v);
     /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
     int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
-    if (!keep && (g_nrun || g_have_cand) && !g_in_flush && rs(self, st) != v) sync(self);
+    if (!keep && (g_nrun || g_have_cand) && !g_in_flush && rs(self, st) != v) {
+        snprintf(g_whybuf, sizeof g_whybuf, "render state %d: %lu -> %lu", (int)st, (unsigned long)rs(self, st), (unsigned long)v);
+        g_why = g_whybuf; sync(self);
+    }
     return ORIG(SetRS_t, V_SETRS)(self, st, v);
 }
 static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD stage, D3DTEXTURESTAGESTATETYPE t, DWORD v) {
-    if ((g_nrun || g_have_cand) && !g_in_flush) { DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur); if (cur != v) sync(self); }
+    cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
+    if ((g_nrun || g_have_cand) && !g_in_flush) {
+        DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
+        if (cur != v) { snprintf(g_whybuf, sizeof g_whybuf, "stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self); }
+    }
     return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
 }
 typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
-static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) { FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h); }
+static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) { cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h); }
 static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
-    if ((g_nrun || g_have_cand) && !g_in_flush) { DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur); if (cur != h) sync(self); }
+    cap("V %lu\n", (unsigned long)h);
+    if ((g_nrun || g_have_cand) && !g_in_flush) {
+        DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
+        if (cur != h) { snprintf(g_whybuf, sizeof g_whybuf, "vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self); }
+    }
     return ORIG(SetVS_t, V_SETVS)(self, h);
 }
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     FLUSH(self);
+    cap("F\n");
+    if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; }
+    if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;
     if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
     if ((g_frame & 255) == 0 && g_font && g_tex0 != g_font) {
@@ -923,6 +1006,8 @@ EXPORT int hdui_uninstall(void) {
     if (rebind) IDirect3DDevice8_SetTexture(g_dev, 0, g_tex0);
     if (g_font) { IDirect3DBaseTexture8_Release(g_font); g_font = NULL; }
     if (g_log) { fclose(g_log); g_log = NULL; }
+    if (g_cap) { fclose(g_cap); g_cap = NULL; }
+    if (g_cap_next) { fclose(g_cap_next); g_cap_next = NULL; }
     g_dev = NULL; g_font = g_tex0 = NULL; g_swapped = 0;
     return ours ? 0 : 1;
 }
@@ -973,6 +1058,19 @@ EXPORT void hdui_menufont(int names) { g_menufont = names ? 1 : 0; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }
+
+/* record every call the game makes for the next `frames` frames, from the next Present (replay.exe --capture makes
+ * them again through hdui) */
+EXPORT int hdui_capture(const char *path, int frames) {
+    if (g_cap_next) fclose(g_cap_next);
+    g_cap_next = fopen(path, "w");
+    g_cap_frames = frames > 0 ? frames : 1;
+    if (g_cap_next) fprintf(g_cap_next, "# hdui capture, back buffer %u wide\n", g_bb_w);
+    return g_cap_next ? 0 : -1;
+}
+
+/* for replay.exe: a draw it does not make again (from a vertex buffer, or untransformed) still ends a run */
+EXPORT void hdui_debug_other(void) { if (g_dev) FLUSH(g_dev); }
 
 /* log every draw that uses the sheet for the next `frames` frames */
 EXPORT int hdui_log(const char *path, int frames) {

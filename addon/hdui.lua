@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.5.1';
+addon.version   = '0.5.2';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -38,6 +38,7 @@ ffi.cdef[[
     void hdui_stats(double* out);
     int hdui_canvas_log(const char* path, int frames);
     void hdui_canvas_stats(double* out);
+    int hdui_capture(const char* path, int frames);
 ]]
 
 local lib = nil;
@@ -50,7 +51,7 @@ local function save() core.save(cfgpath); end
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -83,6 +84,7 @@ end
 local function help()
     say('Type /hdui to open the settings window. Commands:');
     say('/hdui status, /hdui on | off, /hdui sqex (Square Enix\'s look in HD), /hdui reset (hdui\'s defaults)');
+    say('/hdui capture: records one frame of the screen as it is, for looking into a problem (capture.txt)');
     for _, s in ipairs(core.settings) do
         say(('/hdui %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
     end
@@ -153,6 +155,9 @@ ashita.events.register('command', 'command_cb', function (e)
     elseif (cmd == 'log') then
         local p = dir .. '\\frames.log';
         if (lib.hdui_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
+    elseif (cmd == 'capture') then
+        local p = dir .. '\\capture.txt';
+        if (lib.hdui_capture(p, 1) == 0) then say(('Recording everything the game draws in the next frame to %s.'):fmt(p)); else warn('Could not open capture.txt.'); end
     elseif (cmd == 'canvaslog') then
         local p = dir .. '\\canvas.log';
         if (lib.hdui_canvas_log(p, 2) == 0) then say(('Recording the menu canvas for two frames to %s.'):fmt(p)); else warn('Could not open canvas.log.'); end

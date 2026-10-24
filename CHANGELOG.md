@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+
+- `/hdui capture` records one frame of everything the game draws; `replay_cap.exe` draws it again through hdui
+  offline, pixel for pixel, so a problem seen in game can be looked at and fixed against the same screen
+- The frame log and the capture say what ended each run of letters
+
 ## 0.5.1
 
 - Menu words are laid out with the font's own advances and kerning: in Square Enix's spacing each word is then

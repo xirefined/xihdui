@@ -2,7 +2,9 @@
 
 The harnesses cover the native code on Windows' own Direct3D 8 and on the game's DXVK, and the addon's Lua offline.
 What only the game can show is listed here. After a change, go through the parts it touches; take a screenshot of
-anything that looks wrong (`/screenshot`), and `/hdui log` or `/hdui canvaslog` while it is on screen.
+anything that looks wrong (`/screenshot`), and `/hdui capture` while it is on screen: it records every call the
+game makes for one frame (addons\hdui\capture.txt), which `dll\replay_cap.exe` makes again through hdui offline to
+show the same screen, with a note of what ended each run of letters. (`/hdui log` and `/hdui canvaslog` record less.)
 
 ## Load
 

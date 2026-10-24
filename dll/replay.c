@@ -64,6 +64,8 @@ int main(int argc, char **argv) {
     }
     IDirect3DTexture8_UnlockRect(font, 0);
     if (install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
+    int (*capture)(const char *, int) = (void *)GetProcAddress(m, "hdui_capture");
+    if (getenv("HDUI_CAPTURE") && capture) capture(getenv("HDUI_CAPTURE"), 1);   /* for testing replay_cap */
     if (argc > 6) layout(atoi(argv[6]), -1, -1000);
     if (argc > 7) { if (!strcmp(argv[7], "sqex")) style(2, 1, -1000, -1); else style(2, 0, (float)atof(argv[7]), -1); }
     if (argc > 8) glyphs(!strcmp(argv[8], "natural"));
