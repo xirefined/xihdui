@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(here, '..', 'tools'))
 from textures import load
 
 K = 4
+BLEND = 1.4                                # rows: how much the vertical gradient is blended
+END_SOFT = 0.6                             # the ends' lighting kept (1 = the game's contrast)
 DEG = 3                                    # the lighting's polynomial degree (low: smooth, not the game's steps)
 
 def components(m):
@@ -128,7 +130,12 @@ if __name__ == '__main__':
     g = lambda u, v: np.stack([light(u, v) @ cg for cg in cgs], -1)
     # the rows' colours at their centres: the curve the body follows
     PCr = np.array([np.mean(c, 0) for c in rowsc], np.float64)
-    PC = PCr                         # (not blurred: the game's quick brightening under the top edge is its look)
+    # The bright band in the upper part reads as a pill on a pill: blended into the rest of the gradient by
+    # smoothing the rows' curve (a Gaussian over rows; the top and bottom rows, the rim, are kept)
+    sgr = BLEND
+    idx = np.arange(len(PCr)); kk = np.exp(-0.5 * ((idx[:, None] - idx[None, :]) / sgr) ** 2); kk /= kk.sum(1, keepdims=True)
+    PC = kk @ PCr
+    PC[0], PC[-1] = PCr[0], PCr[-1]
     PX = np.arange(len(PC)) + 0.5
     shadowc = []
     for pc in pieces:
@@ -160,7 +167,8 @@ if __name__ == '__main__':
         vr = np.clip(Y - pc['top'], 0, 2 * pc['rad'])
         prof3 = np.stack([pchip(PX, PC[:, c], vr) for c in range(3)], -1)
         g0 = g(np.zeros_like(v), v)
-        body = np.clip(prof3 * (g(u, v) / np.maximum(g0, 1e-3)), 0, 1)
+        ratio = g(u, v) / np.maximum(g0, 1e-3)
+        body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)       # the ends' highlight and shade, gentler
         cov = np.maximum(c0, c1)
         C0, C1, CV = c0[..., None], c1[..., None], cov[..., None]
         lum = np.where(C0 > 0, (body * C0 + S * C1 * (1 - C0)) / np.maximum(CV, 1e-6), S)   # the capsule over its shadow

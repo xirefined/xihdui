@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- Buttons: the bright band in the upper part blends into the rest of the gradient (no pill on a pill), and the
+  round ends' highlight and shade are gentler
+- Window titles: each letter leaves room in its cell for its soft dark edge (the S and o of "Solo" were cut)
+- Window type 1's silver lines crisp at full resolution: their exact width, an anti-aliased edge, and a smooth
+  shade across them instead of three steps (0.6.0 had blurred them)
+
 ## 0.6.0
 
 - Buttons: one smooth shading over the whole pill (no vertical lines where the round ends begin, no banding), the

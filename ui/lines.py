@@ -13,26 +13,26 @@ sys.path.insert(0, os.path.join(here, '..', 'tools'))
 from textures import load
 
 K = 4
-SIGMA = 0.45                               # texels: the glow's spread
-GAIN = 1.25                                # the core's brightness kept (the softening lowers the peak)
 
 def soft(p):
+    """crisp at K times: the line keeps its exact width (edges anti-aliased over about one HD pixel), and its shade
+    across it becomes a smooth curve through the game's rows (dim, bright, dim) instead of three flat steps"""
     H, W = p.shape[:2]
-    a = p[..., 3].astype(np.float32) / 255
-    pm = p[..., :3].astype(np.float32) / 255 * a[..., None]
-    sg = SIGMA * K; r = int(np.ceil(3 * sg)); ker = np.exp(-0.5 * (np.arange(-r, r + 1) / sg) ** 2); ker /= ker.sum()
-    def blur1(x, axis):                    # separable Gaussian, edges repeated (lines run off the texture's sides)
-        pad = [(0, 0)] * x.ndim; pad[axis] = (r, r)
-        xp = np.pad(x, pad, mode='edge')
-        return sum(ker[i] * np.take(xp, np.arange(i, i + x.shape[axis]), axis=axis) for i in range(len(ker)))
-    def up(ch):
-        big = np.repeat(np.repeat(ch, K, 0), K, 1)
-        return blur1(blur1(big, 0), 1)
-    A = np.clip(up(a) * GAIN, 0, 1)
-    C = np.stack([up(pm[..., c]) for c in range(3)], -1) * GAIN
-    C = np.clip(C / np.maximum(A, 1e-4)[..., None], 0, 1)
-    return np.dstack([C * 255, A[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
-
+    a = (p[..., 3] > 127).astype(np.float32)
+    col = p[..., :3].astype(np.float32) / 255
+    known = a > 0.5                              # transparent texels take a neighbour's shade (for the curve only)
+    c = col.copy()
+    while not known.all():
+        acc = np.zeros_like(c); cnt = np.zeros(c.shape[:2], np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sk = np.roll(np.roll(known, dy, 0), dx, 1); acc += np.where(sk[..., None], np.roll(np.roll(c, dy, 0), dx, 1), 0); cnt += sk
+        new = (~known) & (cnt > 0)
+        if not new.any(): break
+        c[new] = acc[new] / cnt[new][:, None]; known |= new
+    C = np.stack([np.asarray(Image.fromarray(c[..., i], 'F').resize((W * K, H * K), Image.BICUBIC), np.float32) for i in range(3)], -1)
+    A = np.repeat(np.repeat(a, K, 0), K, 1)
+    A = (A + np.roll(A, 1, 0) + np.roll(A, -1, 0) + np.roll(A, 1, 1) + np.roll(A, -1, 1) + 3 * A) / 8   # a 1-px soft edge
+    return np.dstack([C.clip(0, 1) * 255, A[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
 if __name__ == '__main__':
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)

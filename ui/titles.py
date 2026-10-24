@@ -46,7 +46,8 @@ if __name__ == '__main__':
         # where ours lands: pen at the ink box's left (plus sq), on the row's baseline
         x0 = (ix + sq) * K - ox; y0 = g['baseline'] * K - oy
         ys_, xs_ = np.nonzero(ink > 0.02)
-        L, R_, T, B = x0 + xs_.min(), x0 + xs_.max() + 1, y0 + ys_.min(), y0 + ys_.max() + 1
+        M = 2                                            # the soft rim behind a letter needs this much room too
+        L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
         # a letter that does not fit its cell is made smaller (not cut): uniformly, about its middle and its bottom
         s = min(1.0, (cx1 - cx0) / (R_ - L), (cy1 - cy0) / (B - T))
         if s < 0.999:
@@ -57,7 +58,7 @@ if __name__ == '__main__':
             fill, ink = rs(fill), rs(ink)
             ys_, xs_ = np.nonzero(ink > 0.02)
             x0 = midx - (xs_.min() + xs_.max() + 1) / 2; y0 = bot - (ys_.max() + 1)
-            L, R_, T, B = x0 + xs_.min(), x0 + xs_.max() + 1, y0 + ys_.min(), y0 + ys_.max() + 1
+            L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
         x0 += max(0, cx0 - L) - max(0, R_ - cx1); y0 += max(0, cy0 - T) - max(0, B - cy1)   # nudged inside
         x0, y0 = int(round(x0)), int(round(y0))
         # The game's letter goes; in its place a dark backing around ours (a thin soft rim around its outline, as the game's own letters have): the
