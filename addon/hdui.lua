@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.5.3';
+addon.version   = '0.5.5';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -34,6 +34,7 @@ ffi.cdef[[
     void hdui_canvas(int on);
     void hdui_glyphs(int natural);
     void hdui_menufont(int names);
+    void hdui_net(float size, int show);
     int hdui_log(const char* path, int frames);
     void hdui_stats(double* out);
     int hdui_canvas_log(const char* path, int frames);
@@ -45,13 +46,15 @@ local lib = nil;
 local dir = addon.path:gsub('[\\/]+$', '');
 local cfgpath = dir .. '\\hdui.cfg';
 
-local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
-local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); end
+-- messages go to the chat log, and to the remote log while a remote command runs (see remote below)
+local sink = nil;
+local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); if (sink) then sink[#sink + 1] = msg; end end
+local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end end
 local function save() core.save(cfgpath); end
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -121,16 +124,9 @@ ashita.events.register('unload', 'unload_cb', function ()
     lib = nil;
 end);
 
-ashita.events.register('d3d_present', 'present_cb', function ()
-    if (lib ~= nil) then
-        ui.render(imgui, { core = core, lib = lib, save = save, status = status, version = addon.version });
-    end
-end);
 
-ashita.events.register('command', 'command_cb', function (e)
-    local args = e.command:args();
-    if (#args == 0 or args[1]:lower() ~= '/hdui') then return; end
-    e.blocked = true;
+-- /hdui <cmd> [value]: args as from the command line (args[1] is '/hdui')
+local function run(args)
     if (lib == nil) then warn('hdui is not running (see the message from when it loaded).'); return; end
     local cmd, value = (args[2] or ''):lower(), args[3];
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
@@ -174,4 +170,57 @@ ashita.events.register('command', 'command_cb', function (e)
     else
         warn(('There is no /hdui %s. Type /hdui help for the list.'):fmt(cmd));
     end
+end
+
+ashita.events.register('command', 'command_cb', function (e)
+    local args = e.command:args();
+    if (#args == 0 or args[1]:lower() ~= '/hdui') then return; end
+    e.blocked = true;
+    run(args);
+end);
+
+--[[
+* remote: for working on hdui with the game open. A line written to remote.txt in this folder is run as a /hdui
+* command ("capture", "menuspacing 1.5", ...); "reload" reloads hdui (to pick up a new build), "screenshot" takes a
+* screenshot. Nothing else is accepted. What each command says goes to remote.log. The file is checked twice a
+* second and deleted once read.
+--]]
+local remote_tick = 0;
+local function remote()
+    local f = io.open(dir .. '\\remote.txt', 'r');
+    if (f == nil) then return; end
+    local lines = {};
+    for line in f:lines() do lines[#lines + 1] = line; end
+    f:close();
+    os.remove(dir .. '\\remote.txt');
+    local out = io.open(dir .. '\\remote.log', 'a');
+    for _, line in ipairs(lines) do
+        local cmd = line:gsub('^%s*/hdui%s*', ''):gsub('%s+$', '');
+        if (cmd ~= '') then
+            sink = {};
+            if (cmd == 'reload') then
+                AshitaCore:GetChatManager():QueueCommand(-1, '/addon reload hdui');
+                sink[1] = 'reloading hdui';
+            elseif (cmd == 'screenshot') then
+                AshitaCore:GetChatManager():QueueCommand(-1, '/screenshot');
+                sink[1] = 'screenshot taken';
+            else
+                local args = { '/hdui' };
+                for w in cmd:gmatch('%S+') do args[#args + 1] = w; end
+                local ok, err = pcall(run, args);
+                if (not ok) then sink[#sink + 1] = 'error: ' .. tostring(err); end
+            end
+            if (out) then out:write(('%s  %s  %s\n'):fmt(os.date('%H:%M:%S'), cmd, table.concat(sink, ' | '))); end
+            sink = nil;
+        end
+    end
+    if (out) then out:close(); end
+end
+
+ashita.events.register('d3d_present', 'present_cb', function ()
+    if (lib ~= nil) then
+        ui.render(imgui, { core = core, lib = lib, save = save, status = status, version = addon.version });
+    end
+    remote_tick = remote_tick + 1;
+    if (remote_tick >= 30) then remote_tick = 0; remote(); end
 end);

@@ -264,19 +264,26 @@ static int covers_screen(const uint8_t *v, UINT n, UINT stride) {
     }
     return x0 <= 1 && y0 <= 1 && x1 >= g_bb_w - 1.5f && y1 >= g_bb_h - 1.5f;
 }
+/* Textures found unable to be the canvas (not a render target, or the wrong size) are remembered by address and
+ * what they are: an address is reused when a texture is freed, so one that comes back as something else (the game's
+ * new canvas, after a reset) is looked at again. A draw that does not cover the screen rules out nothing: the same
+ * texture may be the composite in the next draw. */
 static void detect(IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stride) {
-    static IDirect3DBaseTexture8 *neg[16]; static int negi;
-    for (int i = 0; i < 16; i++) if (neg[i] == t) return;
+    static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];
+    static int negi;
     D3DSURFACE_DESC d;
-    if (IDirect3DBaseTexture8_GetType(t) == D3DRTYPE_TEXTURE && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d)) &&
-        (d.Usage & D3DUSAGE_RENDERTARGET) && d.Width >= 64 && d.Height >= 64 && d.Width <= g_bb_w && d.Height <= g_bb_h &&
-        (d.Width < g_bb_w || d.Height < g_bb_h) && covers_screen(v, n, stride)) {
-        g_canvas_tex = (IDirect3DTexture8 *)t; g_canvas_surf = NULL; g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
-        memset(neg, 0, sizeof neg);
-        LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d.Width, d.Height, (int)d.Format);
+    if (IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return;
+    for (int i = 0; i < 16; i++) if (neg[i].t == t && neg[i].w == d.Width && neg[i].h == d.Height && neg[i].usage == d.Usage) return;
+    if (!(d.Usage & D3DUSAGE_RENDERTARGET) || d.Width < 64 || d.Height < 64 || d.Width > g_bb_w || d.Height > g_bb_h ||
+        (d.Width == g_bb_w && d.Height == g_bb_h)) {
+        int k = negi++ & 15;
+        neg[k].t = t; neg[k].w = d.Width; neg[k].h = d.Height; neg[k].usage = d.Usage;
         return;
     }
-    neg[negi++ & 15] = t;
+    if (!covers_screen(v, n, stride)) return;
+    g_canvas_tex = (IDirect3DTexture8 *)t; g_canvas_surf = NULL; g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
+    memset(neg, 0, sizeof neg);
+    LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d.Width, d.Height, (int)d.Format);
 }
 
 /* --- hooks ------------------------------------------------------------------------------------------------------- */
@@ -742,3 +749,5 @@ EXPORT void hdui_canvas_stats(double *o) {
 /* for hdui.c: the canvas is being drawn into the shadow right now (so the UI is drawn at kx times its size) */
 int hdui_canvas_redirecting(void) { return g_active && g_redir; }
 float hdui_canvas_k(void) { return g_kx; }
+/* the game's menu canvas size (0 before it is found) */
+void hdui_canvas_size(UINT *w, UINT *h) { *w = g_cw; *h = g_ch; }

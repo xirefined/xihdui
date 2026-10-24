@@ -82,6 +82,9 @@ int hdui_canvas_uninstall(void);
 void hdui_canvas_enable(int on);
 int hdui_canvas_redirecting(void);
 float hdui_canvas_k(void);
+void hdui_canvas_size(UINT *w, UINT *h);
+static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
+static int g_net_show = 1;
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
@@ -183,8 +186,37 @@ static void cap(const char *fmt, ...) {
     va_list a; va_start(a, fmt); vfprintf(g_cap, fmt, a); va_end(a);
 }
 static int recognise(IDirect3DBaseTexture8 *b);
+/* Each texture the game binds during a capture is saved once, next to it: tex\<address>.tex = 'HDTX', u32 width,
+ * height, format, pitch, rows, then level 0 as it is in memory (rows of pitch bytes; for DXT formats a row is a row
+ * of 4x4 blocks). Render targets and others that cannot be read are left out. */
+static char g_cap_dir[MAX_PATH];
+static void *g_dumped[2048];
+static int g_ndumped;
+static void dump_tex(IDirect3DBaseTexture8 *t) {
+    if (!t || !g_cap_dir[0] || IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE) return;
+    for (int i = 0; i < g_ndumped; i++) if (g_dumped[i] == t) return;
+    if (g_ndumped == 2048) return;
+    g_dumped[g_ndumped++] = t;
+    IDirect3DTexture8 *tx = (IDirect3DTexture8 *)t;
+    D3DSURFACE_DESC d;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc(tx, 0, &d)) || d.Pool == D3DPOOL_DEFAULT || d.Width > 4096 || d.Height > 4096) return;
+    D3DLOCKED_RECT lr;
+    if (FAILED(IDirect3DTexture8_LockRect(tx, 0, &lr, NULL, D3DLOCK_READONLY))) return;
+    int dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT2 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT4 || d.Format == D3DFMT_DXT5;
+    uint32_t rows = dxt ? (d.Height + 3) / 4 : d.Height, hdr[5] = { d.Width, d.Height, (uint32_t)d.Format, (uint32_t)lr.Pitch, rows };
+    char path[MAX_PATH];
+    snprintf(path, sizeof path, "%s\\tex\\%p.tex", g_cap_dir, (void *)t);
+    FILE *f = fopen(path, "wb");
+    if (f) {
+        fwrite("HDTX", 1, 4, f); fwrite(hdr, 4, 5, f);
+        for (uint32_t y = 0; y < rows; y++) fwrite((const uint8_t *)lr.pBits + y * lr.Pitch, 1, lr.Pitch, f);
+        fclose(f);
+    }
+    IDirect3DTexture8_UnlockRect(tx, 0);
+}
 static void cap_tex(DWORD stage, IDirect3DBaseTexture8 *t) {
     if (!g_cap || g_own) return;
+    dump_tex(t);
     UINT w = 0, h = 0; DWORD fmt = 0;
     if (t && IDirect3DBaseTexture8_GetType(t) == D3DRTYPE_TEXTURE) {
         D3DSURFACE_DESC d;
@@ -392,6 +424,7 @@ enum { SET_SMALL = 2 };
 #define SMALL_SHAPES_GAME(set) ((set) >= SET_SMALL && ((set) - SET_SMALL) % 2 == 0)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
+static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
 static int g_menufont;                      /* small font: 0 the bold menu font, 1 the nameplate font */
 static kpair_t g_kp[4096]; static int g_nkp;
@@ -401,11 +434,12 @@ static float g_aw, g_ah, g_R, g_space;      /* atlas size, atlas px per sheet te
 static int g_on_layout = 1;
 /* per glyph set (0 names, 1 damage numbers): spacing 0 the font's (advances, kerning, tracking) or 1 Square Enix's
  * cells; tracking: extra space after every glyph, in sheet texels; size: scale around the baseline */
-#define NSETS 3                             /* 2: text on the menu canvas (party list...), any glyph set */
+#define NSETS 4                             /* 2: nameplate text on the menu canvas (party list...), 3: its labels */
 #define STYLE_MENU 2
-static int g_sqex[NSETS] = { 0, 0, 1 };
-static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f };
-static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f };
+#define STYLE_LABEL 3
+static int g_sqex[NSETS] = { 0, 0, 1, 1 };
+static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f, 1.0f };
+static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f, 1.0f };
 #define SQEX_PUNCT 2.0f                     /* in Square Enix's spacing: room on each side of a period or comma, texels */
 static double g_stats_runs, g_stats_glyphs;
 
@@ -609,43 +643,52 @@ static float ink_left(const elem_t *e) {
     return e->v[0].x + (g_gl[e->g].cx - r[0]) * (e->v[1].x - e->v[0].x) / r[2];
 }
 
+/* set 0's stand-in for a small-font punctuation mark beside nameplate text (its own font), or -1 */
+static int stand_in(const glyph_t *g) {
+    if (g->kind != K_SMALL || game_symbol(g)) return -1;
+    if (g->cp < 128) return ispunct(g->cp) ? g_cp0[g->cp] : -1;
+    return g->cp == 0x2026 ? g_cp0_ellipsis : -1;
+}
+
 /* Text on the menu canvas: each glyph at its own scale (the game draws the small font at one screen pixel per
- * texel, nameplate cells at about half), on the line's baseline, and laid out with the font's advances (and
- * kerning), keeping the gaps the game left for spaces it does not draw.
- * Square Enix's spacing: nameplate cells stay where the game put them (numbers line up in their columns); each word
- * of the small font is laid out by the font and fitted exactly into the width the game gave it.
- * The font's spacing: the whole line from its left edge (or its right edge, for numbers the game draws from the
- * right), plus the tracking. Punctuation beside nameplate digits is drawn in the nameplate font, except Square
- * Enix's own +, / and dash when those are wanted. */
+ * texel, nameplate cells at about half), on the line's baseline. A line is made of stretches of the bold label font
+ * (the small font) and stretches of nameplate text (cells, and the punctuation drawn beside them in the nameplate
+ * font); each follows its own setting (labelspacing, menuspacing):
+ *   Square Enix's spacing: nameplate glyphs stay where the game put them (numbers line up in their columns); a word
+ *   of the label font is laid out by the font (advances, kerning) and fitted into exactly the width the game gave it.
+ *   The font's spacing: laid out by the font from where the game started the stretch, plus the extra space; a
+ *   stretch never runs into the one before it; a number the game drew from the right keeps its right edge; a label
+ *   grows at most a tenth past its room (so it stays in its button).
+ * The gaps the game left for spaces it does not draw are kept. */
 static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
-    int sqex = g_sqex[STYLE_MENU];
-    float tracking = g_tracking[STYLE_MENU], size = g_size[STYLE_MENU];
+    float size = g_size[STYLE_MENU];
     const elem_t *re = &g_run[ref];
     int rr[4]; rect_of(re->v, rr);
     float rsx = (re->v[1].x - re->v[0].x) / rr[2], rsy = (re->v[2].y - re->v[0].y) / rr[3];
-    float base = re->bl;
+    float base = re->bl, k = 1.0f / g_R;
     int named = 0;
     for (int i = 0; i < n; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) named = 1;
-    /* tracking is in nameplate texels; a small-font texel is about twice one on screen */
-    float tpx = sqex ? 0 : tracking * (g_gl[re->g].kind == K_SMALL ? 0.5f * rsx : rsx);
-    float adv[MAXRUN], kn[MAXRUN], gap[MAXRUN];
-    int small[MAXRUN];                                    /* a small-font glyph drawn as itself */
+    float adv[MAXRUN], kn[MAXRUN], gap[MAXRUN], tpx[MAXRUN];
+    int small[MAXRUN];                                    /* a label-font glyph drawn as itself */
     for (int i = 0; i < n; i++) {
         const elem_t *e = &g_run[i];
         const vtx_t *q = e->v;
         gap[i] = i && q[0].x - g_run[i - 1].v[1].x > 1.0f ? q[0].x - g_run[i - 1].v[1].x : 0;   /* an undrawn space */
-        kn[i] = 0; small[i] = 0;
+        kn[i] = 0; small[i] = 0; tpx[i] = 0;
         if (e->g < 0) { gd[i] = -1; es[i] = ey[i] = 1; adv[i] = q[1].x - q[0].x; continue; }
         const glyph_t *g = &g_gl[e->g];
         int r[4]; rect_of(q, r);
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
-        int dg = e->g;
-        if (g->kind == K_SMALL && named && g->cp < 128 && ispunct(g->cp) && g_cp0[g->cp] >= 0 && !game_symbol(g)) dg = g_cp0[g->cp];
+        int dg = e->g, si = named ? stand_in(g) : -1;
+        if (si >= 0) dg = si;
         const glyph_t *G = &g_gl[dg];
         float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
         small[i] = dg == e->g && g->kind == K_SMALL;
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
+        /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
+        int st = small[i] ? STYLE_LABEL : STYLE_MENU;
+        tpx[i] = g_sqex[st] ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
          * letters only look apart. A capital after a small letter starts a word: give it a space. */
         if (small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
@@ -656,50 +699,51 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 kn[i] = kern(P->cp, G->cp) * (small[i] ? 0.47f * sx : rsx);
         }
     }
-    if (sqex) {
-        for (int i = 0; i < n; ) {
-            const elem_t *e = &g_run[i];
-            if (!small[i]) {                              /* cells, stand-ins and others: where the game put them */
-                if (e->g >= 0) {
-                    const glyph_t *g = &g_gl[e->g], *G = &g_gl[gd[i]];
-                    int r[4]; rect_of(e->v, r);
-                    float sx = (e->v[1].x - e->v[0].x) / r[2];
-                    px[i] = gd[i] != e->g ? e->v[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[i] * 0.5f   /* centred */
-                                          : e->v[0].x + g->sq * sx;
-                } else px[i] = e->v[0].x;
-                i++;
-                continue;
+    float prev_end = -1e9f, prev_game_end = 0;            /* where the last stretch ended: ours, and the game's */
+    for (int i = 0; i < n; ) {
+        int j = i;
+        while (j < n && small[j] == small[i]) j++;        /* a stretch: i..j-1 */
+        int lab = small[i], sqex = g_sqex[lab ? STYLE_LABEL : STYLE_MENU];
+        float gl = lab ? ink_left(&g_run[i]) : g_run[i].v[0].x;                   /* the game's left and right */
+        float gr = lab ? ink_left(&g_run[j - 1]) + g_gl[g_run[j - 1].g].cw * es[j - 1] / size : g_run[j - 1].v[1].x;
+        float rel[MAXRUN], pen = 0, trail = 0;
+        for (int m = i; m < j; m++) { if (m > i) pen += gap[m] + kn[m]; rel[m] = pen; pen += adv[m] + tpx[m]; trail = tpx[m]; }
+        float total = pen - trail;
+        if (sqex && !lab) {                               /* nameplate glyphs where the game put them */
+            for (int m = i; m < j; m++) {
+                const elem_t *e = &g_run[m];
+                if (e->g < 0) { px[m] = e->v[0].x; continue; }
+                const glyph_t *g = &g_gl[e->g], *G = &g_gl[gd[m]];
+                int r[4]; rect_of(e->v, r);
+                float sx = (e->v[1].x - e->v[0].x) / r[2];
+                px[m] = gd[m] != e->g ? e->v[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[m] * 0.5f   /* centred */
+                                      : e->v[0].x + g->sq * sx;
             }
-            int j = i;                                    /* a word of the small font: i..j-1 */
-            while (j < n && small[j]) j++;
-            float pen = 0, rel[MAXRUN];
-            for (int k = i; k < j; k++) { if (k > i) pen += gap[k] + kn[k]; rel[k] = pen; pen += adv[k]; }
-            float l = ink_left(&g_run[i]), r = ink_left(&g_run[j - 1]) + g_gl[g_run[j - 1].g].cw * es[j - 1] / size;
-            float fit = pen > 0 && j - i > 1 ? (r - l) / pen : 1;
-            for (int k = i; k < j; k++) px[k] = l + rel[k] * fit;
-            i = j;
+        } else if (sqex) {                                /* a label word fitted into the game's width */
+            float fit = total > 0 && j - i > 1 ? (gr - gl) / total : 1;
+            for (int m = i; m < j; m++) px[m] = gl + rel[m] * fit;
+        } else {
+            if (lab && j - i > 1 && total > (gr - gl) * 1.1f && total > 0) {   /* a label stays near its room */
+                for (int m = i; m < j; m++) rel[m] *= (gr - gl) * 1.1f / total;
+                total = (gr - gl) * 1.1f;
+            }
+            float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl;   /* a number drawn from the right */
+            if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
+            for (int m = i; m < j; m++) px[m] = start + rel[m];
         }
-        return base;
+        prev_end = px[j - 1] + adv[j - 1]; prev_game_end = gr;
+        i = j;
     }
-    float pen = 0, trail = 0, rel[MAXRUN];
-    for (int i = 0; i < n; i++) {
-        if (i) pen += gap[i] + kn[i];
-        rel[i] = pen;
-        pen += adv[i] + tpx; trail = tpx;
+    /* punctuation in the nameplate font between two glyphs (the colon in 21:30): centred between their ink */
+    for (int i = 1; i + 1 < n; i++) {
+        if (g_run[i].g < 0 || gd[i] == g_run[i].g || g_run[i - 1].g < 0 || g_run[i + 1].g < 0) continue;
+        const glyph_t *A = &g_gl[gd[i - 1]], *G = &g_gl[gd[i]], *B = &g_gl[gd[i + 1]];
+        if (A->kind == K_SPACE || B->kind == K_SPACE || gap[i] || gap[i + 1]) continue;
+        float ar = px[i - 1] - A->ox * k * es[i - 1] + A->fs[2] * k * es[i - 1];      /* right of the one before */
+        float bl = px[i + 1] - B->ox * k * es[i + 1];                                 /* left of the one after */
+        float w = G->fs[2] * k * es[i];
+        px[i] = (ar + bl) * 0.5f - w * 0.5f + G->ox * k * es[i];
     }
-    float total = pen - trail;
-    /* menu labels (small-font text only) grow at most a tenth past the room the game gave them, so a label stays
-     * in its button however much space is added */
-    int labels = 1;
-    for (int i = 0; i < n; i++) if (!small[i]) labels = 0;
-    float room = (g_run[n - 1].v[1].x - g_run[0].v[0].x) * 1.1f;
-    if (labels && n > 1 && total > room && total > 0) {
-        for (int i = 0; i < n; i++) rel[i] *= room / total;
-        total = room;
-    }
-    float left = small[0] ? ink_left(&g_run[0]) : g_run[0].v[0].x;
-    float start = g_run_dir < 0 ? g_run[n - 1].v[1].x - total : left;
-    for (int i = 0; i < n; i++) px[i] = start + rel[i];
     return base;
 }
 
@@ -733,12 +777,22 @@ static void flush(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
+         * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
+        if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && (g_net_size != 1.0f || !g_net_show)) {
+            UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+            if (cw && g_run[0].v[0].x > cw * 0.8f && g_run[0].v[0].y < ch * 0.12f) {
+                if (!g_net_show) goto done;
+                float right = g_run[n - 1].v[1].x;
+                for (int i = 0; i < n; i++) { px[i] = right - (right - px[i]) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
+            }
+        }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
         /* A faint pass of menu text is the shadow under a button label: drawn soft (several faint copies around
          * it), as it was when the whole menu was drawn small and stretched, so the label sits in its button. */
         DWORD a0 = g_run[0].v[0].c >> 24;
-        int soft = g_canvas_pass && a0 < 0x60, passes = soft ? 9 : 1;
+        int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
         /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
         g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
@@ -774,6 +828,7 @@ static void flush(IDirect3DDevice8 *d) {
         }
         g_stats_runs++;
     }
+done:
     ORIG(SetTex_t, V_SETTEX)(d, 0, g_swapped ? (IDirect3DBaseTexture8 *)g_hd : g_tex0);
     after_draw(d, s);
     release_run(n);
@@ -789,11 +844,13 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
         if (is_quad(q) && g_swapped) {
-            if (g_npend) {                              /* states changed since the last glyph: set back, or the run ends */
+            int gi = find_glyph(q, g_canvas_pass);
+            /* states changed since the last glyph: set back, or the run ends (a space is never drawn: the states it
+             * comes with do not matter) */
+            if (g_npend && !(gi >= 0 && g_gl[gi].kind == K_SPACE)) {
                 if (pend_settled(g_whybuf, sizeof g_whybuf)) g_npend = 0;
                 else { g_why = g_whybuf; sync(self); }
             }
-            int gi = find_glyph(q, g_canvas_pass);
             float bl = baseline_of(gi, q);
             const elem_t *last = g_nrun ? &g_run[g_nrun - 1] : NULL;
             int dir = 0, cont = 0;
@@ -992,6 +1049,8 @@ static int load_glyphs(const char *path) {
     for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < g_ngl; i++)
             if (g_gl[i].set == 0 && g_gl[i].cp < 128 && g_cp0[g_gl[i].cp] < 0 && (pass || g_gl[i].res == 2)) g_cp0[g_gl[i].cp] = (int16_t)i;
+    g_cp0_ellipsis = -1;
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
     if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, h[0], h[1], h[2], 0, D3DFMT_A8L8, D3DPOOL_MANAGED, &g_atlas))) { fclose(f); return -14; }
     for (uint32_t l = 0; l < h[2]; l++) {
         uint32_t lw = h[0] >> l ? h[0] >> l : 1, lh = h[1] >> l ? h[1] >> l : 1;
@@ -1117,6 +1176,9 @@ EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
  * nameplate digits in the nameplate font) */
 EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
 
+/* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
+EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }
+
 /* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
 EXPORT void hdui_menufont(int names) { g_menufont = names ? 1 : 0; }
 
@@ -1128,6 +1190,11 @@ EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = si
 EXPORT int hdui_capture(const char *path, int frames) {
     if (g_cap_next) fclose(g_cap_next);
     g_cap_next = fopen(path, "w");
+    snprintf(g_cap_dir, sizeof g_cap_dir, "%s", path);           /* textures go to <capture's folder>\tex */
+    char *slash = strrchr(g_cap_dir, '\\');
+    if (slash) *slash = 0; else g_cap_dir[0] = 0;
+    if (g_cap_dir[0]) { char t[MAX_PATH]; snprintf(t, sizeof t, "%s\\tex", g_cap_dir); CreateDirectoryA(t, NULL); }
+    g_ndumped = 0;
     g_cap_frames = frames > 0 ? frames : 1;
     if (g_cap_next) fprintf(g_cap_next, "# hdui capture, back buffer %u wide\n", g_bb_w);
     return g_cap_next ? 0 : -1;

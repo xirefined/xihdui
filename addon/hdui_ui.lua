@@ -17,11 +17,18 @@ local TIPS = {
     canvas = 'Menus, the chat log, the party list and the map drawn at your screen\'s resolution instead of small and stretched.\nThe Menus tab needs this on.',
     size = 'Relative to the game\'s size. Text grows upward from its baseline.',
     dmgsize = 'Relative to the game\'s size. Numbers grow upward from their baseline.',
+    nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
+    netsize = 'Smaller keeps them inside the Network window and clear of its title. They shrink toward their right edge.',
 };
 local SPACING_TIPS = {
     sqex = 'Each letter where the game puts it, drawn in HD.',
     font = 'The font\'s own letter widths and kerning, plus the extra space below.',
     extra = 'Space added between letters, in steps of a quarter. 0 is the font\'s own spacing; negative is tighter.',
+};
+-- what a spacing setting applies to, under its name
+local SPACING_NOTES = {
+    menuspacing = 'Names in the party list, numbers, the clock: text in the nameplate font.',
+    labelspacing = 'STR, Blue Mage, button labels: text in the bold menu font. Labels stay in their buttons.',
 };
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
@@ -70,6 +77,7 @@ end
 local function draw_spacing(imgui, env, s)
     local v = env.core.values[s.key];
     imgui.Text(s.label);
+    if (SPACING_NOTES[s.key] ~= nil and imgui.IsItemHovered()) then imgui.SetTooltip(SPACING_NOTES[s.key]); end
     imgui.Indent(16);
     if (imgui.RadioButton('Square Enix\'s spacing##' .. s.key, v == 'sqex')) then set(env, s.key, 'sqex'); end
     tooltip(imgui, SPACING_TIPS.sqex);

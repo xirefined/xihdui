@@ -58,7 +58,7 @@ local function check_depth(v)
 end
 
 -- glyph sets / styles in the DLL
-local NAMES, DAMAGE, MENUS = 0, 1, 2
+local NAMES, DAMAGE, MENUS, LABELS = 0, 1, 2, 3
 
 local function apply_spacing(style)
     return function (lib, v)
@@ -101,14 +101,21 @@ core.settings = {
       apply = apply_spacing(DAMAGE), words = spacing_words },
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
       apply = apply_size(DAMAGE), words = size_words },
-    { key = 'menuspacing', group = 'Menus', label = 'Menu text spacing', default = 'sqex', check = check_spacing,
+    { key = 'menuspacing', group = 'Menus', label = 'Names and numbers spacing', default = 'sqex', check = check_spacing,
       apply = apply_spacing(MENUS), words = spacing_words },
+    { key = 'labelspacing', group = 'Menus', label = 'Labels and buttons spacing', default = 'sqex', check = check_spacing,
+      apply = apply_spacing(LABELS), words = spacing_words },
     { key = 'menufont', group = 'Menus', label = 'Menu font', default = 'bold', check = check_menufont,
       apply = function (lib, v) lib.hdui_menufont(v == 'names' and 1 or 0); end,
       words = function (v)
           if (v == 'names') then return 'the nameplate font everywhere'; end
           return 'bold, like the game\'s labels and buttons';
       end },
+    { key = 'nettext', group = 'Menus', label = 'Network numbers', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_net(-1, v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
+    { key = 'netsize', group = 'Menus', label = 'Network numbers size', default = '1', check = check_size,
+      apply = function (lib, v) lib.hdui_net(tonumber(v), -1); end, words = size_words },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
       apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
       words = function (v)
@@ -123,7 +130,7 @@ core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', menufont = 'bold', glyphs = 'game', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', menufont = 'bold', glyphs = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus' };
 -- what each group covers, at the top of its tab
 core.group_notes = {

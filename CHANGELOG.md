@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.5
+
+- The menu font fitted to the game's own pixels, glyph by glyph (width, weight, position; `fonts\fit_small.py`,
+  scored against the game, with a comparison sheet): heavier and more upright, as the game's labels are
+- Separate spacing for labels and buttons (`/hdui labelspacing`) and for names and numbers in menus
+  (`/hdui menuspacing`): the party names can be spaced out while "Blue Mage" and the buttons are not
+- The party list's "…" in the nameplate font, as tight as the game's; the clock's colon centred between the digits;
+  a space the game draws with another blend mode no longer splits "Level 63"
+- The network panel's numbers can be made smaller (`/hdui netsize`) or hidden (`/hdui nettext off`)
+- Fixed: the menu canvas could go unfound (menus not in HD) when the game made it at the address of a texture
+  ruled out before, e.g. after a device reset; one native test in four failed because of it
+- Button-label shadows soft only on labels (a faint number no longer glows)
+- For working on hdui with the game open: captures save every texture they use, `replay_cap.exe` draws a capture
+  with those textures, and the addon runs /hdui commands written to `remote.txt` (`tools\remote.ps1`)
+
 ## 0.5.3
 
 - Menu text stays whole: around every menu letter the game turns blending off and on again, and each of those

@@ -27,13 +27,23 @@ def uniform(name):
 def parse_spec(spec):
     """'<font file>[@key=value...]': upright (degrees), weight (texels bolder), fit (1: letters' widths brought
     toward the game's, 0: the font's own), xs (a width scale instead of one taken from the game's glyphs), radius
-    (outline, texels), outline (its brightness), fill (the letters' brightness). Returns (path, options)."""
+    (outline, texels), outline (its brightness), fill (the letters' brightness), fitfile (fit_small.py's per-glyph fit,
+    a path relative to this folder). Returns (path, options)."""
     path, *rest = spec.split('@')
     opts = {}
     for kv in rest:
         k, _, v = kv.partition('=')
-        opts[k] = float(v)
+        try: opts[k] = float(v)
+        except ValueError: opts[k] = v
     return path, opts
+
+def embolden(f, px):
+    """f grown by px pixels all round (a fraction blends the two nearest whole widths; negative thins)"""
+    if abs(px) < 1e-3: return f
+    filt = ImageFilter.MaxFilter if px > 0 else ImageFilter.MinFilter
+    a = abs(px); k0 = int(np.floor(a)); t = a - k0
+    def grow(k): return f if k == 0 else np.asarray(Image.fromarray(f, 'F').filter(filt(2 * k + 1)), np.float32)
+    return grow(k0) * (1 - t) + grow(k0 + 1) * t if t > 1e-3 else grow(k0)
 
 class Font:
     def __init__(self, path, S, R, upright=0.0, weight=0.0, fit=True, xs=None):
@@ -41,6 +51,7 @@ class Font:
         artist drew their stems straight); fit: bring each letter's width toward the game's (a little)"""
         self.path, self.S, self.R, self.upright, self.weight = path, S, R, upright, weight
         self.fit = (0.8, 1.15) if fit else (1.0, 1.0)
+        self.over = {}                  # per-glyph adjustments (fit_small.py): dx (texels), xscale, weight
         self.cap = S['H']['baseline'] - S['H']['fill'][1]
         f0 = ImageFont.truetype(path, 200)
         probe = Image.new('L', (400, 400), 0); ImageDraw.Draw(probe).text((50, 300), 'H', font=f0, fill=255, anchor='ls')
@@ -56,7 +67,7 @@ class Font:
             if len(cols): widths.append(g['fill'][2] * R / (cols.max() - cols.min() + 1))
         self.xs = float(xs) if xs else float(np.median(widths))
 
-    def _draw(self, ch, xs, lean):
+    def _draw(self, ch, xs, lean, weight=None):
         R = self.R
         W, H = int((self.cap * 2.5 + 12) * R) * SS, int((self.cap * 2.4 + 8) * R) * SS
         px0, py0 = 6 * R * SS, int((self.cap * 1.5 + 4) * R * SS)
@@ -64,8 +75,8 @@ class Font:
         k = np.tan(np.radians(lean))                 # x' = x0 + (x - x0) * xs - k * (y0 - y): lean back about the baseline
         im = im.transform(im.size, Image.AFFINE, (1 / xs, -k, px0 - px0 / xs + k * py0, 0, 1, 0), resample=Image.BILINEAR)
         f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
-        k = int(round(self.weight * R))               # bolder: the game's pixel strokes are whole texels
-        if k > 0: f = np.asarray(Image.fromarray(f, 'F').filter(ImageFilter.MaxFilter(2 * k + 1)), np.float32)
+        wt = self.weight if weight is None else weight
+        f = embolden(f, wt * R)                       # bolder: the game's pixel strokes are whole texels
         return f, px0 / SS, py0 / SS
 
     def glyph(self, name, mode):
@@ -90,6 +101,15 @@ class Font:
             fill = np.zeros((fh * R + 2 * pad, fw * R + 2 * pad), np.float32); fill[pad:-pad, pad:-pad] = f
             return fill, pad - R, pad + (g['baseline'] - fy) * R, 0.0, float(iw)
         lean = self.upright if (ch.isupper() or ch.isdigit()) else 0.0
+        ov = self.over.get(name)
+        if ov is not None:                               # fitted to the game's pixels: its own width, weight, offset
+            xs = self.xs * ov.get('xscale', 1.0)
+            fill, ox, oy = self._draw(ch, xs, lean, ov.get('weight'))
+            cols = np.nonzero((fill > 0.5).any(axis=0))[0]
+            fcx = ((cols.min() + cols.max() + 1) / 2 - ox) / R if len(cols) else 0.0
+            ox -= R
+            adv = self.fnt.getlength(ch) * xs / (R * SS) + 2.0
+            return fill, ox, oy, float(fw / 2 - fcx + ov.get('dx', 0.0)), float(adv)
         fill, ox, oy = self._draw(ch, self.xs, lean)
         cols = np.nonzero((fill > 0.5).any(axis=0))[0]
         want = 1.0

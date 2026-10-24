@@ -20,9 +20,34 @@
 static struct { char id[24]; IDirect3DTexture8 *t; } g_tex[MAXTEX];
 static int g_ntex;
 
+static char g_texdir[MAX_PATH];                 /* the capture's tex folder (textures it saved), or empty */
+
+/* the game's texture as the capture saved it (tex\<id>.tex), or NULL */
+static IDirect3DTexture8 *saved_tex(IDirect3DDevice8 *dev, const char *id) {
+    char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\%s.tex", g_texdir, id);
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    char magic[4]; uint32_t h[5]; IDirect3DTexture8 *t = NULL;
+    if (fread(magic, 1, 4, f) == 4 && !memcmp(magic, "HDTX", 4) && fread(h, 4, 5, f) == 5 &&
+        SUCCEEDED(IDirect3DDevice8_CreateTexture(dev, h[0], h[1], 1, 0, (D3DFORMAT)h[2], D3DPOOL_MANAGED, &t))) {
+        D3DLOCKED_RECT lr;
+        if (SUCCEEDED(IDirect3DTexture8_LockRect(t, 0, &lr, NULL, 0))) {
+            uint8_t *row = malloc(h[3]);
+            for (uint32_t y = 0; y < h[4] && fread(row, 1, h[3], f) == h[3]; y++)
+                memcpy((uint8_t *)lr.pBits + y * lr.Pitch, row, h[3] < (uint32_t)lr.Pitch ? h[3] : (uint32_t)lr.Pitch);
+            free(row);
+            IDirect3DTexture8_UnlockRect(t, 0);
+        }
+    }
+    fclose(f);
+    return t;
+}
+
 static IDirect3DTexture8 *stand_in(IDirect3DDevice8 *dev, const char *id, UINT w, UINT h) {
     for (int i = 0; i < g_ntex; i++) if (!strcmp(g_tex[i].id, id)) return g_tex[i].t;
     if (g_ntex == MAXTEX) return NULL;
+    IDirect3DTexture8 *saved = g_texdir[0] ? saved_tex(dev, id) : NULL;
+    if (saved) { snprintf(g_tex[g_ntex].id, sizeof g_tex[g_ntex].id, "%s", id); g_tex[g_ntex++].t = saved; return saved; }
     if (w == 0 || h == 0) return NULL;
     if (w > 512) w = 512;
     if (h > 512) h = 512;
@@ -48,6 +73,8 @@ int main(int argc, char **argv) {
     if (!f) { printf("no capture\n"); return 2; }
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
     char *text = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
+    snprintf(g_texdir, sizeof g_texdir, "%s", argv[4]);              /* <capture's folder>\tex */
+    { char *sl = strrchr(g_texdir, '\\'); if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
 
     HMODULE m = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
@@ -92,11 +119,17 @@ int main(int argc, char **argv) {
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
         if (!strcmp(k, "menufont") && menufont) menufont(!strcmp(v, "names"));
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
+        void (*net)(float, int) = (void *)GetProcAddress(m, "hdui_net");
+        if (net && !strcmp(k, "netsize")) net((float)atof(v), -1);
+        if (net && !strcmp(k, "nettext")) net(-1, !strcmp(v, "on"));
+        if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
     }
 
     IDirect3DSurface8 *bb = NULL, *zs = NULL;
     IDirect3DDevice8_GetRenderTarget(dev, &bb); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs);
-    IDirect3DTexture8 *cv = NULL; IDirect3DSurface8 *cvs = NULL; UINT cw = 0, ch = 0;   /* the menu canvas */
+    /* render targets the game draws to, by size (the menu canvas, and any small ones): a texture of the same size
+     * bound later is that target */
+    struct { UINT w, h; IDirect3DTexture8 *t; IDirect3DSurface8 *s; } rts[8]; int nrt = 0;
     static uint8_t vbuf[1 << 20];
     int saved = 0;
     int trace = getenv("REPLAY_TRACE") != NULL, shader = 0;   /* shader: the game's own vertex declaration is set */
@@ -113,8 +146,8 @@ int main(int argc, char **argv) {
                 if (sscanf(p + 2, "%lu %23s %u %u %lu %d", &st, id, &tw, &th, &fmt, &sheet) == 6) {
                     IDirect3DBaseTexture8 *t = NULL;
                     if (sheet) t = (IDirect3DBaseTexture8 *)font;
-                    else if (cv && tw == cw && th == ch) t = (IDirect3DBaseTexture8 *)cv;
-                    else if (strcmp(id, "00000000") && strcmp(id, "(nil)") && tw) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
+                    for (int r = 0; r < nrt && !t; r++) if (rts[r].w == tw && rts[r].h == th) t = (IDirect3DBaseTexture8 *)rts[r].t;
+                    if (!t && strcmp(id, "00000000") && strcmp(id, "(nil)") && tw) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
                     IDirect3DDevice8_SetTexture(dev, st, t);
                 }
             } else if (c == 'R') {
@@ -140,8 +173,15 @@ int main(int argc, char **argv) {
                 if (sscanf(p + 2, "%u %u %d", &rw, &rh, &z) == 3) {
                     if (rw >= BW || rw == 0) IDirect3DDevice8_SetRenderTarget(dev, bb, zs);
                     else {
-                        if (!cv) { cw = rw; ch = rh; IDirect3DDevice8_CreateTexture(dev, cw, ch, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &cv); IDirect3DTexture8_GetSurfaceLevel(cv, 0, &cvs); }
-                        IDirect3DDevice8_SetRenderTarget(dev, cvs, NULL);
+                        int r = 0;
+                        while (r < nrt && (rts[r].w != rw || rts[r].h != rh)) r++;
+                        if (r == nrt && nrt < 8) {
+                            rts[r].w = rw; rts[r].h = rh; rts[r].t = NULL; rts[r].s = NULL;
+                            IDirect3DDevice8_CreateTexture(dev, rw, rh, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &rts[r].t);
+                            if (rts[r].t) IDirect3DTexture8_GetSurfaceLevel(rts[r].t, 0, &rts[r].s);
+                            nrt++;
+                        }
+                        if (r < nrt && rts[r].s) IDirect3DDevice8_SetRenderTarget(dev, rts[r].s, NULL);
                     }
                 }
             } else if (c == 'D' || c == 'B') {

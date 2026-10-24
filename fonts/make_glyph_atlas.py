@@ -148,7 +148,7 @@ def ink_of(fill, radius_px):
     return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
 
 # natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
-NAME_PUNCT = ':%()-+\''
+NAME_PUNCT = ':%()-+\'\u2026'
 
 def build_small(setno, sj, dat, fpath, mode):
     """The small font (menu labels and buttons), drawn as small_render.py says: 'game' keeps Square Enix's shapes
@@ -165,6 +165,8 @@ def build_small(setno, sj, dat, fpath, mode):
     RADIUS = o.get('radius', 1.0) * R                          # the game's outline: one texel
     OUTL = o.get('outline', 0.0)
     font = Font(path, S, R, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))
+    if o.get('fitfile'):                                       # each glyph fitted to the game's pixels
+        font.over = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), o['fitfile']), encoding='utf-8'))['glyphs']
     items = []
     for name, g in S.items():
         ix, iy, iw, ih = g['ink']
@@ -199,14 +201,15 @@ def build_punct(setno, fpath, caps, fitj):
         W, H = int(float(caps) * 2 * R) * SS, int(float(caps) * 2.2 * R) * SS
         px0, py0 = 6 * R * SS, int(float(caps) * 1.6 * R * SS)
         im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
-        im = im.transform(im.size, Image.AFFINE, (1 / XS, 0, px0 - px0 / XS, 0, 1, 0), resample=Image.BILINEAR)
+        xs = XS * (0.72 if ch == '\u2026' else 1.0)   # the ellipsis as tight as the game's three dots
+        im = im.transform(im.size, Image.AFFINE, (1 / xs, 0, px0 - px0 / xs, 0, 1, 0), resample=Image.BILINEAR)
         k = int(round(fit['weight_px'] * R * SS))
         if k > 0: im = im.filter(ImageFilter.MaxFilter(2 * k + 1))
         f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
         ink = ink_of(f, ol['radius_px'] * R)
         ys_, xs_ = np.nonzero(ink > 0.002)
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
-        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=fnt.getlength(ch) / (R * SS) * XS,
+        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=fnt.getlength(ch) / (R * SS) * xs,
                           sq=0.0, base=0.0, outl=ol['colour'],
                           slot=dict(fill=f[t:b, l:r], ink=ink[t:b, l:r], flum=np.full((b - t, r - l), ol['fill']), ox=px0 / SS - l, oy=py0 / SS - t)))
     return items
