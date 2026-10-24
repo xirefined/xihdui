@@ -184,13 +184,13 @@ int main(int argc, char **argv) {
     /* relayout: "Zof" drawn as the game does (one quad per glyph, cells side by side, 4 px per texel) */
     config(1, 0, 1, -1);
     layout(1, 0, 1.5f);
-    struct gl { short cx, cy, cw, ch; unsigned short cp, kind; float base, adv; unsigned short fs[4], is[4]; float ox, oy, sq; unsigned short set, res; } __attribute__((packed)) gls[512];
+    struct gl { short cx, cy, cw, ch; unsigned short cp, kind; float base, adv; unsigned short fs[4], is[4]; float ox, oy, sq; unsigned short set, res; } __attribute__((packed)) gls[1024];
     unsigned hdr[5] = { 0 };
     f = fopen(argv[3], "rb");
-    if (f) { fseek(f, 4, SEEK_SET); fread(hdr, 4, 5, f); fseek(f, 8, SEEK_CUR); fread(gls, sizeof gls[0], hdr[3] < 512 ? hdr[3] : 512, f); fclose(f); }
+    if (f) { fseek(f, 4, SEEK_SET); fread(hdr, 4, 5, f); fseek(f, 8, SEEK_CUR); fread(gls, sizeof gls[0], hdr[3] < 1024 ? hdr[3] : 1024, f); fclose(f); }
     {   /* one baseline for every nameplate cell of a row's height (the game's pixels put a few a texel higher) */
         float b1 = -1, b6 = -2;
-        for (unsigned k = 0; k < hdr[3] && k < 512; k++) if (gls[k].set == 0 && !gls[k].res && gls[k].kind == 0) {
+        for (unsigned k = 0; k < hdr[3] && k < 1024; k++) if (gls[k].set == 0 && !gls[k].res && gls[k].kind == 0) {
             if (gls[k].cp == '1') b1 = gls[k].base;
             if (gls[k].cp == '6') b6 = gls[k].base;
         }

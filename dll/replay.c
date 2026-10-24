@@ -1,6 +1,6 @@
 /* replay: draws the font-sheet text of one logged frame of the menu canvas through hdui, on a 4K back buffer, and
  * saves it as a BMP, to see menu text the way the game would show it without the game.
- *   replay.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin quads.txt out.bmp [layout 0|1] [spacing sqex|<n>] [glyphs game|natural]
+ *   replay.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin quads.txt out.bmp [layout 0|1] [spacing sqex|<n>] [glyphs game|natural] [font bold|names]
  * quads.txt: one quad per line, as the game drew it on its 1010x568 canvas: x0 y0 x1 y1 u0 v0 u1 v1 colour (hex). */
 #define COBJMACROS
 #include <windows.h>
@@ -67,6 +67,8 @@ int main(int argc, char **argv) {
     if (argc > 6) layout(atoi(argv[6]), -1, -1000);
     if (argc > 7) { if (!strcmp(argv[7], "sqex")) style(2, 1, -1000, -1); else style(2, 0, (float)atof(argv[7]), -1); }
     if (argc > 8) glyphs(!strcmp(argv[8], "natural"));
+    void (*menufont)(int) = (void *)GetProcAddress(m, "hdui_menufont");
+    if (argc > 9 && menufont) menufont(!strcmp(argv[9], "names"));
 
     IDirect3DTexture8 *cv = NULL; IDirect3DSurface8 *cvs = NULL, *bb = NULL, *zs = NULL;
     IDirect3DDevice8_CreateTexture(dev, CW, CH, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &cv);

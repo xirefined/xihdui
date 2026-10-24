@@ -83,6 +83,30 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     t.ok(has(im, 'disabled', 'status line'), 'status shown')
 end)
 
+t.case('each tab says what it covers; the Menus tab says when it cannot take effect', function ()
+    core.reset_values()
+    local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
+    ui.render(im, env(mocklib()))
+    for _, g in ipairs(core.groups) do t.ok(has(im, 'wrapped', core.group_notes[g]), 'note for ' .. g) end
+    t.ok(not has(im, 'disabled', 'Menus at full resolution'), 'no notice while the canvas is on')
+    t.ok(has(im, 'checkbox', 'HD fonts##layout'), 'HD fonts is a general setting')
+    t.ok(has(im, 'radio', 'The nameplate font##menufont') and has(im, 'radio', 'The font\'s own##glyphs'), 'font and symbol choices')
+    core.set(nil, 'canvas', 'off')
+    im = fake_imgui(); im.open_tabs['*'] = true
+    ui.render(im, env(mocklib()))
+    t.ok(has(im, 'disabled', 'Menus at full resolution'), 'notice with the canvas off')
+end)
+
+t.case('a choice click sets that value', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local im = fake_imgui(); im.open_tabs['*'] = true
+    im.clicks['The nameplate font##menufont'] = true
+    im.clicks['The font\'s own##glyphs'] = true
+    ui.render(im, e)
+    t.eq(core.values.menufont, 'names'); t.eq(core.values.glyphs, 'natural')
+end)
+
 t.case('clicks change settings, reach the DLL and save', function ()
     core.reset_values()
     local lib = mocklib(); local e = env(lib)

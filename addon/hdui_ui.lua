@@ -1,7 +1,7 @@
 --[[
-* hdui_ui - the settings window (/hdui opens it). One tab per group of settings from hdui_core; every change is
-* applied at once and saved. Drawn with Ashita's imgui binding; `imgui` is passed in so the window can be tested
-* with a stand-in (tests\test_ui.lua).
+* hdui_ui - the settings window (/hdui opens it). One tab per group of settings from hdui_core, each opening with a
+* line on what it covers; every change is applied at once and saved. Drawn with Ashita's imgui binding; `imgui` is
+* passed in so the window can be tested with a stand-in (tests\test_ui.lua).
 --]]
 
 local ui = {};
@@ -9,6 +9,20 @@ local ui = {};
 local SPACING_MIN, SPACING_MAX = -2.0, 8.0
 local SIZE_MIN, SIZE_MAX = 0.5, 3.0
 local DEPTH_MAX = 10.0
+
+-- what each setting does, shown when the pointer rests on it
+local TIPS = {
+    enabled = 'Off: the game\'s own text, as if hdui were not loaded.',
+    layout = 'Letters drawn again from HD fonts (the fonts Square Enix\'s text was made from).\nOff: the game\'s own letters and layout, only sharper.',
+    canvas = 'Menus, the chat log, the party list and the map drawn at your screen\'s resolution instead of small and stretched.\nThe Menus tab needs this on.',
+    size = 'Relative to the game\'s size. Text grows upward from its baseline.',
+    dmgsize = 'Relative to the game\'s size. Numbers grow upward from their baseline.',
+};
+local SPACING_TIPS = {
+    sqex = 'Each letter where the game puts it, drawn in HD.',
+    font = 'The font\'s own letter widths and kerning, plus the extra space below.',
+    extra = 'Space added between letters, in steps of a quarter. 0 is the font\'s own spacing; negative is tighter.',
+};
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
 local state = {};
@@ -30,14 +44,27 @@ local function set(env, key, value)
 end
 
 local function tooltip(imgui, text)
-    if (imgui.IsItemHovered()) then imgui.SetTooltip(text); end
+    if (text ~= nil and imgui.IsItemHovered()) then imgui.SetTooltip(text); end
 end
 
 local function draw_onoff(imgui, env, s)
     local c = cell(s.key, false);
     c[1] = env.core.values[s.key] == 'on';
     if (imgui.Checkbox(s.label .. '##' .. s.key, c)) then set(env, s.key, c[1] and 'on' or 'off'); end
-    tooltip(imgui, (s.words(env.core.values[s.key]):gsub('^%l', string.upper)));
+    tooltip(imgui, TIPS[s.key] or (s.words(env.core.values[s.key]):gsub('^%l', string.upper)));
+end
+
+-- a choice of two or three, drawn as radio buttons on one line: { { value, label, tip }, ... }
+local function draw_choice(imgui, env, s, choices)
+    local v = env.core.values[s.key];
+    imgui.Text(s.label);
+    imgui.Indent(16);
+    for i, c in ipairs(choices) do
+        if (i > 1) then imgui.SameLine(); end
+        if (imgui.RadioButton(c[2] .. '##' .. s.key, v == c[1])) then set(env, s.key, c[1]); end
+        tooltip(imgui, c[3]);
+    end
+    imgui.Unindent(16);
 end
 
 local function draw_spacing(imgui, env, s)
@@ -45,12 +72,12 @@ local function draw_spacing(imgui, env, s)
     imgui.Text(s.label);
     imgui.Indent(16);
     if (imgui.RadioButton('Square Enix\'s spacing##' .. s.key, v == 'sqex')) then set(env, s.key, 'sqex'); end
-    tooltip(imgui, 'Each letter where the game puts it, drawn in HD.');
+    tooltip(imgui, SPACING_TIPS.sqex);
     imgui.SameLine();
     if (imgui.RadioButton('The font\'s spacing##' .. s.key, v ~= 'sqex')) then
         if (v == 'sqex') then set(env, s.key, tostring(state[s.key .. '#n'] and state[s.key .. '#n'][1] or 1.5)); end
     end
-    tooltip(imgui, 'The font\'s own letter widths and kerning, plus the extra space below.');
+    tooltip(imgui, SPACING_TIPS.font);
     if (env.core.values[s.key] ~= 'sqex') then
         local c = cell(s.key .. '#n', 1.5);
         c[1] = tonumber(env.core.values[s.key]) or c[1];
@@ -58,7 +85,7 @@ local function draw_spacing(imgui, env, s)
             c[1] = math.floor(c[1] * 4 + 0.5) / 4;      -- quarter steps
             set(env, s.key, tostring(c[1]));
         end
-        tooltip(imgui, 'Space added after every letter, in the font sheet\'s pixels (0 = the font\'s own spacing).');
+        tooltip(imgui, SPACING_TIPS.extra);
     end
     imgui.Unindent(16);
 end
@@ -70,7 +97,7 @@ local function draw_size(imgui, env, s)
         c[1] = math.floor(c[1] * 20 + 0.5) / 20;
         set(env, s.key, tostring(c[1]));
     end
-    tooltip(imgui, 'Relative to the game\'s size. Text grows upward from its baseline.');
+    tooltip(imgui, TIPS[s.key] or TIPS.size);
 end
 
 local function draw_depth(imgui, env, s)
@@ -84,7 +111,7 @@ local function draw_depth(imgui, env, s)
     if (imgui.RadioButton('Readable near walls##' .. s.key, nudge)) then
         if (not nudge) then set(env, s.key, tostring(state[s.key .. '#n'] and state[s.key .. '#n'][1] or 2)); end
     end
-    tooltip(imgui, 'A name that sits just inside a wall still shows; a building or a character in front still hides it.');
+    tooltip(imgui, 'A name that sits just inside a wall still shows; a building or a character in front still hides it.\nDamage numbers stay in front of names.');
     imgui.SameLine();
     if (imgui.RadioButton('Over everything##' .. s.key, v == 'all')) then set(env, s.key, 'all'); end
     tooltip(imgui, 'Names are never hidden, even through buildings.');
@@ -100,28 +127,37 @@ local function draw_depth(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local function draw_glyphs(imgui, env, s)
-    local v = env.core.values[s.key];
-    imgui.Text(s.label);
-    imgui.Indent(16);
-    if (imgui.RadioButton('Square Enix\'s##' .. s.key, v == 'game')) then set(env, s.key, 'game'); end
-    tooltip(imgui, 'The game\'s own letter shapes (the tall, narrow +), redrawn in HD.');
-    imgui.SameLine();
-    if (imgui.RadioButton('Natural##' .. s.key, v == 'natural')) then set(env, s.key, 'natural'); end
-    tooltip(imgui, 'The font\'s own shapes: a square +, and brackets, dashes and colons that match the numbers beside them.');
-    imgui.Unindent(16);
+local function draw_menufont(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'bold', 'Bold', 'Labels and buttons in a bold font, as heavy as the game\'s own.' },
+        { 'names', 'The nameplate font', 'One font everywhere: labels and buttons in the same font as names and numbers.' },
+    });
 end
 
-local draw = { onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs };
+local function draw_glyphs(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'game', 'Square Enix\'s', 'The game\'s own +, / and dash (tall, flat and long), redrawn in HD.' },
+        { 'natural', 'The font\'s own', 'The font\'s +, / and dash (a square +). Colons, brackets and dashes beside numbers are drawn in the numbers\' font.' },
+    });
+end
+
+local draw = { onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
+               menufont = draw_menufont };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)
     if (not ui.open[1]) then return; end
-    imgui.SetNextWindowSize({ 520, 0 }, ImGuiCond_FirstUseEver or 4);
+    imgui.SetNextWindowSize({ 540, 0 }, ImGuiCond_FirstUseEver or 4);
     if (imgui.Begin(('hdui %s###hdui_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
         if (imgui.BeginTabBar('##hdui_tabs', 0)) then
             for _, g in ipairs(env.core.groups) do
                 if (imgui.BeginTabItem(g .. '##hdui_tab_' .. g, nil)) then
+                    local note = env.core.group_notes and env.core.group_notes[g];
+                    if (note ~= nil) then imgui.TextWrapped(note); imgui.Spacing(); end
+                    if (g == 'Menus' and env.core.values.canvas ~= 'on') then
+                        imgui.TextDisabled('These take effect with "Menus at full resolution" on (General).');
+                        imgui.Spacing();
+                    end
                     for _, s in ipairs(env.core.settings) do
                         if (s.group == g and draw[s.kind] ~= nil) then
                             draw[s.kind](imgui, env, s);
@@ -136,10 +172,10 @@ function ui.render(imgui, env)
         imgui.Separator();
         if (imgui.Button('Square Enix\'s look##hdui_sqex', { 0, 0 })) then
             for k, v in pairs(env.core.preset_sqex) do env.core.set(env.lib, k, v); end
-            ui.last = 'Square Enix\'s spacing and sizes, in HD.';
+            ui.last = 'Square Enix\'s look, in HD.';
             env.save();
         end
-        tooltip(imgui, 'Their spacing everywhere, the game\'s sizes, names hidden by walls: the original look, in HD.');
+        tooltip(imgui, 'The original look, in HD: Square Enix\'s spacing and symbols everywhere, the bold menu font,\nthe game\'s sizes, names hidden by walls.');
         imgui.SameLine();
         if (imgui.Button('Defaults##hdui_defaults', { 0, 0 })) then
             env.core.reset_values();
@@ -147,7 +183,7 @@ function ui.render(imgui, env)
             ui.last = 'Back to hdui\'s defaults.';
             env.save();
         end
-        tooltip(imgui, 'The font\'s spacing for names and damage numbers, Square Enix\'s for menus.');
+        tooltip(imgui, 'hdui\'s own look: the font\'s spacing for names and damage numbers, Square Enix\'s for menus,\nnames readable near walls.');
         if (ui.last ~= nil) then imgui.TextWrapped(ui.last); end
         if (env.status ~= nil) then
             for _, line in ipairs(env.status()) do imgui.TextDisabled(line); end

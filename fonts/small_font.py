@@ -12,8 +12,8 @@ from measure import sheet
 
 REGION = (0, 0, 128, 128)         # x0, y0, x1, y1 in sheet texels
 # the glyphs in reading order; private names for the symbols that are not ASCII
-SMALL = (list('!"#$%&\'()*+,-./0123456789:;<=>?@ABCD') + ['â€¦'] + list('EFGHIJKLMNOPQRSTUVWXYZ[\\]^_`') +
-         list('abcdefghijklmnopqrs') + ['Â©'] + list('tuvwxyz{') + ['cursor', '}', 'circle', 'triangle', 'square', 'cross'] +
+SMALL = (list('!"#$%&\'()*+,-./0123456789:;<=>?@ABCD') + ['…'] + list('EFGHIJKLMNOPQRSTUVWXYZ[\\]^_`') +
+         list('abcdefghijklmnopqrs') + ['©'] + list('tuvwxyz{') + ['cursor', '}', 'circle', 'triangle', 'square', 'cross'] +
          ['tiny' + d for d in '0123456789'] + ['|', '~'] + ['small' + d for d in '0123456789'])
 
 def components(m):

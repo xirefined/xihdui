@@ -84,6 +84,7 @@ float hdui_canvas_k(void);
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
+static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
 
@@ -320,7 +321,7 @@ static int nudge(IDirect3DDevice8 *d, uint8_t *v, UINT nv, UINT stride) {
     for (UINT i = 0; i < nv; i++) {
         float *z = (float *)(v + i * stride + 8);
         if (*z <= 0 || *z >= a) continue;                   /* at the near plane or not a perspective depth */
-        float dist = b / (*z - a), nd = dist - g_nudge;
+        float dist = b / (*z - a), nd = dist - g_nudge - g_nudge_extra;
         if (nd < znear * 1.01f) nd = znear * 1.01f;
         *z = a + b / nd;
     }
@@ -337,10 +338,14 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
  * (matched by the rectangle the game draws containing its fill: the game's rectangles vary around a glyph).
  * res flags: 1 match by containment (small font), 2 no cell (punctuation found by codepoint, set 0) */
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
-enum { SET_SMALL = 2, SET_SMALL_NATURAL = 3 };  /* the small font in Square Enix's shapes / the font's own */
-static glyph_t g_gl[512]; static int g_ngl;
+/* the small font's sets: SET_SMALL + 2 * font (0 the bold menu font, 1 the nameplate font) + shapes (0 Square
+ * Enix's where they are their own, like the tall +; 1 the font's throughout) */
+enum { SET_SMALL = 2 };
+#define SMALL_SHAPES_GAME(set) ((set) >= SET_SMALL && ((set) - SET_SMALL) % 2 == 0)
+static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
+static int g_menufont;                      /* small font: 0 the bold menu font, 1 the nameplate font */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
 #define MAXRUN 96
@@ -377,10 +382,11 @@ static void rect_of(const vtx_t *q, int r[4]) {
 /* small: also look for small-font glyphs (menus only) */
 static int find_glyph(const vtx_t *q, int small) {
     int r[4]; rect_of(q, r);
-    for (int i = 0; i < g_ngl; i++)
-        if (!g_gl[i].res && g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
+    for (int i = 0; i < g_ngl; i++)                 /* in menus, the period and comma are the small font's */
+        if (!g_gl[i].res && !(small && g_gl[i].kind == K_PUNCT) &&
+            g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
     if (!small || r[2] <= 0 || r[3] <= 0) return -1;
-    int want = g_natural ? SET_SMALL_NATURAL : SET_SMALL;
+    int want = SET_SMALL + 2 * g_menufont + g_natural;
     for (int i = 0; i < g_ngl; i++) {
         const glyph_t *g = &g_gl[i];
         if (g->kind != K_SMALL || g->set != want) continue;
@@ -538,7 +544,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int r[4]; rect_of(q, r);
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g;
-        if (g->kind == K_SMALL && g_natural && named && g->cp < 128 && ispunct(g->cp) && g_cp0[g->cp] >= 0) dg = g_cp0[g->cp];
+        if (g->kind == K_SMALL && g_natural && !g_menufont && named && g->cp < 128 && ispunct(g->cp) && g_cp0[g->cp] >= 0) dg = g_cp0[g->cp];
         const glyph_t *G = &g_gl[dg];
         float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
@@ -551,7 +557,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         if (G->kind == K_SPACE) { rel[i] = pen; pen += g_space * rsx + tpx; prev = -1; trail = tpx; continue; }
         if (prev >= 0 && G->set == 0) pen += kern((uint16_t)prev, G->cp) * rsx;
         rel[i] = pen;
-        if (G->set == SET_SMALL) {                         /* Square Enix's shapes keep Square Enix's advances */
+        if (SMALL_SHAPES_GAME(G->set)) {                   /* Square Enix's shapes keep Square Enix's advances */
             const vtx_t *nx = i + 1 < n ? g_run[i + 1].v : NULL;
             pen += (nx && nx[0].x < q[1].x ? nx[0].x : q[1].x) - q[0].x;
         } else pen += G->adv * es[i];
@@ -595,21 +601,33 @@ static void flush(IDirect3DDevice8 *d) {
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
+        /* A faint pass of menu text is the shadow under a button label: drawn soft (several faint copies around
+         * it), as it was when the whole menu was drawn small and stretched, so the label sits in its button. */
+        DWORD a0 = g_run[0].v[0].c >> 24;
+        int soft = g_canvas_pass && a0 < 0x60, passes = soft ? 9 : 1;
+        /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
+        g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
-        for (int layer = 0; layer < 2; layer++) {        /* all outlines in one draw, then all fills in another */
-            for (int i = 0; i < n; i++) {
-                const elem_t *e = &g_run[i];
-                if (e->g < 0) continue;
-                const glyph_t *g = &g_gl[gd[i]];
-                if (g->kind == K_SPACE) continue;
-                const uint16_t *sl = layer ? g->fs : g->is;
-                float x0 = px[i] - g->ox * k * es[i], y0 = base - g->oy * k * ey[i];
-                add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
-                         sl[0] / g_aw, sl[1] / g_ah, (sl[0] + sl[2]) / g_aw, (sl[1] + sl[3]) / g_ah, &e->v[0]);
-                if (layer) g_stats_glyphs++;
+        for (int p = 0; p < passes; p++) {
+            float sx0 = soft ? (p % 3 - 1) * 0.6f : 0, sy0 = soft ? (p / 3 - 1) * 0.6f : 0;
+            for (int layer = 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
+                for (int i = 0; i < n; i++) {
+                    const elem_t *e = &g_run[i];
+                    if (e->g < 0) continue;
+                    const glyph_t *g = &g_gl[gd[i]];
+                    if (g->kind == K_SPACE) continue;
+                    const uint16_t *sl = layer ? g->fs : g->is;
+                    float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0;
+                    vtx_t src = e->v[0];
+                    if (soft) src.c = (src.c & 0xffffff) | ((a0 * 2 / 9) << 24);
+                    add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
+                             sl[0] / g_aw, sl[1] / g_ah, (sl[0] + sl[2]) / g_aw, (sl[1] + sl[3]) / g_ah, &src);
+                    if (layer && !p) g_stats_glyphs++;
+                }
+                draw_batch(d, &g_batch);
             }
-            draw_batch(d, &g_batch);
         }
+        g_nudge_extra = 0;
         if (foreign) {                                    /* icons: moved with the name, at their own size */
             for (int i = 0; i < n; i++) {
                 const vtx_t *q = g_run[i].v;
@@ -924,6 +942,9 @@ EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
 /* the small menu font: 0 Square Enix's glyph shapes in HD (the tall +), 1 the font's own (and punctuation beside
  * nameplate digits in the nameplate font) */
 EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
+
+/* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
+EXPORT void hdui_menufont(int names) { g_menufont = names ? 1 : 0; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

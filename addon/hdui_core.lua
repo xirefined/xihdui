@@ -41,7 +41,13 @@ local function check_glyphs(v)
     v = tostring(v):lower();
     if (v == 'game' or v == 'sqex' or v == 'original') then return 'game'; end
     if (v == 'natural' or v == 'font') then return 'natural'; end
-    return nil, 'game (Square Enix\'s shapes, like the tall +) or natural (the font\'s own, like a square +)';
+    return nil, 'game (Square Enix\'s symbols, like the tall +) or natural (the font\'s own, like a square +)';
+end
+local function check_menufont(v)
+    v = tostring(v):lower();
+    if (v == 'bold' or v == 'game' or v == 'sqex') then return 'bold'; end
+    if (v == 'names' or v == 'name' or v == 'nameplate' or v == 'one') then return 'names'; end
+    return nil, 'bold (a bold font, like the game\'s) or names (the nameplate font, one font everywhere)';
 end
 local function check_depth(v)
     v = tostring(v):lower();
@@ -70,12 +76,12 @@ core.settings = {
     { key = 'enabled', group = 'General', label = 'HD text', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_config(v == 'on' and 1 or 0, -1, -1, -1); end,
       words = function (v) return v == 'on' and 'on' or 'off (the game\'s own text)'; end },
+    { key = 'layout', group = 'General', label = 'HD fonts', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_layout(v == 'on' and 1 or 0, -1, -1000); end,
+      words = function (v) return v == 'on' and 'letters drawn from HD fonts' or 'off (the game\'s own letters, only sharper)'; end },
     { key = 'canvas', group = 'General', label = 'Menus at full resolution', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_canvas(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'drawn at full resolution' or 'drawn the game\'s way (small, then stretched)'; end },
-    { key = 'layout', group = 'Names', label = 'Lay text out again', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_layout(v == 'on' and 1 or 0, -1, -1000); end,
-      words = function (v) return v == 'on' and 'laid out again in HD' or 'left in the game\'s layout (HD sheet only)'; end },
     { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
       apply = apply_spacing(NAMES), words = spacing_words },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
@@ -97,22 +103,35 @@ core.settings = {
       apply = apply_size(DAMAGE), words = size_words },
     { key = 'menuspacing', group = 'Menus', label = 'Menu text spacing', default = 'sqex', check = check_spacing,
       apply = apply_spacing(MENUS), words = spacing_words },
-    { key = 'glyphs', group = 'Menus', label = 'Menu letter shapes', default = 'game', check = check_glyphs,
+    { key = 'menufont', group = 'Menus', label = 'Menu font', default = 'bold', check = check_menufont,
+      apply = function (lib, v) lib.hdui_menufont(v == 'names' and 1 or 0); end,
+      words = function (v)
+          if (v == 'names') then return 'the nameplate font everywhere'; end
+          return 'bold, like the game\'s labels and buttons';
+      end },
+    { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
       apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
       words = function (v)
-          if (v == 'natural') then return 'the font\'s own (a square +, brackets and dashes matching the numbers beside them)'; end
-          return 'Square Enix\'s (the tall +), redrawn in HD';
+          if (v == 'natural') then return 'the font\'s own (a square +; colons and brackets by numbers in the numbers\' font)'; end
+          return 'Square Enix\'s (a tall +, a flat /, a long dash)';
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
 local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
-                [check_glyphs] = 'glyphs' };
+                [check_glyphs] = 'glyphs', [check_menufont] = 'menufont' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', glyphs = 'game', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', menufont = 'bold', glyphs = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus' };
+-- what each group covers, at the top of its tab
+core.group_notes = {
+    General = 'hdui draws the game\'s text again in HD. Every change here takes effect at once and is remembered.',
+    Names = 'The names over players, NPCs and monsters.',
+    ['Damage numbers'] = 'The numbers that pop up in battle.',
+    Menus = 'Menus, the party list, the status windows, the clock and the map.',
+};
 
 -- current values
 core.values = {};

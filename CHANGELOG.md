@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0
+
+A polishing pass on the menu font:
+
+- Letters drawn at one scale and weight for the whole font, each centred where the game puts it (no more letters
+  each stretched their own way); wide letters narrowed to fit, so an M no longer runs into the next letter
+- Helvetica Condensed Bold Oblique for the menu font, a little bolder, to match the game's weight
+- A menu font setting: bold (as the game's), or the nameplate font everywhere for one even look
+- "Menu symbols" (was "Menu letter shapes") now changes exactly what differs: the +, / and dash, Square Enix's
+  (tall, flat, long) or the font's (a square +)
+- Button labels' shadows drawn soft, so a label sits in its button as it did before
+- The "…" in party names (it was drawn from the wrong glyph), the comma in EXP and gil amounts
+- Damage numbers stay in front of names when names are kept readable near walls
+- The settings window: each tab says what it covers, "HD fonts" moved to General, clearer tooltips, and the Menus
+  tab says when "Menus at full resolution" is off
+
 ## 0.4.0
 
 - The small menu font in HD: menu buttons, status labels (STR, HP...), the clock and map grid, the network panel,

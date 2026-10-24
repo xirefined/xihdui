@@ -32,6 +32,10 @@ anything that looks wrong (`/screenshot`), and `/hdui log` or `/hdui canvaslog` 
 - Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/hdui menuspacing 1`
   changes their spacing (numbers stay right-aligned, long button labels stay inside their button).
 - `/hdui glyphs natural` and back: the + square or tall; (D-11) and 21:30 by the map in the digits' font.
+- `/hdui menufont names` and back: labels and buttons in the nameplate font, then bold again.
+- Button labels: the shadow soft, the label sitting in its button. Party names cut short end in a proper "…".
+- In a fight with names readable near walls: damage numbers never hidden behind a name.
+- The settings window: every tab, every tooltip reads well; the Menus tab's notice with menus at full resolution off.
 
 ## Device changes
 

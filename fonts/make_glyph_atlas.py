@@ -147,58 +147,32 @@ def ink_of(fill, radius_px):
     d = dist.reshape(m.shape); d[m] = 0
     return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
 
-# the small font's glyphs that are not letters of a font: drawn from the game's own pixels, smoothed
-SYMBOLS = {'cursor', 'circle', 'triangle', 'square', 'cross', '©'}
-SMALL_CHAR = {'…': '…', '©': '©'}
 # natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
 NAME_PUNCT = ':%()-+\''
 
 def build_small(setno, sj, dat, fpath, mode):
-    """The small font (menu labels and buttons): 'game' fits the font's glyph into each of the game's fill boxes
-    (Square Enix's shapes, in HD), 'natural' draws the font's own glyph at the game's cap height. Cells are the
-    glyphs' ink boxes (fill and outline), matched by the rectangle the game draws containing the fill."""
+    """The small font (menu labels and buttons), drawn as small_render.py says: 'game' keeps Square Enix's shapes
+    where they are their own (the tall +), 'natural' is the font's throughout. Cells are the glyphs' ink boxes (fill
+    and outline), matched by the rectangle the game draws containing the fill."""
     from measure import sheet
+    from small_render import Font, char_of, SYMBOLS as SYMS
     S = json.load(open(sj, encoding='utf-8'))
     _, rgba = sheet(dat)
     lum = rgba[..., :3].mean(-1) / 255
     fills = [lum[g['fill'][1] + y, g['fill'][0] + x] for g in S.values() for y, row in enumerate(g['mask']) for x, v in enumerate(row) if v]
     FILL = float(np.median(fills))
     RADIUS = 1.0 * R                                           # the game's outline: one texel
-    cap = S['H']['baseline'] - S['H']['fill'][1]               # texels
-    f0 = ImageFont.truetype(fpath, 200)
-    probe = Image.new('L', (400, 400), 0); ImageDraw.Draw(probe).text((50, 300), 'H', font=f0, fill=255, anchor='ls')
-    ys = np.nonzero(np.asarray(probe).max(axis=1) > 127)[0]
-    fnt = ImageFont.truetype(fpath, int(round(200 * cap * R * SS / (ys.max() - ys.min() + 1))))
+    path, up, wt = (fpath.split('@') + ['', ''])[:3]           # <font>[@<degrees upright>[@<texels bolder>]]
+    font = Font(path, S, R, float(up or 0), float(wt or 0))
     items = []
     for name, g in S.items():
-        ix, iy, iw, ih = g['ink']; fx, fy, fw, fh = g['fill']
-        ch = SMALL_CHAR.get(name, name[-1] if name.startswith(('tiny', 'small')) else name)
-        cp = ord(ch) if len(ch) == 1 and name not in SYMBOLS and not name.startswith(('tiny', 'small')) else next(private)
-        if name in SYMBOLS or mode == 'game':
-            if name in SYMBOLS:                                # the game's pixels, smoothed at R px per texel
-                m = Image.fromarray((np.array(g['mask'], np.float32) * 255).astype(np.uint8))
-                f = np.asarray(m.resize((fw * R, fh * R), Image.BICUBIC), np.float32) / 255
-                f = np.clip((f - 0.5) * 3 + 0.5, 0, 1)
-            else:                                              # the font's glyph stretched into the game's fill box
-                im = Image.new('L', (int(cap * 3 * R * SS) + 40, int(cap * 3 * R * SS) + 40), 0)
-                ImageDraw.Draw(im).text((20, int(cap * 2.2 * R * SS)), ch, font=fnt, fill=255, anchor='ls')
-                a = np.asarray(im)
-                yy, xx = np.nonzero(a > 127)
-                crop = im.crop((xx.min(), yy.min(), xx.max() + 1, yy.max() + 1)).resize((fw * R * SS, fh * R * SS), Image.LANCZOS)
-                f = np.asarray(crop, np.float32).reshape(fh * R, SS, fw * R, SS).mean(axis=(1, 3)) / 255
-            pad = int(RADIUS) + 2
-            fill = np.zeros((fh * R + 2 * pad, fw * R + 2 * pad), np.float32); fill[pad:-pad, pad:-pad] = f
-            ox, oy = pad - R, pad + (g['baseline'] - fy) * R     # pen: the ink box's left edge, on the baseline
-            adv, sq = float(iw), 0.0
-        else:
-            W, H = int((cap * 2 + 10) * R) * SS, int((cap * 2.4 + 8) * R) * SS
-            px0, py0 = 6 * R * SS, int((cap * 1.5 + 4) * R * SS)
-            im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
-            f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
-            fill, ox, oy = f, px0 / SS, py0 / SS
-            adv = fnt.getlength(ch) / (R * SS) + 2.0             # its advance, plus the outline on both sides
-            sq = (iw - adv) / 2                                  # centred where the game's glyph is
-            ox -= R                                              # pen one outline width before the glyph
+        ix, iy, iw, ih = g['ink']
+        ch = char_of(name)
+        cp = ord(ch) if len(ch) == 1 and name not in SYMS and not name.startswith(('tiny', 'small')) else next(private)
+        fill, ox, oy, sq, adv = font.glyph(name, mode)
+        ys_, xs_ = np.nonzero(fill > 0.002)                    # trimmed first: the outline is measured per pixel
+        t0, l0 = max(0, ys_.min() - 2 * R), max(0, xs_.min() - 2 * R)
+        fill = fill[t0:ys_.max() + 2 * R + 1, l0:xs_.max() + 2 * R + 1]; ox -= l0; oy -= t0
         ink = ink_of(fill, RADIUS)
         ys_, xs_ = np.nonzero(ink > 0.002)
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
@@ -206,7 +180,7 @@ def build_small(setno, sj, dat, fpath, mode):
         items.append(dict(ch=name, cp=cp, cell=(ix, iy, iw, ih), kind=3, set=setno, res=1, adv=adv, sq=float(sq),
                           base=float(g['baseline'] - iy), outl=0.0,
                           slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
-    print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {cap} texels, fill {FILL:.2f}, {len(items)} glyphs')
+    print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {font.cap} texels, width {font.xs:.2f}, fill {FILL:.2f}, {len(items)} glyphs')
     return items
 
 def build_punct(setno, fpath, caps, fitj):

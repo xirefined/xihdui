@@ -12,7 +12,7 @@ $dat = 'C:\Games\FFXI\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT'
 $fonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
-$small = "$fonts\Helvetica Condensed Black Oblique.otf"     # the small menu font (labels, buttons, punctuation)
+$small = "$fonts\Helvetica Condensed Bold Oblique.otf"      # the small menu font (labels, buttons), made a little bolder
 $addon = 'C:\Games\FFXI\ashita\addons\hdui'
 $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
@@ -36,7 +36,8 @@ try {
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
-        --small out\small_font.json $dat $small game --small out\small_font.json $dat $small natural
+        --small out\small_font.json $dat "$small@0@0.1" game --small out\small_font.json $dat "$small@0@0.1" natural `
+        --small out\small_font.json $dat "$names@0@0" game --small out\small_font.json $dat "$names@0@0" natural
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
