@@ -194,7 +194,8 @@ static UINT surface_width(IDirect3DSurface8 *s) {
  * carries an HD copy (any size: UVs are 0..1) that is bound in its place where the HD sheet would be (full-size
  * targets and the 4x menu canvas). A texture found to match is held (AddRef) so its address cannot be reused while
  * we remember it; one found not to match is remembered with its description, and forgotten now and then. */
-typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd; } repl_t;
+typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd; int text; } repl_t;   /* text: glyph set, or -1 */
+static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 #define MAXREPL 64
 static repl_t g_repl[MAXREPL];
 static int g_nrepl;
@@ -231,13 +232,15 @@ static uint64_t tex_hash(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d) {
     IDirect3DTexture8_UnlockRect(t, 0);
     return h;
 }
+static int g_repl_idx = -1;                /* the replacement replacement() last found, or -1 */
 static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) {
+    g_repl_idx = -1;
     if (!g_nrepl || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
     D3DSURFACE_DESC d;
     if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)b, 0, &d))) return NULL;
     for (int i = 0; i < g_nrcache; i++)
         if (g_rcache[i].t == b && g_rcache[i].w == d.Width && g_rcache[i].h == d.Height && g_rcache[i].fmt == (uint32_t)d.Format)
-            return g_rcache[i].idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[g_rcache[i].idx].hd : NULL;
+            { g_repl_idx = g_rcache[i].idx; return g_rcache[i].idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[g_rcache[i].idx].hd : NULL; }
     int idx = -1, cand = 0;
     for (int i = 0; i < g_nrepl; i++) if (g_repl[i].w == d.Width && g_repl[i].h == d.Height && g_repl[i].fmt == (uint32_t)d.Format) cand = 1;
     if (cand && d.Pool != D3DPOOL_DEFAULT) {
@@ -251,10 +254,11 @@ static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) {
     else {                                          /* full: reuse a slot that holds no reference */
         k = g_rcache_next++ % RCACHE;
         for (int n = 0; n < RCACHE && g_rcache[k].idx >= 0; n++) k = g_rcache_next++ % RCACHE;
-        if (g_rcache[k].idx >= 0) return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL;
+        if (g_rcache[k].idx >= 0) { g_repl_idx = idx; return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL; }
     }
     g_rcache[k].t = b; g_rcache[k].w = d.Width; g_rcache[k].h = d.Height; g_rcache[k].fmt = d.Format; g_rcache[k].idx = idx;
     if (idx >= 0) IDirect3DBaseTexture8_AddRef(b);
+    g_repl_idx = idx;
     return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL;
 }
 /* forget the textures found not to match (addresses get reused); let go of matched ones the game has released */
@@ -280,9 +284,10 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
     g_swapped = want;
     if (want) g_stats_swaps++;
     IDirect3DBaseTexture8 *t = want ? (IDirect3DBaseTexture8 *)g_hd : g_tex0;
+    g_text_set = -1;
     if (!want && g_on_swap && g_rt_full && g_tex0) {
         IDirect3DBaseTexture8 *r = replacement(g_tex0);
-        if (r) { t = r; g_stats_repl++; }
+        if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) g_text_set = g_repl[g_repl_idx].text; }
     }
     g_bound0 = t;
     return ORIG(SetTex_t, V_SETTEX)(self, 0, t);
@@ -568,7 +573,7 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
 /* the small font's sets: SET_SMALL + 2 * font (0 the bold menu font, 1 the nameplate font) + shapes (0 Square
  * Enix's where they are their own, like the tall +; 1 the font's throughout) */
-enum { SET_SMALL = 2 };
+enum { SET_SMALL = 2, SET_TITLE = 6 };      /* (6: the window titles' letters, after the four small-font sets) */
 #define SMALL_SHAPES_GAME(set) ((set) >= SET_SMALL && ((set) - SET_SMALL) % 2 == 0)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
@@ -605,6 +610,8 @@ static DWORD g_cand_aref;                   /* its alpha-test reference: the gam
 static int is_quad(const vtx_t *q) {
     return q[0].y == q[1].y && q[2].y == q[3].y && q[0].x == q[2].x && q[1].x == q[3].x && q[1].x > q[0].x && q[2].y > q[0].y;
 }
+static int min_i(int a, int b) { return a < b ? a : b; }
+static int max_i(int a, int b) { return a > b ? a : b; }
 /* the quad's texture rectangle on the sheet, in texels */
 static void rect_of(const vtx_t *q, int r[4]) {
     r[0] = (int)lroundf(q[0].u * 256); r[1] = (int)lroundf(q[0].v * 256);
@@ -625,6 +632,20 @@ static int find_glyph(const vtx_t *q, int small) {
         if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3]) return i;
     }
     return -1;
+}
+/* A letter of a title sheet (glyph set set): the game's rectangle covers most of the letter's fill (it often
+ * leaves the outline out, and varies from window to window); the one it covers best. */
+static int find_title(const vtx_t *q, int set) {
+    int r[4]; rect_of(q, r);
+    int best = -1, bestc = 0;
+    for (int i = 0; i < g_ngl; i++) {
+        const glyph_t *g = &g_gl[i];
+        if (g->kind != K_SMALL || g->set != set) continue;
+        int fx = g->cx + 1, fy = g->cy + 1, fw = g->cw - 2, fh = g->ch - 2;
+        int ox = min_i(r[0] + r[2], fx + fw) - max_i(r[0], fx), oy = min_i(r[1] + r[3], fy + fh) - max_i(r[1], fy);
+        if (ox >= fw - 2 && oy >= fh - 2 && ox > 0 && oy > 0 && ox * oy > bestc) { bestc = ox * oy; best = i; }
+    }
+    return best;
 }
 /* where a glyph's baseline is on screen, from its quad (cells and small-font glyphs; NAN for anything else) */
 static float baseline_of(int gi, const vtx_t *q) {
@@ -853,6 +874,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int j = i;
         while (j < n && small[j] == small[i]) j++;        /* a stretch: i..j-1 */
         int lab = small[i], sqex = g_sqex[lab ? STYLE_LABEL : STYLE_MENU];
+        if (lab && g_gl[g_run[i].g].set == SET_TITLE) sqex = 1;    /* a window title: fitted to where the game puts it */
         float gl = lab ? ink_left(&g_run[i]) : g_run[i].v[0].x;                   /* the game's left and right */
         float gr = lab ? ink_left(&g_run[j - 1]) + g_gl[g_run[j - 1].g].cw * es[j - 1] / size : g_run[j - 1].v[1].x;
         float rel[MAXRUN], pen = 0, trail = 0;
@@ -1013,8 +1035,10 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
-        if (is_quad(q) && g_swapped) {
-            int gi = find_glyph(q, g_canvas_pass);
+        int titles = !g_swapped && g_canvas_pass && g_text_set >= 0;
+        if (is_quad(q) && (g_swapped || titles)) {
+            int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
+            if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
             /* states changed since the last glyph: set back, or the run ends (a space is never drawn: the states it
              * comes with do not matter) */
             if (g_npend && !(gi >= 0 && g_gl[gi].kind == K_SPACE)) {
@@ -1068,6 +1092,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             return D3D_OK;
         }
     }
+game:
     FLUSH(self);
     if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
@@ -1388,10 +1413,11 @@ EXPORT int hdui_textures(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
     char magic[4]; uint32_t n;
-    if (fread(magic, 1, 4, f) != 4 || memcmp(magic, "HDR1", 4) || fread(&n, 4, 1, f) != 1 || n > MAXREPL) { fclose(f); return -3; }
+    if (fread(magic, 1, 4, f) != 4 || (memcmp(magic, "HDR1", 4) && memcmp(magic, "HDR2", 4)) || fread(&n, 4, 1, f) != 1 || n > MAXREPL) { fclose(f); return -3; }
+    int v2 = !memcmp(magic, "HDR2", 4);
     for (uint32_t i = 0; i < n; i++) {
-        uint32_t a[3], b[3]; uint64_t h;
-        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || fread(b, 4, 3, f) != 3 || !b[0] || !b[1] || b[0] > 4096 || b[1] > 4096 || !b[2] || b[2] > 13) { fclose(f); return -3; }
+        uint32_t a[3], b[3]; uint64_t h; int32_t text = -1;
+        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || (v2 && fread(&text, 4, 1, f) != 1) || fread(b, 4, 3, f) != 3 || !b[0] || !b[1] || b[0] > 4096 || b[1] > 4096 || !b[2] || b[2] > 13) { fclose(f); return -3; }
         IDirect3DTexture8 *t = NULL;
         if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, b[0], b[1], b[2], 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t))) { fclose(f); return -4; }
         for (uint32_t l = 0; l < b[2]; l++) {
@@ -1402,7 +1428,7 @@ EXPORT int hdui_textures(const char *path) {
             IDirect3DTexture8_UnlockRect(t, l);
             if (got != (size_t)lw * lh) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, text >= 0 && text < 64 ? text : -1 };
     }
     fclose(f);
     return g_nrepl;

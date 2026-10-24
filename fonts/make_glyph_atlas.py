@@ -27,6 +27,8 @@ SETS, SMALLS = [], []
 for i, a in enumerate(sys.argv):
     if a == '--set': SETS.append(sys.argv[i + 1:i + 6])
     if a == '--small': SMALLS.append(sys.argv[i + 1:i + 5])       # <small_font.json> <51.DAT> <font> <game|natural>
+    # --titles <title_font.json> <51.DAT> <font>: the window title letters, the set after the small font's
+    if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural'])
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
 # small-font cells the game uses inside names (found in a frame log): period, comma, space
@@ -171,6 +173,7 @@ def build_small(setno, sj, dat, fpath, mode):
     for name, g in S.items():
         ix, iy, iw, ih = g['ink']
         ch = char_of(name)
+        if len(ch) != 1 and name not in SYMS: continue         # (the title sheet's abbreviations: not letters of a font)
         cp = ord(ch) if len(ch) == 1 and name not in SYMS and not name.startswith(('tiny', 'small')) else next(private)
         fill, ox, oy, sq, adv = font.glyph(name, mode)
         ys_, xs_ = np.nonzero(fill > 0.002)                    # trimmed first: the outline is measured per pixel

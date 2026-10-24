@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Window titles drawn by hdui as text: each title letter the game draws is recognised, the title collected as a
+  word and drawn again from HD letters (Rockwell Bold Italic) in its own glyph set, fitted to where the game puts
+  it. No more per-letter boxes: no gaps, no clipping, even spacing in every window.
+- The texture pack can mark a sheet as letters for hdui to draw (`text<N>:` in `tools\build_textures.py`)
+- `boot.log` in the addon folder: each step of starting up and the first frames, to see where a crash happens
+
 ## 0.6.7
 
 - `/hdui buttons classic|lit` (Menus tab, "Button style"): the game's own shading in HD (the default), or the lit

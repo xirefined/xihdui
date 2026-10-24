@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.6.7';
+addon.version   = '0.7.0';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -57,9 +57,17 @@ local function say(msg) print(chat.header(addon.name):append(chat.message(msg)))
 local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end end
 local function save() core.save(cfgpath); end
 
+-- boot.log: each step of starting up and the first frames, written as they happen, to see where a crash happens
+local bootlog = io.open(dir .. '\\boot.log', 'w');
+local function step(what)
+    if (bootlog == nil) then return; end
+    bootlog:write(('%s %s\n'):fmt(os.date('%H:%M:%S'), what)); bootlog:flush();
+end
+local boot_frames = 0;
+
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -99,9 +107,10 @@ local function help()
 end
 
 ashita.events.register('load', 'load_cb', function ()
-    remove_old_dlls();
+    step('load'); remove_old_dlls(); step('old DLLs removed');
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
     if (not ok) then warn(('hdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
+    step('DLL loaded; installing');
     local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
@@ -113,12 +122,12 @@ ashita.events.register('load', 'load_cb', function ()
         warn(('hdui could not start: %s.'):fmt(core.install_errors[r] or ('error %d'):fmt(r)));
         return;
     end
+    step(('installed: %d'):fmt(r));
     lib = l;
     -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
     local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
     if (tf ~= nil) then tf:close(); lib.hdui_textures(dir .. '\\hdui_textures.bin'); end
-    core.load(cfgpath);
-    core.apply_all(lib);
+    step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));
 end);
 
@@ -228,6 +237,11 @@ end
 ashita.events.register('d3d_present', 'present_cb', function ()
     if (lib ~= nil) then
         ui.render(imgui, { core = core, lib = lib, save = save, status = status, version = addon.version });
+    end
+    if (boot_frames < 600) then
+        boot_frames = boot_frames + 1;
+        if (boot_frames % 60 == 0) then step(('frame %d'):fmt(boot_frames)); end
+        if (boot_frames == 600 and bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     end
     remote_tick = remote_tick + 1;
     if (remote_tick >= 30) then remote_tick = 0; remote(); end

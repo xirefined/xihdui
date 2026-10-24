@@ -37,7 +37,8 @@ try {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
-        --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" game --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" natural
+        --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" game --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" natural `
+        @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6@radius=1.2@outline=0.08@fill=0.94" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
     # out\ref (menu2fon.tex: the game's own sheet, read from memory): skipped when out\ref has none
@@ -47,7 +48,7 @@ try {
         if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         if (Test-Path out\captures) { py title_rects.py out\title_font.json out\title_rects.json (Get-ChildItem out\captures\*.txt).FullName | Out-Null }
         py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
-        $pairs = @('out\ref\menu2fon.tex', 'out\ui\menu2fon.png')
+        $pairs = @('text6:out\ref\menu2fon.tex', 'out\ui\menu2fon.png')   # 6: the title letters' glyph set
         $lit = @()
         if (Test-Path out\ref\buttons.tex) {             # the menu buttons: classic (the game's shading) and lit
             py ..\ui\buttons_classic.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_classic_preview.png | Select-String 'pieces'

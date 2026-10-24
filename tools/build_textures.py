@@ -3,7 +3,11 @@
 HD image (RGBA PNG, colours and alpha meaning what the original's do once the graphics card has read it), packed with
 a full mip chain. The DLL binds the HD image wherever the game binds the original on a full-size target or the menu
 canvas.
-usage: build_textures.py <out.bin> <ref.tex> <hd.png> [<ref.tex> <hd.png> ...]"""
+A ref given as text<N>:<ref.tex> marks a sheet of letters that hdui reads and draws itself from glyph set N of its
+atlas (the window titles); the HD image still serves whatever on the sheet is not a letter.
+usage: build_textures.py <out.bin> [text<N>:]<ref.tex> <hd.png> [...]
+File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
+levels, then each level's BGRA rows."""
 import struct, sys
 import numpy as np
 from PIL import Image
@@ -44,11 +48,14 @@ if __name__ == '__main__':
     out, pairs = sys.argv[1], sys.argv[2:]
     assert len(pairs) % 2 == 0
     with open(out, 'wb') as f:
-        f.write(b'HDR1' + struct.pack('<I', len(pairs) // 2))
+        f.write(b'HDR2' + struct.pack('<I', len(pairs) // 2))
         for ref, png in zip(pairs[0::2], pairs[1::2]):
+            text = -1
+            if ref.startswith('text') and ':' in ref[4:8]:
+                n, ref = ref[4:].split(':', 1); text = int(n)
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = mips(im)
-            f.write(struct.pack('<3IQ3I', w, h, fmt, hsh, im.shape[1], im.shape[0], len(levels)))
+            f.write(struct.pack('<3IQi3I', w, h, fmt, hsh, text, im.shape[1], im.shape[0], len(levels)))
             for l in levels: f.write(l.tobytes())
             print(f'{ref}: {w}x{h} format {fmt} hash {hsh:016x} -> {png} {im.shape[1]}x{im.shape[0]}, {len(levels)} levels')
