@@ -119,6 +119,10 @@ int main(int argc, char **argv) {
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
         if (!strcmp(k, "menufont") && menufont) menufont(!strcmp(v, "names"));
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
+        void (*pills)(int) = (void *)GetProcAddress(m, "hdui_pills");
+        if (pills && !strcmp(k, "pills")) pills(!strcmp(v, "even"));
+        void (*smooth)(int) = (void *)GetProcAddress(m, "hdui_smooth");
+        if (smooth && !strcmp(k, "smooth")) smooth(atoi(v));
         int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");
         if (textures && !strcmp(k, "textures")) printf("%d replacements\n", textures(v));
         void (*net)(float, int) = (void *)GetProcAddress(m, "hdui_net");

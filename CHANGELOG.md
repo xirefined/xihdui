@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.3
+
+- Menu buttons back to the game's own pieces (drawn from the HD texture): building them whole lost the pressed
+  look and the game's layered shading. (The whole-button drawing stays in hdui, unused: a pack entry marked
+  `text100:` turns it on.)
+- Window titles take no label spacing: the spacing setting no longer squeezes them
+- A held button or word is drawn under the states it was collected with (the last button of a menu, "Map", was
+  drawn under the next draw's blending)
+- `tools\stretch.py`: finds anything the game draws stretched in a capture; `replay_cap` takes `pills` and `smooth`.
+
 ## 0.7.2
 
 - Menu buttons drawn by hdui: the pieces the game builds a button from are collected and the button drawn whole

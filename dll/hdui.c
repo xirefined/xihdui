@@ -768,10 +768,10 @@ static int pend_settled(char *why, size_t n) {
     return 1;
 }
 static void sync(IDirect3DDevice8 *d) {
-    if (g_nbtn) btn_draw(d);                    /* a held button first: it is under whatever came after it */
     char tmp[8];
     int restore = g_npend && !pend_settled(tmp, sizeof tmp);
     if (restore) pend_apply(d, 0);              /* the held run's own states */
+    if (g_nbtn) btn_draw(d);                    /* a held button first: it is under whatever came after it */
     if (g_have_cand) emit_cand(d);
     if (g_nrun) flush(d);
     if (restore) pend_apply(d, 1);              /* and the game's again */
@@ -870,7 +870,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
         /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
         int st = small[i] ? STYLE_LABEL : STYLE_MENU;
-        tpx[i] = g_sqex[st] ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);
+        tpx[i] = g_sqex[st] || G->set == SET_TITLE ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
          * letters only look apart. A capital after a small letter starts a word: give it a space. */
         if (small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
