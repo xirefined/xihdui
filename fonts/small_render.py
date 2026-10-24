@@ -123,3 +123,18 @@ class Font:
         adv = self.fnt.getlength(ch) * self.xs * want / (R * SS) + 2.0           # narrowed with the letter
         sq = 1 + fw / 2 - (fcx + 1)        # our fill centred on the game's (both measured from the ink box's left)
         return fill, ox, oy, float(sq), float(adv)
+
+def ink_of(fill, radius_px):
+    """the outline layer: everything within radius_px of the fill's edge, anti-aliased at the pixel"""
+    m = fill > 0.5
+    edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+    ey, ex = np.nonzero(edge)
+    if not len(ey): return fill.copy()
+    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+    py, px = yy.ravel().astype(np.float32), xx.ravel().astype(np.float32)
+    dist = np.full(py.shape, 1e9, np.float32)
+    for i in range(0, len(ey), 512):
+        dy = py[:, None] - ey[None, i:i + 512]; dx = px[:, None] - ex[None, i:i + 512]
+        dist = np.minimum(dist, np.sqrt(dy * dy + dx * dx).min(axis=1))
+    d = dist.reshape(m.shape); d[m] = 0
+    return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)

@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.5.5';
+addon.version   = '0.5.6';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -35,6 +35,7 @@ ffi.cdef[[
     void hdui_glyphs(int natural);
     void hdui_menufont(int names);
     void hdui_net(float size, int show);
+    int hdui_textures(const char* path);
     int hdui_log(const char* path, int frames);
     void hdui_stats(double* out);
     int hdui_canvas_log(const char* path, int frames);
@@ -54,7 +55,7 @@ local function save() core.save(cfgpath); end
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -109,6 +110,9 @@ ashita.events.register('load', 'load_cb', function ()
         return;
     end
     lib = l;
+    -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
+    local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
+    if (tf ~= nil) then tf:close(); lib.hdui_textures(dir .. '\\hdui_textures.bin'); end
     core.load(cfgpath);
     core.apply_all(lib);
     say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));

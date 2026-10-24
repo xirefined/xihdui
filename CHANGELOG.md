@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.6
+
+- Window titles in HD ("Status", "Network", "Help", "Say"...): the game's title letter sheet redrawn at 4x from
+  Rockwell Bold Italic, each letter fitted to the game's pixels, and drawn in place of the game's
+- HD replacements for any game texture (`hdui_textures.bin`): named by size, format and a hash of its pixels,
+  drawn smoothly from a full mip chain; GetTexture still answers with the game's own. Native tests for it.
+
 ## 0.5.5
 
 - The menu font fitted to the game's own pixels, glyph by glyph (width, weight, position; `fonts\fit_small.py`,

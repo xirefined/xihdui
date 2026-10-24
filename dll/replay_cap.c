@@ -112,13 +112,15 @@ int main(int argc, char **argv) {
     IDirect3DTexture8_UnlockRect(font, 0);
     if (install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
     for (int a = 7; a < argc; a++) {                  /* settings */
-        char k[32], v[32];
-        if (sscanf(argv[a], "%31[^=]=%31s", k, v) != 2) continue;
+        char k[32], v[MAX_PATH];
+        if (sscanf(argv[a], "%31[^=]=%259s", k, v) != 2) continue;
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
         if (!strcmp(k, "menufont") && menufont) menufont(!strcmp(v, "names"));
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
+        int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");
+        if (textures && !strcmp(k, "textures")) printf("%d replacements\n", textures(v));
         void (*net)(float, int) = (void *)GetProcAddress(m, "hdui_net");
         if (net && !strcmp(k, "netsize")) net((float)atof(v), -1);
         if (net && !strcmp(k, "nettext")) net(-1, !strcmp(v, "on"));
@@ -209,6 +211,8 @@ int main(int argc, char **argv) {
             *e = '\n'; p = e + 1;
         }
     }
+    void (*drepl)(double *) = (void *)GetProcAddress(m, "hdui_debug_repl");
+    if (drepl) { double r[4]; drepl(r); printf("replacements bound %g, checked %g, last hash ..%08lx, drawn smoothly %g\n", r[0], r[1], (unsigned long)r[2], r[3]); }
     double s[11]; stats(s);
     printf("%g runs, %g glyphs laid out\n", s[9], s[10]);
     if (FAILED(IDirect3DSurface8_LockRect(bb, &lr, NULL, D3DLOCK_READONLY))) { printf("lock failed\n"); return 2; }

@@ -41,6 +41,15 @@ try {
         --small out\small_font.json $dat "$small@weight=0.1@upright=6@fitfile=out\small_fit.json" game --small out\small_font.json $dat "$small@weight=0.1@upright=6@fitfile=out\small_fit.json" natural `
         --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" game --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" natural
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
+    # HD replacements for other game textures (the window title letters), from textures a capture saved into
+    # out\ref (menu2fon.tex: the game's own sheet, read from memory): skipped when out\ref has none
+    if (Test-Path out\ref\menu2fon.tex) {
+        py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null
+        $rock = "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6"
+        if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png | Select-String 'mean' }
+        py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
+        py ..\tools\build_textures.py out\hdui_textures.bin out\ref\menu2fon.tex out\ui\menu2fon.png | Out-Null
+    }
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
@@ -64,7 +73,7 @@ try {
     & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
-        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed hdui $Version to $addon (/addon reload hdui in game)"
     }

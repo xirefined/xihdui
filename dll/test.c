@@ -505,6 +505,45 @@ int main(int argc, char **argv) {
         CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "and the real files still install");
     }
 
+    /* replacements (hdui_textures.bin): a game texture named by size, format and the hash of its level 0 is bound
+     * as its HD copy; another of the same size but other content is not; GetTexture still answers with the game's */
+    {
+        int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");
+        IDirect3DTexture8 *g1 = NULL, *g2 = NULL;
+        IDirect3DDevice8_CreateTexture(dev, 32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g1);
+        IDirect3DDevice8_CreateTexture(dev, 32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g2);
+        uint64_t h = 1469598103934665603ULL;
+        for (int t = 0; t < 2; t++) {
+            IDirect3DTexture8 *tx = t ? g2 : g1;
+            IDirect3DTexture8_LockRect(tx, 0, &lr, NULL, 0);
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                uint32_t v = t ? 0x80ff0000u : (0x80000000u | (uint32_t)(x * 8) << 8 | (uint32_t)(y * 8));
+                ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = v;
+                if (!t) for (int b = 0; b < 4; b++) { h ^= (v >> (8 * b)) & 255; h *= 1099511628211ULL; }
+            }
+            IDirect3DTexture8_UnlockRect(tx, 0);
+        }
+        char path[MAX_PATH]; snprintf(path, sizeof path, "%s.repl.bin", argv[3]);
+        FILE *rf = fopen(path, "wb");
+        uint32_t n = 1, a[3] = { 32, 32, D3DFMT_A8R8G8B8 }, b[3] = { 64, 64, 1 };
+        fwrite("HDR1", 1, 4, rf); fwrite(&n, 4, 1, rf); fwrite(a, 4, 3, rf); fwrite(&h, 8, 1, rf); fwrite(b, 4, 3, rf);
+        for (int i = 0; i < 64 * 64; i++) { uint32_t v = 0x8000ff00u; fwrite(&v, 4, 1, rf); }
+        fclose(rf);
+        CHECK(install(dev, argv[2], argv[3]) == 0, "install for replacements");
+        int nr = textures ? textures(path) : -100;
+        CHECK(nr == 1, "one replacement loaded (%d)", nr);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
+        IDirect3DBaseTexture8 *got = bound(dev);
+        CHECK(got && got != (IDirect3DBaseTexture8 *)g1, "the matching texture is replaced");
+        CHECK(game_view(dev) == (IDirect3DBaseTexture8 *)g1, "GetTexture answers with the game's own");
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g2, "same size, other content: left alone");
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        CHECK(uninstall() == 0, "uninstall with replacements");
+        remove(path);
+        IDirect3DTexture8_Release(g1); IDirect3DTexture8_Release(g2);
+    }
+
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails != 0;
 }

@@ -1,0 +1,54 @@
+"""hdui_textures.bin: HD replacements for game textures. Each is a pair: the game's texture as a capture saved it
+(tex\\<address>.tex, see dump_tex in dll\\hdui.c), which names it by size, format and a hash of its level 0, and an
+HD image (RGBA PNG, colours and alpha meaning what the original's do once the graphics card has read it), packed with
+a full mip chain. The DLL binds the HD image wherever the game binds the original on a full-size target or the menu
+canvas.
+usage: build_textures.py <out.bin> <ref.tex> <hd.png> [<ref.tex> <hd.png> ...]"""
+import struct, sys
+import numpy as np
+from PIL import Image
+
+FOURCC = {0x31545844: 8, 0x32545844: 16, 0x33545844: 16, 0x34545844: 16, 0x35545844: 16}
+BPP = {21: 4, 22: 4, 25: 2, 24: 2, 23: 2, 26: 2, 28: 1, 41: 1, 50: 1}
+
+def ref_hash(path):
+    """(width, height, format, FNV-1a of level 0's rows without the pitch's padding): as tex_hash in hdui.c"""
+    b = open(path, 'rb').read()
+    assert b[:4] == b'HDTX', path
+    w, h, fmt, pitch, rows = struct.unpack_from('<5I', b, 4)
+    rb = ((w + 3) // 4) * FOURCC[fmt] if fmt in FOURCC else w * BPP[fmt]
+    hsh = 1469598103934665603
+    data = b[24:]
+    for y in range(rows):
+        for c in data[y * pitch:y * pitch + rb]:
+            hsh = ((hsh ^ c) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+    return w, h, fmt, hsh
+
+def mips(rgba):
+    """BGRA levels down to 1x1, averaged with alpha weighting (colour does not bleed from transparent texels)"""
+    a = rgba[..., 3:4].astype(np.float32) / 255
+    pc = rgba[..., :3].astype(np.float32) * a
+    out = []
+    while True:
+        c = np.where(a > 1e-6, pc / np.maximum(a, 1e-6), 0)
+        out.append(np.dstack([c[..., 2], c[..., 1], c[..., 0], a[..., 0] * 255]).clip(0, 255).round().astype(np.uint8))
+        if a.shape[0] == 1 and a.shape[1] == 1: break
+        H, W = a.shape[:2]
+        fy, fx = (2 if H > 1 else 1), (2 if W > 1 else 1)
+        h2, w2 = H // fy, W // fx
+        a = a[:h2 * fy, :w2 * fx].reshape(h2, fy, w2, fx, 1).mean(axis=(1, 3))
+        pc = pc[:h2 * fy, :w2 * fx].reshape(h2, fy, w2, fx, 3).mean(axis=(1, 3))
+    return out
+
+if __name__ == '__main__':
+    out, pairs = sys.argv[1], sys.argv[2:]
+    assert len(pairs) % 2 == 0
+    with open(out, 'wb') as f:
+        f.write(b'HDR1' + struct.pack('<I', len(pairs) // 2))
+        for ref, png in zip(pairs[0::2], pairs[1::2]):
+            w, h, fmt, hsh = ref_hash(ref)
+            im = np.asarray(Image.open(png).convert('RGBA'))
+            levels = mips(im)
+            f.write(struct.pack('<3IQ3I', w, h, fmt, hsh, im.shape[1], im.shape[0], len(levels)))
+            for l in levels: f.write(l.tobytes())
+            print(f'{ref}: {w}x{h} format {fmt} hash {hsh:016x} -> {png} {im.shape[1]}x{im.shape[0]}, {len(levels)} levels')
