@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1
+
+Fixes from a code review, each with a test:
+
+- Loading hdui again after another addon had hooked the game's graphics after it no longer loops forever (a stack
+  overflow); hdui picks up where it was. Unloading in that case says so.
+- The game's font sheet is held while hdui draws its HD copy in its place, so its address cannot be reused
+- After a device reset (alt-tab, window size), the new back buffer size is used and held draws are dropped cleanly
+- GetTexture hands the game back its own sheet; state blocks no longer leave hdui's idea of the bound texture behind
+- Menu text gets no depth nudge or depth-off; an icon before punctuation keeps its own alpha test
+- The full-screen menu composite is never held back as an icon
+- Each name is drawn in two draw calls (outlines, then fills) instead of two per letter
+- Atlas files with impossible values are refused instead of drawing nothing
+- The frame log reads exactly the vertices a draw uses
+- The native tests also run on the game's own DXVK; new tests for chaining, Reset, long runs and bad files
+
 ## 0.3.0
 
 - A settings window: `/hdui` opens it, with a tab each for general settings, names, damage numbers and menus, a

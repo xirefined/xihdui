@@ -4,7 +4,7 @@ Push-Location $PSScriptRoot
 try {
     $fail = 0
     foreach ($f in Get-ChildItem ..\addon\*.lua) {
-        wsl -e luajit -bl "../addon/$($f.Name)" /dev/null > $null
+        wsl -e luajit -e "assert(loadfile([[../addon/$($f.Name)]]))"
         if ($LASTEXITCODE) { "syntax error in $($f.Name)"; $fail++ }
     }
     foreach ($t in 'test_core.lua', 'test_ui.lua') {

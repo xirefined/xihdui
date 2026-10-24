@@ -43,6 +43,18 @@ try {
     if ($LASTEXITCODE) { throw 'tests failed' }
     & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "hdui-$Version.dll") | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'canvas tests failed' }
+    # the same native tests on the game's own DXVK (its d3d8.dll/d3d9.dll next to the test programs win the DLL search)
+    $game = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
+    if (Test-Path "$game\d3d8.dll") {
+        $dx = Join-Path $dll 'dxvk'
+        New-Item -ItemType Directory -Force $dx | Out-Null
+        Copy-Item "$game\d3d8.dll", "$game\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "hdui-$Version.dll") $dx -Force
+        $env:DXVK_LOG_LEVEL = 'none'
+        & (Join-Path $dx 'test.exe') (Join-Path $dx "hdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        if ($LASTEXITCODE) { throw 'tests failed on DXVK' }
+        & (Join-Path $dx 'test_canvas.exe') (Join-Path $dx "hdui-$Version.dll") | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        if ($LASTEXITCODE) { throw 'canvas tests failed on DXVK' }
+    }
     & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null

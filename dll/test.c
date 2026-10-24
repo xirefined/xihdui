@@ -18,11 +18,41 @@ static int fails;
 
 static uint8_t ref[0x10000];
 
+/* what stage 0 really holds: through the DLL while it is installed (GetTexture answers with the game's view) */
+static void *(*dbg_bound)(DWORD);
 static IDirect3DBaseTexture8 *bound(IDirect3DDevice8 *d) {
+    IDirect3DBaseTexture8 *t = NULL;
+    if (dbg_bound && (t = dbg_bound(0)) != NULL) return t;
+    IDirect3DDevice8_GetTexture(d, 0, &t);
+    if (t) IDirect3DBaseTexture8_Release(t);
+    return t;
+}
+static IDirect3DBaseTexture8 *game_view(IDirect3DDevice8 *d) {
     IDirect3DBaseTexture8 *t = NULL;
     IDirect3DDevice8_GetTexture(d, 0, &t);
     if (t) IDirect3DBaseTexture8_Release(t);
     return t;
+}
+
+/* a stand-in for another addon hooking the same slots after hdui (as Ashita, hdnames or anything else could) */
+typedef HRESULT(__stdcall *dSetTex_t)(IDirect3DDevice8 *, DWORD, IDirect3DBaseTexture8 *);
+typedef HRESULT(__stdcall *dPresent_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
+static void **d_vt; static void *d_settex, *d_present; static int d_calls;
+static HRESULT __stdcall d_SetTexture(IDirect3DDevice8 *s, DWORD st, IDirect3DBaseTexture8 *t) { d_calls++; return ((dSetTex_t)d_settex)(s, st, t); }
+static HRESULT __stdcall d_Present(IDirect3DDevice8 *s, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) { d_calls++; return ((dPresent_t)d_present)(s, a, b, w, r); }
+static void d_put(int i, void *fn) { DWORD old; VirtualProtect(&d_vt[i], sizeof(void *), PAGE_EXECUTE_READWRITE, &old); d_vt[i] = fn; VirtualProtect(&d_vt[i], sizeof(void *), old, &old); }
+static void dummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; d_settex = d_vt[61]; d_present = d_vt[15]; d_put(61, d_SetTexture); d_put(15, d_Present); }
+static void dummy_uninstall(void) { d_put(61, d_settex); d_put(15, d_present); }
+
+/* a copy of a file with bytes changed at an offset, or cut short */
+static int write_variant(const char *src, const char *dst, long at, const void *bytes, size_t n, long cut) {
+    FILE *f = fopen(src, "rb"); if (!f) return 0;
+    fseek(f, 0, SEEK_END); long len = ftell(f); fseek(f, 0, SEEK_SET);
+    char *b = malloc(len); fread(b, 1, len, f); fclose(f);
+    if (bytes) memcpy(b + at, bytes, n);
+    f = fopen(dst, "wb"); if (!f) { free(b); return 0; }
+    fwrite(b, 1, cut ? cut : len, f); fclose(f); free(b);
+    return 1;
 }
 
 int main(int argc, char **argv) {
@@ -42,6 +72,7 @@ int main(int argc, char **argv) {
     void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "hdui_config");
     int (*logf)(const char *, int) = (void *)GetProcAddress(m, "hdui_log");
     void (*stats)(double *) = (void *)GetProcAddress(m, "hdui_stats");
+    dbg_bound = (void *)GetProcAddress(m, "hdui_debug_bound");
 
     WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdnt";
     RegisterClassA(&wc);
@@ -317,7 +348,15 @@ int main(int argc, char **argv) {
             IDirect3DDevice8_EndScene(dev);
             IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
             if (fr == 0) CHECK(runs1 == runs0, "glyphs on a small target before the canvas is known: left to the game");
-            else CHECK(runs1 == runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
+            else {
+                CHECK(runs1 == runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
+                if (runs1 != runs0 + 1) {
+                    void (*cstats)(double *) = (void *)GetProcAddress(m, "hdui_canvas_stats");
+                    double c[24]; cstats(c);
+                    printf("      canvas: active %g on %g found %g %gx%g shadow %gx%g redirects %g failures %g; device %#lx\n",
+                           c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[10], c[22], (unsigned long)IDirect3DDevice8_TestCooperativeLevel(dev));
+                }
+            }
         }
         IDirect3DSurface8_Release(cvs); IDirect3DTexture8_Release(cv);
         IDirect3DSurface8_Release(bb2); IDirect3DSurface8_Release(zs2);
@@ -342,13 +381,72 @@ int main(int argc, char **argv) {
     }
     size(1.0f);
 
-    CHECK(uninstall() == 0, "uninstall");
+    /* GetTexture answers with what the game bound, not with our HD sheet */
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    CHECK(bound(dev) == hd && game_view(dev) == (IDirect3DBaseTexture8 *)font, "GetTexture gives the game its own sheet back while ours is bound");
+
+    /* a long run of glyphs: more than one run's worth, no overrun */
+    {
+        stats(s); double runs0 = s[9], glyphs0 = s[10];
+        IDirect3DDevice8_BeginScene(dev);
+        typeof(gq[0][0]) q2[4];
+        float w1 = gq[1][1].x - gq[1][0].x;            /* side by side, as the game draws them */
+        for (int i = 0; i < 100; i++) {
+            for (int k = 0; k < 4; k++) { q2[k] = gq[1][k]; q2[k].x = gq[1][k].x - gq[1][0].x + 10 + i * w1; }
+            IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
+        }
+        IDirect3DDevice8_EndScene(dev);
+        stats(s);
+        CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 100, "100 glyphs in a row: 2 runs, 100 glyphs (runs %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
+    }
+
+    /* another hook installed after hdui: uninstall leaves it in place, and installing again must not loop */
+    dummy_install(dev);
+    int r = uninstall();
+    CHECK(r == 1, "uninstall under another hook: left in its chain as a pass-through (returned %d)", r);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "passed through: the game's sheet, not ours");
+    d_calls = 0;
+    CHECK(install(dev, argv[2], argv[3]) == 0, "install again while chained");
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+    CHECK(d_calls >= 2 && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "working again, no loop (other hook called %d times)", d_calls);
+    hd = bound(dev);                     /* the reinstall made a new HD sheet */
+    dummy_uninstall();
+
+    /* a device Reset to another size: the back buffer is measured again, the sheet is still swapped */
+    IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;
+    IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(zs); bb = zs = NULL;
+    pp.BackBufferWidth = 960; pp.BackBufferHeight = 540;
+    hr = IDirect3DDevice8_Reset(dev, &pp);
+    CHECK(SUCCEEDED(hr), "Reset to 960x540 (%#lx)", (unsigned long)hr);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    CHECK(bound(dev) == hd, "after Reset: the sheet on the smaller back buffer is still swapped");
+    if (bound(dev) != hd) { stats(s); printf("      bound %p hd %p font %p; found %g swaps %g checked %g rejected %g rt full %g bb %g\n", (void *)bound(dev), (void *)hd, (void *)font, s[0], s[1], s[3], s[4], s[5], s[6]); }
+
+    r = uninstall();
+    CHECK(r == 0, "uninstall (%d)", r);
     CHECK(vt[61] == setTex && vt[15] == present, "vtable restored");
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
-    IDirect3DSurface8_Release(cs); IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(zs);
-    IDirect3DTexture8_Release(canvas);
+    /* broken files are refused, and a good install still works after */
+    {
+        char tmp[MAX_PATH], bad[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
+        snprintf(bad, sizeof bad, "%shdui_bad_glyphs.bin", tmp);
+        float zero = 0;
+        write_variant(argv[3], bad, 24, &zero, 4, 0);                   /* px_per_texel = 0 */
+        CHECK(install(dev, argv[2], bad) == -13, "a glyph file with a zero scale is refused");
+        write_variant(argv[3], bad, 0, NULL, 0, 4096);                  /* cut short */
+        r = install(dev, argv[2], bad);
+        CHECK(r == -13 || r == -16, "a glyph file cut short is refused (%d)", r);
+        snprintf(bad, sizeof bad, "%shdui_bad_sheet.bin", tmp);
+        write_variant(argv[2], bad, 0, NULL, 0, 100000);
+        r = install(dev, bad, argv[3]);
+        CHECK(r == -5 || r == -6, "a sheet cut short is refused (%d)", r);
+        CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "and the real files still install");
+    }
+
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails != 0;
 }

@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.3.0';
+addon.version   = '0.3.1';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -48,7 +48,7 @@ local function save() core.save(cfgpath); end
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -91,6 +91,12 @@ ashita.events.register('load', 'load_cb', function ()
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
     if (not ok) then warn(('hdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
     local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
+    if (r == -1) then
+        lib = l;   -- still running from before (it was never unloaded): keep control of it
+        core.load(cfgpath); core.apply_all(lib);
+        say('hdui was still running; its settings have been applied again.');
+        return;
+    end
     if (r ~= 0) then
         warn(('hdui could not start: %s.'):fmt(core.install_errors[r] or ('error %d'):fmt(r)));
         return;
@@ -102,7 +108,13 @@ ashita.events.register('load', 'load_cb', function ()
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
-    if (lib ~= nil) then lib.hdui_uninstall(); lib = nil; end
+    if (lib == nil) then return; end
+    if (lib.hdui_uninstall() == 1) then
+        -- another addon hooked the game's graphics after hdui: unhooking would cut it out, so hdui stays in place,
+        -- doing nothing, until it is loaded again
+        say('hdui is off. Another addon hooked the game\'s graphics after it, so hdui stays in place doing nothing; loading it again turns it back on.');
+    end
+    lib = nil;
 end);
 
 ashita.events.register('d3d_present', 'present_cb', function ()

@@ -5,3 +5,6 @@ fonts/out/
 *.bin
 *.npz
 __pycache__/
+dll/dxvk/
+*.log
+*.dxvk-cache

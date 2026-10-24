@@ -395,7 +395,10 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
         IDirect3DBaseTexture8 *t = NULL;
         if (FAILED(ORIG(GetTex_t, GetTexture, self, s, &t))) continue;
         if (t) IDirect3DBaseTexture8_Release(t);
-        if (t == (IDirect3DBaseTexture8 *)g_shadow_tex && t) continue;   /* captured while substituted: still right */
+        if (t == (IDirect3DBaseTexture8 *)g_shadow_tex && t) {          /* captured while substituted: still right, */
+            g_subst[s] = 1; g_game_tex[s] = (IDirect3DBaseTexture8 *)g_canvas_tex;   /* and on our books again */
+            continue;
+        }
         g_game_tex[s] = t; g_subst[s] = 0;
         if (t && t == (IDirect3DBaseTexture8 *)g_canvas_tex && g_on && g_ready && g_shadow_tex) {
             ORIG(SetTex_t, SetTexture, self, s, (IDirect3DBaseTexture8 *)g_shadow_tex); g_subst[s] = 1; st_sbfix++;
@@ -587,9 +590,12 @@ static void read_bb(IDirect3DDevice8 *d) {
     }
 }
 
+void hdui_before_reset(void);              /* hdui.c: drop what it holds; the device's state is about to be cleared */
+void hdui_after_reset(UINT bb_w);          /* hdui.c: the new back buffer width */
 static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS *pp) {
     PASS(Reset_t, Reset, self, pp);
     if (!g_active) return ORIG(Reset_t, Reset, self, pp);
+    hdui_before_reset();
     unbind_ours(self, 0);
     drop_shadow();
     g_canvas_tex = NULL; g_canvas_surf = NULL; g_cw = g_ch = 0;
@@ -602,7 +608,7 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     int rewritten = 0;   /* Windows' own d3d8 rewrites the device's vtable on Reset: put every hook back as it was */
     for (unsigned i = 0; i < sizeof snap / sizeof snap[0]; i++) if (g_vtbl[i] != snap[i]) { put(i, snap[i]); rewritten++; }
     if (rewritten) LOG("f%u Reset rewrote %d vtable slots: restored\n", g_frame, rewritten);
-    if (SUCCEEDED(hr)) read_bb(self);
+    if (SUCCEEDED(hr)) { read_bb(self); hdui_after_reset(g_bb_w); }
     LOG("f%u Reset %#lx, back buffer %ux%u\n", g_frame, (unsigned long)hr, g_bb_w, g_bb_h);
     return hr;
 }
