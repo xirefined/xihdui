@@ -165,7 +165,14 @@ local function draw_buttons(imgui, env, s)
     });
 end
 
-local draw = { buttons = draw_buttons, pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
+local function draw_aspect(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'game', 'The game\'s', 'As wide as the game draws them: a little narrower than the letters were drawn.' },
+        { 'true', 'True proportions', 'The letters\' own proportions: about 5% wider.' },
+    });
+end
+
+local draw = { aspect = draw_aspect, buttons = draw_buttons, pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
                menufont = draw_menufont };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }

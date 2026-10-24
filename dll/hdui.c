@@ -121,6 +121,7 @@ static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth 
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
 static float g_nudge_extra;
 static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
+static int g_true_aspect;                    /* names and damage numbers: 1 at their letters' own proportions */
 static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */                  /* more, for what is being drawn now (damage numbers) */
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
@@ -790,6 +791,7 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
     int sqex = g_sqex[set];
     float tracking = g_tracking[set];
     float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
+    if (g_true_aspect) sx = sy;               /* the letters' own proportions (the game draws them a little narrow) */
     float base = rq[0].y + rg->base * sy;     /* the game's baseline stays; a bigger name grows upward */
     sx *= g_size[set]; sy *= g_size[set];
     float pen = 0, trail = 0, pens[MAXRUN];
@@ -1557,6 +1559,9 @@ EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
 
 /* menu art on the 4x canvas: 1 smooth (the game's look), 0 as the game filters it (every texel shows) */
 EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
+
+/* names and damage numbers: 1 at their letters' own proportions, 0 as wide as the game draws them */
+EXPORT void hdui_aspect(int on) { g_true_aspect = on ? 1 : 0; }
 
 /* buttons: 1 the shadow under the whole pill (even), 0 the game's (offset, the pill's top shows lighter through it) */
 EXPORT void hdui_pills(int under) { g_pill_under = under ? 1 : 0; }

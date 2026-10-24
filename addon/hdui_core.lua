@@ -61,6 +61,12 @@ local function check_buttons(v)
     if (v == 'lit' or v == 'smooth' or v == 'new') then return 'lit'; end
     return nil, 'classic (the game\'s own shading, in HD) or lit (a smooth, lit button)';
 end
+local function check_aspect(v)
+    v = tostring(v):lower();
+    if (v == 'game' or v == 'sqex' or v == 'off') then return 'game'; end
+    if (v == 'true' or v == 'on' or v == 'font') then return 'true'; end
+    return nil, 'game (as wide as the game draws them) or true (the letters\' own proportions)';
+end
 local function check_depth(v)
     v = tostring(v):lower();
     if (v == 'off' or v == 'all') then return v; end
@@ -101,6 +107,9 @@ core.settings = {
       apply = apply_spacing(NAMES), words = spacing_words },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
       apply = apply_size(NAMES), words = size_words },
+    { key = 'aspect', group = 'Names', label = 'Name and number width', default = 'game', check = check_aspect,
+      apply = function (lib, v) lib.hdui_aspect(v == 'true' and 1 or 0); end,
+      words = function (v) return v == 'true' and 'the letters\' own proportions' or 'as wide as the game draws them'; end },
     { key = 'top', group = 'Names', label = 'Names near walls', default = '2', check = check_depth,
       apply = function (lib, v)
           if (v == 'off') then lib.hdui_config(-1, 0, -1, -1);
@@ -153,12 +162,12 @@ core.settings = {
 };
 -- what kind of control each setting is (the settings window draws one per kind)
 local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
-                [check_glyphs] = 'glyphs', [check_menufont] = 'menufont', [check_pills] = 'pills', [check_buttons] = 'buttons' };
+                [check_glyphs] = 'glyphs', [check_menufont] = 'menufont', [check_pills] = 'pills', [check_buttons] = 'buttons', [check_aspect] = 'aspect' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', menufont = 'bold', glyphs = 'game', pills = 'game', buttons = 'classic', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', menufont = 'bold', glyphs = 'game', pills = 'game', buttons = 'classic', aspect = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus' };
 -- what each group covers, at the top of its tab
 core.group_notes = {

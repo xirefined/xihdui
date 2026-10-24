@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4
+
+- `/hdui aspect true|game` (Names tab, "Name and number width"): names and damage numbers at their letters' own
+  proportions (about 5% wider), or as wide as the game draws them (the default). A scan of captures
+  (`tools\stretch.py`) found nothing else drawn stretched at 16:9.
+
 ## 0.7.3
 
 - Menu buttons back to the game's own pieces (drawn from the HD texture): building them whole lost the pressed
