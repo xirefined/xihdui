@@ -56,6 +56,7 @@ static int write_variant(const char *src, const char *dst, long at, const void *
 }
 
 int main(int argc, char **argv) {
+    setvbuf(stdout, NULL, _IONBF, 0);       /* every line out before a crash */
     if (argc < 4) { printf("usage: test.exe <dll> <sheet.bin> <glyphs.bin>\n"); return 2; }
     FILE *f = fopen(argv[2], "rb");
     if (!f) { printf("no sheet\n"); return 2; }
@@ -553,16 +554,55 @@ int main(int argc, char **argv) {
         CHECK(install(dev, argv[2], argv[3]) == 0, "install for replacements");
         int nr = textures ? textures(path) : -100;
         CHECK(nr == 1, "one replacement loaded (%d)", nr);
+        /* replacements are menu art: only on the 4x canvas (a 320x180 canvas composited onto the 960x540 back buffer) */
+        IDirect3DTexture8 *cv = NULL; IDirect3DSurface8 *cvs = NULL, *bb3 = NULL, *zs3 = NULL;
+        IDirect3DDevice8_CreateTexture(dev, 320, 180, 1, D3DUSAGE_RENDERTARGET, dm.Format, D3DPOOL_DEFAULT, &cv);
+        IDirect3DTexture8_GetSurfaceLevel(cv, 0, &cvs);
+        IDirect3DDevice8_GetRenderTarget(dev, &bb3); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs3);
+        struct { float x, y, z, rhw; DWORD c; float u, v; } comp[4] = {
+            { 0, 0, 0, 1, 0xffffffff, 0, 0 }, { 960, 0, 0, 1, 0xffffffff, 1, 0 }, { 0, 540, 0, 1, 0xffffffff, 0, 1 }, { 960, 540, 0, 1, 0xffffffff, 1, 1 } };
+        IDirect3DDevice8_SetVertexShader(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);   /* the Reset above cleared it */
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
-        IDirect3DBaseTexture8 *got = bound(dev);
-        CHECK(got && got != (IDirect3DBaseTexture8 *)g1, "the matching texture is replaced");
-        CHECK(game_view(dev) == (IDirect3DBaseTexture8 *)g1, "GetTexture answers with the game's own");
-        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
-        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g2, "same size, other content: left alone");
-        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g1, "on the back buffer: left alone (replacements are menu art)");
+        for (int fr = 0; fr < 2; fr++) {         /* the first frame finds the canvas, the second draws on it at 4x */
+            IDirect3DDevice8_SetRenderTarget(dev, cvs, NULL);
+            IDirect3DDevice8_BeginScene(dev);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
+            if (fr == 1) {
+                IDirect3DBaseTexture8 *got = bound(dev);
+                CHECK(got && got != (IDirect3DBaseTexture8 *)g1, "on the menu canvas: the matching texture is replaced");
+                CHECK(game_view(dev) == (IDirect3DBaseTexture8 *)g1, "GetTexture answers with the game's own");
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
+                CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g2, "same size, other content: left alone");
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
+                IDirect3DDevice8_EndScene(dev);
+                break;                           /* g1 stays bound, replaced, for the lifetime check below */
+            }
+            IDirect3DDevice8_EndScene(dev);
+            IDirect3DDevice8_SetRenderTarget(dev, bb3, zs3);
+            IDirect3DDevice8_BeginScene(dev);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)cv);
+            IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, comp, sizeof comp[0]);
+            IDirect3DDevice8_EndScene(dev);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+        }
+        /* the game lets go of its texture while the replacement is bound in its place: as with the device's own
+         * reference, it must stay alive while it is bound, and uninstall binds it again */
+        IDirect3DTexture8 *g1p = g1;
+        IDirect3DTexture8_AddRef(g1); ULONG refs = IDirect3DTexture8_Release(g1);
+        CHECK(refs >= 2, "a replaced texture is held while bound (%lu references)", refs);
+        IDirect3DTexture8_Release(g1); g1 = NULL;
         CHECK(uninstall() == 0, "uninstall with replacements");
+        IDirect3DBaseTexture8 *after = NULL; D3DSURFACE_DESC dd = { 0 };
+        IDirect3DDevice8_GetTexture(dev, 0, &after);
+        if (after) IDirect3DBaseTexture8_Release(after);
+        CHECK(after == (IDirect3DBaseTexture8 *)g1p && SUCCEEDED(IDirect3DTexture8_GetLevelDesc(g1p, 0, &dd)) && dd.Width == 32,
+              "after uninstall: the game's texture bound again, alive (%p, %ux%u)", (void *)after, dd.Width, dd.Height);
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        IDirect3DDevice8_SetRenderTarget(dev, bb3, zs3);
+        IDirect3DSurface8_Release(cvs); IDirect3DTexture8_Release(cv); IDirect3DSurface8_Release(bb3); IDirect3DSurface8_Release(zs3);
         remove(path);
-        IDirect3DTexture8_Release(g1); IDirect3DTexture8_Release(g2);
+        IDirect3DTexture8_Release(g2);
     }
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);

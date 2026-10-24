@@ -4,10 +4,10 @@
   line        the silver lines (the title line along a window's top, the line along its bottom, and the corner pieces
               they end in). The game's are three opaque texel rows, dim/bright/dim; here each is a thin bright core
               with a soft glow that fades into the window behind it. The fade along the line stays the game's (it
-              draws them with vertex colours that taper the ends).
-              Only the horizontal lines are kept: the corner pieces' vertical edges, which fade out part way down
-              the window's sides, are left out
-  clear       the side pieces (a faint line the game draws between the corners at about 5%): left transparent
+              draws them with vertex colours that taper the ends, so in a window the corner pieces' upright edges
+              barely show; the same piece draws the box around a selected status icon, which keeps all four sides)
+  clear       the side pieces (a faint line the game draws down a window's sides between the corners, at about 5%,
+              uneven where it meets them): left transparent
 usage: window1.py <out folder> background:<bg.tex> line:<piece.tex> ... clear:<piece.tex>"""
 import os, sys
 import numpy as np
@@ -28,7 +28,8 @@ SILVER = np.array([0.97, 0.97, 1.0])
 
 def centre_lines(p):
     """[(y, x0, x1)]: a row whose bright middle runs along a third of the piece or more, from where its band starts
-    to where it ends; a band that reaches the texture's edge carries on past it (the game tiles and joins pieces)"""
+    to where it ends; a band that reaches the texture's edge carries on past it (the game tiles and joins pieces).
+    Columns: centre_lines(p.transpose(1, 0, 2))"""
     a = p[..., 3] > 127; L = p[..., :3].astype(np.float32).mean(-1)
     bright = a & (L > 0.8 * L[a].max())
     H, W = bright.shape
@@ -45,9 +46,10 @@ def line(p):
     yy, xx = np.mgrid[0:H * KL, 0:W * KL]
     X, Y = (xx + 0.5) / KL, (yy + 0.5) / KL
     d = np.full(X.shape, 1e9, np.float32)
-    for y, x0, x1 in centre_lines(p):
-        dx = np.maximum(np.maximum(x0 + 0.25 - X, X - (x1 - 0.25)), 0)       # ends: a short round cap
-        d = np.minimum(d, np.hypot(dx, Y - y))
+    for across, along, lines in ((Y, X, centre_lines(p)), (X, Y, centre_lines(p.transpose(1, 0, 2)))):
+        for c, a0, a1 in lines:
+            da = np.maximum(np.maximum(a0 + 0.25 - along, along - (a1 - 0.25)), 0)   # ends: a short round cap
+            d = np.minimum(d, np.hypot(da, across - c))
     core = np.clip((CORE - d) * KL + 0.5, 0, 1)                              # anti-aliased over one texel of this
     glow = np.exp(-0.5 * (d / GLOW) ** 2) * np.clip((REACH - d) * KL, 0, 1)
     A = np.maximum(core, glow * GLOW_A)

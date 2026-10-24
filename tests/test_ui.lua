@@ -6,7 +6,7 @@ local ui = require 'hdui_ui'
 local t = require 'testlib'
 
 local function fake_imgui()
-    local im = { drawn = {}, clicks = {}, open_tabs = {}, depth = 0, begun = 0, ended = 0 }
+    local im = { drawn = {}, clicks = {}, open_tabs = {}, depth = 0, begun = 0, ended = 0, active = false }
     local function record(kind, label) im.drawn[#im.drawn + 1] = { kind, label } end
     local function clicked(label) local c = im.clicks[label]; im.clicks[label] = nil; return c end
     function im.SetNextWindowSize(sz, cond) assert(type(sz) == 'table') end
@@ -38,6 +38,7 @@ local function fake_imgui()
     end
     function im.Button(label, size) assert(type(label) == 'string'); record('button', label); return clicked(label) ~= nil end
     function im.IsItemHovered() return true end
+    function im.IsAnyItemActive() return im.active end
     function im.SetTooltip(s) assert(type(s) == 'string', 'SetTooltip(string), got ' .. type(s)) end
     function im.SameLine() end
     function im.Spacing() end
@@ -115,7 +116,7 @@ t.case('clicks change settings, reach the DLL and save', function ()
     im.clicks['Menus at full resolution##canvas'] = false
     ui.render(im, e)
     t.eq(core.values.spacing, 'sqex'); t.eq(core.values.size, '1.35', 'size snaps to 0.05 steps')
-    t.eq(core.values.canvas, 'off'); t.eq(e.saves, 3, 'saved after each change')
+    t.eq(core.values.canvas, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
     t.ok(#lib.calls == 3, 'three DLL calls')
 end)
 
@@ -129,6 +130,21 @@ t.case('switching back to font spacing remembers the last extra space', function
     im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s spacing##spacing'] = true; ui.render(im, e)
     im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['The font\'s spacing##spacing'] = true; ui.render(im, e)
     t.eq(core.values.spacing, '3')
+end)
+
+t.case('a slider being dragged is not saved until it is let go', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local im = fake_imgui(); im.open_tabs['*'] = true; im.active = true
+    im.clicks['Name size##size'] = 1.2
+    ui.render(im, e)
+    t.eq(core.values.size, '1.2', 'applied while dragging'); t.eq(e.saves, 0, 'not saved while dragging')
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Name size##size'] = 1.3; im.active = true
+    ui.render(im, e)
+    t.eq(e.saves, 0)
+    im = fake_imgui(); im.open_tabs['*'] = true
+    ui.render(im, e)
+    t.eq(core.values.size, '1.3'); t.eq(e.saves, 1, 'saved when let go')
 end)
 
 t.case('the preset and defaults buttons', function ()

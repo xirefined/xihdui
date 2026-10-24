@@ -1,0 +1,266 @@
+"""Everything on the window title sheet (menu2fon) besides the title letters and the PlayOnline logo, drawn again for
+HD: the four dots of "Downloading data" (and other waits), the male and female signs, the two sets of rank letters
+(J E F G D ?) and the italic digits beside them, and the job and race abbreviations with their digits, slash and
+brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
+alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
+size and place of the game's, white with a dark outline. Run after ui\\titles.py, on its HD sheet (changed in place).
+usage: menu2fon_extras.py <menu2fon.tex> <HD menu2fon.png> [preview.png]"""
+import os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, '..', 'tools'))
+from textures import load
+
+K = 4                # HD sheet texels per game texel
+SS = 4               # drawn at K*SS, then reduced
+AMAX = 136           # the game's opaque (its alpha is doubled when drawn)
+FILL, EDGE = 0.93, 0.06
+WIN = os.environ.get('WINDIR', r'C:\Windows') + '\\Fonts\\'
+USER = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Microsoft', 'Windows', 'Fonts') + '\\'
+
+def font_file(*names):
+    for n in names:
+        for d in (USER, WIN, os.path.join(here, '..', 'fonts', 'out', 'extfonts') + '\\'):
+            if os.path.exists(d + n): return d + n
+    return None
+
+ROCKB = font_file('ROCKB.TTF')
+SYM = font_file('seguisym.ttf')
+NIMB = font_file('NimbusSanL-Bold.ttf')
+NIMR = font_file('NimbusSanL-Regu.ttf')
+NIMBI = font_file('NimbusSanL-BoldItal.ttf')
+
+S = K * SS
+
+def outlined(m, outline):
+    """fill mask (0..1, at S per texel) -> RGBA float: white, with a dark outline of `outline` texels"""
+    if outline > 0:
+        rad = outline * S
+        r = int(np.ceil(rad))
+        yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+        disc = np.clip(rad + 0.5 - np.hypot(yy, xx), 0, 1)
+        pad = np.pad(m, r)
+        edge = np.zeros_like(m)
+        for dy in range(2 * r + 1):
+            for dx in range(2 * r + 1):
+                if disc[dy, dx] > 0: edge = np.maximum(edge, pad[dy:dy + m.shape[0], dx:dx + m.shape[1]] * disc[dy, dx])
+    else:
+        edge = m
+    A = np.maximum(m, edge * 0.9)
+    L = np.where(A > 0, (m * FILL + (A - m) * EDGE) / np.maximum(A, 1e-6), EDGE)
+    return np.dstack([L, L, L * 1.02, A]).clip(0, 1)
+
+def text_mask(font_path, text, px):
+    font = ImageFont.truetype(font_path, max(4, int(round(px))))
+    l, t, r, b = font.getbbox(text)
+    img = Image.new('L', (r - l + 8, b - t + 8), 0)
+    ImageDraw.Draw(img).text((4 - l, 4 - t), text, font=font, fill=255)
+    m = np.asarray(img, np.float32) / 255
+    ys, xs = np.nonzero(m > 0.05)
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+def fit_text(font_path, text, box, outline=0.9, squeeze=True, stretch=False):
+    """the text's ink (outline included) fitted to box = (x0, y0, x1, y1) in texels: its height, centred, narrowed if
+    wider. Returns (RGBA float at S per texel, x0, y0) in texels"""
+    x0, y0, x1, y1 = box
+    hh = (y1 - y0 - 2 * outline) * S
+    m = text_mask(font_path, text, 200)
+    px = 200 * hh / m.shape[0]
+    m = text_mask(font_path, text, px)
+    if m.shape[0] != round(hh):
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, m.shape[1]), max(1, int(round(hh)))), Image.LANCZOS), np.float32) / 255
+    room = (x1 - x0 - 2 * outline) * S
+    if (squeeze and m.shape[1] > room) or (stretch and m.shape[1] < room):   # to the box's width
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, int(room)), m.shape[0]), Image.LANCZOS), np.float32) / 255
+    o = int(np.ceil(outline * S)) + 1
+    m = np.pad(m, o)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    return outlined(m, outline), cx - m.shape[1] / 2 / S, cy - m.shape[0] / 2 / S
+
+def components(A, y0, y1, x0, x1, gap=1, thr=0):
+    """column-separated pieces of the band: [(x0, x1)] (ink: alpha > thr)"""
+    cols = (A[y0:y1, x0:x1] > thr).any(0)
+    segs, s = [], None
+    for i, on in enumerate(list(cols) + [False]):
+        if on and s is None: s = i
+        if not on and s is not None: segs.append([x0 + s, x0 + i]); s = None
+    out = []
+    for sg in segs:
+        if out and sg[0] - out[-1][1] < gap: out[-1][1] = sg[1]
+        else: out.append(sg)
+    return out
+
+def ink_box(A, y0, y1, x0, x1, thr=30):
+    a = A[y0:y1, x0:x1] > thr
+    ys, xs = np.nonzero(a)
+    return x0 + xs.min(), y0 + ys.min(), x0 + xs.max() + 1, y0 + ys.max() + 1
+
+class Sheet:
+    def __init__(self, path=None, rgba=None):
+        self.a = np.array(Image.open(path).convert('RGBA')).astype(np.float32) / 255 if path else rgba
+    def clear(self, x0, y0, x1, y1):
+        self.a[int(y0 * K):int(np.ceil(y1 * K)), int(x0 * K):int(np.ceil(x1 * K))] = 0
+    def put(self, rgba, x, y):
+        """rgba at S per texel, its top left at (x, y) texels: reduced to K and laid over (alpha at the game's scale)"""
+        ox, oy = int(np.floor(x * K)), int(np.floor(y * K))
+        fx, fy = x * K - ox, y * K - oy                       # the remainder, shifted in at the fine scale
+        sh = np.zeros((rgba.shape[0] + SS, rgba.shape[1] + SS, 4), np.float32)
+        ix, iy = int(round(fx * SS)), int(round(fy * SS))
+        sh[iy:iy + rgba.shape[0], ix:ix + rgba.shape[1]] = rgba
+        hh, ww = sh.shape[0] // SS, sh.shape[1] // SS
+        sh = sh[:hh * SS, :ww * SS]
+        pm = np.dstack([sh[..., :3] * sh[..., 3:4], sh[..., 3:4]])
+        red = pm.reshape(hh, SS, ww, SS, 4).mean((1, 3))
+        a = red[..., 3:4] * AMAX / 255
+        col = np.where(red[..., 3:4] > 0, red[..., :3] / np.maximum(red[..., 3:4], 1e-6), 0)
+        y0, x0 = max(0, oy), max(0, ox)
+        y1, x1 = min(self.a.shape[0], oy + hh), min(self.a.shape[1], ox + ww)
+        if y1 <= y0 or x1 <= x0: return
+        src_a, src_c = a[y0 - oy:y1 - oy, x0 - ox:x1 - ox], col[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+        dst = self.a[y0:y1, x0:x1]
+        oa = src_a + dst[..., 3:4] * (1 - src_a)
+        oc = (src_c * src_a + dst[..., :3] * dst[..., 3:4] * (1 - src_a)) / np.maximum(oa, 1e-6)
+        self.a[y0:y1, x0:x1] = np.dstack([oc, oa])
+    def save(self, path):
+        Image.fromarray((self.a * 255).round().clip(0, 255).astype(np.uint8), 'RGBA').save(path)
+
+# --- the abbreviations: in the rectangles the game draws them from, Rockwell Bold upright, on the caps' baseline ---
+def grid(names, xs, y, w=24, h=10):
+    return [(t, x, y, w, h) for t, x in zip(names, xs)]
+ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD'], [0, 25, 50, 76, 101, 126, 152, 177, 202, 228], 184) +
+           grid(['RNG', 'SAM', 'NIN', 'DRG', 'SMN'], [0, 26, 51, 76, 101], 194) +
+           grid(list('0123456789'), [128, 139, 150, 161, 172, 183, 195, 205, 216, 227], 194, 8) +
+           grid(['Hum', 'Elv', 'Tar', 'Gal', 'Mit'], [0, 26, 51, 76, 101], 204) +
+           grid(['San', 'Bas', 'Win'], [139, 164, 190], 204) +
+           [('/', 128, 203, 7, 11), ('[', 217, 203, 5, 12), (']', 230, 204, 6, 10)] +
+           grid(['BLU', 'COR', 'PUP', 'DNC', 'SCH'], [0, 26, 51, 76, 102], 214) +
+           [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
+CAP, BASE = 6.6, 8.0
+
+def abbrev(text, w, h, outline=0.9, xscale=1.0):
+    probe = ImageFont.truetype(ROCKB, 200)
+    cap = probe.getbbox('H')[3] - probe.getbbox('H')[1]
+    font = ImageFont.truetype(ROCKB, max(4, round(200 * CAP * S / cap)))
+    asc = font.getbbox('H')[1]
+    l, t, r, b = font.getbbox(text)
+    big = Image.new('L', (r - l + 4 * S, h * S), 0)
+    ImageDraw.Draw(big).text((2 * S - l, (BASE - CAP) * S - asc), text, font=font, fill=255)
+    m = np.asarray(big, np.float32) / 255
+    room, ink = (w - 2 * outline - 0.4) * S, r - l
+    if xscale != 1.0:                                      # (digits: widened to the game's)
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, round(big.width * xscale)), h * S), Image.LANCZOS), np.float32) / 255
+        ink *= xscale
+    if ink > room:
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, round(big.width * room / ink)), h * S), Image.LANCZOS), np.float32) / 255
+    out = np.zeros((h * S, w * S), np.float32)
+    x0 = (w * S - m.shape[1]) // 2
+    sx0, dx0 = max(0, -x0), max(0, x0)
+    n = min(m.shape[1] - sx0, w * S - dx0)
+    out[:, dx0:dx0 + n] = m[:, sx0:sx0 + n]
+    return outlined(out, outline)
+
+def digit_xscale(A):
+    """one widening for all the digits: Rockwell's are narrower than the game's (whose cells sit close)"""
+    font = ImageFont.truetype(ROCKB, 200)
+    cap = font.getbbox('H')[3] - font.getbbox('H')[1]
+    ours, theirs = [], []
+    for t, x, y, w, h in ABBREVS:
+        if not t.isdigit(): continue
+        b = font.getbbox(t); ours.append((b[2] - b[0]) * CAP / cap)
+        bx = ink_box(A, y, y + h, x, x + w, thr=60); theirs.append(bx[2] - bx[0] - 1.8)
+    return float(np.clip(np.mean(theirs) / np.mean(ours), 0.8, 1.6))
+
+def enlarged(p):
+    """a whole sheet enlarged K times, smoothly (premultiplied), at its own alpha scale: RGBA float"""
+    a = p.astype(np.float32) / 255
+    pm = np.dstack([a[..., :3] * a[..., 3:4], a[..., 3:4]])
+    up = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((p.shape[1] * K, p.shape[0] * K), Image.BICUBIC)) for i in range(4)], -1).clip(0, 1)
+    col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0)
+    return np.dstack([col.clip(0, 1), up[..., 3:4]]).astype(np.float32)
+
+if __name__ == '__main__' and sys.argv[1] == '--georun':
+    # the second sheet GEO and RUN were added to (under Japanese option labels): enlarged, GEO and RUN drawn again
+    ref, _ = load(sys.argv[2])
+    sh = Sheet(rgba=enlarged(ref))
+    for t, x in (('GEO', 0), ('RUN', 29)):
+        sh.clear(x, 118, x + 25, 128)
+        sh.put(abbrev(t, 24, 10), x, 118)
+    sh.save(sys.argv[3])
+    print('GEO and RUN drawn in Rockwell Bold; the rest enlarged')
+elif __name__ == '__main__':
+    ref, _ = load(sys.argv[1])
+    A = ref[..., 3].astype(int)
+    sh = Sheet(sys.argv[2])
+    done = []
+    # the abbreviations
+    if ROCKB:
+        dx = digit_xscale(A)
+        for t, x, y, w, h in ABBREVS: sh.clear(max(0, x - 1), y, min(256, x + w + 1), y + h)
+        for t, x, y, w, h in ABBREVS:
+            if t in '/[]':                                 # marks: as tall as the game's, where its ink is
+                rgba, px, py = fit_text(ROCKB, t, ink_box(A, y, y + h, x, x + w, thr=60), 0.9, squeeze=True)
+                sh.put(rgba, px, py)
+            else:                                          # words and digits: on the letters' baseline
+                sh.put(abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0), x, y)
+        done.append('%d abbreviations, digits and marks (Rockwell Bold)' % len(ABBREVS))
+    # the rank letters (J E F G D ?) bold and thin, and the italic digits
+    for (y0, y1, x0, x1), chars, font, outline in (((91, 100, 145, 196), 'JEFGD?', NIMB, 0.9), ((91, 100, 196, 243), 'JEFGD?', NIMR, 0.75),
+                                                    ((100, 111, 145, 241), '0123456789', NIMBI, 0.9)):
+        comps = components(A, y0, y1, x0, x1)
+        if len(comps) != len(chars): comps = components(A, y0, y1, x0, x1, thr=60)   # italic: edges touch
+        if not font or len(comps) != len(chars):
+            print('skipped', chars, 'at', (x0, y0), ': %d pieces' % len(comps)); continue
+        boxes = [ink_box(A, y0, y1, a, b) for a, b in comps]
+        sh.clear(x0, y0, x1, y1)
+        for ch, bx in zip(chars, boxes):
+            rgba, px, py = fit_text(font, ch, bx, outline, squeeze=False)
+            sh.put(rgba, px, py)
+        done.append('%s (%s)' % (chars, os.path.basename(font)))
+    # the male and female signs
+    if SYM:
+        comps = components(A, 0, 18, 114, 162)
+        if len(comps) == 2:
+            for (a, b), ch in zip(comps, '\u2642\u2640'):
+                bx = ink_box(A, 0, 18, a, b)
+                sh.clear(a, 0, b, 18)
+                rgba, px, py = fit_text(SYM, ch, bx, 0.55, squeeze=False)
+                sh.put(rgba, px, py)
+            done.append('the male and female signs (Segoe UI Symbol)')
+    # the four dots: discs at the game's centres and sizes, with a soft edge
+    comps = components(A, 0, 18, 72, 114, thr=60)       # (the two big ones touch at their faint edges)
+    if len(comps) == 4:
+        sh.clear(72, 0, 114, 18)
+        for a, b in comps:
+            sub = A[0:18, a:b].astype(np.float32)
+            w8 = sub / max(1, sub.max())
+            ys, xs = np.mgrid[0:18, a:b]
+            cx, cy = (w8 * (xs + 0.5)).sum() / w8.sum(), (w8 * (ys + 0.5)).sum() / w8.sum()
+            r = np.sqrt((sub > 60).sum() / np.pi)
+            yy0, xx0 = np.mgrid[0:18, a:b]
+            inner = np.hypot(xx0 + 0.5 - cx, yy0 + 0.5 - cy) < r - 1.5
+            op = min(1.0, sub[inner].mean() / AMAX) if inner.any() else 1.0
+            shade = ref[0:18, a:b, :3].astype(np.float32).mean(-1)[inner].mean() / 255 if inner.any() else FILL   # (dithered grey)
+            n = int(np.ceil(r + 2)) * 2
+            yy, xx = np.mgrid[0:n * S, 0:n * S]
+            d = np.hypot((xx + 0.5) / S - n / 2, (yy + 0.5) / S - n / 2)
+            m = np.clip((r - 0.6 - d) * 2.0 + 0.5, 0, 1)          # the white, then the dark edge around it
+            disc = outlined(m, 0.6)
+            disc[..., 3] *= np.where(m > 0.5, op, 1.0)
+            disc[..., :3] *= np.where(m[..., None] > 0.5, min(1.0, shade / FILL), 1.0)
+            sh.put(disc, cx - n / 2, cy - n / 2)
+        done.append('the four dots')
+    sh.save(sys.argv[2])
+    print('; '.join(done))
+    if len(sys.argv) > 3:                                   # the game's (4x, nearest) beside ours, on the window blue
+        def comp(rgba):
+            a = np.clip(rgba[..., 3:4] * 255 / AMAX, 0, 1)
+            return (rgba[..., :3] * a + np.array([0.22, 0.20, 0.42]) * (1 - a) * (1 - a * 0)).clip(0, 1)
+        g = np.repeat(np.repeat(ref.astype(np.float32) / 255, K, 0), K, 1)
+        rows = []
+        for y0, y1, x0, x1 in ((0, 19, 0, 160), (90, 112, 140, 245), (183, 225, 0, 256)):
+            rows += [comp(g[y0 * K:y1 * K, x0 * K:x1 * K]), comp(sh.a[y0 * K:y1 * K, x0 * K:x1 * K])]
+        W = max(r.shape[1] for r in rows)
+        rows = [np.pad(r, ((0, 6), (0, W - r.shape[1]), (0, 0)), constant_values=1) for r in rows]
+        Image.fromarray((np.concatenate(rows, 0) * 255).astype(np.uint8)).save(sys.argv[3])

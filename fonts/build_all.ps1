@@ -48,7 +48,12 @@ try {
         if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         if (Test-Path out\captures) { py title_rects.py out\title_font.json out\title_rects.json (Get-ChildItem out\captures\*.txt).FullName | Out-Null }
         py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
+        py ..\ui\menu2fon_extras.py out\ref\menu2fon.tex out\ui\menu2fon.png   # the rest of the sheet: abbreviations, dots, signs, rank letters
         $pairs = @('text4:out\ref\menu2fon.tex', 'out\ui\menu2fon.png')   # 4: the title letters' glyph set
+        if (Test-Path out\ref\georun.tex) {               # the sheet GEO and RUN were added to (under Japanese labels)
+            py ..\ui\menu2fon_extras.py --georun out\ref\georun.tex out\ui\georun.png | Out-Null
+            $pairs += @('out\ref\georun.tex', 'out\ui\georun.png')
+        }
         if (Test-Path out\ref\buttons.tex) {             # the menu buttons, the game's shading in HD
             py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png | Select-String 'pieces'
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
@@ -58,7 +63,8 @@ try {
             py ..\ui\compass.py out\ref\compass.tex $cors out\ui\compass.png out\ui\compass_preview.png | Out-Null
             $pairs += @('out\ref\compass.tex', 'out\ui\compass.png')
         }
-        $w1 = @{ win1bg = 'background'; hline = 'line'; hcorner = 'line'; win1side = 'clear' }   # window type 1, recreated
+        $w1 = @{ win1bg = 'background'; hline = 'line'; hcorner = 'line'; win1side = 'clear'      # window type 1, recreated:
+                background = 'background'; hframe = 'line'; corner = 'line'; vframe = 'clear' }   # (its pieces come in two formats)
         $w1args = @($w1.Keys | Where-Object { Test-Path out\ref\$_.tex } | ForEach-Object { "$($w1[$_]):out\ref\$_.tex" })
         if ($w1args) {
             py ..\ui\window1.py out\ui @w1args | Out-Null

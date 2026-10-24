@@ -1,10 +1,12 @@
 /* replay_cap: makes every call of a captured game frame (/hdui capture) again, in order, through hdui, on a 4K
  * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
- * settings: spacing, menuspacing, dmgspacing (sqex or a number), glyphs (game|natural), menufont (bold|names),
- * layout (0|1). The game's font sheet is the real one, the menu canvas a real render target; every other texture
- * is a flat stand-in, and draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
- * they do in the game. The frame is played twice: the first lets hdui find the menu canvas. */
+ * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
+ * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off).
+ * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
+ * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
+ * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second
+ * settles what lasts a frame, the third is saved. */
 #define COBJMACROS
 #include <windows.h>
 #include <d3d8.h>
@@ -82,7 +84,6 @@ int main(int argc, char **argv) {
     void (*layout)(int, int, float) = (void *)GetProcAddress(m, "hdui_layout");
     void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
     void (*glyphs)(int) = (void *)GetProcAddress(m, "hdui_glyphs");
-    void (*menufont)(int) = (void *)GetProcAddress(m, "hdui_menufont");
     void (*other)(void) = (void *)GetProcAddress(m, "hdui_debug_other");
     int (*logf)(const char *, int) = (void *)GetProcAddress(m, "hdui_log");
     void (*stats)(double *) = (void *)GetProcAddress(m, "hdui_stats");
@@ -117,7 +118,6 @@ int main(int argc, char **argv) {
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
-        if (!strcmp(k, "menufont") && menufont) menufont(!strcmp(v, "names"));
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
         void (*pills)(int) = (void *)GetProcAddress(m, "hdui_pills");
         if (pills && !strcmp(k, "pills")) pills(!strcmp(v, "even"));

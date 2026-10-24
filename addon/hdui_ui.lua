@@ -43,12 +43,13 @@ end
 
 ui.open = { false };
 
--- set through the core, remember the result for the status line, and save
+-- set through the core and remember the result for the status line; saved once nothing is being dragged (a slider
+-- changes the setting every frame it moves, and hdui.cfg would be written as often)
 local function set(env, key, value)
     local said = env.core.set(env.lib, key, value);
     if (said ~= nil) then
         ui.last = said;
-        env.save();
+        ui.dirty = true;
     end
 end
 
@@ -182,15 +183,15 @@ function ui.render(imgui, env)
         if (imgui.Button('Square Enix\'s look##hdui_sqex', { 0, 0 })) then
             for k, v in pairs(env.core.preset_sqex) do env.core.set(env.lib, k, v); end
             ui.last = 'Square Enix\'s look, in HD.';
-            env.save();
+            ui.dirty = true;
         end
-        tooltip(imgui, 'The original look, in HD: Square Enix\'s spacing and symbols everywhere, the bold menu font,\nthe game\'s sizes, names hidden by walls.');
+        tooltip(imgui, 'The original look, in HD: Square Enix\'s spacing and symbols everywhere, the game\'s sizes,\nnames hidden by walls.');
         imgui.SameLine();
         if (imgui.Button('Defaults##hdui_defaults', { 0, 0 })) then
             env.core.reset_values();
             env.core.apply_all(env.lib);
             ui.last = 'Back to hdui\'s defaults.';
-            env.save();
+            ui.dirty = true;
         end
         tooltip(imgui, 'hdui\'s own look: the font\'s spacing for names and damage numbers, Square Enix\'s for menus,\nnames readable near walls.');
         if (ui.last ~= nil) then imgui.TextWrapped(ui.last); end
@@ -199,6 +200,10 @@ function ui.render(imgui, env)
         end
     end
     imgui.End();
+    if (ui.dirty and not (imgui.IsAnyItemActive ~= nil and imgui.IsAnyItemActive())) then
+        env.save();
+        ui.dirty = false;
+    end
 end
 
 return ui;

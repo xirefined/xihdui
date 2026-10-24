@@ -86,7 +86,9 @@ static int g_fixhalf = 1;            /* move the composite quad by -0.5 px when 
 static UINT g_bb_w, g_bb_h, g_max_tw = 4096, g_max_th = 4096;
 static int g_rt_bb = 1;              /* current render target is back-buffer sized */
 
-/* the canvas (no references held: the game must be free to release it, e.g. before Reset) */
+/* the canvas: held (one reference) from when it is found. Where the game binds it, the shadow is bound in its place
+ * and the device holds no reference of its own, so the game may release it meanwhile; ours is let go at Present or
+ * when a stage stops standing in for it, once it is the only one left, and before Reset (forget_canvas) */
 static IDirect3DTexture8 *g_canvas_tex;
 static IDirect3DSurface8 *g_canvas_surf;
 static UINT g_cw, g_ch;
@@ -102,7 +104,7 @@ static int g_z_fresh;                /* our depth surface has never been cleared
 
 /* redirect state */
 static int g_redir;                  /* the shadow is the render target on behalf of the canvas */
-static IDirect3DSurface8 *g_game_z;  /* the depth surface the game set with the canvas (no ref) */
+static IDirect3DSurface8 *g_game_z;  /* the depth surface the game set with the canvas (held while redirected: hold_z) */
 static D3DVIEWPORT8 g_game_vp, g_set_vp;
 static IDirect3DBaseTexture8 *g_game_tex[NSTAGE];   /* what the game bound (no refs) */
 static int g_subst[NSTAGE];          /* the stage holds the shadow in place of the canvas */
@@ -180,6 +182,22 @@ static void log_v0(const uint8_t *before, const uint8_t *after, UINT stride) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
+static void hold_z(IDirect3DSurface8 *z) {
+    if (z) IDirect3DSurface8_AddRef(z);
+    if (g_game_z) IDirect3DSurface8_Release(g_game_z);
+    g_game_z = z;
+}
+static void forget_canvas(void) {
+    if (g_canvas_tex) IDirect3DTexture8_Release(g_canvas_tex);
+    g_canvas_tex = NULL; g_canvas_surf = NULL;
+}
+/* let go of the canvas once ours is the only reference left (the game released it, and nothing stands in for it) */
+static void canvas_tidy(void) {
+    if (!g_canvas_tex || g_redir) return;
+    for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) return;
+    ULONG c = IDirect3DTexture8_AddRef(g_canvas_tex); IDirect3DTexture8_Release(g_canvas_tex);
+    if (c <= 2) { LOG("f%u canvas %p released by the game: let go\n", g_frame, (void *)g_canvas_tex); forget_canvas(); }
+}
 static void drop_shadow(void) {
     if (g_shadow_surf) { IDirect3DSurface8_Release(g_shadow_surf); g_shadow_surf = NULL; }
     if (g_shadow_tex) { IDirect3DTexture8_Release(g_shadow_tex); g_shadow_tex = NULL; }
@@ -281,7 +299,9 @@ static void detect(IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stri
         return;
     }
     if (!covers_screen(v, n, stride)) return;
-    g_canvas_tex = (IDirect3DTexture8 *)t; g_canvas_surf = NULL; g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
+    forget_canvas();
+    g_canvas_tex = (IDirect3DTexture8 *)t; IDirect3DTexture8_AddRef(g_canvas_tex);
+    g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
     memset(neg, 0, sizeof neg);
     LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d.Width, d.Height, (int)d.Format);
 }
@@ -294,14 +314,14 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
         if (!g_redir) return ORIG(SetRT_t, SetRenderTarget, self, rt, z);
         IDirect3DSurface8 *zz = pick_z(z);
         HRESULT hr = ORIG(SetRT_t, SetRenderTarget, self, NULL, zz);
-        if (SUCCEEDED(hr)) { g_game_z = z; clear_fresh_z(self, zz); }
+        if (SUCCEEDED(hr)) { hold_z(z); clear_fresh_z(self, zz); }
         return hr;
     }
     if (g_on && is_canvas_surf(rt) && ensure_shadow()) {
         IDirect3DSurface8 *zz = pick_z(z);
         HRESULT hr = ORIG(SetRT_t, SetRenderTarget, self, g_shadow_surf, zz);
         if (SUCCEEDED(hr)) {
-            g_redir = 1; g_rt_bb = 0; g_game_z = z; g_ready = 1; st_redirects++;
+            g_redir = 1; g_rt_bb = 0; hold_z(z); g_ready = 1; st_redirects++;
             D3DVIEWPORT8 full = { 0, 0, g_cw, g_ch, 0.0f, 1.0f }, sfull = { 0, 0, g_sw, g_sh, 0.0f, 1.0f };
             g_game_vp = full; g_set_vp = sfull;
             clear_fresh_z(self, zz);
@@ -319,7 +339,7 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
     if (SUCCEEDED(hr)) {
         D3DSURFACE_DESC d = { 0 };
         IDirect3DSurface8_GetDesc(rt, &d);
-        g_redir = 0;
+        g_redir = 0; hold_z(NULL);
         g_rt_bb = d.Width == g_bb_w && d.Height == g_bb_h;
         LOG("f%u SetRT %ux%u%s\n", g_frame, d.Width, d.Height, g_rt_bb ? " (back buffer)" : "");
     }
@@ -382,8 +402,11 @@ static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
         g_subst[stage] = 1;
         return ORIG(SetTex_t, SetTexture, self, stage, (IDirect3DBaseTexture8 *)g_shadow_tex);
     }
+    int was = g_subst[stage];
     g_subst[stage] = 0;
-    return ORIG(SetTex_t, SetTexture, self, stage, tex);
+    HRESULT hr = ORIG(SetTex_t, SetTexture, self, stage, tex);
+    if (was) canvas_tidy();
+    return hr;
 }
 static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 **out) {
     PASS(GetTex_t, GetTexture, self, stage, out);
@@ -585,7 +608,7 @@ static void unbind_ours(IDirect3DDevice8 *self, int to_canvas) {
                 IDirect3DSurface8_Release(bb);
             }
         }
-        g_redir = 0;
+        g_redir = 0; hold_z(NULL);
     }
 }
 
@@ -605,9 +628,9 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     hdui_before_reset();
     unbind_ours(self, 0);
     drop_shadow();
-    g_canvas_tex = NULL; g_canvas_surf = NULL; g_cw = g_ch = 0;
+    forget_canvas(); g_cw = g_ch = 0;   /* before Reset: it is the game's to release */
     memset(g_game_tex, 0, sizeof g_game_tex);
-    g_game_z = NULL; g_rt_bb = 1;
+    hold_z(NULL); g_rt_bb = 1;
     st_resets++;
     static void *snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
     memcpy(snap, g_vtbl, sizeof snap);
@@ -628,6 +651,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
             if (!g_on_req) { unbind_ours(self, 1); g_ready = 0; }
             g_on = g_on_req;
         }
+        canvas_tidy();
         if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
         else LOG("---- f%u Present\n", g_frame);
     }
@@ -681,7 +705,7 @@ EXPORT int hdui_canvas_install(void *dev) {
         if (t) IDirect3DBaseTexture8_Release(t);
         g_game_tex[st] = t; g_subst[st] = 0;
     }
-    g_canvas_tex = NULL; g_canvas_surf = NULL; g_cw = g_ch = 0; g_redir = 0; g_ready = 0;
+    forget_canvas(); hold_z(NULL); g_cw = g_ch = 0; g_redir = 0; g_ready = 0;
     g_on = g_on_req;
     set_hooks();
     for (int i = 0; i < NSLOT; i++)
@@ -708,7 +732,7 @@ EXPORT int hdui_canvas_uninstall(void) {
         if (g_top[i]) stale = 1;   /* an instance may still sit in another hook's chain, as a pass-through */
     }
     drop_shadow();
-    g_canvas_tex = NULL; g_canvas_surf = NULL;
+    forget_canvas(); hold_z(NULL);
     if (g_log) { fclose(g_log); g_log = NULL; }
     g_dev = NULL;
     return stale;

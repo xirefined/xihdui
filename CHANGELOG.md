@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.9
+
+(0.8.6 to 0.8.8 were test builds of the same work.)
+
+- Window type 1 again: its pieces come in two formats (DXT1 and A1R5G5B5) and the windows in play were using the
+  second, which 0.8.5 did not replace. Both are recreated now: thin silver lines with a soft glow, the faint side
+  lines gone, the background stripes exact.
+- The window title sheet's other pieces in HD (`ui\menu2fon_extras.py`): the job and race abbreviations, their
+  digits, slash and brackets ("[BRD99/DNC55]Mit" in the search list) in Rockwell Bold; the rank letters and italic
+  digits; the male and female signs; the four "Downloading data" dots. GEO and RUN, which sit on a second sheet,
+  too. The PlayOnline logo stays the game's.
+- A label the game draws in two runs ("Linkshell" then "2") keeps the game's gap when the first word is narrowed.
+- An apostrophe the game draws as a raised comma ("San d'Oria") is the font's apostrophe, in the word.
+- Crash fixes from the code review: the texture the game binds on stage 0 is held while hdui binds something in
+  its place, and the menu canvas and its depth surface are held while stood in for (both could be freed by the game
+  and then handed back to DXVK); unload rebinds a texture that is still alive.
+- Faster: texture replacements are looked for on the menu canvas only (they are all menu art), and glyph lookups
+  are remembered by rectangle.
+- Settings are saved once a slider is let go, not every frame of a drag.
+- `/hdui capture` keeps each capture in its own folder (`captures\<time>\`), with its textures.
+- Removed: the unused whole-button drawing, `replay.exe`, `ui\abbrevs.py`.
 ## 0.8.5
 
 - Window type 1 recreated rather than enlarged (`ui\window1.py`): its silver lines (along the top, through the
