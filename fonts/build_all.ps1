@@ -1,7 +1,7 @@
-# Rebuilds every hdui asset from the game's own files and the installed fonts, then the DLL and its tests.
+# Rebuilds every hdui asset from the game's own files and the installed fonts, then the DLL and all the tests.
 #   .\build_all.ps1                 fits, atlases, DLL build + tests (about 15 minutes; the fits are the slow part)
 #   .\build_all.ps1 -SkipFits       reuse the fits in out\ (atlases, DLL and tests only: a minute)
-#   .\build_all.ps1 -Install        also copy the DLL, addon and atlases into the game's addons\hdui folder
+#   .\build_all.ps1 -Install        also copy the DLL, the addon and the atlases into the game's addons\hdui folder
 # Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique and Helvetica Condensed Bold Oblique (licensed
 # copies in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
 # never committed (they are made from the game's files and licensed fonts).
@@ -13,8 +13,9 @@ $fonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
 $addon = 'C:\Games\FFXI\ashita\addons\hdui'
-$dll = (Resolve-Path (Join-Path $here '..\dll')).Path
-$lua = (Resolve-Path (Join-Path $here '..\addon\hdui.lua')).Path
+$root = (Resolve-Path (Join-Path $here '..')).Path
+$dll = Join-Path $root 'dll'
+$lua = Join-Path $root 'addon\hdui.lua'
 foreach ($f in $dat, $names, $dmg) { if (-not (Test-Path $f)) { throw "missing: $f" } }
 Push-Location $here
 try {
@@ -34,17 +35,19 @@ try {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
-    # 4. the DLL and its tests (version from hdui.lua unless given)
+    # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
     if ($LASTEXITCODE) { throw 'build failed' }
-    & "$dll\test.exe" "$dll\hdui-$Version.dll" out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
+    & (Join-Path $dll 'test.exe') (Join-Path $dll "hdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'tests failed' }
-    & "$dll\test_canvas.exe" "$dll\hdui-$Version.dll" | Select-String 'FAIL|passed'
+    & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "hdui-$Version.dll") | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'canvas tests failed' }
+    & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
-        Copy-Item "$dll\hdui-$Version.dll", $lua, out\hdui_sheet.bin, out\hdui_glyphs.bin $addon -Force
-        "installed hdui $Version to $addon (/addon load hdui in game)"
+        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        Copy-Item $files $addon -Force
+        "installed hdui $Version to $addon (/addon reload hdui in game)"
     }
 } finally { Pop-Location }

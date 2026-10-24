@@ -1,0 +1,112 @@
+-- Tests for addon\hdui_core.lua (the settings model). Run with tests\run.ps1 (LuaJIT in WSL).
+package.path = '../addon/?.lua;' .. package.path
+local core = require 'hdui_core'
+local t = require 'testlib'
+
+-- a stand-in for the DLL: records every call
+local function mocklib()
+    local calls = {}
+    local lib = setmetatable({ calls = calls }, { __index = function (_, name)
+        return function (...) calls[#calls + 1] = { name, ... } end
+    end })
+    return lib
+end
+local function last(lib) return lib.calls[#lib.calls] end
+
+t.case('every default is valid and describes itself as a sentence part', function ()
+    core.reset_values()
+    for _, s in ipairs(core.settings) do
+        t.eq(s.check(s.default), s.default, s.key .. ' default checks as itself')
+        local w = s.words(s.default)
+        t.ok(type(w) == 'string' and #w > 0 and not w:find('%.$'), s.key .. ' words: "' .. tostring(w) .. '"')
+        t.ok(s.kind ~= nil, s.key .. ' has a control kind')
+    end
+end)
+
+t.case('values reach the DLL the way it expects', function ()
+    local lib = mocklib()
+    core.set(lib, 'spacing', 'sqex');      t.same(last(lib), { 'hdui_style', 0, 1, -1000, -1 })
+    core.set(lib, 'spacing', '2.25');      t.same(last(lib), { 'hdui_style', 0, 0, 2.25, -1 })
+    core.set(lib, 'dmgsize', '1.5');       t.same(last(lib), { 'hdui_style', 1, -1, -1000, 1.5 })
+    core.set(lib, 'menuspacing', '0');     t.same(last(lib), { 'hdui_style', 2, 0, 0, -1 })
+    core.set(lib, 'top', 'off');           t.same(last(lib), { 'hdui_config', -1, 0, -1, -1 })
+    core.set(lib, 'top', 'all');           t.same(last(lib), { 'hdui_config', -1, 2, -1, -1 })
+    core.set(lib, 'top', '3');             t.same(last(lib), { 'hdui_config', -1, 1, -1, 3 })
+    core.set(lib, 'canvas', 'off');        t.same(last(lib), { 'hdui_canvas', 0 })
+    core.set(lib, 'enabled', 'on');        t.same(last(lib), { 'hdui_config', 1, -1, -1, -1 })
+    core.set(lib, 'layout', 'off');        t.same(last(lib), { 'hdui_layout', 0, -1, -1000 })
+end)
+
+t.case('bad values are refused with a reason, and change nothing', function ()
+    core.reset_values()
+    local lib = mocklib()
+    for _, bad in ipairs({ { 'size', '9' }, { 'size', 'big' }, { 'spacing', '50' }, { 'top', '-1' }, { 'canvas', 'maybe' } }) do
+        local said, why = core.set(lib, bad[1], bad[2])
+        t.eq(said, nil, bad[1] .. ' ' .. bad[2] .. ' refused')
+        t.ok(type(why) == 'string' and #why > 10, 'with a reason: ' .. tostring(why))
+    end
+    t.eq(#lib.calls, 0, 'the DLL was not called')
+    local said, why = core.set(lib, 'nosuch', '1')
+    t.ok(said == nil and why:find('no setting'), 'unknown setting: ' .. tostring(why))
+end)
+
+t.case('accepted values come back as sentences', function ()
+    local lib = mocklib()
+    t.eq(core.set(lib, 'spacing', 'SQEX'), 'Name spacing: Square Enix\'s original.')
+    t.eq(core.set(lib, 'spacing', '0'), 'Name spacing: the font\'s own.')
+    t.eq(core.set(lib, 'size', '1'), 'Name size: the game\'s size.')
+    t.eq(core.set(lib, 'dmgsize', '1.25'), 'Damage number size: 1.25 times the game\'s size.')
+    t.eq(core.set(lib, 'top', '2'), 'Names near walls: readable up to 2 yalms inside a wall.')
+end)
+
+t.case('the settings file round-trips and ignores junk', function ()
+    core.reset_values()
+    core.set(nil, 'spacing', '3')
+    core.set(nil, 'canvas', 'off')
+    local path = os.tmpname()
+    t.ok(core.save(path), 'saved')
+    core.reset_values()
+    t.ok(core.load(path), 'loaded')
+    t.eq(core.values.spacing, '3'); t.eq(core.values.canvas, 'off')
+    local f = io.open(path, 'w')
+    f:write('spacing=banana\n  size = 2 \nunknown=1\nnot a line\ntop=all\n')
+    f:close()
+    core.reset_values(); core.load(path)
+    t.eq(core.values.spacing, '1.5', 'a bad value keeps the default')
+    t.eq(core.values.size, '2', 'spaces around = are fine')
+    t.eq(core.values.top, 'all')
+    os.remove(path)
+    t.eq(core.load(path), false, 'a missing file is not an error, just false')
+end)
+
+t.case('settings files from 0.1/0.2 load', function ()
+    local path = os.tmpname()
+    local f = io.open(path, 'w')
+    f:write('top=2\nspacing=2.75\nlayout=on\nsize=1\ndmgspacing=2.5\ndmgsize=1\n')
+    f:close()
+    core.reset_values(); core.load(path)
+    t.eq(core.values.spacing, '2.75'); t.eq(core.values.dmgspacing, '2.5')
+    os.remove(path)
+end)
+
+t.case('the summary is one sentence per group', function ()
+    core.reset_values()
+    local lines = core.summary()
+    t.eq(#lines, #core.groups)
+    for _, l in ipairs(lines) do t.ok(l:find('^%u') and l:find('%.$'), 'sentence: ' .. l) end
+end)
+
+t.case('the Square Enix preset only names real settings with valid values', function ()
+    for k, v in pairs(core.preset_sqex) do
+        t.ok(core.by_key[k] ~= nil, k .. ' exists')
+        t.eq(core.by_key[k].check(v), v, k .. ' = ' .. v .. ' is valid')
+    end
+end)
+
+t.case('every DLL error has an explanation', function ()
+    for _, code in ipairs({ -1, -2, -3, -4, -5, -6, -12, -13, -14, -15, -16 }) do
+        t.ok(type(core.install_errors[code]) == 'string', 'error ' .. code)
+    end
+end)
+
+t.done()

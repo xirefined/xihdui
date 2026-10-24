@@ -1,0 +1,178 @@
+--[[
+* hdui_core - the settings model shared by the commands, the settings window, the saved settings file and the chat
+* messages. Each setting knows its default, how to check a value, how to hand it to the DLL and how to describe it
+* in plain words. Nothing here touches Ashita directly, so it can be tested on its own (tests\test_core.lua).
+--]]
+
+local core = {};
+
+-- How a value is described when it is set, e.g. "Name spacing: the font's own, plus 1.5."
+local function spacing_words(v)
+    if (v == 'sqex') then return 'Square Enix\'s original'; end
+    local n = tonumber(v);
+    if (n == 0) then return 'the font\'s own'; end
+    return ('the font\'s own, plus %g'):format(n);
+end
+local function size_words(v)
+    local n = tonumber(v);
+    if (n == 1) then return 'the game\'s size'; end
+    return ('%g times the game\'s size'):format(n);
+end
+
+local function check_spacing(v)
+    v = tostring(v):lower();
+    if (v == 'sqex' or v == 'se' or v == 'original') then return 'sqex'; end
+    local n = tonumber(v);
+    if (n ~= nil and n >= -5 and n <= 10) then return tostring(n); end
+    return nil, 'a number from -5 to 10, or sqex for Square Enix\'s spacing';
+end
+local function check_size(v)
+    local n = tonumber(v);
+    if (n ~= nil and n >= 0.5 and n <= 3) then return tostring(n); end
+    return nil, 'a number from 0.5 to 3 (1 is the game\'s size)';
+end
+local function check_onoff(v)
+    v = tostring(v):lower();
+    if (v == 'on' or v == '1' or v == 'true' or v == 'yes') then return 'on'; end
+    if (v == 'off' or v == '0' or v == 'false' or v == 'no') then return 'off'; end
+    return nil, 'on or off';
+end
+local function check_depth(v)
+    v = tostring(v):lower();
+    if (v == 'off' or v == 'all') then return v; end
+    local n = tonumber(v);
+    if (n ~= nil and n >= 0 and n <= 10) then return tostring(n); end
+    return nil, 'how many yalms a name may sit inside a wall and still show (0 to 10), off, or all';
+end
+
+-- glyph sets / styles in the DLL
+local NAMES, DAMAGE, MENUS = 0, 1, 2
+
+local function apply_spacing(style)
+    return function (lib, v)
+        if (v == 'sqex') then lib.hdui_style(style, 1, -1000, -1);
+        else lib.hdui_style(style, 0, tonumber(v), -1); end
+    end
+end
+local function apply_size(style)
+    return function (lib, v) lib.hdui_style(style, -1, -1000, tonumber(v)); end
+end
+
+-- The settings, in the order the window and the status message show them. `key` is the name in hdui.cfg and in
+-- the command (/hdui <key> <value>); old keys from earlier versions keep working.
+core.settings = {
+    { key = 'enabled', group = 'General', label = 'HD text', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_config(v == 'on' and 1 or 0, -1, -1, -1); end,
+      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own text)'; end },
+    { key = 'canvas', group = 'General', label = 'Menus at full resolution', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_canvas(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'drawn at full resolution' or 'drawn the game\'s way (small, then stretched)'; end },
+    { key = 'layout', group = 'Names', label = 'Lay text out again', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_layout(v == 'on' and 1 or 0, -1, -1000); end,
+      words = function (v) return v == 'on' and 'laid out again in HD' or 'left in the game\'s layout (HD sheet only)'; end },
+    { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
+      apply = apply_spacing(NAMES), words = spacing_words },
+    { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
+      apply = apply_size(NAMES), words = size_words },
+    { key = 'top', group = 'Names', label = 'Names near walls', default = '2', check = check_depth,
+      apply = function (lib, v)
+          if (v == 'off') then lib.hdui_config(-1, 0, -1, -1);
+          elseif (v == 'all') then lib.hdui_config(-1, 2, -1, -1);
+          else lib.hdui_config(-1, 1, -1, tonumber(v)); end
+      end,
+      words = function (v)
+          if (v == 'off') then return 'hidden by walls, as in the game'; end
+          if (v == 'all') then return 'drawn over everything'; end
+          return ('readable up to %g yalms inside a wall'):format(tonumber(v));
+      end },
+    { key = 'dmgspacing', group = 'Damage numbers', label = 'Damage number spacing', default = '2', check = check_spacing,
+      apply = apply_spacing(DAMAGE), words = spacing_words },
+    { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
+      apply = apply_size(DAMAGE), words = size_words },
+    { key = 'menuspacing', group = 'Menus', label = 'Menu text spacing', default = 'sqex', check = check_spacing,
+      apply = apply_spacing(MENUS), words = spacing_words },
+};
+-- what kind of control each setting is (the settings window draws one per kind)
+local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth' };
+core.by_key = {};
+for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
+
+-- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', size = '1', dmgsize = '1', top = 'off' };
+core.groups = { 'General', 'Names', 'Damage numbers', 'Menus' };
+
+-- current values
+core.values = {};
+function core.reset_values()
+    for _, s in ipairs(core.settings) do core.values[s.key] = s.default; end
+end
+core.reset_values();
+
+-- Set one setting: checks the value, applies it to the DLL (if attached) and returns the sentence to show.
+-- Returns nil and the reason when the key or value is not right.
+function core.set(lib, key, value)
+    local s = core.by_key[key];
+    if (s == nil) then return nil, ('there is no setting called "%s"'):format(tostring(key)); end
+    local v, why = s.check(value);
+    if (v == nil) then return nil, ('%s takes %s'):format(s.label, why); end
+    core.values[key] = v;
+    if (lib ~= nil) then s.apply(lib, v); end
+    return ('%s: %s.'):format(s.label, s.words(v));
+end
+
+function core.apply_all(lib)
+    for _, s in ipairs(core.settings) do s.apply(lib, core.values[s.key]); end
+end
+
+-- hdui.cfg: one key=value per line. Unknown keys and bad values are ignored (the default stays).
+function core.load(path)
+    local f = io.open(path, 'r');
+    if (f == nil) then return false; end
+    for line in f:lines() do
+        local k, v = line:match('^%s*(%w+)%s*=%s*(%S+)');
+        local s = k and core.by_key[k];
+        if (s ~= nil) then
+            local ok = s.check(v);
+            if (ok ~= nil) then core.values[k] = ok; end
+        end
+    end
+    f:close();
+    return true;
+end
+function core.save(path)
+    local f = io.open(path, 'w');
+    if (f == nil) then return false; end
+    for _, s in ipairs(core.settings) do f:write(('%s=%s\n'):format(s.key, core.values[s.key])); end
+    f:close();
+    return true;
+end
+
+-- the current settings as sentences, one per line, grouped
+function core.summary()
+    local lines = {};
+    for _, g in ipairs(core.groups) do
+        local parts = {};
+        for _, s in ipairs(core.settings) do
+            if (s.group == g) then parts[#parts + 1] = ('%s %s'):format(s.label:lower(), s.words(core.values[s.key])); end
+        end
+        if (#parts > 0) then lines[#lines + 1] = ('%s: %s.'):format(g, table.concat(parts, '; ')); end
+    end
+    return lines;
+end
+
+-- What went wrong when the DLL would not start, for each error it returns.
+core.install_errors = {
+    [-1] = 'it is already running',
+    [-2] = 'the HD font sheet (hdui_sheet.bin) is missing from the addon folder',
+    [-3] = 'hdui_sheet.bin is not an HD font sheet (rebuild it with fonts\\build_all.ps1)',
+    [-4] = 'the HD font sheet could not be created on the graphics card',
+    [-5] = 'the HD font sheet could not be filled in',
+    [-6] = 'hdui_sheet.bin is incomplete (rebuild it)',
+    [-12] = 'the glyph atlas (hdui_glyphs.bin) is missing from the addon folder',
+    [-13] = 'hdui_glyphs.bin is from another version of hdui (rebuild it with fonts\\build_all.ps1)',
+    [-14] = 'the glyph atlas could not be created on the graphics card',
+    [-15] = 'the glyph atlas could not be filled in',
+    [-16] = 'hdui_glyphs.bin is incomplete (rebuild it)',
+};
+
+return core;

@@ -1,0 +1,15 @@
+# Runs the Lua tests (LuaJIT in WSL, as Ashita uses LuaJIT) and the Lua syntax check of every addon file.
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $fail = 0
+    foreach ($f in Get-ChildItem ..\addon\*.lua) {
+        wsl -e luajit -bl "../addon/$($f.Name)" /dev/null > $null
+        if ($LASTEXITCODE) { "syntax error in $($f.Name)"; $fail++ }
+    }
+    foreach ($t in 'test_core.lua', 'test_ui.lua') {
+        wsl -e luajit $t
+        if ($LASTEXITCODE) { $fail++ }
+    }
+    if ($fail) { throw "$fail Lua test file(s) failed" }
+} finally { Pop-Location }
