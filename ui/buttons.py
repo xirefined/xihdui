@@ -1,4 +1,4 @@
-"""The menu buttons in HD, built from the game's own texture (menu buttonto: 64x64, four strips of pill pieces).
+"""The menu buttons in HD, classic style (the game's own shading, measured and blended), built from the game's own texture (menu buttonto: 64x64, four strips of pill pieces).
 
 Each piece is measured from the game's texels and drawn again at K times, from a model fitted to them:
   shape    a capsule (straight top and bottom, round ends of radius half its height) and the same capsule one texel
@@ -144,16 +144,7 @@ if __name__ == '__main__':
             for x in range(l, r):
                 if a[y, x] and capsule_sdf(np.float32(Xc[y, x]), np.float32(Yc[y, x]), pc['xl'], pc['xr'], pc['yc'], pc['rad']) >= 0: shadowc.append(RGB[y, x])
     S = np.mean(shadowc, 0).astype(np.float32)
-    # the colour ramp: the straight stretches' row colours, sorted dark to bright, by their brightness
-    rowc = np.array([np.mean(c, 0) for c in rowsc], np.float64)
-    order = np.argsort(rowc.mean(1)); rc = rowc[order]; rl = rc.mean(1)
-    lo, hi = rl[0], rl[-1]
-    def ramp(tt):
-        lum = lo + (hi - lo) * tt
-        return np.stack([np.interp(lum, rl, rc[:, c]) for c in range(3)], -1).astype(np.float32)
-    LIGHT = np.array([-0.3, -0.42, 0.86]); LIGHT /= np.linalg.norm(LIGHT)        # from the upper left, mostly in front
-    HALF = LIGHT + np.array([0, 0, 1.0]); HALF /= np.linalg.norm(HALF)
-    AMB, DIFF, SPEC, SHINE = 0.12, 0.85, 0.18, 16.0    # 3. draw at K times
+    # 3. draw at K times
     yy, xx = np.mgrid[0:H * K, 0:W * K]
     X, Y = (xx + 0.5) / K, (yy + 0.5) / K
     A = np.zeros((H * K, W * K), np.float32); Lhd = np.zeros((H * K, W * K, 3), np.float32)
@@ -164,21 +155,20 @@ if __name__ == '__main__':
         d1 = capsule_sdf(X - 1, Y - 1, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
         c0, c1 = np.clip(0.5 - d0 * K, 0, 1), np.clip(0.5 - d1 * K, 0, 1)
         v = np.clip((Y - pc['yc']) / pc['rad'], -1, 1)
-        # One lit object: a rod with hemispherical ends, lit by one light from the upper left. The surface normal
-        # (across an end u, down v) gives a diffuse term and a soft specular highlight; the result maps through the
-        # game's own colours from its darkest row to its brightest (its hue shifts as it brightens).
-        u = np.zeros_like(v)
+        shade = prof(np.clip(Y - pc['top'], 0, 2 * pc['rad']))
+        f = np.ones_like(shade)
+        u = np.zeros_like(v)                   # across the ends: the lighting relative to the body's at that height
         if pc['xl'] is not None: u = np.where(X < pc['xl'], np.clip((X - pc['xl']) / pc['rad'], -1, 0), u)
         if pc['xr'] is not None: u = np.where(X > pc['xr'], np.clip((X - pc['xr']) / pc['rad'], 0, 1), u)
-        # the ends' curve eased in (no kink in the shading where an end begins: no seam), the left end lighter
-        u = np.sign(u) * np.abs(u) ** 1.6
-        rr = np.clip(u * u + v * v, 0, 1)
-        n = np.stack([u, v, np.sqrt(1 - rr)], -1)
-        diff = np.clip(n @ LIGHT, 0, 1)
-        spec = np.clip(n @ HALF, 0, 1) ** SHINE
-        rim = np.clip(1 - v * v, 0, 1) ** 0.35             # dark along the top and bottom edges only (the ends stay lit)
-        tt = np.clip((AMB + DIFF * diff ** 1.4) * rim + SPEC * spec, 0, 1)
-        body = ramp(tt)
+        # one smooth lighting over the whole pill (body: u = 0), so no bands and no line where an end begins;
+        # u eased in over the body's first half radius, so the ends' shading rounds into it
+        # the vertical gradient: the game's own rows, through a monotone curve (smooth, no overshoot: no crease),
+        # the ends: the smooth lighting's change from the body's at that height
+        vr = np.clip(Y - pc['top'], 0, 2 * pc['rad'])
+        prof3 = np.stack([pchip(PX, PC[:, c], vr) for c in range(3)], -1)
+        g0 = g(np.zeros_like(v), v)
+        ratio = g(u, v) / np.maximum(g0, 1e-3)
+        body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)       # the ends' highlight and shade, gentler
         cov = np.maximum(c0, c1)
         C0, C1, CV = c0[..., None], c1[..., None], cov[..., None]
         lum = np.where(C0 > 0, (body * C0 + S * C1 * (1 - C0)) / np.maximum(CV, 1e-6), S)   # the capsule over its shadow

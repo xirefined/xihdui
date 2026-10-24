@@ -582,15 +582,14 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
  * (matched by the rectangle the game draws containing its fill: the game's rectangles vary around a glyph).
  * res flags: 1 match by containment (small font), 2 no cell (punctuation found by codepoint, set 0) */
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
-/* the small font's sets: SET_SMALL + 2 * font (0 the bold menu font, 1 the nameplate font) + shapes (0 Square
- * Enix's where they are their own, like the tall +; 1 the font's throughout) */
-enum { SET_SMALL = 2, SET_TITLE = 6 };      /* (6: the window titles' letters, after the four small-font sets) */
-#define SMALL_SHAPES_GAME(set) ((set) >= SET_SMALL && ((set) - SET_SMALL) % 2 == 0)
+/* the small font's sets: SET_SMALL + shapes (0 Square Enix's where they are their own, like the tall +; 1 the font's
+ * throughout) */
+enum { SET_SMALL = 2, SET_TITLE = 4 };      /* (4: the window titles' letters, after the two small-font sets) */
+#define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
-static int g_menufont;                      /* small font: 0 the bold menu font, 1 the nameplate font */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
 #define MAXRUN 96
@@ -635,7 +634,7 @@ static int find_glyph(const vtx_t *q, int small) {
         if (!g_gl[i].res && !(small && g_gl[i].kind == K_PUNCT) &&
             g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
     if (!small || r[2] <= 0 || r[3] <= 0) return -1;
-    int want = SET_SMALL + 2 * g_menufont + g_natural;
+    int want = SET_SMALL + g_natural;
     for (int i = 0; i < g_ngl; i++) {
         const glyph_t *g = &g_gl[i];
         if (g->kind != K_SMALL || g->set != want) continue;
@@ -886,7 +885,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int j = i;
         while (j < n && small[j] == small[i]) j++;        /* a stretch: i..j-1 */
         int lab = small[i], sqex = g_sqex[lab ? STYLE_LABEL : STYLE_MENU];
-        if (lab && g_gl[g_run[i].g].set == SET_TITLE) sqex = 1;    /* a window title: fitted to where the game puts it */
+        int title = lab && g_gl[g_run[i].g].set == SET_TITLE;
         float gl = lab ? ink_left(&g_run[i]) : g_run[i].v[0].x;                   /* the game's left and right */
         float gr = lab ? ink_left(&g_run[j - 1]) + g_gl[g_run[j - 1].g].cw * es[j - 1] / size : g_run[j - 1].v[1].x;
         float rel[MAXRUN], pen = 0, trail = 0;
@@ -901,6 +900,14 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 float sx = (e->v[1].x - e->v[0].x) / r[2];
                 px[m] = gd[m] != e->g ? e->v[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[m] * 0.5f   /* centred */
                                       : e->v[0].x + g->sq * sx;
+            }
+        } else if (title) {                               /* a window title: each letter centred on the game's */
+            for (int m = i; m < j; m++) {
+                const glyph_t *g = &g_gl[g_run[m].g], *G = &g_gl[gd[m]];
+                int r[4]; rect_of(g_run[m].v, r);
+                float sx = (g_run[m].v[1].x - g_run[m].v[0].x) / r[2];
+                float centre = ink_left(&g_run[m]) + g->cw * sx * 0.5f;
+                px[m] = centre + G->ox * k * es[m] - G->is[2] * k * es[m] * 0.5f;
             }
         } else if (lab) {
             /* A label (a word or a line of the bold font) covers exactly the ink the game's covers, or less: our
@@ -1567,7 +1574,7 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 
 /* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
-EXPORT void hdui_menufont(int names) { g_menufont = names ? 1 : 0; }
+
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

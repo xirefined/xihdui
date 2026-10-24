@@ -30,7 +30,7 @@ local SPACING_TIPS = {
 -- what a spacing setting applies to, under its name
 local SPACING_NOTES = {
     menuspacing = 'Names in the party list, numbers, the clock: text in the nameplate font.',
-    labelspacing = 'STR, Blue Mage, button labels: text in the bold menu font. Labels stay in their buttons.',
+    labelspacing = 'STR, Blue Mage, button labels: text in the menu font. Labels stay in their buttons.',
 };
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
@@ -137,13 +137,6 @@ local function draw_depth(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local function draw_menufont(imgui, env, s)
-    draw_choice(imgui, env, s, {
-        { 'bold', 'Bold', 'Labels and buttons in a bold font, as heavy as the game\'s own.' },
-        { 'names', 'The nameplate font', 'One font everywhere: labels and buttons in the same font as names and numbers.' },
-    });
-end
-
 local function draw_glyphs(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'game', 'Square Enix\'s', 'The game\'s own +, / and dash (tall, flat and long), redrawn in HD.' },
@@ -158,15 +151,7 @@ local function draw_pills(imgui, env, s)
     });
 end
 
-local function draw_buttons(imgui, env, s)
-    draw_choice(imgui, env, s, {
-        { 'classic', 'Classic', 'The game\'s own button shading, redrawn in HD.' },
-        { 'lit', 'Lit', 'A smooth, rounded button, lit from the upper left.' },
-    });
-end
-
-local draw = { buttons = draw_buttons, pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
-               menufont = draw_menufont };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

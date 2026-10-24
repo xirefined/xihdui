@@ -39,8 +39,6 @@ t.case('values reach the DLL the way it expects', function ()
     core.set(lib, 'glyphs', 'natural');    t.same(last(lib), { 'hdui_glyphs', 1 })
     core.set(lib, 'glyphs', 'sqex');       t.same(last(lib), { 'hdui_glyphs', 0 })
     t.eq(core.values.glyphs, 'game', 'sqex is another word for the game\'s shapes')
-    core.set(lib, 'menufont', 'nameplate'); t.same(last(lib), { 'hdui_menufont', 1 })
-    core.set(lib, 'menufont', 'bold');      t.same(last(lib), { 'hdui_menufont', 0 })
 end)
 
 t.case('bad values are refused with a reason, and change nothing', function ()

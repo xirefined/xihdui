@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- The menu font is Nimbus Sans L Bold Italic (URW): a Helvetica of regular width, squeezed to the game's, which
+  matches the game's labels best
+- Window titles: each letter centred where the game centres its own, so titles keep the game's spacing
+- Removed the menu font option (bold or the nameplate font) and the button style option (classic or lit): menus use
+  Nimbus, buttons the game's own shading in HD. The glyph atlas is back to 22 MB.
+
 ## 0.7.6
 
 - The compass letters (N, E, W, S) in HD from Monotype Corsiva, each fitted to the game's letter (`ui\compass.py`)
