@@ -195,8 +195,12 @@ static UINT surface_width(IDirect3DSurface8 *s) {
  * carries an HD copy (any size: UVs are 0..1) that is bound in its place where the HD sheet would be (full-size
  * targets and the 4x menu canvas). A texture found to match is held (AddRef) so its address cannot be reused while
  * we remember it; one found not to match is remembered with its description, and forgotten now and then. */
-typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd; int text; } repl_t;   /* text: glyph set, or -1 */
+/* faded: another HD copy, for draws whose vertex colours fade across the quad (a window's corner piece, which the
+ * game fades out down the window's sides; the same piece drawn evenly is the box around a status icon) */
+typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded; int text; } repl_t;   /* text: glyph set, or -1 */
+#define TEXT_FADED 101                     /* in hdui_textures.bin: this entry is the faded copy of the one before */
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
+static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 64
 static repl_t g_repl[MAXREPL];
 static int g_nrepl;
@@ -294,10 +298,10 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
     g_swapped = want;
     if (want) g_stats_swaps++;
     IDirect3DBaseTexture8 *t = want ? (IDirect3DBaseTexture8 *)g_hd : g_tex0;
-    g_text_set = -1;
+    g_text_set = -1; g_bound_repl = -1;
     if (!want && g_on_swap && g_canvas_pass && g_tex0) {   /* every replacement is menu art: only the canvas is looked at */
         IDirect3DBaseTexture8 *r = replacement(g_tex0);
-        if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) g_text_set = g_repl[g_repl_idx].text; }
+        if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
     }
     g_bound0 = t;
     return ORIG(SetTex_t, V_SETTEX)(self, 0, t);
@@ -1270,7 +1274,16 @@ game:
             data = sh;
         }
     }
+    /* a replacement with a faded copy, drawn with vertex colours whose alpha differs across the quad: the copy */
+    IDirect3DBaseTexture8 *faded = NULL;
+    if (s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].faded && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd &&
+        stride == sizeof(vtx_t) && nv >= 3 && nv <= 64) {
+        const vtx_t *q = data;
+        for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
+        if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
+    }
     HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
     if (clamp) {
         g_own++;
         IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, au);
@@ -1455,7 +1468,7 @@ static int load_glyphs(const char *path) {
 
 static void release_textures(void) {
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd);
+    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); }
     g_nrepl = 0;
     if (g_hd) { IDirect3DTexture8_Release(g_hd); g_hd = NULL; }
     if (g_atlas) { IDirect3DTexture8_Release(g_atlas); g_atlas = NULL; }
@@ -1533,7 +1546,7 @@ EXPORT int hdui_uninstall(void) {
 EXPORT int hdui_textures(const char *path) {
     if (!g_dev) return -1;
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd);
+    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); }
     g_nrepl = 0;
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
@@ -1553,7 +1566,13 @@ EXPORT int hdui_textures(const char *path) {
             IDirect3DTexture8_UnlockRect(t, l);
             if (got != (size_t)lw * lh) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, text >= 0 && text < 64 ? text : -1 };
+        if (text == TEXT_FADED) {                    /* the faded copy of the entry with the same key before it */
+            int j = g_nrepl - 1;
+            while (j >= 0 && !(g_repl[j].w == a[0] && g_repl[j].h == a[1] && g_repl[j].fmt == a[2] && g_repl[j].hash == h)) j--;
+            if (j >= 0 && !g_repl[j].faded) g_repl[j].faded = t; else IDirect3DTexture8_Release(t);
+            continue;
+        }
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, text >= 0 && text < 64 ? text : -1 };
     }
     fclose(f);
     return g_nrepl;

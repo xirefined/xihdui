@@ -1,5 +1,6 @@
-"""Everything on the window title sheet (menu2fon) besides the title letters and the PlayOnline logo, drawn again for
-HD: the four dots of "Downloading data" (and other waits), the male and female signs, the two sets of rank letters
+"""Everything on the window title sheet (menu2fon) besides the title letters, drawn again for HD: the PlayOnline logo
+(from a larger copy of it, playonline.png beside the reference sheet, when there is one), the four dots of
+"Downloading data" (and other waits), the male and female signs, the two sets of rank letters
 (J E F G D ?) and the italic digits beside them, and the job and race abbreviations with their digits, slash and
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
 alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
@@ -251,6 +252,23 @@ elif __name__ == '__main__':
             disc[..., :3] *= np.where(m[..., None] > 0.5, min(1.0, shade / FILL), 1.0)
             sh.put(disc, cx - n / 2, cy - n / 2)
         done.append('the four dots')
+    # the PlayOnline logo: the larger copy's shape (its trademark sign left out), fitted to the game's, white with
+    # the game's dark edge
+    logo = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'playonline.png')
+    if os.path.exists(logo):
+        la = np.asarray(Image.open(logo).convert('RGBA')).astype(np.float32)[..., 3] / 255
+        la[47:, 232:] = 0                                   # the TM, below the e's right end
+        ys, xs = np.nonzero(la > 0.05)
+        la = la[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        x0, y0, x1, y1 = ink_box(A, 0, 19, 0, 72)
+        o = 0.6
+        w, h = (x1 - x0 - 2 * o) * S, (y1 - y0 - 2 * o) * S
+        m = np.asarray(Image.fromarray((la * 255).astype(np.uint8)).resize((int(round(w)), int(round(h))), Image.LANCZOS), np.float32) / 255
+        pad = int(np.ceil(o * S)) + 1
+        m = np.pad(m, pad)
+        sh.clear(0, 0, 72, 19)
+        sh.put(outlined(m, o), (x0 + x1) / 2 - m.shape[1] / 2 / S, (y0 + y1) / 2 - m.shape[0] / 2 / S)
+        done.append('the PlayOnline logo (from %s)' % os.path.basename(logo))
     sh.save(sys.argv[2])
     print('; '.join(done))
     if len(sys.argv) > 3:                                   # the game's (4x, nearest) beside ours, on the window blue

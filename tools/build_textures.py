@@ -5,7 +5,9 @@ a full mip chain. The DLL binds the HD image wherever the game binds the origina
 canvas.
 A ref given as text<N>:<ref.tex> marks a sheet of letters that hdui reads and draws itself from glyph set N of its
 atlas (the window titles); the HD image still serves whatever on the sheet is not a letter.
-usage: build_textures.py <out.bin> [text<N>:]<ref.tex> <hd.png> [...]
+A ref given as faded:<ref.tex> (after that ref's own entry) is a second HD image the DLL binds instead for draws whose
+vertex colours fade across the quad (a window's corner pieces).
+usage: build_textures.py <out.bin> [text<N>:|faded:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
 levels, then each level's BGRA rows."""
 import struct, sys
@@ -53,6 +55,8 @@ if __name__ == '__main__':
             text = -1
             if ref.startswith('text') and ':' in ref[4:8]:
                 n, ref = ref[4:].split(':', 1); text = int(n)
+            elif ref.startswith('faded:'):
+                ref = ref[6:]; text = 101                 # TEXT_FADED in hdui.c
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = mips(im)

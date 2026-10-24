@@ -69,6 +69,9 @@ try {
         if ($w1args) {
             py ..\ui\window1.py out\ui @w1args | Out-Null
             foreach ($n in $w1.Keys) { if (Test-Path out\ref\$n.tex) { $pairs += @("out\ref\$n.tex", "out\ui\$n.png") } }
+            foreach ($n in 'corner', 'hcorner') {        # the corners' copies for the game's faded draws (no uprights)
+                if (Test-Path out\ref\$n.tex) { py ..\ui\window1.py out\ui faded:out\ref\$n.tex | Out-Null; $pairs += @("faded:out\ref\$n.tex", "out\ui\${n}_faded.png") }
+            }
         }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }

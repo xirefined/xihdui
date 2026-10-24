@@ -2,13 +2,17 @@
   background  the game's 128x128 stripes (2 texels light, 2 dark), drawn 1:1 on the menu canvas: repeated exactly at
               KB texels per texel, so the stripes stay hard and even at 4K
   line        the silver lines (the title line along a window's top, the line along its bottom, and the corner pieces
-              they end in). The game's are three opaque texel rows, dim/bright/dim; here each is a thin bright core
-              with a soft glow that fades into the window behind it. The fade along the line stays the game's (it
-              draws them with vertex colours that taper the ends, so in a window the corner pieces' upright edges
-              barely show; the same piece draws the box around a selected status icon, which keeps all four sides)
+              they end in). The game's are three opaque texel rows, dim/bright/dim; here each is a bright core as
+              wide as the game's bright row, with a soft glow over its dim rows that fades into the window behind.
+              The fade along the line stays the game's (it draws them with vertex colours that taper the ends).
+  faded       a corner piece's copy for the draws the game fades (a window's corners, where its upright edges
+              would run part way down the window's sides): the horizontal lines only. The DLL binds it when the
+              quad's vertex alpha varies; drawn evenly (the box around a selected status icon) the piece keeps all
+              four sides
   clear       the side pieces (a faint line the game draws down a window's sides between the corners, at about 5%,
               uneven where it meets them): left transparent
-usage: window1.py <out folder> background:<bg.tex> line:<piece.tex> ... clear:<piece.tex>"""
+usage: window1.py <out folder> background:<bg.tex> line:<piece.tex> faded:<piece.tex> ... clear:<piece.tex>
+(writes <name>.png, or <name>_faded.png)"""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -18,9 +22,9 @@ sys.path.insert(0, os.path.join(here, '..', 'tools'))
 from textures import load
 
 KB = 4               # background: texels per game texel (it is drawn at about 3.8 4K pixels per texel)
-KL = 8               # lines: enough to anti-alias a core under two 4K pixels wide
-CORE = 0.25          # game texels: half width of the bright core (about 1.9 4K pixels across)
-GLOW = 0.6           # game texels: the glow's Gaussian sigma
+KL = 8               # lines: enough to anti-alias the core's edges at 4K
+CORE = 0.5           # game texels: half width of the bright core (the game's bright row, about 3.8 4K pixels)
+GLOW = 0.75          # game texels: the glow's Gaussian sigma (over the game's dim rows)
 REACH = 1.5          # game texels: nothing past the game's own three-row band
 CORE_L, GLOW_L = 0.95, 0.66   # brightness of the core and of the glow (the game's rows are 0.80 and 0.40)
 GLOW_A = 0.85        # the glow's opacity at the centre line
@@ -41,12 +45,13 @@ def centre_lines(p):
         out.append((y + 0.5, -2.0 if x0 == 0 else float(x0), W + 2.0 if x1 == W else float(x1)))
     return out
 
-def line(p):
+def line(p, upright=True):
     H, W = p.shape[:2]
     yy, xx = np.mgrid[0:H * KL, 0:W * KL]
     X, Y = (xx + 0.5) / KL, (yy + 0.5) / KL
     d = np.full(X.shape, 1e9, np.float32)
-    for across, along, lines in ((Y, X, centre_lines(p)), (X, Y, centre_lines(p.transpose(1, 0, 2)))):
+    sets = [(Y, X, centre_lines(p))] + ([(X, Y, centre_lines(p.transpose(1, 0, 2)))] if upright else [])
+    for across, along, lines in sets:
         for c, a0, a1 in lines:
             da = np.maximum(np.maximum(a0 + 0.25 - along, along - (a1 - 0.25)), 0)   # ends: a short round cap
             d = np.minimum(d, np.hypot(da, across - c))
@@ -71,6 +76,6 @@ if __name__ == '__main__':
         kind, path = arg.split(':', 1)
         p, fmt = load(path)
         name = os.path.splitext(os.path.basename(path))[0]
-        hd = {'background': background, 'line': line, 'clear': clear}[kind](p)
-        Image.fromarray(hd, 'RGBA').save(os.path.join(out, name + '.png'))
+        hd = {'background': background, 'line': line, 'clear': clear, 'faded': lambda p: line(p, upright=False)}[kind](p)
+        Image.fromarray(hd, 'RGBA').save(os.path.join(out, name + ('_faded' if kind == 'faded' else '') + '.png'))
         print(name, kind, p.shape[1], 'x', p.shape[0], fmt, '->', hd.shape[1], 'x', hd.shape[0])

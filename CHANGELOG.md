@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.10
+
+- Window type 1's silver trim as thick as the game's: a bright core as wide as its bright row, the glow over its dim
+  rows.
+- The marks down a window's sides at its corners are gone: the corner pieces' upright edges, which the game fades
+  out down the sides. The game draws the same piece evenly as the box around a selected status icon, so the pack
+  now carries a second copy without uprights, which the DLL binds only for draws whose vertex alpha fades across the
+  quad (`faded:` in `tools\build_textures.py`). The status icon box keeps all four sides.
+- The PlayOnline logo on the title sheet from a larger copy of it (`fonts\out\ref\playonline.png`, not committed),
+  white with the game's dark edge.
 ## 0.8.9
 
 (0.8.6 to 0.8.8 were test builds of the same work.)
