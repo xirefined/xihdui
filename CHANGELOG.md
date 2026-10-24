@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1
+
+- Menu words are laid out with the font's own advances and kerning: in Square Enix's spacing each word is then
+  fitted into exactly the width the game gave it (no more "M a ge"); in the font's spacing the extra-space slider
+  works for menus (it was being undone for nearly all menu text)
+- Commas, colons and brackets beside numbers drawn in the numbers' font (only Square Enix's +, / and dash keep the
+  game's shape)
+- The nameplate-font option matches the party list's names: same weight, outline and width
+- Button label shadows lighter
+
 ## 0.5.0
 
 A polishing pass on the menu font:

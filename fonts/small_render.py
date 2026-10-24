@@ -24,11 +24,23 @@ def uniform(name):
     """drawn at the font's one scale, rather than fitted into the game's box"""
     return name not in GAME_SHAPES and name not in SYMBOLS
 
+def parse_spec(spec):
+    """'<font file>[@key=value...]': upright (degrees), weight (texels bolder), fit (1: letters' widths brought
+    toward the game's, 0: the font's own), xs (a width scale instead of one taken from the game's glyphs), radius
+    (outline, texels), outline (its brightness), fill (the letters' brightness). Returns (path, options)."""
+    path, *rest = spec.split('@')
+    opts = {}
+    for kv in rest:
+        k, _, v = kv.partition('=')
+        opts[k] = float(v)
+    return path, opts
+
 class Font:
-    def __init__(self, path, S, R, upright=0.0, weight=0.0, fit=(0.8, 1.15)):
+    def __init__(self, path, S, R, upright=0.0, weight=0.0, fit=True, xs=None):
         """S: small_font.json; upright: degrees to lean the font back (capitals and digits only: the game's pixel
-        artist drew their stems straight)"""
-        self.path, self.S, self.R, self.upright, self.weight, self.fit = path, S, R, upright, weight, fit
+        artist drew their stems straight); fit: bring each letter's width toward the game's (a little)"""
+        self.path, self.S, self.R, self.upright, self.weight = path, S, R, upright, weight
+        self.fit = (0.8, 1.15) if fit else (1.0, 1.0)
         self.cap = S['H']['baseline'] - S['H']['fill'][1]
         f0 = ImageFont.truetype(path, 200)
         probe = Image.new('L', (400, 400), 0); ImageDraw.Draw(probe).text((50, 300), 'H', font=f0, fill=255, anchor='ls')
@@ -42,7 +54,7 @@ class Font:
             f, ox, oy = self._draw(char_of(name), 1.0, 0.0)
             cols = np.nonzero((f > 0.5).any(axis=0))[0]
             if len(cols): widths.append(g['fill'][2] * R / (cols.max() - cols.min() + 1))
-        self.xs = float(np.median(widths))
+        self.xs = float(xs) if xs else float(np.median(widths))
 
     def _draw(self, ch, xs, lean):
         R = self.R

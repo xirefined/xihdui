@@ -155,15 +155,16 @@ def build_small(setno, sj, dat, fpath, mode):
     where they are their own (the tall +), 'natural' is the font's throughout. Cells are the glyphs' ink boxes (fill
     and outline), matched by the rectangle the game draws containing the fill."""
     from measure import sheet
-    from small_render import Font, char_of, SYMBOLS as SYMS
+    from small_render import Font, char_of, parse_spec, SYMBOLS as SYMS
     S = json.load(open(sj, encoding='utf-8'))
     _, rgba = sheet(dat)
     lum = rgba[..., :3].mean(-1) / 255
     fills = [lum[g['fill'][1] + y, g['fill'][0] + x] for g in S.values() for y, row in enumerate(g['mask']) for x, v in enumerate(row) if v]
-    FILL = float(np.median(fills))
-    RADIUS = 1.0 * R                                           # the game's outline: one texel
-    path, up, wt = (fpath.split('@') + ['', ''])[:3]           # <font>[@<degrees upright>[@<texels bolder>]]
-    font = Font(path, S, R, float(up or 0), float(wt or 0))
+    path, o = parse_spec(fpath)                                # <font>[@key=value...] (small_render.parse_spec)
+    FILL = o.get('fill', float(np.median(fills)))
+    RADIUS = o.get('radius', 1.0) * R                          # the game's outline: one texel
+    OUTL = o.get('outline', 0.0)
+    font = Font(path, S, R, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))
     items = []
     for name, g in S.items():
         ix, iy, iw, ih = g['ink']
@@ -178,7 +179,7 @@ def build_small(setno, sj, dat, fpath, mode):
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
         fill, ink = fill[t:b, l:r], ink[t:b, l:r]
         items.append(dict(ch=name, cp=cp, cell=(ix, iy, iw, ih), kind=3, set=setno, res=1, adv=adv, sq=float(sq),
-                          base=float(g['baseline'] - iy), outl=0.0,
+                          base=float(g['baseline'] - iy), outl=OUTL,
                           slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
     print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {font.cap} texels, width {font.xs:.2f}, fill {FILL:.2f}, {len(items)} glyphs')
     return items

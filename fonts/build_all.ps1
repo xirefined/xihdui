@@ -36,8 +36,8 @@ try {
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
-        --small out\small_font.json $dat "$small@0@0.1" game --small out\small_font.json $dat "$small@0@0.1" natural `
-        --small out\small_font.json $dat "$names@0@0" game --small out\small_font.json $dat "$names@0@0" natural
+        --small out\small_font.json $dat "$small@weight=0.1" game --small out\small_font.json $dat "$small@weight=0.1" natural `
+        --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" game --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" natural
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }

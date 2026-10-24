@@ -1,13 +1,13 @@
 """A comparison of the small menu font (labels, buttons, punctuation) against candidate HD fonts, at 4K size, laid
 out where the game puts each glyph. The first panel is the game's own pixels; then one panel per candidate, drawn the
 way the atlas draws it (small_render.py), in Square Enix's shapes.
-usage: preview_small.py <small_font.json> <out.png> <font.otf>[@<degrees upright>[@<texels bolder>]] ..."""
+usage: preview_small.py <small_font.json> <out.png> <font.otf>[@key=value...] ...  (see small_render.parse_spec)"""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from small_render import Font
+from small_render import Font, parse_spec
 
 K = 4                                   # screen px per texel (the 4x canvas at 4K is about 3.8)
 R = 8                                   # render px per texel, scaled to K for the preview
@@ -56,9 +56,9 @@ if __name__ == '__main__':
     S = json.load(open(sys.argv[1], encoding='utf-8'))
     panels = [('the game\'s pixels (x4)', panel(S, None))]
     for spec in sys.argv[3:]:
-        path, up, wt = (spec.split('@') + ['', ''])[:3]
-        font = Font(path, S, R, float(up or 0), float(wt or 0))
-        name = os.path.splitext(os.path.basename(path))[0] + (f', {up} degrees more upright' if up and float(up) else '') + (f', {wt} texels bolder' if wt else '')
+        path, o = parse_spec(spec)
+        font = Font(path, S, R, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))
+        name = os.path.splitext(os.path.basename(path))[0] + ''.join(f', {k} {v:g}' for k, v in o.items())
         panels.append((name, panel(S, font)))
     cols = 2
     ph, pw = panels[0][1].shape
