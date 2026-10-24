@@ -288,6 +288,41 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* the 4x menu canvas: a 320x180 canvas composited full screen; once found, glyphs drawn on it are laid out in HD
+     * (left-aligned), while on a plain small render target they are not */
+    {
+        IDirect3DTexture8 *cv = NULL; IDirect3DSurface8 *cvs = NULL, *bb2 = NULL, *zs2 = NULL;
+        IDirect3DDevice8_CreateTexture(dev, 320, 180, 1, D3DUSAGE_RENDERTARGET, dm.Format, D3DPOOL_DEFAULT, &cv);
+        IDirect3DTexture8_GetSurfaceLevel(cv, 0, &cvs);
+        IDirect3DDevice8_GetRenderTarget(dev, &bb2); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs2);
+        struct { float x, y, z, rhw; DWORD c; float u, v; } comp[4] = {
+            { 0, 0, 0, 1, 0xffffffff, 0, 0 }, { 1280, 0, 0, 1, 0xffffffff, 1, 0 }, { 0, 720, 0, 1, 0xffffffff, 0, 1 }, { 1280, 720, 0, 1, 0xffffffff, 1, 1 } };
+        for (int fr = 0; fr < 2; fr++) {
+            stats(s); double runs0 = s[9];
+            IDirect3DDevice8_SetRenderTarget(dev, cvs, NULL);
+            IDirect3DDevice8_BeginScene(dev);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            for (int i = 0; i < 3; i++) {
+                typeof(gq[0][0]) q2[4];
+                for (int k = 0; k < 4; k++) { q2[k] = gq[i][k]; q2[k].x = (gq[i][k].x - 300) / 4 + 20; q2[k].y = (gq[i][k].y - 200) / 4 + 20; }
+                IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
+            }
+            IDirect3DDevice8_EndScene(dev);
+            stats(s); double runs1 = s[9];
+            IDirect3DDevice8_SetRenderTarget(dev, bb2, zs2);
+            IDirect3DDevice8_BeginScene(dev);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)cv);
+            IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, comp, sizeof comp[0]);
+            IDirect3DDevice8_SetTexture(dev, 0, NULL);
+            IDirect3DDevice8_EndScene(dev);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            if (fr == 0) CHECK(runs1 == runs0, "glyphs on a small target before the canvas is known: left to the game");
+            else CHECK(runs1 == runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
+        }
+        IDirect3DSurface8_Release(cvs); IDirect3DTexture8_Release(cv);
+        IDirect3DSurface8_Release(bb2); IDirect3DSurface8_Release(zs2);
+    }
+
     /* size: twice as big around the baseline */
     size(2.0f);
     IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);

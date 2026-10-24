@@ -11,3 +11,9 @@ First version.
 - Depth nudge so names clipping into a nearby wall stay readable
 - Size option that grows names upward from their baseline
 - Menus keep the original sheet (they are drawn on a small canvas)
+
+## 0.2.0
+
+- Menus, chat and the party list drawn at 4x (the menu canvas is redrawn at full resolution); `/hdui canvas on|off`
+- Text on the menus gets the HD sheet and relayout too, left-aligned, with its own spacing (`/hdui menuspacing`)
+- Uninstall leaves other hooks intact: if something hooked the device after hdui, it passes through instead

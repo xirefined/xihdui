@@ -15,6 +15,8 @@
  * fills (so an outline never covers a neighbour and nothing is clipped at a cell edge). Any state change, other
  * draw, render target change or Present draws the collected name first, so it is drawn with the game's states.
  * A frame log records every draw that uses the sheet (render target, vertex format, states, first vertices).
+ * The menu canvas (menus, chat, party list) is drawn at 4x by canvas.c, installed before these hooks; while it is,
+ * the HD sheet and the relayout apply there too, with their own style (left-aligned, Square Enix spacing by default).
  *
  * Loaded by the hdui addon through LuaJIT FFI. All state lives on the game's render thread.
  */
@@ -57,7 +59,14 @@ static uint8_t g_ref[0x10000];             /* the original sheet's DXT3 blocks, 
 static IDirect3DBaseTexture8 *g_font;      /* the game's sheet, once recognised */
 static IDirect3DBaseTexture8 *g_tex0;      /* what the game bound on stage 0 */
 static int g_swapped;                      /* stage 0 holds g_hd in place of g_font */
-static int g_rt_full = 1;                  /* current render target is at least as wide as the back buffer (3D scene) */
+static int g_rt_full = 1;                  /* the target is full size: the 3D scene, or the menu canvas drawn at 4x */
+static int g_canvas_pass;                  /* the target is the menu canvas, drawn at 4x (canvas.c) */
+static int g_canvas_on = 1;                /* draw the menu canvas at 4x */
+int hdui_canvas_install(void *dev);
+int hdui_canvas_uninstall(void);
+void hdui_canvas_enable(int on);
+int hdui_canvas_redirecting(void);
+float hdui_canvas_k(void);
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
@@ -150,7 +159,8 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
     FLUSH(self);
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
-        g_rt_full = surface_width(rt) >= g_bb_w;
+        g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2.5f;
+        g_rt_full = surface_width(rt) >= g_bb_w || g_canvas_pass;
         if (g_tex0 && (g_swapped || g_tex0 == g_font)) bind0(self);
     }
     return hr;
@@ -278,10 +288,11 @@ static float g_aw, g_ah, g_R, g_space;      /* atlas size, atlas px per sheet te
 static int g_on_layout = 1;
 /* per glyph set (0 names, 1 damage numbers): spacing 0 the font's (advances, kerning, tracking) or 1 Square Enix's
  * cells; tracking: extra space after every glyph, in sheet texels; size: scale around the baseline */
-#define NSETS 2
-static int g_sqex[NSETS];
-static float g_tracking[NSETS] = { 1.5f, 1.0f };
-static float g_size[NSETS] = { 1.0f, 1.0f };
+#define NSETS 3                             /* 2: text on the menu canvas (party list...), any glyph set */
+#define STYLE_MENU 2
+static int g_sqex[NSETS] = { 0, 0, 1 };
+static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f };
+static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f };
 #define SQEX_PUNCT 2.0f                     /* in Square Enix's spacing: room on each side of a period or comma, texels */
 static double g_stats_runs, g_stats_glyphs;
 
@@ -357,7 +368,7 @@ static void flush(IDirect3DDevice8 *d) {
     } else {
         const glyph_t *rg = &g_gl[g_run[ref].g];
         const vtx_t *rq = g_run[ref].v;
-        int set = rg->set < NSETS ? rg->set : 0;
+        int set = g_canvas_pass ? STYLE_MENU : rg->set < STYLE_MENU ? rg->set : 0;
         int sqex = g_sqex[set];
         float tracking = g_tracking[set];
         float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
@@ -380,7 +391,8 @@ static void flush(IDirect3DDevice8 *d) {
             pens[i] = pen; pen += g->adv + tracking; prev = g->cp; trail = tracking;
         }
         float total = pen - trail;
-        float start = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f - total * sx * 0.5f;
+        /* names and numbers in the scene stay centred where the game put them; text in menus keeps its left edge */
+        float start = g_canvas_pass ? g_run[0].v[0].x : (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f - total * sx * 0.5f;
         float k = 1.0f / g_R;
         float px[MAXRUN];                                 /* each element's pen on screen */
         for (int i = 0; i < n; i++) px[i] = start + pens[i] * sx;
@@ -442,7 +454,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                     return D3D_OK;
                 }
             }
-        } else if (is_quad(q) && g_tex0 && !(g_font && g_tex0 == g_font)) {
+        } else if (is_quad(q) && !g_canvas_pass && g_tex0 && !(g_font && g_tex0 == g_font)) {
             /* a quad of another texture, perhaps the icon in front of a name: held until the next draw tells */
             FLUSH(self);
             memcpy(g_cand, q, sizeof g_cand);
@@ -512,7 +524,11 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
+static void *g_hookfn[V_COUNT];
+static int g_soft;                          /* uninstalled while another hook sat on top of ours: hooks pass through */
 static void patch(int i, void *fn) {
+    g_hookfn[i] = fn;
+    if (g_vtbl[i] == fn) return;            /* still there from a soft uninstall: g_orig is still the next in chain */
     DWORD old;
     VirtualProtect(&g_vtbl[i], sizeof(void *), PAGE_EXECUTE_READWRITE, &old);
     g_orig[i] = g_vtbl[i];
@@ -592,6 +608,11 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     neg_clear();
     g_font = g_tex0 = NULL; g_swapped = 0;
     g_vtbl = *(void ***)g_dev;
+    /* the 4x menu canvas first, so our hooks sit on top of its own and call through to them */
+    int ce = hdui_canvas_install(g_dev);
+    if (ce && ce != -1) g_canvas_on = 0;
+    hdui_canvas_enable(g_canvas_on);
+    g_soft = 0;
     patch(V_PRESENT, hk_Present); patch(V_SETRT, hk_SetRenderTarget); patch(V_SETTEX, hk_SetTexture);
     patch(V_DP, hk_DP); patch(V_DIP, hk_DIP); patch(V_DPUP, hk_DPUP); patch(V_DIPUP, hk_DIPUP);
     patch(V_ENDSCENE, hk_EndScene); patch(V_CLEAR, hk_Clear); patch(V_SETXFORM, hk_SetTransform); patch(V_SETVP, hk_SetViewport);
@@ -599,18 +620,31 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     return 0;
 }
 
+/* Returns 0, or 1 when another hook had been installed on top of ours: then nothing is unhooked (that would cut it
+ * out); our hooks and the canvas just pass everything through until the next install. */
 EXPORT int hdui_uninstall(void) {
     if (!g_dev) return -1;
-    int rebind = g_swapped;
-    for (int i = 0; i < V_COUNT; i++) unpatch(i);
+    int rebind = g_swapped, ours = 1;
+    for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_vtbl[i] != g_hookfn[i]) ours = 0;
+    if (ours) {
+        for (int i = 0; i < V_COUNT; i++) unpatch(i);
+        hdui_canvas_uninstall();
+    } else {
+        g_soft = 1;
+        hdui_canvas_enable(0);
+    }
+    g_swapped = 0; g_canvas_pass = 0;
     release_run(g_nrun); g_nrun = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     if (rebind) IDirect3DDevice8_SetTexture(g_dev, 0, g_tex0);
     if (g_log) { fclose(g_log); g_log = NULL; }
     release_textures();
     g_dev = NULL; g_font = g_tex0 = NULL; g_swapped = 0;
-    return 0;
+    return ours ? 0 : 1;
 }
+
+/* the menu canvas at 4x on / off (takes effect at the next Present) */
+EXPORT void hdui_canvas(int on) { g_canvas_on = on ? 1 : 0; hdui_canvas_enable(g_canvas_on); }
 
 /* swap: use the HD sheet; top: 0 normal depth test, 1 nudge names `nudge` world units toward the camera, 2 always
  * on top; mips: trilinear filtering of the HD sheet. -1 (or a negative nudge) = unchanged */

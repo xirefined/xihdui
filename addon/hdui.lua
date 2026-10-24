@@ -1,5 +1,5 @@
 --[[
-* hdui - HD text for FFXI (nameplates and damage numbers so far), without changing any game file.
+* hdui - HD text for FFXI (nameplates, damage numbers, and menus drawn at 4x), without changing any game file.
 * Loads hdui-<version>.dll (versioned: a running game keeps an old one loaded), hdui_sheet.bin and hdui_glyphs.bin
 * from this folder (built by the repo's fonts\build_all.ps1). Settings are remembered in hdui.cfg.
 *
@@ -11,6 +11,8 @@
 *   /hdui size <x>       names x times the game's size, growing upward from their baseline (default 1)
 *   /hdui dmgspacing <n> | sqex   damage numbers: the font's spacing + <n> texels (default 2), or Square Enix's
 *   /hdui dmgsize <x>    damage numbers x times the game's size (default 1)
+*   /hdui canvas on | off   menus, chat and the party list drawn at 4x (default on)
+*   /hdui menuspacing <n> | sqex   text on the 4x menus: Square Enix's spacing (default) or the font's + <n>
 *   /hdui top <yalms> | off | all
 *                           names inside a wall up to <yalms> deep still show (default 2); off: the game's own
 *                           depth test; all: names over everything
@@ -20,8 +22,8 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.1.0';
-addon.desc      = 'HD text for FFXI: nameplates and damage numbers drawn again at full resolution.';
+addon.version   = '0.2.0';
+addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
 require 'common';
@@ -35,6 +37,9 @@ ffi.cdef[[
     void hdui_layout(int on, int sqex, float tracking);
     void hdui_size(float size);
     void hdui_style(int set, int sqex, float tracking, float size);
+    void hdui_canvas(int on);
+    void hdui_canvas_stats(double* out);
+    int hdui_canvas_log(const char* path, int frames);
     int hdui_log(const char* path, int frames);
     void hdui_stats(double* out);
 ]]
@@ -42,7 +47,7 @@ ffi.cdef[[
 local lib = nil;
 local dir = addon.path:gsub('[\\/]+$', '');
 local cfgpath = dir .. '\\hdui.cfg';
-local cfg = { top = '2', spacing = '1.5', layout = 'on', size = '1', dmgspacing = '2', dmgsize = '1' };
+local cfg = { top = '2', spacing = '1.5', layout = 'on', size = '1', dmgspacing = '2', dmgsize = '1', canvas = 'on', menuspacing = 'sqex' };
 
 local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
 
@@ -58,7 +63,7 @@ end
 local function save_cfg()
     local f = io.open(cfgpath, 'w');
     if (f == nil) then return; end
-    for _, k in ipairs({ 'top', 'spacing', 'layout', 'size', 'dmgspacing', 'dmgsize' }) do f:write(k .. '=' .. cfg[k] .. '\n'); end
+    for _, k in ipairs({ 'top', 'spacing', 'layout', 'size', 'dmgspacing', 'dmgsize', 'canvas', 'menuspacing' }) do f:write(k .. '=' .. cfg[k] .. '\n'); end
     f:close();
 end
 
@@ -97,6 +102,18 @@ local function apply_dmgsize(v)
     lib.hdui_style(1, -1, -1000, n);
     return ('damage numbers %g x the game\'s size'):fmt(n);
 end
+local function apply_canvas(v)
+    if (v ~= 'on' and v ~= 'off') then return nil; end
+    lib.hdui_canvas(v == 'on' and 1 or 0);
+    return 'menus at 4x ' .. v;
+end
+local function apply_menuspacing(v)
+    if (v == 'sqex') then lib.hdui_style(2, 1, -1000, -1); return 'menu text: Square Enix\'s spacing'; end
+    local n = tonumber(v);
+    if (n == nil or n < -10 or n > 20) then return nil; end
+    lib.hdui_style(2, 0, n, -1);
+    return ('menu text: the font\'s spacing + %g texels'):fmt(n);
+end
 local function apply_layout(v)
     if (v ~= 'on' and v ~= 'off') then return nil; end
     lib.hdui_layout(v == 'on' and 1 or 0, -1, -1000);
@@ -113,7 +130,7 @@ local errors = {
 -- The DLL file carries the version (a running game keeps an older one loaded and pinned until it exits); older ones
 -- are deleted here once nothing holds them (a still-loaded one simply fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -133,6 +150,8 @@ ashita.events.register('load', 'load_cb', function ()
     apply_size(cfg.size);
     apply_dmgspacing(cfg.dmgspacing);
     apply_dmgsize(cfg.dmgsize);
+    apply_canvas(cfg.canvas);
+    apply_menuspacing(cfg.menuspacing);
     say(('HD nameplates on; %s; %s%s. /hdui for status.'):fmt(s, t, cfg.layout == 'off' and '; relayout off' or ''));
 end);
 
@@ -149,21 +168,26 @@ ashita.events.register('command', 'command_cb', function (e)
     if (a2 == 'on' or a2 == 'off') then
         lib.hdui_config(a2 == 'on' and 1 or 0, -1, -1, -1);
         say('HD nameplates ' .. a2 .. '.');
-    elseif (a2 == 'top' or a2 == 'spacing' or a2 == 'layout' or a2 == 'size' or a2 == 'dmgspacing' or a2 == 'dmgsize') then
+    elseif (a2 == 'top' or a2 == 'spacing' or a2 == 'layout' or a2 == 'size' or a2 == 'dmgspacing' or a2 == 'dmgsize'
+            or a2 == 'canvas' or a2 == 'menuspacing') then
         local fn = ({ top = apply_top, spacing = apply_spacing, layout = apply_layout, size = apply_size,
-                      dmgspacing = apply_dmgspacing, dmgsize = apply_dmgsize })[a2];
+                      dmgspacing = apply_dmgspacing, dmgsize = apply_dmgsize, canvas = apply_canvas, menuspacing = apply_menuspacing })[a2];
         local t = fn(a3);
         if (t == nil) then
             say(({ top = 'use /hdui top <yalms> | off | all', spacing = 'use /hdui spacing <texels> | sqex',
                    layout = 'use /hdui layout on | off', size = 'use /hdui size <0.25 - 4>',
-                   dmgspacing = 'use /hdui dmgspacing <texels> | sqex', dmgsize = 'use /hdui dmgsize <0.25 - 4>' })[a2]);
+                   dmgspacing = 'use /hdui dmgspacing <texels> | sqex', dmgsize = 'use /hdui dmgsize <0.25 - 4>',
+                   canvas = 'use /hdui canvas on | off', menuspacing = 'use /hdui menuspacing <texels> | sqex' })[a2]);
             return;
         end
         cfg[a2] = a3;
         save_cfg();
         say(t .. ' (remembered).');
     elseif (a2 == 'help') then
-        say('commands: /hdui [on|off|help|log] | spacing <n>|sqex | size <x> | dmgspacing <n>|sqex | dmgsize <x> | top <yalms>|off|all | layout on|off');
+        say('commands: /hdui [on|off|help|log|canvaslog] | spacing <n>|sqex | size <x> | dmgspacing <n>|sqex | dmgsize <x> | canvas on|off | menuspacing <n>|sqex | top <yalms>|off|all | layout on|off');
+    elseif (a2 == 'canvaslog') then
+        local p = dir .. '\\canvas.log';
+        say(lib.hdui_canvas_log(p, 2) == 0 and ('recording two frames of the menu canvas to ' .. p) or 'could not open the log file.');
     elseif (a2 == 'log') then
         local p = dir .. '\\frames.log';
         say(lib.hdui_log(p, 2) == 0 and ('recording two frames to ' .. p) or 'could not open the log file.');
@@ -172,7 +196,11 @@ ashita.events.register('command', 'command_cb', function (e)
         lib.hdui_stats(s);
         say(('font sheet %s; names laid out %d (%d glyphs); HD draws %d (nudged %d); textures checked %d (rejected %d); target full-size %s; frames %d')
             :fmt(s[0] == 1 and 'found' or 'not seen yet', s[9], s[10], s[2], s[8], s[3], s[4], s[5] == 1 and 'yes' or 'no', s[7]));
-        say(('names: spacing %s, size %s; damage numbers: spacing %s, size %s; depth: %s; relayout %s')
-            :fmt(cfg.spacing, cfg.size, cfg.dmgspacing, cfg.dmgsize, cfg.top, cfg.layout));
+        local c = ffi.new('double[24]');
+        lib.hdui_canvas_stats(c);
+        say(('menus at 4x: %s; canvas %s %dx%d, drawn at %dx%d; %d draws scaled, %d failures')
+            :fmt(cfg.canvas, c[2] == 1 and 'found' or 'not seen yet', c[3], c[4], c[5], c[6], c[11], c[22]));
+        say(('names: spacing %s, size %s; damage numbers: spacing %s, size %s; menu text: spacing %s; depth: %s; relayout %s')
+            :fmt(cfg.spacing, cfg.size, cfg.dmgspacing, cfg.dmgsize, cfg.menuspacing, cfg.top, cfg.layout));
     end
 end);

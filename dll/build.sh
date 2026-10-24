@@ -1,8 +1,11 @@
 #!/bin/bash
-# Builds hdui-<version>.dll (32-bit, for FFXI) and its test (runs on Windows: ./test.exe hdui-<v>.dll sheet.bin)
+# Builds hdui-<version>.dll (32-bit, for FFXI) and its tests (run on Windows):
+#   ./test.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin     nameplates, damage numbers, relayout
+#   ./test_canvas.exe hdui-<v>.dll                               the 4x menu canvas
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
-v="${1:-1.0}"
-i686-w64-mingw32-gcc -O2 -Wall -shared -static-libgcc -s -o "$here/hdui-$v.dll" "$here/hdui.c"
+v="${1:-0.0.0}"
+i686-w64-mingw32-gcc -O2 -Wall -shared -static-libgcc -s -o "$here/hdui-$v.dll" "$here/hdui.c" "$here/canvas.c"
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32
-echo "built $here/hdui-$v.dll and test.exe"
+i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32
+echo "built $here/hdui-$v.dll, test.exe and test_canvas.exe"

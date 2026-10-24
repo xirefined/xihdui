@@ -40,6 +40,8 @@ try {
     if ($LASTEXITCODE) { throw 'build failed' }
     & "$dll\test.exe" "$dll\hdui-$Version.dll" out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'tests failed' }
+    & "$dll\test_canvas.exe" "$dll\hdui-$Version.dll" | Select-String 'FAIL|passed'
+    if ($LASTEXITCODE) { throw 'canvas tests failed' }
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
         Copy-Item "$dll\hdui-$Version.dll", $lua, out\hdui_sheet.bin, out\hdui_glyphs.bin $addon -Force
