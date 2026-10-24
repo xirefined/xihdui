@@ -901,14 +901,17 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 px[m] = gd[m] != e->g ? e->v[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[m] * 0.5f   /* centred */
                                       : e->v[0].x + g->sq * sx;
             }
-        } else if (title) {                               /* a window title: each letter centred on the game's */
-            for (int m = i; m < j; m++) {
-                const glyph_t *g = &g_gl[g_run[m].g], *G = &g_gl[gd[m]];
-                int r[4]; rect_of(g_run[m].v, r);
-                float sx = (g_run[m].v[1].x - g_run[m].v[0].x) / r[2];
-                float centre = ink_left(&g_run[m]) + g->cw * sx * 0.5f;
-                px[m] = centre + G->ox * k * es[m] - G->is[2] * k * es[m] * 0.5f;
+        } else if (title) {
+            /* a window title: the whole word as the font sets it (its advances and kerning), centred on the game's */
+            const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
+            float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
+            if (j - i > 1) {                              /* the font's spacing, evenly tightened (or loosened) to the game's width */
+                float extra = ((gr - gl) - (ir - il)) / (j - i - 1);
+                for (int m = i; m < j; m++) rel[m] += extra * (m - i);
+                ir += extra * (j - 1 - i);
             }
+            float start = (gl + gr) * 0.5f - (il + ir) * 0.5f;
+            for (int m = i; m < j; m++) px[m] = start + rel[m];
         } else if (lab) {
             /* A label (a word or a line of the bold font) covers exactly the ink the game's covers, or less: our
              * first letter's ink starts where the game's starts, and in Square Enix's spacing our last letter's ink

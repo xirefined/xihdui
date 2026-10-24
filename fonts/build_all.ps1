@@ -38,7 +38,7 @@ try {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
-        @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6@radius=1.2@outline=0.08@fill=0.94" })
+        @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
     # out\ref (menu2fon.tex: the game's own sheet, read from memory): skipped when out\ref has none

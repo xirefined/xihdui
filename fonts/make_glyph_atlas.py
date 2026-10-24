@@ -167,6 +167,7 @@ def build_small(setno, sj, dat, fpath, mode):
     RADIUS = o.get('radius', 1.0) * R                          # the game's outline: one texel
     OUTL = o.get('outline', 0.0)
     font = Font(path, S, R, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))
+    font.leanall = bool(o.get('leanall', 0))                  # the lean for every letter (one slant throughout)
     if o.get('fitfile'):                                       # each glyph fitted to the game's pixels
         font.over = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), o['fitfile']), encoding='utf-8'))['glyphs']
     items = []

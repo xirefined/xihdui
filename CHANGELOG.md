@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+- Window titles: each set as a whole word in the font's own spacing (kerning included), evenly fitted to the game's
+  title width and centred on it; every letter at one slant (capitals were leaned back more than lowercase), no
+  per-letter widths
+
 ## 0.8.0
 
 - The menu font is Nimbus Sans L Bold Italic (URW): a Helvetica of regular width, squeezed to the game's, which

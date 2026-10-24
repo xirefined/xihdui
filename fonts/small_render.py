@@ -101,7 +101,7 @@ class Font:
             pad = R + 2
             fill = np.zeros((fh * R + 2 * pad, fw * R + 2 * pad), np.float32); fill[pad:-pad, pad:-pad] = f
             return fill, pad - R, pad + (g['baseline'] - fy) * R, 0.0, float(iw)
-        lean = self.upright if (ch.isupper() or ch.isdigit()) else 0.0
+        lean = self.upright if (ch.isupper() or ch.isdigit() or getattr(self, 'leanall', False)) else 0.0
         ov = self.over.get(name)
         if ov is not None:                               # fitted to the game's pixels: its own width, weight, offset
             xs = self.xs * ov.get('xscale', 1.0)
