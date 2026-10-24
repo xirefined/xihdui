@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.5
+
+- Window type 1 recreated rather than enlarged (`ui\window1.py`): its silver lines (along the top, through the
+  titles and along the bottom) are a thin bright core with a soft glow instead of three thick texel rows; the faint
+  lines down the sides, which faded out part way, are gone; the background stripes stay exact. `ui\lines.py` is
+  folded in.
+
 ## 0.8.4
 
 - `/hdui perf`: how long hdui's text layout, glyph lookups and texture replacements take per frame, against the

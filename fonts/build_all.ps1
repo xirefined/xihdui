@@ -58,12 +58,11 @@ try {
             py ..\ui\compass.py out\ref\compass.tex $cors out\ui\compass.png out\ui\compass_preview.png | Out-Null
             $pairs += @('out\ref\compass.tex', 'out\ui\compass.png')
         }
-        if (Test-Path out\ref\win1bg.tex) {                # window type 1: its background stripes and side lines
-            py ..\ui\window1.py out\ui background:out\ref\win1bg.tex lines:out\ref\win1side.tex | Out-Null
-            $pairs += @('out\ref\win1bg.tex', 'out\ui\win1bg.png', 'out\ref\win1side.tex', 'out\ui\win1side.png')
-        }
-        foreach ($n in 'hline', 'hcorner') {              # window type 1's silver lines, softened
-            if (Test-Path out\ref\$n.tex) { py ..\ui\lines.py out\ui out\ref\$n.tex | Out-Null; $pairs += @("out\ref\$n.tex", "out\ui\$n.png") }
+        $w1 = @{ win1bg = 'background'; hline = 'line'; hcorner = 'line'; win1side = 'clear' }   # window type 1, recreated
+        $w1args = @($w1.Keys | Where-Object { Test-Path out\ref\$_.tex } | ForEach-Object { "$($w1[$_]):out\ref\$_.tex" })
+        if ($w1args) {
+            py ..\ui\window1.py out\ui @w1args | Out-Null
+            foreach ($n in $w1.Keys) { if (Test-Path out\ref\$n.tex) { $pairs += @("out\ref\$n.tex", "out\ui\$n.png") } }
         }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
