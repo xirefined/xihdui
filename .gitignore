@@ -1,0 +1,7 @@
+# build outputs (made from the game's files and licensed fonts: never committed)
+fonts/out/
+*.dll
+*.exe
+*.bin
+*.npz
+__pycache__/

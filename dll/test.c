@@ -1,0 +1,319 @@
+/* hdui test: a real Direct3D 8 device (Windows' own d3d8.dll) in a hidden window, a copy of the game's font sheet
+ * built from the reference blocks in the atlas file (A8R8G8B8, as with fastdxt's no-compression, and DXT3), and
+ * checks of: the swap on a full-size render target, none on a small one (menu canvas), none for other textures,
+ * depth state restored after a draw, the frame log, and a clean uninstall.
+ * Also the relayout: a name's glyph quads collected and drawn again from the glyph atlas, centred, in both spacings.
+ * usage: test.exe <hdui dll> <hdui_sheet.bin> <hdui_glyphs.bin> */
+#define COBJMACROS
+#include <windows.h>
+#include <d3d8.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <math.h>
+#include <stdlib.h>
+
+static int fails;
+#define CHECK(c, ...) do { if (c) printf("ok    "); else { printf("FAIL  "); fails++; } printf(__VA_ARGS__); printf("\n"); } while (0)
+
+static uint8_t ref[0x10000];
+
+static IDirect3DBaseTexture8 *bound(IDirect3DDevice8 *d) {
+    IDirect3DBaseTexture8 *t = NULL;
+    IDirect3DDevice8_GetTexture(d, 0, &t);
+    if (t) IDirect3DBaseTexture8_Release(t);
+    return t;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 4) { printf("usage: test.exe <dll> <sheet.bin> <glyphs.bin>\n"); return 2; }
+    FILE *f = fopen(argv[2], "rb");
+    if (!f) { printf("no sheet\n"); return 2; }
+    fseek(f, -(long)sizeof ref, SEEK_END);
+    fread(ref, 1, sizeof ref, f);
+    fclose(f);
+
+    HMODULE m = LoadLibraryA(argv[1]);
+    if (!m) { printf("no dll\n"); return 2; }
+    int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "hdui_install");
+    void (*layout)(int, int, float) = (void *)GetProcAddress(m, "hdui_layout");
+    void (*size)(float) = (void *)GetProcAddress(m, "hdui_size");
+    int (*uninstall)(void) = (void *)GetProcAddress(m, "hdui_uninstall");
+    void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "hdui_config");
+    int (*logf)(const char *, int) = (void *)GetProcAddress(m, "hdui_log");
+    void (*stats)(double *) = (void *)GetProcAddress(m, "hdui_stats");
+
+    WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdnt";
+    RegisterClassA(&wc);
+    HWND w = CreateWindowA("hdnt", "hdnt", WS_OVERLAPPEDWINDOW, 0, 0, 640, 360, NULL, NULL, wc.hInstance, NULL);
+    IDirect3D8 *d3d = Direct3DCreate8(D3D_SDK_VERSION);
+    D3DDISPLAYMODE dm; IDirect3D8_GetAdapterDisplayMode(d3d, 0, &dm);
+    D3DPRESENT_PARAMETERS pp = { 0 };
+    pp.BackBufferWidth = 1280; pp.BackBufferHeight = 720; pp.BackBufferFormat = dm.Format; pp.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    pp.Windowed = TRUE; pp.hDeviceWindow = w; pp.EnableAutoDepthStencil = TRUE; pp.AutoDepthStencilFormat = D3DFMT_D16;
+    pp.Flags = D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
+    IDirect3DDevice8 *dev = NULL;
+    HRESULT hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev);
+    if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
+
+    /* the game's sheet as fastdxt's no-compression leaves it: A8R8G8B8, alpha from DXT3 (4 bits x 17) */
+    IDirect3DTexture8 *font = NULL, *other = NULL, *fdxt = NULL;
+    IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font);
+    IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &other);
+    D3DLOCKED_RECT lr;
+    IDirect3DTexture8_LockRect(font, 0, &lr, NULL, 0);
+    for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) {
+        const uint8_t *b = ref + ((y >> 2) * 64 + (x >> 2)) * 16; int i = (y & 3) * 4 + (x & 3);
+        ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = ((uint32_t)(((b[i >> 1] >> ((i & 1) * 4)) & 15) * 17) << 24) | 0xffffff;
+    }
+    IDirect3DTexture8_UnlockRect(font, 0);
+    IDirect3DTexture8_LockRect(other, 0, &lr, NULL, 0);
+    for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = (uint32_t)(x * 7 + y * 13) << 24;
+    IDirect3DTexture8_UnlockRect(other, 0);
+    int have_dxt = SUCCEEDED(IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_DXT3, D3DPOOL_MANAGED, &fdxt));
+    if (have_dxt) {
+        IDirect3DTexture8_LockRect(fdxt, 0, &lr, NULL, 0);
+        for (int by = 0; by < 64; by++) memcpy((uint8_t *)lr.pBits + by * lr.Pitch, ref + by * 1024, 1024);
+        IDirect3DTexture8_UnlockRect(fdxt, 0);
+    }
+
+    void **vt = *(void ***)dev;
+    void *setTex = vt[61], *present = vt[15];
+    CHECK(install(dev, argv[2], argv[3]) == 0, "install");
+    CHECK(vt[61] != setTex, "SetTexture hooked");
+
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    IDirect3DBaseTexture8 *hd = bound(dev);
+    CHECK(hd && hd != (IDirect3DBaseTexture8 *)font, "font sheet swapped for the HD sheet on the back buffer");
+    D3DSURFACE_DESC sd; IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)hd, 0, &sd);
+    CHECK(sd.Width == 1024 && IDirect3DBaseTexture8_GetLevelCount(hd) == 11, "HD sheet 1024 px, %lu levels", IDirect3DBaseTexture8_GetLevelCount(hd));
+    IDirect3DDevice8_SetTexture(dev, 1, (IDirect3DBaseTexture8 *)font);
+    IDirect3DBaseTexture8 *t1 = NULL; IDirect3DDevice8_GetTexture(dev, 1, &t1); if (t1) IDirect3DBaseTexture8_Release(t1);
+    CHECK(t1 == (IDirect3DBaseTexture8 *)font, "stage 1 untouched");
+    IDirect3DDevice8_SetTexture(dev, 1, NULL);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
+    CHECK(bound(dev) == (IDirect3DBaseTexture8 *)other, "other 256x256 texture not swapped");
+    if (have_dxt) {
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)fdxt);
+        CHECK(bound(dev) == hd, "DXT3 copy of the sheet recognised too");
+    }
+
+    /* the menu canvas: a small render target */
+    IDirect3DTexture8 *canvas = NULL; IDirect3DSurface8 *cs = NULL, *bb = NULL, *zs = NULL;
+    IDirect3DDevice8_CreateTexture(dev, 1010, 568, 1, D3DUSAGE_RENDERTARGET, dm.Format, D3DPOOL_DEFAULT, &canvas);
+    IDirect3DTexture8_GetSurfaceLevel(canvas, 0, &cs);
+    IDirect3DDevice8_GetRenderTarget(dev, &bb); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    IDirect3DDevice8_SetRenderTarget(dev, cs, NULL);
+    CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "original sheet back when the menu canvas becomes the target");
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "original sheet bound on the menu canvas");
+    IDirect3DDevice8_SetRenderTarget(dev, bb, zs);
+    CHECK(bound(dev) == hd, "HD sheet again on the back buffer");
+
+    /* a draw with names always on top: depth test off during the draw, restored after */
+    config(1, 2, 1, -1);
+    char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "hdui_test.log");
+    CHECK(logf(logpath, 2) == 0, "frame log armed");
+    struct { float x, y, z, rhw; DWORD c; float u, v; } q[4] = {
+        { 10, 10, 0.5f, 1, 0xffffffff, 0, 0 }, { 110, 10, 0.5f, 1, 0xffffffff, 0.1f, 0 },
+        { 10, 60, 0.5f, 1, 0xffffffff, 0, 0.1f }, { 110, 60, 0.5f, 1, 0xffffffff, 0.1f, 0.1f } };
+    IDirect3DDevice8_SetRenderState(dev, D3DRS_ZENABLE, D3DZB_TRUE);
+    IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_MIPFILTER, D3DTEXF_NONE);
+    IDirect3DDevice8_SetVertexShader(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+    IDirect3DDevice8_BeginScene(dev);
+    hr = IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]);
+    IDirect3DDevice8_EndScene(dev);
+    CHECK(SUCCEEDED(hr), "draw with the HD sheet");
+    DWORD z = 0, mip = 9;
+    IDirect3DDevice8_GetRenderState(dev, D3DRS_ZENABLE, &z); IDirect3DDevice8_GetTextureStageState(dev, 0, D3DTSS_MIPFILTER, &mip);
+    CHECK(z == D3DZB_TRUE && mip == D3DTEXF_NONE, "depth test and mip filter restored after the draw");
+    IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+    IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+    f = fopen(logpath, "r");
+    char line[512] = { 0 };
+    if (f) { fgets(line, sizeof line, f); fclose(f); }
+    CHECK(strstr(line, "DPUP") && strstr(line, "swapped 1"), "frame log: %.90s", line);
+
+    /* the depth nudge: a perspective projection (near 1, far 100), a quad 10 units away, nudged 2 units */
+    D3DMATRIX pm = { 0 };
+    pm.m[0][0] = pm.m[1][1] = 1; pm.m[2][2] = 100.0f / 99; pm.m[3][2] = -100.0f / 99; pm.m[2][3] = 1;
+    IDirect3DDevice8_SetTransform(dev, D3DTS_PROJECTION, &pm);
+    for (int i = 0; i < 4; i++) q[i].z = pm.m[2][2] + pm.m[3][2] / 10;
+    config(1, 1, 1, 2.0f);
+    double s[11]; stats(s); double before = s[8];
+    IDirect3DDevice8_BeginScene(dev);
+    hr = IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]);
+    IDirect3DDevice8_EndScene(dev);
+    stats(s);
+    CHECK(SUCCEEDED(hr) && s[8] == before + 1, "draw nudged toward the camera");
+    CHECK(q[0].z == pm.m[2][2] + pm.m[3][2] / 10, "the game's vertex data left as it was");
+    CHECK(s[0] == 1 && s[2] >= 1, "stats: found %g, swaps %g, draws %g, checked %g, rejected %g, rt full %g, bb %g, frames %g, nudged %g", s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]);
+
+    /* relayout: "Zof" drawn as the game does (one quad per glyph, cells side by side, 4 px per texel) */
+    config(1, 0, 1, -1);
+    layout(1, 0, 1.5f);
+    struct gl { short cx, cy, cw, ch; unsigned short cp, kind; float base, adv; unsigned short fs[4], is[4]; float ox, oy, sq; unsigned short set, res; } __attribute__((packed)) gls[256];
+    unsigned hdr[5] = { 0 };
+    f = fopen(argv[3], "rb");
+    if (f) { fseek(f, 4, SEEK_SET); fread(hdr, 4, 5, f); fseek(f, 8, SEEK_CUR); fread(gls, sizeof gls[0], hdr[3] < 256 ? hdr[3] : 256, f); fclose(f); }
+    const char *word = "Zof";
+    struct { float x, y, z, rhw; DWORD c; float u, v; } gq[3][4];
+    float x = 300, y = 200, S = 4;
+    for (int i = 0; i < 3; i++) {
+        struct gl *g = NULL;
+        for (unsigned k = 0; k < hdr[3]; k++) if (gls[k].cp == (unsigned char)word[i]) g = &gls[k];
+        if (!g) { CHECK(0, "glyph %c in the atlas", word[i]); break; }
+        float x1 = x + g->cw * S, y1 = y + g->ch * S, u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
+        float vv[4][4] = { { x, y, u0, v0 }, { x1, y, u1, v0 }, { x, y1, u0, v1 }, { x1, y1, u1, v1 } };
+        for (int k = 0; k < 4; k++) { gq[i][k].x = vv[k][0]; gq[i][k].y = vv[k][1]; gq[i][k].z = 0.5f; gq[i][k].rhw = 1; gq[i][k].c = 0xff808080; gq[i][k].u = vv[k][2]; gq[i][k].v = vv[k][3]; }
+        x = x1;
+    }
+    float left = gq[0][0].x, right = gq[2][1].x;
+    IDirect3DDevice8_SetRenderState(dev, D3DRS_ZENABLE, D3DZB_FALSE);
+    IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, TRUE);
+    IDirect3DDevice8_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    IDirect3DDevice8_SetRenderState(dev, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_ALPHAOP, D3DTOP_MODULATE4X);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    for (int pass = 0; pass < 2; pass++) {
+        layout(1, pass, -1000);
+        IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0, 1, 0);
+        IDirect3DDevice8_BeginScene(dev);
+        stats(s); double runs = s[9], glyphs = s[10];
+        for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[i], sizeof gq[i][0]);
+        stats(s);
+        CHECK(s[9] == runs, "%s: glyphs collected, nothing drawn yet", pass ? "sqex" : "font spacing");
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 7 + pass);    /* a state change draws the name */
+        stats(s);
+        CHECK(s[9] == runs + 1 && s[10] == glyphs + 3, "%s: drawn as one name of 3 glyphs (names %g, glyphs %g)", pass ? "sqex" : "font spacing", s[9], s[10]);
+        IDirect3DDevice8_EndScene(dev);
+        IDirect3DSurface8 *b2 = NULL; D3DLOCKED_RECT lb;
+        int minx = 99999, maxx = -1, n = 0;
+        if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b2)) && SUCCEEDED(IDirect3DSurface8_LockRect(b2, &lb, NULL, D3DLOCK_READONLY))) {
+            for (int yy = 150; yy < 330; yy++) for (int xx = 0; xx < 1280; xx++) {
+                unsigned px = ((unsigned *)((char *)lb.pBits + yy * lb.Pitch))[xx] & 0xffffff;
+                if (((px >> 8) & 255) > 24) { n++; if (xx < minx) minx = xx; if (xx > maxx) maxx = xx; }
+            }
+            IDirect3DSurface8_UnlockRect(b2);
+        }
+        if (b2) IDirect3DSurface8_Release(b2);
+        float mid = (minx + maxx) / 2.0f, want = (left + right) / 2;
+        CHECK(n > 2000 && fabsf(mid - want) < 12, "%s: %d pixels drawn, x %d..%d, centre %.0f (game's %.0f)", pass ? "sqex" : "font spacing", n, minx, maxx, mid, want);
+        if (pass == 0) printf("      (the game's cells span %.0f..%.0f)\n", left, right);
+    }
+    IDirect3DDevice8_BeginScene(dev);
+    stats(s); double runs = s[9];
+    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[0], sizeof gq[0][0]);
+    IDirect3DDevice8_EndScene(dev);
+    stats(s);
+    CHECK(s[9] == runs + 1, "a name left collected is drawn by EndScene");
+
+    /* the icon drawn just left of a name (another texture) moves with it; one that isn't next to a name draws as is */
+    IDirect3DTexture8 *icon = NULL;
+    IDirect3DDevice8_CreateTexture(dev, 64, 64, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &icon);
+    IDirect3DTexture8_LockRect(icon, 0, &lr, NULL, 0);
+    for (int yy = 0; yy < 64; yy++) for (int xx = 0; xx < 64; xx++) ((unsigned *)((char *)lr.pBits + yy * lr.Pitch))[xx] = 0xffff0000;
+    IDirect3DTexture8_UnlockRect(icon, 0);
+    struct { float x, y, z, rhw; DWORD c; float u, v; } iq[4];
+    float ix1 = gq[0][0].x, ix0 = ix1 - 40, iy0 = gq[0][0].y + 10, iy1 = iy0 + 40;
+    float iv[4][4] = { { ix0, iy0, 0, 0 }, { ix1, iy0, 1, 0 }, { ix0, iy1, 0, 1 }, { ix1, iy1, 1, 1 } };
+    for (int k = 0; k < 4; k++) { iq[k].x = iv[k][0]; iq[k].y = iv[k][1]; iq[k].z = 0.5f; iq[k].rhw = 1; iq[k].c = 0xff808080; iq[k].u = iv[k][2]; iq[k].v = iv[k][3]; }
+    layout(1, 0, 1.5f);
+    for (int pass = 0; pass < 2; pass++) {
+        IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0, 1, 0);
+        IDirect3DDevice8_BeginScene(dev);
+        stats(s); double runs0 = s[9];
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)icon);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 96);       /* as the game draws the ? icon */
+        IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, iq, sizeof iq[0]);
+        if (pass == 0) {
+            IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 0);    /* ... and the name after it */
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[i], sizeof gq[i][0]);
+        }
+        IDirect3DDevice8_EndScene(dev);
+        stats(s);
+        IDirect3DSurface8 *b2 = NULL; D3DLOCKED_RECT lb;
+        int rminx = 99999, rn = 0, gminx = 99999;
+        if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b2)) && SUCCEEDED(IDirect3DSurface8_LockRect(b2, &lb, NULL, D3DLOCK_READONLY))) {
+            for (int yy = 150; yy < 330; yy++) for (int xx = 0; xx < 1280; xx++) {
+                unsigned px = ((unsigned *)((char *)lb.pBits + yy * lb.Pitch))[xx] & 0xffffff;
+                int r = (px >> 16) & 255, g = (px >> 8) & 255;
+                if (r > 200 && g < 60) { rn++; if (xx < rminx) rminx = xx; }
+                else if (g > 24 && xx < gminx) gminx = xx;
+            }
+            IDirect3DSurface8_UnlockRect(b2);
+        }
+        if (b2) IDirect3DSurface8_Release(b2);
+        if (pass == 0)
+            CHECK(s[9] == runs0 + 1 && rn > 1000 && rminx > ix0 + 10 && rminx < gminx,
+                  "icon moved with the name: icon from x %d (game's %.0f), name from x %d", rminx, ix0, gminx);
+        else
+            CHECK(rn > 1000 && abs(rminx - (int)ix0) <= 1, "an icon with no name after it drawn where the game put it (x %d)", rminx);
+    }
+    IDirect3DTexture8_Release(icon);
+    { DWORD ar = 0; IDirect3DDevice8_GetRenderState(dev, D3DRS_ALPHAREF, &ar); CHECK(ar == 96, "alpha-test reference left as the game set it (%lu)", ar); }
+
+    /* damage numbers (glyph set 1): "72" laid out as its own number, never joined to a name's glyph next to it */
+    {
+        struct gl *g7 = NULL, *g2 = NULL, *gz = NULL;
+        for (unsigned k = 0; k < hdr[3]; k++) {
+            if (gls[k].set == 1 && gls[k].cp == '7') g7 = &gls[k];
+            if (gls[k].set == 1 && gls[k].cp == '2') g2 = &gls[k];
+            if (gls[k].set == 0 && gls[k].cp == 'Z') gz = &gls[k];
+        }
+        CHECK(g7 && g2 && gz, "damage digits in the atlas (set 1)");
+        if (g7 && g2 && gz) {
+            struct gl *seq[3] = { gz, g7, g2 };
+            struct { float x, y, z, rhw; DWORD c; float u, v; } dq[3][4];
+            float dx0 = 300, dy0 = 200;
+            for (int i = 0; i < 3; i++) {
+                struct gl *g = seq[i];
+                float x1 = dx0 + g->cw * 4, y1 = dy0 + g->ch * 4, u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
+                float vv[4][4] = { { dx0, dy0, u0, v0 }, { x1, dy0, u1, v0 }, { dx0, y1, u0, v1 }, { x1, y1, u1, v1 } };
+                for (int k = 0; k < 4; k++) { dq[i][k].x = vv[k][0]; dq[i][k].y = vv[k][1]; dq[i][k].z = 0.5f; dq[i][k].rhw = 1; dq[i][k].c = 0xff808080; dq[i][k].u = vv[k][2]; dq[i][k].v = vv[k][3]; }
+                dx0 = x1;
+            }
+            void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
+            style(1, 0, 1.0f, 1.0f);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            IDirect3DDevice8_BeginScene(dev);
+            stats(s); double runs0 = s[9], glyphs0 = s[10];
+            for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, dq[i], sizeof dq[i][0]);
+            IDirect3DDevice8_EndScene(dev);
+            stats(s);
+            CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 3, "a name glyph and a damage number side by side: 2 runs (names %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
+        }
+    }
+
+    /* size: twice as big around the baseline */
+    size(2.0f);
+    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+    IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0, 1, 0);
+    IDirect3DDevice8_BeginScene(dev);
+    for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[i], sizeof gq[i][0]);
+    IDirect3DDevice8_EndScene(dev);
+    {
+        IDirect3DSurface8 *b2 = NULL; D3DLOCKED_RECT lb; int miny = 99999, maxy = -1;
+        if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b2)) && SUCCEEDED(IDirect3DSurface8_LockRect(b2, &lb, NULL, D3DLOCK_READONLY))) {
+            for (int yy = 0; yy < 720; yy++) for (int xx = 0; xx < 1280; xx++)
+                if (((((unsigned *)((char *)lb.pBits + yy * lb.Pitch))[xx]) >> 8 & 255) > 24) { if (yy < miny) miny = yy; if (yy > maxy) maxy = yy; }
+            IDirect3DSurface8_UnlockRect(b2);
+        }
+        if (b2) IDirect3DSurface8_Release(b2);
+        CHECK(miny < 200 - 40 && maxy < 200 + 23 * 4 + 20, "size 2: grows upward from the baseline (rows %d..%d, game's cells 200..%d)", miny, maxy, 200 + 23 * 4);
+    }
+    size(1.0f);
+
+    CHECK(uninstall() == 0, "uninstall");
+    CHECK(vt[61] == setTex && vt[15] == present, "vtable restored");
+    CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
+    CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
+
+    IDirect3DSurface8_Release(cs); IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(zs);
+    IDirect3DTexture8_Release(canvas);
+    printf(fails ? "%d FAILED\n" : "all passed\n", fails);
+    return fails != 0;
+}
