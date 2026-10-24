@@ -153,7 +153,7 @@ if __name__ == '__main__':
         return np.stack([np.interp(lum, rl, rc[:, c]) for c in range(3)], -1).astype(np.float32)
     LIGHT = np.array([-0.3, -0.42, 0.86]); LIGHT /= np.linalg.norm(LIGHT)        # from the upper left, mostly in front
     HALF = LIGHT + np.array([0, 0, 1.0]); HALF /= np.linalg.norm(HALF)
-    AMB, DIFF, SPEC, SHINE = 0.04, 0.9, 0.22, 20.0    # 3. draw at K times
+    AMB, DIFF, SPEC, SHINE = 0.12, 0.85, 0.18, 16.0    # 3. draw at K times
     yy, xx = np.mgrid[0:H * K, 0:W * K]
     X, Y = (xx + 0.5) / K, (yy + 0.5) / K
     A = np.zeros((H * K, W * K), np.float32); Lhd = np.zeros((H * K, W * K, 3), np.float32)
@@ -170,11 +170,13 @@ if __name__ == '__main__':
         u = np.zeros_like(v)
         if pc['xl'] is not None: u = np.where(X < pc['xl'], np.clip((X - pc['xl']) / pc['rad'], -1, 0), u)
         if pc['xr'] is not None: u = np.where(X > pc['xr'], np.clip((X - pc['xr']) / pc['rad'], 0, 1), u)
+        # the ends' curve eased in (no kink in the shading where an end begins: no seam), the left end lighter
+        u = np.sign(u) * np.abs(u) ** 1.6
         rr = np.clip(u * u + v * v, 0, 1)
         n = np.stack([u, v, np.sqrt(1 - rr)], -1)
         diff = np.clip(n @ LIGHT, 0, 1)
         spec = np.clip(n @ HALF, 0, 1) ** SHINE
-        rim = n[..., 2] ** 0.6                            # the silhouette dark all round (no bright line along the top)
+        rim = np.clip(1 - v * v, 0, 1) ** 0.35             # dark along the top and bottom edges only (the ends stay lit)
         tt = np.clip((AMB + DIFF * diff ** 1.4) * rim + SPEC * spec, 0, 1)
         body = ramp(tt)
         cov = np.maximum(c0, c1)

@@ -354,6 +354,7 @@ int main(int argc, char **argv) {
                 IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
             }
             double glyphs_menu = s[10];
+            if (fr == 1 && getenv("HDUI_TESTLOG")) logf(getenv("HDUI_TESTLOG"), 1);
             if (fr == 1) {
                 /* numbers the game's way: drawn from the right, each cell overlapping the last by a pixel */
                 const char *num = "1163";
@@ -393,10 +394,30 @@ int main(int argc, char **argv) {
                     x2 += rw;
                 }
             }
+            if (fr == 1) {
+                /* a word drawn out of order, as the game draws "Magic" (M, g, i, a, c): still one word */
+                const char *mw = "Magic"; const int order[5] = { 0, 2, 3, 1, 4 };
+                float xs[5], x3 = 20;
+                struct gl *gg[5] = { 0 };
+                for (int i = 0; i < 5; i++) {
+                    for (unsigned k = 0; k < hdr[3] && !gg[i]; k++) if (gls[k].cp == (unsigned char)mw[i] && gls[k].set == 2 && gls[k].kind == 3) gg[i] = &gls[k];
+                    if (!gg[i]) break;
+                    xs[i] = x3; x3 += gg[i]->cw - 1;
+                }
+                for (int o = 0; o < 5 && gg[4]; o++) {
+                    int i = order[o]; struct gl *g = gg[i];
+                    float rx = g->cx, ry = g->cy - 1, rw = g->cw, rh = g->ch + 1, y0 = 175 - (g->cy - ry + g->base);
+                    float vv[4][4] = { { xs[i], y0, rx / 256, ry / 256 }, { xs[i] + rw, y0, (rx + rw) / 256, ry / 256 },
+                                       { xs[i], y0 + rh, rx / 256, (ry + rh) / 256 }, { xs[i] + rw, y0 + rh, (rx + rw) / 256, (ry + rh) / 256 } };
+                    typeof(gq[0][0]) q2[4];
+                    for (int k = 0; k < 4; k++) { q2[k] = gq[0][k]; q2[k].x = vv[k][0]; q2[k].y = vv[k][1]; q2[k].u = vv[k][2]; q2[k].v = vv[k][3]; }
+                    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
+                }
+            }
             IDirect3DDevice8_EndScene(dev);
             stats(s); double runs1 = s[9];
-            if (fr == 1) CHECK(runs1 == runs0 + 3 && s[10] == glyphs_menu + 12,
-                               "menus: a name, a number drawn from the right, small-font words with a gap: 3 runs, 12 glyphs (runs %g, glyphs %g)",
+            if (fr == 1) CHECK(runs1 == runs0 + 4 && s[10] == glyphs_menu + 17,
+                               "menus: a name, a number drawn from the right, small-font words with a gap, a word out of order: 4 runs, 17 glyphs (runs %g, glyphs %g)",
                                runs1 - runs0, s[10] - glyphs_menu);
             IDirect3DDevice8_SetRenderTarget(dev, bb2, zs2);
             IDirect3DDevice8_BeginScene(dev);

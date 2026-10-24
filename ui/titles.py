@@ -31,6 +31,8 @@ if __name__ == '__main__':
     path, o = parse_spec(spec)
     font = Font(path, S, K, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))
     font.over = json.load(open(fitj, encoding='utf-8'))['glyphs']
+    rj = os.path.join(os.path.dirname(os.path.abspath(gj)), 'title_rects.json')
+    RECTS = json.load(open(rj, encoding='utf-8')) if os.path.exists(rj) else {}
     C, A = enlarge(p)
     # the glyphs' own colours on the game's sheet: fill and outline brightness, and the opaque alpha
     lum = p[..., :3].mean(-1) / 255
@@ -42,28 +44,25 @@ if __name__ == '__main__':
         ix, iy, iw, ih = g['ink']
         fill, ox, oy, sq, adv = font.glyph(name, 'game')
         ink = ink_of(fill, K * 1.0)
-        cx0, cy0, cx1, cy1 = ix * K, iy * K, (ix + iw) * K, (iy + ih) * K       # the cell the game samples
-        # where ours lands: pen at the ink box's left (plus sq), on the row's baseline
-        x0 = (ix + sq) * K - ox; y0 = g['baseline'] * K - oy
+        cx0, cy0, cx1, cy1 = ix * K, iy * K, (ix + iw) * K, (iy + ih) * K       # the cell (the letter's ink box)
+        # the box the game most often shows of this letter (title_rects.py; else its ink box): our letter, its soft rim
+        # included, fills it, its width to the box's width, centred, standing on the box's bottom
+        bx, by, bw, bh = RECTS.get(name, {}).get('common', g['ink'])
+        bx0, by0, bx1, by1 = bx * K, by * K, (bx + bw) * K, (by + bh) * K
+        M = 1                                            # the rim's room, inside the box
         ys_, xs_ = np.nonzero(ink > 0.02)
-        M = 2                                            # the soft rim behind a letter needs this much room too
+        iwp, ihp = xs_.max() + 1 - xs_.min(), ys_.max() + 1 - ys_.min()
+        sy = min(1.2, (by1 - by0 - 2 * M) / ihp)          # the game's letters fill their boxes: so do ours
+        sx = min(max((bx1 - bx0 - 2 * M) / iwp, 0.8 * sy), 1.7 * sy)
+        h, w = fill.shape
+        nh, nw = max(1, int(round(h * sy))), max(1, int(round(w * sx)))
+        rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((nw, nh), Image.LANCZOS), np.float32).clip(0, 1)
+        fill, ink = rs(fill), rs(ink)
+        ys_, xs_ = np.nonzero(ink > 0.02)
+        x0 = (bx0 + bx1) / 2 - (xs_.min() + xs_.max() + 1) / 2
+        y0 = (by1 - M) - (ys_.max() + 1)                 # standing on the box's bottom
         L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
-        # a letter that does not fit its cell is made smaller (not cut): uniformly, about its middle and its bottom
-        # its width fitted so ink and rim fill its cell exactly (the game's spacing is in its cells: a letter narrower
-        # than its cell would look padded), its height only made smaller if it does not fit
-        ink_w, ink_h = R_ - L - 2 * M, B - T - 2 * M
-        sxx = (cx1 - cx0 - 2 * M) / max(ink_w, 1)
-        s = min(1.0, (cy1 - cy0) / (B - T))
-        sxx = min(max(sxx, 0.8 * s), 1.25 * s)
-        if abs(sxx - 1) > 0.01 or s < 0.999:
-            h, w = fill.shape
-            nh, nw = max(1, int(round(h * s))), max(1, int(round(w * sxx)))
-            rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((nw, nh), Image.LANCZOS), np.float32).clip(0, 1)
-            midx, bot = (L + R_) / 2, B
-            fill, ink = rs(fill), rs(ink)
-            ys_, xs_ = np.nonzero(ink > 0.02)
-            x0 = midx - (xs_.min() + xs_.max() + 1) / 2; y0 = bot - (ys_.max() + 1)
-            L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
+        cx0, cy0, cx1, cy1 = min(cx0, bx0), min(cy0, by0), max(cx1, bx1), max(cy1, by1)
         x0 += max(0, cx0 - L) - max(0, R_ - cx1); y0 += max(0, cy0 - T) - max(0, B - cy1)   # nudged inside
         x0, y0 = int(round(x0)), int(round(y0))
         # The game's letter goes; in its place a dark backing around ours (a thin soft rim around its outline, as the game's own letters have): the

@@ -158,7 +158,14 @@ local function draw_pills(imgui, env, s)
     });
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
+local function draw_buttons(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'classic', 'Classic', 'The game\'s own button shading, redrawn in HD.' },
+        { 'lit', 'Lit', 'A smooth, rounded button, lit from the upper left.' },
+    });
+end
+
+local draw = { buttons = draw_buttons, pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
                menufont = draw_menufont };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }

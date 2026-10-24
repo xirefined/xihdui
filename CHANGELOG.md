@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.7
+
+- `/hdui buttons classic|lit` (Menus tab, "Button style"): the game's own shading in HD (the default), or the lit
+  button, now gentler: the left end lighter and no seam where the right end begins
+- Window titles: each letter fitted to the box the game most often draws it from (`fonts\title_rects.py`, from
+  captures), filling it as the game's letters do: no gaps ("S olo", "Netw ork"), no shrunken letters
+- Menu words the game draws out of order ("Magic": M, g, i, a, c) stay one word ("M a gic" with tight spacing)
+- Narrow letters widened to the game's keep the font's slant (the "i" leaned differently)
+
 ## 0.6.5
 
 - Buttons redone as one lit object: a rod with round ends lit from the upper left (soft highlight, edges turning

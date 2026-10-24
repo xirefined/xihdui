@@ -595,7 +595,8 @@ typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t 
 /* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
  * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];
-static int g_run_dir;                       /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
+static int g_run_dir;
+static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */                       /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
 static IDirect3DBaseTexture8 *g_cand_tex;
 static DWORD g_cand_aref;                   /* its alpha-test reference: the game sets another one for the font */
@@ -923,6 +924,10 @@ static void flush(IDirect3DDevice8 *d) {
     g_why = "";
     if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
+    if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
+        for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
+        g_run_sort = 0;
+    }
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) ref = i;
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_SMALL) ref = i;
@@ -1022,6 +1027,14 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             if (last && g_canvas_pass) cont = (dir = menu_next(last, q, gi, bl)) != 0;
             else cont = last && fabsf(q[0].x - last->v[1].x) < 0.05f && q[0].c == last->v[0].c && fabsf(q[0].z - last->v[0].z) < 1e-5f &&
                         !(gi >= 0 && last->g >= 0 && g_gl[gi].set != g_gl[last->g].set);
+            /* a letter the game draws out of order ("Magic": M, g, i, a, c): on the run's line and within its span,
+             * it belongs to the run; the run is put back in order when it is drawn */
+            if (last && g_canvas_pass && !cont && gi >= 0 && last->g >= 0 && family(gi) == family(last->g) &&
+                q[0].c == last->v[0].c && !isnan(bl) && !isnan(last->bl) && fabsf(bl - last->bl) < 1.0f) {
+                float lo = 1e9f, hi = -1e9f, h = q[2].y - q[0].y;
+                for (int i = 0; i < g_nrun; i++) { lo = fminf(lo, g_run[i].v[0].x); hi = fmaxf(hi, g_run[i].v[1].x); }
+                if (q[0].x >= lo - h && q[0].x <= hi + 1.2f * h) { cont = 1; g_run_sort = 1; }   /* up to a letter past its end */
+            }
             if (!g_nrun && gi >= 0 && g_have_cand && fabsf(g_cand[1].x - q[0].x) < 0.05f && fabsf(g_cand[0].z - q[0].z) < 1e-5f) {
                 elem_t *e = &g_run[g_nrun++];               /* the icon just left of this name: part of the name */
                 e->g = -1; e->tex = g_cand_tex; e->aref = g_cand_aref; memcpy(e->v, g_cand, sizeof e->v);
@@ -1209,7 +1222,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 void hdui_before_reset(void) {
-    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0;
+    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     g_tex0 = NULL; g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }
