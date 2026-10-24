@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2
+
+- Menu buttons drawn by hdui: the pieces the game builds a button from are collected and the button drawn whole
+  from one HD pill (its left end, its middle stretched, its right end), so every button has the same ends and no
+  joins, whatever its width; its shadow likewise (under the whole button with `pills even`)
+- Extra space between label letters gives way before the letters do: raising the spacing no longer makes the
+  letters skinnier (a label may grow a little past the game's width; only if the font's own spacing does not fit is
+  it narrowed)
+
 ## 0.7.1
 
 - Words fitted to the game's width (titles, and labels in Square Enix's spacing) share the room evenly between

@@ -196,6 +196,15 @@ static UINT surface_width(IDirect3DSurface8 *s) {
  * we remember it; one found not to match is remembered with its description, and forgotten now and then. */
 typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd; int text; } repl_t;   /* text: glyph set, or -1 */
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
+#define TEXT_BUTTONS 100                   /* ... or the menu buttons' sheet, whose buttons hdui draws whole */
+
+/* --- menu buttons drawn whole ----------------------------------------------------------------------------------
+ * The game draws a button from pieces of its 64x64 sheet (four strips of 16 rows: pill ends and middles): a left
+ * piece and a right piece side by side, once nearly black (the shadow, 2 pixels down and right) and once tinted.
+ * hdui collects a button's pieces and draws the button whole from one pill of the sheet (strip 2: both ends): its
+ * left end, its middle stretched, its right end, so every button has the same ends and no joins. */
+static int g_nbtn;                         /* button pieces held (g_btn, after the vertex type) */
+static void btn_draw(IDirect3DDevice8 *d);
 #define MAXREPL 64
 static repl_t g_repl[MAXREPL];
 static int g_nrepl;
@@ -300,7 +309,8 @@ static void flush(IDirect3DDevice8 *d);
 /* what ended the run being drawn (written to the frame log and the capture) */
 static const char *g_why = "";
 static char g_whybuf[160];
-#define FLUSH(d) do { if ((g_nrun || g_have_cand) && !g_in_flush) { g_why = __func__; sync(d); } } while (0)
+#define HELD() (g_nrun || g_have_cand || g_nbtn)
+#define FLUSH(d) do { if (HELD() && !g_in_flush) { g_why = __func__; sync(d); } } while (0)
 
 /* --- capture: every call the game makes, in order, for replay.exe to make again --------------------------------
  * One line per call (hdui's own are left out):
@@ -367,7 +377,7 @@ static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
-    if (!keep && (stage != 0 || tex != g_tex0) && (g_nrun || g_have_cand) && !g_in_flush) {
+    if (!keep && (stage != 0 || tex != g_tex0) && HELD() && !g_in_flush) {
         snprintf(g_whybuf, sizeof g_whybuf, "texture on stage %lu: %p -> %p", (unsigned long)stage, (void *)g_tex0, (void *)tex);
         g_why = g_whybuf; sync(self);
     }
@@ -563,6 +573,7 @@ static int nudge(IDirect3DDevice8 *d, uint8_t *v, UINT nv, UINT stride) {
 
 /* --- relayout ---------------------------------------------------------------------------------------------------- */
 typedef struct { float x, y, z, rhw; DWORD c; float u, v; } vtx_t;          /* the game's glyph quads: fvf 0x144 */
+static vtx_t g_btn[4][4];                  /* a button's pieces, held until it is complete */
 #pragma pack(push, 1)
 typedef struct { int16_t cx, cy, cw, ch; uint16_t cp, kind; float base, adv; uint16_t fs[4], is[4]; float ox, oy, sq; uint16_t set, res; } glyph_t;
 typedef struct { uint16_t a, b; float v; } kpair_t;
@@ -757,6 +768,7 @@ static int pend_settled(char *why, size_t n) {
     return 1;
 }
 static void sync(IDirect3DDevice8 *d) {
+    if (g_nbtn) btn_draw(d);                    /* a held button first: it is under whatever came after it */
     char tmp[8];
     int restore = g_npend && !pend_settled(tmp, sizeof tmp);
     if (restore) pend_apply(d, 0);              /* the held run's own states */
@@ -899,10 +911,20 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             float a = G0->ox * k * es[i], b = (G1->is[2] - G1->ox) * k * es[j - 1];
             float room = gr - gl, natural = rel[j - 1] + a + b;
-            if (natural > room && natural > 0) {          /* too wide: narrow everything */
-                float f = room / natural;
-                for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; }
-                a *= f; b *= f;
+            if (!sqex) room *= 1.15f;                    /* the font's spacing may grow a label a little */
+            if (natural > room && natural > 0) {
+                /* too wide for its room: the added space between letters gives way first (letters keep their
+                 * shape); only if the font's own spacing does not fit are the letters narrowed */
+                float tr = 0;
+                for (int m = i; m < j - 1; m++) tr += tpx[m];
+                float over = natural - room, take = fminf(over, fmaxf(tr, 0));
+                if (j - i > 1) for (int m = i; m < j; m++) rel[m] -= take * (m - i) / (j - i - 1);
+                natural -= take;
+                if (natural > room) {
+                    float f = room / natural;
+                    for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; }
+                    a *= f; b *= f;
+                }
             } else if (sqex && j - i > 1 && rel[j - 1] > 0) {   /* the letters spread to the game's width: the room
                  * left over shared evenly between them (scaling the pens would leave more after a wide letter) */
                 float extra = (room - a - b - rel[j - 1]) / (j - i - 1);
@@ -1029,6 +1051,46 @@ done:
     g_in_flush = 0;
 }
 
+static void btn_draw(IDirect3DDevice8 *d) {
+    int n = g_nbtn; g_nbtn = 0;
+    if (!n) return;
+    float x0 = 1e9f, x1 = -1e9f, ux0 = 1e9f, ux1 = -1e9f;
+    for (int i = 0; i < n; i++) { x0 = fminf(x0, g_btn[i][0].x); x1 = fmaxf(x1, g_btn[i][1].x); ux0 = fminf(ux0, g_btn[i][0].u); ux1 = fmaxf(ux1, g_btn[i][1].u); }
+    const vtx_t *q = g_btn[0];
+    float y0 = q[0].y, y1 = q[2].y;
+    float s = (q[1].x - q[0].x) / ((q[1].u - q[0].u) * 64);        /* screen pixels per texel */
+    float strip = floorf(q[0].v * 4 + 1e-4f), dv0 = q[0].v * 64 - strip * 16, dv1 = q[2].v * 64 - strip * 16;
+    float v0 = (32 + dv0) / 64, v1 = (32 + dv1) / 64;
+    const float CAP = 9;                                             /* texels: an end, its shadow column included */
+    vtx_t base = q[0];
+    batch_t *b = &g_batch; b->n = 0;
+    if (x1 - x0 < 2 * CAP * s + 1) {                                 /* a round button: as the game drew it */
+        for (int i = 0; i < n; i++) add_quad(b, g_btn[i][0].x, y0, g_btn[i][1].x, y1, g_btn[i][0].u, g_btn[i][0].v, g_btn[i][1].u, g_btn[i][2].v, &base);
+    } else {
+        float c = CAP * s;
+        if (g_pill_under && (base.c & 0xf0f0f0) == 0 && (base.c >> 24) >= 0x40) {   /* the shadow, under the whole button */
+            y0 -= 2 * s; x0 -= 2 * s;
+        }
+        add_quad(b, x0, y0, x0 + c, y1, 0, v0, CAP / 64, v1, &base);
+        add_quad(b, x0 + c, y0, x1 - c, y1, CAP / 64, v0, (64 - CAP) / 64, v1, &base);
+        add_quad(b, x1 - c, y0, x1, y1, (64 - CAP) / 64, v0, 1, v1, &base);
+    }
+    DWORD au = tss(d, D3DTSS_ADDRESSU), av = tss(d, D3DTSS_ADDRESSV);
+    g_own++;
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_own--;
+    struct saved sv = before_draw(d);
+    ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, b->n / 3, b->v, sizeof(vtx_t));
+    after_draw(d, sv);
+    b->n = 0;
+    g_own++;
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_ADDRESSU, au);
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_ADDRESSV, av);
+    g_own--;
+    (void)ux0; (void)ux1;
+}
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
@@ -1036,7 +1098,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
-        int titles = !g_swapped && g_canvas_pass && g_text_set >= 0;
+        int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
         if (is_quad(q) && (g_swapped || titles)) {
             int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
             if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
@@ -1094,6 +1156,20 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         }
     }
 game:
+    if (g_canvas_pass && g_text_set == TEXT_BUTTONS && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        is_quad((const vtx_t *)data) && !g_in_flush) {
+        const vtx_t *q = data;
+        int joins = 0;
+        if (g_nbtn && g_nbtn < 4 && q[0].c == g_btn[0][0].c && fabsf(q[0].y - g_btn[0][0].y) < 0.05f && fabsf(q[2].y - g_btn[0][2].y) < 0.05f)
+            for (int i = 0; i < g_nbtn; i++)
+                if (fabsf(q[0].x - g_btn[i][1].x) < 0.05f || fabsf(q[1].x - g_btn[i][0].x) < 0.05f) joins = 1;
+        if (joins && g_npend) {                    /* states changed between its pieces: set back, or it is drawn */
+            if (pend_settled(g_whybuf, sizeof g_whybuf)) g_npend = 0; else joins = 0;
+        }
+        if (!joins) FLUSH(self);                   /* another button (or anything held): drawn first */
+        memcpy(g_btn[g_nbtn++], q, sizeof g_btn[0]);
+        return D3D_OK;
+    }
     FLUSH(self);
     if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
@@ -1194,9 +1270,9 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
     cap("R %d %lu\n", (int)st, (unsigned long)v);
     /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
     int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
-    if (!keep && (g_nrun || g_have_cand) && !g_in_flush) {
+    if (!keep && HELD() && !g_in_flush) {
         DWORD cur = rs(self, st);
-        if (cur != v && !(g_nrun && pend_note('R', st, 0, cur, v))) {
+        if (cur != v && !((g_nrun || g_nbtn) && pend_note('R', st, 0, cur, v))) {
             snprintf(g_whybuf, sizeof g_whybuf, "render state %d: %lu -> %lu", (int)st, (unsigned long)cur, (unsigned long)v);
             g_why = g_whybuf; sync(self);
         }
@@ -1205,9 +1281,9 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
 }
 static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD stage, D3DTEXTURESTAGESTATETYPE t, DWORD v) {
     cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
-    if ((g_nrun || g_have_cand) && !g_in_flush) {
+    if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
-        if (cur != v && !(g_nrun && stage == 0 && pend_note('S', stage, t, cur, v))) {
+        if (cur != v && !((g_nrun || g_nbtn) && stage == 0 && pend_note('S', stage, t, cur, v))) {
             snprintf(g_whybuf, sizeof g_whybuf, "stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self);
         }
     }
@@ -1217,9 +1293,9 @@ typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
 static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) { cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h); }
 static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
     cap("V %lu\n", (unsigned long)h);
-    if ((g_nrun || g_have_cand) && !g_in_flush) {
+    if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
-        if (cur != h && !(g_nrun && pend_note('V', 0, 0, cur, h))) {
+        if (cur != h && !((g_nrun || g_nbtn) && pend_note('V', 0, 0, cur, h))) {
             snprintf(g_whybuf, sizeof g_whybuf, "vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self);
         }
     }
@@ -1248,7 +1324,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 void hdui_before_reset(void) {
-    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0;
+    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0; g_nbtn = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     g_tex0 = NULL; g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }
@@ -1429,7 +1505,7 @@ EXPORT int hdui_textures(const char *path) {
             IDirect3DTexture8_UnlockRect(t, l);
             if (got != (size_t)lw * lh) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, text >= 0 && text < 64 ? text : -1 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, (text >= 0 && text < 64) || text == TEXT_BUTTONS ? text : -1 };
     }
     fclose(f);
     return g_nrepl;
