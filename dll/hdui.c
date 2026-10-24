@@ -84,7 +84,9 @@ int hdui_canvas_redirecting(void);
 float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
-static int g_net_show = 1;
+static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
+/* the window they sit in (its background, below its title line), seen last frame and this one */
+static float g_win[4], g_win_cur[4], g_tline, g_tline_cur;
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them
  * are scaled about one point, the middle of the two together (as seen last frame), so they shrink together and stay
  * centred in the window; hidden, both go. The arrows are told apart from the window's own small pieces (the title
@@ -101,8 +103,17 @@ static void net_anchor(float *ax, float *ay) {
     *ax = g_net_ax > 0 ? g_net_ax : cw * 0.965f;
     *ay = g_net_ay > 0 ? g_net_ay : ch * 0.055f;
 }
+/* where the content's middle goes: the middle of the window below its title line (or where it was, if no window) */
+static void net_target(float ax, float ay, float *wx, float *wy) {
+    if (g_win[2] > g_win[0]) {
+        float top = g_tline > g_win[1] && g_tline < g_win[3] ? g_tline : g_win[1];
+        *wx = (g_win[0] + g_win[2]) * 0.5f; *wy = (top + g_win[3]) * 0.5f;
+    } else { *wx = ax; *wy = ay; }
+}
+static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
     if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; g_band_t = g_net_t; g_band_b = g_net_b; }
+    memcpy(g_win, g_win_cur, sizeof g_win); memset(g_win_cur, 0, sizeof g_win_cur); g_tline = g_tline_cur; g_tline_cur = 0;
     g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
 }
 static UINT g_bb_w;                        /* back buffer width */
@@ -934,9 +945,10 @@ static void flush(IDirect3DDevice8 *d) {
             for (int i = 0; i < n; i++) { l = fminf(l, g_run[i].v[0].x); r = fmaxf(r, g_run[i].v[1].x); t = fminf(t, g_run[i].v[0].y); b = fmaxf(b, g_run[i].v[2].y); }
             net_seen(l, r, t, b);
             if (!g_net_show) goto done;
-            if (g_net_size != 1.0f) {
-                for (int i = 0; i < n; i++) { px[i] = ax - (ax - px[i]) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
-                base = ay + (base - ay) * g_net_size;
+            if (net_moving()) {
+                float wx, wy; net_target(ax, ay, &wx, &wy);
+                for (int i = 0; i < n; i++) { px[i] = wx + (px[i] - ax) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
+                base = wy + (base - ay) * g_net_size;
             }
         }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
@@ -1043,18 +1055,26 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         }
     }
     FLUSH(self);
-    if (g_canvas_pass && (!g_net_show || g_net_size != 1.0f) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+    if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
+        if (is_quad(q) && net_area(q) && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td))) {
+            float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+            /* the window: its background quad, holding the numbers' band; its title line: a thin frame piece along its top */
+            if (td.Width >= 64 && w > 60 && g_band_b > g_band_t && q[0].y <= g_band_t && q[2].y >= g_band_b) {
+                g_win_cur[0] = q[0].x; g_win_cur[1] = q[0].y; g_win_cur[2] = q[1].x; g_win_cur[3] = q[2].y;
+            }
+            if (td.Width == 32 && w > 40 && h <= 6 && g_win[3] > 0 && fabsf(q[0].y - g_win[1]) < 1.0f && q[2].y > g_tline_cur) g_tline_cur = q[2].y;
+        }
         if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && (q[0].c >> 24) == 0x91 &&
             g_band_b > g_band_t && q[0].y >= g_band_t - 2 && q[2].y <= g_band_b + 2 &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
-            net_seen(q[0].x, q[1].x, q[0].y, q[2].y);
-            if (!g_net_show) return D3D_OK;
-            float ax, ay; net_anchor(&ax, &ay);
+            if (!g_net_show || !g_net_arrows) return D3D_OK;
+            net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
+            float ax, ay, wx, wy; net_anchor(&ax, &ay); net_target(ax, ay, &wx, &wy);
             vtx_t c[4];
-            for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = ax - (ax - q[i].x) * g_net_size; c[i].y = ay + (q[i].y - ay) * g_net_size; }
+            for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = wx + (q[i].x - ax) * g_net_size; c[i].y = wy + (q[i].y - ay) * g_net_size; }
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
         }
     }
@@ -1067,7 +1087,27 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         memcpy(copy, data, nv * stride);
         if (nudge(self, copy, nv, stride)) { data = copy; g_stats_nudged++; }
     }
+    /* smoothed art whose texture coordinates stay inside the texture (pieces of a button, joined end to end) is
+     * clamped: wrapped, the smoothing at its edge would take in the far side's transparent texels (a dark seam) */
+    DWORD au = 0, av = 0; int clamp = 0;
+    if (s.repl && stride == sizeof(vtx_t) && nv && nv <= 64 && SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
+        const vtx_t *q = data; clamp = 1;
+        for (UINT i = 0; i < nv && clamp; i++) if (q[i].u < -0.001f || q[i].u > 1.001f || q[i].v < -0.001f || q[i].v > 1.001f) clamp = 0;
+        if (clamp) {
+            au = tss(self, D3DTSS_ADDRESSU); av = tss(self, D3DTSS_ADDRESSV);
+            g_own++;
+            IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+            IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+            g_own--;
+        }
+    }
     HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    if (clamp) {
+        g_own++;
+        IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, au);
+        IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSV, av);
+        g_own--;
+    }
     after_draw(self, s);
     return hr;
 }
@@ -1387,6 +1427,8 @@ EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }
+/* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
+EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 
 /* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
 EXPORT void hdui_menufont(int names) { g_menufont = names ? 1 : 0; }

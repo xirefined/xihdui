@@ -19,7 +19,8 @@ local TIPS = {
     dmgsize = 'Relative to the game\'s size. Numbers grow upward from their baseline.',
     smooth = 'Window frames, the compass, icons and buttons drawn smoothly at full resolution, as they looked when the game stretched its small menus.\nOff: every texel shows sharply, and with it the game\'s dithered shading.',
     nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
-    netsize = 'Smaller keeps them inside the Network window and clear of its title. They shrink toward their right edge.',
+    netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
+    netarrows = 'The green arrows beside the connection numbers.',
 };
 local SPACING_TIPS = {
     sqex = 'Each letter where the game puts it, drawn in HD.',

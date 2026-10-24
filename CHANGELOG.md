@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.9
+
+- The menu buttons rebuilt in HD from a model measured on the game's own texture (`ui\buttons.py`): an exact capsule
+  outline with its drop shadow, the game's vertical gradient (averaged over every straight stretch, so the
+  compression's dither goes), and one lighting function over the surface's direction for body and round ends (the
+  left highlight, the darker right end), fitted to every texel; no seams. Reduced back to the game's size, it agrees
+  with the game's shape on 99% of texels and its shade within 5 levels.
+- No dark seam down the middle of buttons when smoothed (pieces within their texture are clamped, not wrapped)
+- Network panel: numbers and arrows centred in the window below its title; `/hdui netarrows off` hides the arrows
+  and centres the numbers alone
+
 ## 0.5.8
 
 - Menu art on the full-resolution menus is drawn smoothly, as the game's own stretch of its small menus did (the

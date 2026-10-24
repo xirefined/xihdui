@@ -46,7 +46,12 @@ try {
         $rock = "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6"
         if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
-        py ..\tools\build_textures.py out\hdui_textures.bin out\ref\menu2fon.tex out\ui\menu2fon.png | Out-Null
+        $pairs = @('out\ref\menu2fon.tex', 'out\ui\menu2fon.png')
+        if (Test-Path out\ref\buttons.tex) {             # the menu buttons, rebuilt from a model fitted to the game's
+            py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png | Select-String 'pieces'
+            $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')
+        }
+        py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }

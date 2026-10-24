@@ -25,7 +25,7 @@ Where each remaining piece of the game's UI stands, and how it will be done. Tex
   hdui can remap the letters it is given (the same hook that relays out menu text). Moving the distance addon's
   text into the box is that addon's setting, not hdui's.
 
-## Menu buttons, faithfully
+## Menu buttons, faithfully (done in 0.5.9: ui\buttons.py; the larger menu b1n is next)
 
 `menu buttonto` (64x64, DXT1) holds the pill pieces: round end caps and straight middles, grey with a vertical
 shading gradient; the game tints them blue, orange or grey per state. `menu b1n` (128x128) is the game's own
