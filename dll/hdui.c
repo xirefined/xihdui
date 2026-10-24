@@ -120,6 +120,7 @@ static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
 static float g_nudge_extra;
+static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
 static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */                  /* more, for what is being drawn now (damage numbers) */
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
@@ -1101,6 +1102,22 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             g_own--;
         }
     }
+    /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
+     * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
+     * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
+     * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
+    vtx_t sh[4];
+    if (clamp && g_pill_under && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        DWORD c = q[0].c;
+        if (((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10 && (c >> 24) >= 0x40) {
+            memcpy(sh, q, sizeof sh);
+            float dy = 2.0f * (q[2].y - q[0].y) / 16.0f;     /* 2 canvas pixels for a 16-pixel-tall piece */
+            sh[0].y -= dy; sh[1].y -= dy;
+            if (q[0].u > 0.001f) { sh[0].x -= dy; sh[2].x -= dy; }
+            data = sh;
+        }
+    }
     HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (clamp) {
         g_own++;
@@ -1424,6 +1441,9 @@ EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
 
 /* menu art on the 4x canvas: 1 smooth (the game's look), 0 as the game filters it (every texel shows) */
 EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
+
+/* buttons: 1 the shadow under the whole pill (even), 0 the game's (offset, the pill's top shows lighter through it) */
+EXPORT void hdui_pills(int under) { g_pill_under = under ? 1 : 0; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }

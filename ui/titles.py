@@ -49,10 +49,15 @@ if __name__ == '__main__':
         M = 2                                            # the soft rim behind a letter needs this much room too
         L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
         # a letter that does not fit its cell is made smaller (not cut): uniformly, about its middle and its bottom
-        s = min(1.0, (cx1 - cx0) / (R_ - L), (cy1 - cy0) / (B - T))
-        if s < 0.999:
+        # its width fitted so ink and rim fill its cell exactly (the game's spacing is in its cells: a letter narrower
+        # than its cell would look padded), its height only made smaller if it does not fit
+        ink_w, ink_h = R_ - L - 2 * M, B - T - 2 * M
+        sxx = (cx1 - cx0 - 2 * M) / max(ink_w, 1)
+        s = min(1.0, (cy1 - cy0) / (B - T))
+        sxx = min(max(sxx, 0.8 * s), 1.25 * s)
+        if abs(sxx - 1) > 0.01 or s < 0.999:
             h, w = fill.shape
-            nh, nw = max(1, int(round(h * s))), max(1, int(round(w * s)))
+            nh, nw = max(1, int(round(h * s))), max(1, int(round(w * sxx)))
             rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((nw, nh), Image.LANCZOS), np.float32).clip(0, 1)
             midx, bot = (L + R_) / 2, B
             fill, ink = rs(fill), rs(ink)

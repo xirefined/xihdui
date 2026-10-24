@@ -151,7 +151,14 @@ local function draw_glyphs(imgui, env, s)
     });
 end
 
-local draw = { onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
+local function draw_pills(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'even', 'Even', 'The button sits evenly on its shadow.' },
+        { 'game', 'The game\'s', 'As the game draws it: the button is see-through, and its top 2 pixels, with no shadow under them, show as a lighter band.' },
+    });
+end
+
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs,
                menufont = draw_menufont };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }

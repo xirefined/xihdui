@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.5
+
+- Buttons redone as one lit object: a rod with round ends lit from the upper left (soft highlight, edges turning
+  dark all round), in the game's own colours from dark to bright
+- `/hdui pills even|game` (Menus tab, "Button shading"): the game draws each button see-through over a dark copy 2
+  pixels down and right, so its top shows as a lighter band; "even" puts the shadow under the whole button
+- Window titles: each letter's width fitted to its own space, so spacing follows the game's (no "Netw ork", no
+  padded "o" in "Solo")
+
 ## 0.6.1
 
 - Buttons: the bright band in the upper part blends into the rest of the gradient (no pill on a pill), and the
