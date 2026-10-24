@@ -51,6 +51,9 @@ try {
             py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png | Select-String 'pieces'
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')
         }
+        foreach ($n in 'hline', 'hcorner') {              # window type 1's silver lines, softened
+            if (Test-Path out\ref\$n.tex) { py ..\ui\lines.py out\ui out\ref\$n.tex | Out-Null; $pairs += @("out\ref\$n.tex", "out\ui\$n.png") }
+        }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)

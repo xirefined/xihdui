@@ -6,7 +6,7 @@ own way, letter by letter; hdui binds this sheet in place of its own (tools\\bui
 usage: titles.py <menu2fon.tex> <title_font.json> <font spec> <title fit.json> <out.png>"""
 import json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools'))
@@ -60,14 +60,17 @@ if __name__ == '__main__':
             L, R_, T, B = x0 + xs_.min(), x0 + xs_.max() + 1, y0 + ys_.min(), y0 + ys_.max() + 1
         x0 += max(0, cx0 - L) - max(0, R_ - cx1); y0 += max(0, cy0 - T) - max(0, B - cy1)   # nudged inside
         x0, y0 = int(round(x0)), int(round(y0))
-        # The game's cell keeps its dark backing (its letter's outline, darkened): the title line the game draws
-        # under the whole title stays hidden near the letters, so it seems to fade into them as in the game.
+        # The game's letter goes; in its place a dark backing around ours (a thin soft rim around its outline, as the game's own letters have): the
+        # title line the game draws under the whole title stays hidden near the letters, so it fades into them as in
+        # the game (the game's own letter shape is not kept: where it differs from ours it would show)
         cell = (slice(cy0, cy1), slice(cx0, cx1))
-        C[cell] = np.minimum(C[cell], 0.08)
+        A[cell] = 0
         h, w = fill.shape
         ys, xs = slice(max(cy0, y0), min(cy1, y0 + h)), slice(max(cx0, x0), min(cx1, x0 + w))
         f = fill[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
         k = ink[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+        back = np.asarray(Image.fromarray((k * 255).astype(np.uint8), 'L').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255
+        A[ys, xs] = np.maximum(A[ys, xs], back * AMAX * 0.6); C[ys, xs] = np.where((back > 0)[..., None], 0.06, C[ys, xs])
         a_new = k * AMAX
         lum_new = FILL * f + 0.08 * (1 - f)              # white fill, a dark outline as the game's
         keep = a_new >= A[ys, xs]

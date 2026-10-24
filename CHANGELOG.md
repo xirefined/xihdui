@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- Buttons: one smooth shading over the whole pill (no vertical lines where the round ends begin, no banding), the
+  game's own colours per channel (its hue shifts down the pill), and a monotone curve through the game's rows (no
+  crease along the top)
+- Window type 1's silver lines (the title line and the bottom line, and their corner pieces) drawn as soft glowing
+  lines instead of three hard texel rows (`ui\lines.py`)
+- Window titles: a thin soft rim behind each letter instead of the game's whole cell darkened (no dark blocks
+  beside the first and last letters, no artifacts; even spacing)
+
 ## 0.5.9
 
 - The menu buttons rebuilt in HD from a model measured on the game's own texture (`ui\buttons.py`): an exact capsule
