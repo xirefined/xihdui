@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.7
+
+- The menu font back to 0.5.4's (the per-letter fit made letters blobby: their holes filled in; uneven lean)
+- Window titles fixed: the font's own weight, each letter only widened to the game's and centred on it (even
+  spacing), kept inside its own cell (no slivers of neighbouring letters), the sheet's glow pieces enlarged as the
+  game samples them (no dark specks at the title lines)
+- Stat numbers no longer glow: a number was drawn under the additive blending the game sets for the space after it
+- Labels and buttons cover exactly the game's width in Square Enix's spacing, and never more in the font's (a
+  label too wide for its room is narrowed)
+- The network panel's arrows scale and move with its numbers, and hide with them
+
 ## 0.5.6
 
 - Window titles in HD ("Status", "Network", "Help", "Say"...): the game's title letter sheet redrawn at 4x from

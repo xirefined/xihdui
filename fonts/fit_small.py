@@ -11,6 +11,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from small_render import Font, parse_spec, uniform, char_of
 
 R = 8                                   # render px per texel for the fit
+# --keep-weight: only position and width are fitted; the font keeps its own weight (fitting the weight to the game's
+# blocky pixels makes letters blobby: their holes fill in)
+KEEP_WEIGHT = '--keep-weight' in sys.argv
+if KEEP_WEIGHT: sys.argv.remove('--keep-weight')
+# --width-only: only each letter's width (it stays centred on the game's, so the spacing stays even)
+WIDTH_ONLY = '--width-only' in sys.argv
+if WIDTH_ONLY: sys.argv.remove('--width-only')
 
 def coverage(font, name, over):
     """our glyph's fill at the game's resolution (texels), placed in the game's fill box frame: (cov, x0, y0) where
@@ -58,7 +65,7 @@ def fit(font, name, base_weight):
         improved = True
         while improved:
             improved = False
-            for k in ('dx', 'xscale', 'weight'):
+            for k in (('xscale',) if WIDTH_ONLY else ('dx', 'xscale') if KEEP_WEIGHT else ('dx', 'xscale', 'weight')):
                 for sgn in (1, -1):
                     c = dict(best); c[k] = min(max(c[k] + sgn * STEPS[k][rnd], LIMITS[k][0]), LIMITS[k][1])
                     s, _, _ = score(font, name, c)

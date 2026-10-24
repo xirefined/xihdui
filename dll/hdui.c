@@ -85,6 +85,25 @@ float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1;
+/* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them
+ * are scaled about one point, the right edge of the numbers, halfway down them (as seen last frame), so they
+ * shrink together and stay in the window; hidden, both go. */
+static float g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
+static int net_area(const void *v) {
+    const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
+    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+    return cw && q[0] > cw * 0.84f && q[1] < ch * 0.1f;
+}
+static void net_seen(float r, float t, float b) { if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
+static void net_anchor(float *ax, float *ay) {
+    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+    *ax = g_net_ax > 0 ? g_net_ax : cw * 0.965f;
+    *ay = g_net_ay > 0 ? g_net_ay : ch * 0.055f;
+}
+static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
+    if (g_net_r > 0) { g_net_ax = g_net_r; g_net_ay = (g_net_t + g_net_b) * 0.5f; }
+    g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
+}
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
@@ -831,14 +850,27 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 px[m] = gd[m] != e->g ? e->v[0].x + (g->cx - r[0] + g->cw * 0.5f) * sx - G->adv * es[m] * 0.5f   /* centred */
                                       : e->v[0].x + g->sq * sx;
             }
-        } else if (sqex) {                                /* a label word fitted into the game's width */
-            float fit = total > 0 && j - i > 1 ? (gr - gl) / total : 1;
-            for (int m = i; m < j; m++) px[m] = gl + rel[m] * fit;
-        } else {
-            if (lab && j - i > 1 && total > (gr - gl) * 1.1f && total > 0) {   /* a label stays near its room */
-                for (int m = i; m < j; m++) rel[m] *= (gr - gl) * 1.1f / total;
-                total = (gr - gl) * 1.1f;
+        } else if (lab) {
+            /* A label (a word or a line of the bold font) covers exactly the ink the game's covers, or less: our
+             * first letter's ink starts where the game's starts, and in Square Enix's spacing our last letter's ink
+             * ends where the game's ends (the letters spread or close up between); in the font's spacing it ends
+             * where the font puts it, but never past the game's. If the font's letters are wider than the room,
+             * the whole label is narrowed to fit. */
+            const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
+            float a = G0->ox * k * es[i], b = (G1->is[2] - G1->ox) * k * es[j - 1];
+            float room = gr - gl, natural = rel[j - 1] + a + b;
+            if (natural > room && natural > 0) {          /* too wide: narrow everything */
+                float f = room / natural;
+                for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; }
+                a *= f; b *= f;
+            } else if (sqex && j - i > 1 && rel[j - 1] > 0) {   /* spread the letters to the game's width */
+                float f = (room - a - b) / rel[j - 1];
+                for (int m = i; m < j; m++) rel[m] *= f;
+            } else if (sqex) {                            /* one letter: centred on the game's */
+                rel[i] = (room - a - b) * 0.5f;
             }
+            for (int m = i; m < j; m++) px[m] = gl + a + rel[m];
+        } else {
             float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl;   /* a number drawn from the right */
             if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
@@ -891,12 +923,15 @@ static void flush(IDirect3DDevice8 *d) {
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
-        if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && (g_net_size != 1.0f || !g_net_show)) {
-            UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-            if (cw && g_run[0].v[0].x > cw * 0.8f && g_run[0].v[0].y < ch * 0.12f) {
-                if (!g_net_show) goto done;
-                float right = g_run[n - 1].v[1].x;
-                for (int i = 0; i < n; i++) { px[i] = right - (right - px[i]) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
+        if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && net_area(g_run[0].v)) {
+            float ax, ay; net_anchor(&ax, &ay);
+            float r = 0, t = 1e9f, b = -1e9f;
+            for (int i = 0; i < n; i++) { r = fmaxf(r, g_run[i].v[1].x); t = fminf(t, g_run[i].v[0].y); b = fmaxf(b, g_run[i].v[2].y); }
+            net_seen(r, t, b);
+            if (!g_net_show) goto done;
+            if (g_net_size != 1.0f) {
+                for (int i = 0; i < n; i++) { px[i] = ax - (ax - px[i]) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
+                base = ay + (base - ay) * g_net_size;
             }
         }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
@@ -982,7 +1017,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                     snprintf(g_whybuf, sizeof g_whybuf, "the next glyph (%s %d) at x %.1f y %.1f baseline %.1f is not next to the last (x %.1f..%.1f, baseline %.1f)",
                              gi >= 0 ? "cp" : "cell", gi >= 0 ? g_gl[gi].cp : -1, q[0].x, q[0].y, bl, l->v[0].x, l->v[1].x, l->bl);
                     g_why = g_nrun == MAXRUN ? "a full run" : g_whybuf;
-                    flush(self);
+                    sync(self);                     /* under the run's own states (a space may have come with others) */
                 }
                 if (gi >= 0 || g_nrun) {
                     if (g_nrun == 1 && dir) g_run_dir = dir;     /* the second glyph tells which way the text goes */
@@ -1003,6 +1038,19 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         }
     }
     FLUSH(self);
+    if (g_canvas_pass && (!g_net_show || g_net_size != 1.0f) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
+        const vtx_t *q = data;
+        D3DSURFACE_DESC td;
+        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) &&
+            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
+            if (!g_net_show) return D3D_OK;
+            float ax, ay; net_anchor(&ax, &ay);
+            vtx_t c[4];
+            for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = ax - (ax - q[i].x) * g_net_size; c[i].y = ay + (q[i].y - ay) * g_net_size; }
+            return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        }
+    }
     struct saved s = before_draw(self);
     uint8_t copy[64 * 32];
     UINT nv = nverts(pt, count);
@@ -1078,6 +1126,7 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     FLUSH(self);
     cap("F\n");
+    net_frame();
     if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; }
     if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;

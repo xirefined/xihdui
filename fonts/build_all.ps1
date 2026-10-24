@@ -25,8 +25,6 @@ try {
     py measure.py $dat out | Out-Null
     py dmg_glyphs.py $dat out\dmg | Out-Null
     py small_font.py $dat out\small_font.json out\small_font.png | Out-Null
-    # the small font's glyphs fitted to the game's pixels (a few minutes; reused with -SkipFits)
-    if (-not $SkipFits -or -not (Test-Path out\small_fit.json)) { py fit_small.py out\small_font.json "$small@weight=0.1@upright=6" out\small_fit.json out\small_fit.png | Select-String 'mean' }
     # 2. per-glyph fits (the slow part)
     if (-not $SkipFits) {
         py fit_glyphs.py out\glyphs.json $names 0.0 0.25 2.4 out | Select-String 'mean|outline'
@@ -38,7 +36,7 @@ try {
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
-        --small out\small_font.json $dat "$small@weight=0.1@upright=6@fitfile=out\small_fit.json" game --small out\small_font.json $dat "$small@weight=0.1@upright=6@fitfile=out\small_fit.json" natural `
+        --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
         --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" game --small out\small_font.json $dat "$names@weight=0.12@radius=1.22@outline=0.16@fill=0.98@fit=0@xs=1.01" natural
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
@@ -46,7 +44,7 @@ try {
     if (Test-Path out\ref\menu2fon.tex) {
         py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null
         $rock = "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6"
-        if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png | Select-String 'mean' }
+        if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
         py ..\tools\build_textures.py out\hdui_textures.bin out\ref\menu2fon.tex out\ui\menu2fon.png | Out-Null
     }

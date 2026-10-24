@@ -17,9 +17,9 @@ from small_render import Font, parse_spec, ink_of
 K = 4                                   # HD pixels per texel
 
 def enlarge(p):
-    """the sheet at K times: alpha bicubic, colour premultiplied (no dark fringes from transparent texels)"""
+    """the sheet at K times, bilinear as the game samples it (a sharper filter overshoots to dark at the edges of the\n    glow pieces the title lines are drawn from), colour premultiplied (no dark fringes from transparent texels)"""
     a = p[..., 3].astype(np.float32) / 255
-    big = lambda ch: np.asarray(Image.fromarray(ch.astype(np.float32), 'F').resize((p.shape[1] * K, p.shape[0] * K), Image.BICUBIC), np.float32)
+    big = lambda ch: np.asarray(Image.fromarray(ch.astype(np.float32), 'F').resize((p.shape[1] * K, p.shape[0] * K), Image.BILINEAR), np.float32)
     A = np.clip(big(a), 0, 1)
     C = np.stack([big(p[..., c] / 255 * a) for c in range(3)], -1) / np.maximum(A, 1e-3)[..., None]
     return np.clip(C, 0, 1), A
@@ -49,6 +49,11 @@ if __name__ == '__main__':
         ys, xs = slice(max(0, y0), min(A.shape[0], y0 + h)), slice(max(0, x0), min(A.shape[1], x0 + w))
         f = fill[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
         k = ink[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+        # only inside the letter's own cell: the game samples exactly that, and a neighbour's would show at its edge
+        cy0, cx0 = iy * K - ys.start, ix * K - xs.start
+        inside = np.zeros_like(k)
+        inside[max(0, cy0):max(0, cy0 + ih * K), max(0, cx0):max(0, cx0 + iw * K)] = 1
+        k = k * inside; f = f * inside
         a_new = k * AMAX
         lum_new = FILL * f + 0.08 * (1 - f)              # white fill, a dark outline as the game's
         keep = a_new > A[ys, xs]
