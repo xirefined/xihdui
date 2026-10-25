@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.8.43';
+addon.version   = '0.8.45';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -42,7 +42,7 @@ ffi.cdef[[
     int hdui_helptext(const char* path);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
-    void hdui_prompt(int place, int style, int fill);
+    void hdui_prompt(int place, int style, int keycap);
     typedef void* HKEY;
     long RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
     void hdui_netwindow(int on);
@@ -96,14 +96,30 @@ local function read_pad_binding()
 end
 
 -- automatic: the button while the controller is used, the + while the keyboard is
-local function input_used(pad)
+local promptlog = nil;   -- prompt.log: each switch between keyboard and controller, and what caused it
+local function input_used(pad, why)
     if (core.pad_in_use == pad) then return; end
     core.pad_in_use = pad;
+    if (promptlog == nil) then promptlog = io.open(dir .. '\\prompt.log', 'w'); end
+    if (promptlog ~= nil) then promptlog:write(os.date('%H:%M:%S '), pad and 'controller ' or 'keyboard ', why or '', '\n'); promptlog:flush(); end
     if (lib ~= nil and core.values.prompts == 'auto') then core.apply_prompt(lib); end
 end
-ashita.events.register('key', 'prompt_key_cb', function (e) input_used(false); end);
-ashita.events.register('xinput_button', 'prompt_xinput_cb', function (e) input_used(true); end);
-ashita.events.register('dinput_button', 'prompt_dinput_cb', function (e) input_used(true); end);
+-- (a key pressed, not released: lParam's top bit clear; a controller's button pressed, its digital buttons only: the
+-- events also report the sticks and triggers, whose drift would keep it the controller's)
+ashita.events.register('key', 'prompt_key_cb', function (e)
+    local lp = e.lparam;   -- (its top bit set, as an unsigned or a negative number: a key released)
+    if (lp == nil or (lp >= 0 and lp < 0x80000000)) then input_used(false, 'key ' .. tostring(e.wparam)); end
+end);
+-- (the game reads the keyboard through DirectInput: its keys may never come as window messages)
+ashita.events.register('key_data', 'prompt_keydata_cb', function (e)
+    if (e.down) then input_used(false, 'key_data ' .. tostring(e.key)); end
+end);
+ashita.events.register('xinput_button', 'prompt_xinput_cb', function (e)
+    if (e.button ~= nil and e.button >= 0 and e.button < 16 and (e.state or 0) ~= 0) then input_used(true, 'xinput ' .. e.button .. '=' .. tostring(e.state)); end
+end);
+ashita.events.register('dinput_button', 'prompt_dinput_cb', function (e)
+    if (e.button ~= nil and e.button >= 0 and e.button < 32 and (e.state or 0) ~= 0) then input_used(true, 'dinput ' .. e.button .. '=' .. tostring(e.state)); end
+end);
 
 -- boot.log: each step of starting up and the first frames, written as they happen, to see where a crash happens
 local bootlog = io.open(dir .. '\\boot.log', 'w');
@@ -115,7 +131,7 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28', '0.8.29', '0.8.30', '0.8.31', '0.8.32', '0.8.33', '0.8.34', '0.8.35', '0.8.36', '0.8.37', '0.8.38', '0.8.39', '0.8.40', '0.8.41', '0.8.42' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28', '0.8.29', '0.8.30', '0.8.31', '0.8.32', '0.8.33', '0.8.34', '0.8.35', '0.8.36', '0.8.37', '0.8.38', '0.8.39', '0.8.40', '0.8.41', '0.8.42', '0.8.43', '0.8.44' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end

@@ -78,12 +78,13 @@ local function check_promptstyle(v)
     return nil, 'xbox, playstation or switch';
 end
 core.PROMPT_PLACES = { bottom = 0, right = 1, left = 2, top = 3 };
-local function check_promptfill(v)
+local function check_promptkey(v)
     v = tostring(v):lower();
-    if (v == 'filled' or v == 'fill' or v == 'solid') then return 'filled'; end
-    if (v == 'outline' or v == 'outlined' or v == 'ring') then return 'outline'; end
-    return nil, 'filled or outline';
+    if (v == 'keycap' or v == 'key' or v == 'icon' or v == 'on') then return 'keycap'; end
+    if (v == 'plain' or v == 'game' or v == 'plus' or v == 'off') then return 'plain'; end
+    return nil, 'keycap (a Numpad + key) or plain (the game\'s +)';
 end
+
 local function check_promptbutton(v)
     v = tostring(v):lower();
     if (v == 'auto' or core.PROMPT_PLACES[v] ~= nil) then return v; end
@@ -210,9 +211,9 @@ core.settings = {
     { key = 'promptstyle', group = 'Menus', label = 'Controller button style', default = 'xbox', check = check_promptstyle,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return ({ xbox = 'Xbox', playstation = 'PlayStation', switch = 'Nintendo Switch' })[v] or v; end },
-    { key = 'promptfill', group = 'Menus', label = 'Controller button fill', default = 'filled', check = check_promptfill,
+    { key = 'promptkey', group = 'Menus', label = 'Keyboard key in hints', default = 'keycap', check = check_promptkey,
       apply = function (lib, v) core.apply_prompt(lib); end,
-      words = function (v) return v == 'filled' and 'filled (the symbol cut out of a disc)' or 'outline (the symbol in a ring)'; end },
+      words = function (v) return v == 'keycap' and 'a Numpad + keycap' or 'the game\'s +'; end },
     { key = 'promptbutton', group = 'Menus', label = 'Controller button for the window options', default = 'auto', check = check_promptbutton,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return v == 'auto' and 'the one bound in the game\'s gamepad settings' or ('the ' .. v .. ' face button'); end },
@@ -235,7 +236,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptfill] = 'promptfill', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
@@ -283,7 +284,7 @@ function core.prompt_place()
 end
 function core.apply_prompt(lib)
     if (lib ~= nil and lib.hdui_prompt ~= nil) then
-        lib.hdui_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptfill == 'outline' and 1 or 0);
+        lib.hdui_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptkey == 'plain' and 0 or 1);
     end
 end
 

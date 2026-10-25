@@ -193,10 +193,10 @@ local function draw_promptstyle(imgui, env, s)
         { 'switch', 'Switch', 'B, A, Y, X (where they are on a Nintendo pad).' },
     });
 end
-local function draw_promptfill(imgui, env, s)
+local function draw_promptkey(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'filled', 'Filled', 'The symbol cut out of a disc.' },
-        { 'outline', 'Outline', 'The symbol in a ring.' },
+        { 'keycap', 'Keycap', 'The keyboard\'s key for it, Numpad +, drawn as a key.' },
+        { 'plain', 'Plain +', 'The game\'s +.' },
     });
 end
 local function draw_promptbutton(imgui, env, s)
@@ -237,7 +237,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptfill = draw_promptfill };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

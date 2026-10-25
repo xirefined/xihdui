@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.45
+
+- A menu hint's button and keycap are drawn larger (the button itself about 1.35 capitals tall, in line with the text),
+  filled only (the outline style is gone: hard to read), snug against the hint's colon ("(Y): Sort", the colon and
+  the label where the game puts them).
+- prompts auto: the + (or keycap) comes back when you use the keyboard: only a key pressed, and a controller's digital
+  button pressed, count; and the keyboard as the game reads it (DirectInput, Ashita's key_data), not only its window
+  messages. Each switch is written to prompt.log in the addon's folder, with what caused it.
+
+## 0.8.44
+
+- A menu hint's keyboard key is shown as a Numpad + keycap (Kenney's, filled or outline as the buttons:
+  `/hdui promptkey keycap|plain`; plain keeps the game's +).
+- A menu hint's key, button or + is centred on the colon's middle (the game's + sat low).
+
 ## 0.8.43
 
 - A menu hint's "+" ("+ : Sort", the key for the window's options) can show the controller button bound to the same

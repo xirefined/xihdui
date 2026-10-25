@@ -907,14 +907,18 @@ enum { SET_SMALL = 2, SET_TITLE = 4 };      /* (4: the window titles' letters, a
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
-/* controller face buttons in the menu font (make_glyph_atlas.py PROMPTS: codepoint 0xF7A0 + fill * 8 + button: A, B,
- * X, Y, cross, circle, square, triangle; fill 0 filled, 1 outline), in both small-font sets; and which to draw in place
- * of a menu hint's "+" ("+ : Sort", the key for the window's options): its place on the pad (0 bottom, 1 right,
- * 2 left, 3 top; -1 none: the "+"), the style (0 Xbox, 1 PlayStation, 2 Switch: Nintendo's letters, placed as on its
- * pad) and the fill */
+/* controller face buttons in the menu font (make_glyph_atlas.py PROMPTS: codepoint 0xF7A0 + button: A, B, X, Y,
+ * cross, circle, square, triangle), in both small-font sets; and which to draw in place of a menu hint's "+" ("+ : Sort",
+ * the key for the window's options): its place on the pad (0 bottom, 1 right, 2 left, 3 top; -1 none: the keyboard's),
+ * the style (0 Xbox, 1 PlayStation, 2 Switch: Nintendo's letters, placed as on its pad) */
 #define PROMPT_CP 0xF7A0
-static int16_t g_prompt_gl[2][16];
-static int g_prompt = -1, g_prompt_style, g_prompt_fill;
+static int16_t g_prompt_gl[2][9];                 /* (8: the Numpad + keycap) */
+#define PROMPT_KEY_CP 0xF7B0
+static int16_t g_colon_gl[2];                    /* each small-font set's colon (a hint's key is centred on it) */
+static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap for the "+", else the game's "+" */
+/* the colon of a menu hint (drawn after its key): where its ink starts, its baseline, and when (the key is drawn
+ * against it, as the frame before) */
+static float g_hint_colon_x, g_hint_colon_bl; static unsigned g_hint_colon_frame = ~0u;
 static const int8_t PROMPT_BUTTON[3][4] = { { 0, 1, 2, 3 }, { 4, 5, 6, 7 }, { 1, 0, 3, 2 } };   /* (style, place) -> button */
 static int g_cp0_fslash = -1;               /* and its fraction slash (as bold as its digits) */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
@@ -1579,19 +1583,35 @@ static void flush_impl(IDirect3DDevice8 *d) {
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
             g_skew = 0;
         }
-        /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart): the controller button bound to the
-         * same thing (the window's options), as the PS2 version drew it, when one is chosen; centred on the game's "+",
-         * on the line's baseline (the button is centred on the capitals), not leaning */
-        if (g_canvas_pass && g_prompt >= 0 && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
+        /* a colon on its own in a menu: perhaps a hint's (after its key): noted, for the key next frame */
+        if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == ':') {
+            g_hint_colon_x = ink_left(&g_run[0]); g_hint_colon_bl = g_run[0].bl; g_hint_colon_frame = g_frame;
+        }
+        /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart). The controller button bound to the
+         * same thing (the window's options), as the PS2 version drew it, when one is chosen, centred where the game's
+         * "+" is, not leaning; it, or the "+", centred on the colon's middle (the game's "+" sits low) */
+        if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
             (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
-            int pg = g_prompt_gl[g_gl[g_run[0].g].set - SET_SMALL][g_prompt_fill * 8 + PROMPT_BUTTON[g_prompt_style][g_prompt]];
+            int si = g_gl[g_run[0].g].set - SET_SMALL;
+            /* (the controller's button; else the keyboard's key, Numpad +, as a keycap; else the game's "+") */
+            int pg = g_prompt >= 0 ? g_prompt_gl[si][PROMPT_BUTTON[g_prompt_style][g_prompt]] : g_prompt_key ? g_prompt_gl[si][8] : -1;
+            float k = 1.0f / g_R;
             if (pg >= 0) {
                 const vtx_t *q = g_run[0].v; const glyph_t *G = &g_gl[pg], *gs = &g_gl[g_run[0].g];
                 int rr[4]; rect_of(q, rr);
                 float sxq = (q[1].x - q[0].x) / rr[2], cx = q[0].x + (gs->cx + gs->cw * 0.5f - rr[0]) * sxq;
                 gd[0] = pg;
-                px[0] = cx + (G->ox - G->is[2] * 0.5f) * (1.0f / g_R) * es[0];
+                px[0] = cx + (G->ox - G->is[2] * 0.5f) * k * es[0];
+                /* snug against its colon ("(Y): Sort", not "(Y) : Sort"): its outline meeting the colon's, the colon
+                 * and the label where the game puts them */
+                if (g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > cx && g_hint_colon_x - cx < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3)
+                    px[0] = g_hint_colon_x - (G->is[2] - G->ox) * k * es[0];
                 g_skew = 0;
+            }
+            if (g_colon_gl[si] >= 0) {                  /* (a glyph's middle is its bitmap's: its outline is even round it) */
+                const glyph_t *C = &g_gl[g_colon_gl[si]], *G = &g_gl[gd[0]];
+                float mid = base - (C->oy - C->is[3] * 0.5f) * k * ey[0];
+                base = mid + (G->oy - G->is[3] * 0.5f) * k * ey[0];
             }
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
@@ -2295,10 +2315,16 @@ static int load_glyphs(const char *path) {
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
     g_cp0_fslash = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2044) g_cp0_fslash = i;
-    memset(g_prompt_gl, 0xff, sizeof g_prompt_gl);
+    memset(g_prompt_gl, 0xff, sizeof g_prompt_gl); memset(g_colon_gl, 0xff, sizeof g_colon_gl);
     for (int i = 0; i < g_ngl; i++)
-        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp >= PROMPT_CP && g_gl[i].cp < PROMPT_CP + 16)
+        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp == ':' && g_gl[i].kind == K_SMALL && g_colon_gl[g_gl[i].set - SET_SMALL] < 0)
+            g_colon_gl[g_gl[i].set - SET_SMALL] = (int16_t)i;
+    for (int i = 0; i < g_ngl; i++)
+        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp >= PROMPT_CP && g_gl[i].cp < PROMPT_CP + 8)
             g_prompt_gl[g_gl[i].set - SET_SMALL][g_gl[i].cp - PROMPT_CP] = (int16_t)i;
+    for (int i = 0; i < g_ngl; i++)
+        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp == PROMPT_KEY_CP)
+            g_prompt_gl[g_gl[i].set - SET_SMALL][8] = (int16_t)i;
     memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 8) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 8) g_apos[g_gl[i].set] = i;
@@ -2490,10 +2516,11 @@ EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
-/* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the "+"; style
- * 0 Xbox, 1 PlayStation, 2 Switch; fill 0 filled, 1 outline */
-EXPORT void hdui_prompt(int place, int style, int fill) {
-    g_prompt = place >= 0 && place < 4 ? place : -1; g_prompt_style = style >= 0 && style < 3 ? style : 0; g_prompt_fill = fill ? 1 : 0;
+/* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
+ * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */
+EXPORT void hdui_prompt(int place, int style, int keycap) {
+    g_prompt = place >= 0 && place < 4 ? place : -1; g_prompt_style = style >= 0 && style < 3 ? style : 0;
+    g_prompt_key = keycap ? 1 : 0;
 }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {

@@ -4,7 +4,7 @@
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * netwindow (on|off), nettitle (a word, or game), netarrowstyle (glass|cursor), netfade (on|off),
- * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<fill> (a menu hint's button) (the text hdui read, run
+ * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
@@ -167,7 +167,7 @@ int main(int argc, char **argv) {
         void (*arrows)(int) = (void *)GetProcAddress(m, "hdui_netarrowstyle");
         if (arrows && !strcmp(k, "netarrowstyle")) arrows(!strcmp(v, "cursor"));
         void (*prompt)(int, int, int) = (void *)GetProcAddress(m, "hdui_prompt");
-        if (prompt && !strcmp(k, "prompt")) { int pl = -1, st = 0, fl = 0; sscanf(v, "%d,%d,%d", &pl, &st, &fl); prompt(pl, st, fl); }
+        if (prompt && !strcmp(k, "prompt")) { int pl = -1, st = 0, kc = 1; sscanf(v, "%d,%d,%d", &pl, &st, &kc); prompt(pl, st, kc); }
         void (*helpscroll)(int) = (void *)GetProcAddress(m, "hdui_helpscroll");
         if (helpscroll && !strcmp(k, "helpscroll")) helpscroll(!strcmp(v, "revamped"));
         void (*netfade)(int) = (void *)GetProcAddress(m, "hdui_netfade");

@@ -68,5 +68,5 @@ How to read the "made" column:
 | Compass ring | enlarged | the game's picture, its noise smoothed, its detail sharpened |
 | Compass dot | drawn | a shaded ball, its colours a ramp from the game's dot |
 | Compass letters (N E S W) | font | Monotype Corsiva, `ui\compass.py` |
-| Controller buttons in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl): the Xbox A/B/X/Y (also used for Nintendo's letters) and PlayStation face buttons, filled and outline, in `ui\prompts` with their licence; drawn as glyphs of the menu font (its colour and outline), `fonts\make_glyph_atlas.py` |
+| Controller buttons in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl): the Xbox A/B/X/Y (also used for Nintendo's letters) and PlayStation face buttons and the Numpad + keycap (filled), in `ui\prompts` with their licence; drawn as glyphs of the menu font (its colour and outline), `fonts\make_glyph_atlas.py` |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
