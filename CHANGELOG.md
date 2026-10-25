@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.53
+
+- The "random" title music's dots are round: each is drawn with a texel more of the sheet round it (its dark rim
+  reached its cell's edge, so it was cut into a square frame).
+
 ## 0.8.52
 
 - The character list's information (the name, World, Race, Job, Level, Area) in HD: hdui draws it itself in

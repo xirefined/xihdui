@@ -1863,8 +1863,15 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 for (int i = 0; i < 4; i++) { c[i].x += nx - cx; c[i].y += ny - cy; }
                 cx = nx; cy = ny;
             }
-            /* (each dot a little smaller, the ring a little wider: dots apart, not touching) */
-            for (int i = 0; i < 4; i++) { c[i].x = cx + (c[i].x - cx) * RING_DOT; c[i].y = cy + (c[i].y - cy) * RING_DOT; }
+            /* (each dot a little smaller, the ring a little wider: dots apart, not touching; and a texel more of the
+             * sheet round it, the quad as much larger: the dot's dark rim reaches its cell's edge, so cut there it
+             * was a square frame. The sheet's next dots are clear of it.) */
+            float gx = (q[1].x - q[0].x) / 7, gy = (q[2].y - q[0].y) / 7;
+            for (int i = 0; i < 4; i++) {
+                int r = i & 1, b = i >> 1;
+                c[i].x = cx + (c[i].x - cx + (r ? gx : -gx)) * RING_DOT; c[i].y = cy + (c[i].y - cy + (b ? gy : -gy)) * RING_DOT;
+                c[i].u += (r ? 1.0f : -1.0f) / 256; c[i].v += (b ? 1.0f : -1.0f) / 256;
+            }
             DWORD mip = tss(self, D3DTSS_MIPFILTER);
             g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR); g_own--;
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
