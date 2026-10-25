@@ -131,7 +131,11 @@ def build(setno, gj, fitj, fpath, caps, extra):
                           sq=float(sq), base=base.get(ch, 0.0) if kind == 0 else 0.0))
     for it in items: it.update(set=setno, adv=adv[it['ch']] * T, outl=OUTL)
     chars = {it['ch']: it['cp'] for it in items}
-    pairs = [(chars[a], chars[b], v * T) for (a, b), v in kern.items() if a in chars and b in chars and v]
+    kp = {(a, b): v * T for (a, b), v in kern.items() if a in chars and b in chars and v}
+    if extra == 'names':                # a period before a digit ("ver.30261006"): the leaning digit's foot met it
+        for dgt in '0123456789':
+            if '.' in chars and dgt in chars: kp[('.', dgt)] = kp.get(('.', dgt), 0.0) + 4.0
+    pairs = [(chars[a], chars[b], v) for (a, b), v in kp.items()]
     space = adv[' '] * T if ' ' in adv else 0.0
     return items, pairs, space, dict(R=R, XS=XS, YS=YS, baseline=std)
 
@@ -199,9 +203,9 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
     S = json.load(open(sj, encoding='utf-8'))
     _, rgba = sheet(dat)
     lum = rgba[..., :3].mean(-1) / 255
-    fills = [lum[g['fill'][1] + y, g['fill'][0] + x] for g in S.values() for y, row in enumerate(g['mask']) for x, v in enumerate(row) if v]
     path, o = parse_spec(fpath)                                # <font>[@key=value...] (small_render.parse_spec)
-    FILL = o.get('fill', float(np.median(fills)))
+    if 'fill' in o: FILL = o['fill']                           # (given: the sheet may not be this one, nor its size)
+    else: FILL = float(np.median([lum[g['fill'][1] + y, g['fill'][0] + x] for g in S.values() for y, row in enumerate(g['mask']) for x, v in enumerate(row) if v]))
     RADIUS = o.get('radius', 1.0) * R                          # the game's outline: one texel
     OUTL = o.get('outline', 0.0)
     font = Font(path, S, R, o.get('upright', 0.0), o.get('weight', 0.0), bool(o.get('fit', 1)), o.get('xs'))

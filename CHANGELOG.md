@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.50
+
+- The title screen's button letters (Select Character, Accept, ...) in HD: hdui draws them itself (glyph set 5,
+  upright Nimbus Sans L Bold, the menu font not leaning; `fonts\label_font.py` maps the game's 512x512 letter sheet),
+  one size per label, centred on the game's, in the menus' label spacing.
+- The character list's selected bar stays on its track (the game drew its highlight, and the name in it, a pixel up
+  and left).
+- The names' font: a period before a digit gets a little more room (ver.30261006: the 3's foot met it).
+
 ## 0.8.49
 
 - The character list's "+:Settings Management" shows the controller button (or keycap) as the menus' hints do: a

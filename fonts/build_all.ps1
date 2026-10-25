@@ -51,12 +51,20 @@ try {
     py build_hd_sheet.py $dat out\hd4_cells.npz out\glyphs.json unused out\atlas_preview.png --atlas out\hdui_sheet.bin `
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     }
-    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
+    # the title screen's button letters (Select Character, Accept): their sheet's map, for a glyph set of their own
+    # (set 5, after the window titles': upright Nimbus Sans L Bold, the menu font not leaning)
+    $labfont = "$fonts\NimbusSanL-Bold.ttf"
+    $labels = (Test-Path out\ref\titlelabels.tex) -and (Test-Path out\title_font.json) -and (Test-Path $labfont)
+    if ($labels -and -not (fresh @('out\label_font.json') @('label_font.py', 'title_font.py', 'out\ref\titlelabels.tex'))) {
+        py label_font.py out\ref\titlelabels.tex out\label_font.json out\label_font.png | Select-String 'rows|skipped'
+    }
+    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
     if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
-        @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" })
+        @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" }) `
+        @(if ($labels) { '--titles', 'out\label_font.json', $dat, "$labfont@fit=0@fill=0.94" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     }
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
@@ -78,6 +86,10 @@ try {
             py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png @tb | Select-String 'pieces'
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
             if ($tb) { $pairs += @('out\ref\titlebutton.tex', 'out\ui\titlebutton.png') }
+        }
+        if ($labels) {                                   # the title screen's letters: hdui draws them (set 5)
+            py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
+            $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }
         if ((Test-Path out\ref\compass.tex) -and (Test-Path $cors)) {   # the compass letters, from Monotype Corsiva

@@ -241,6 +241,8 @@ typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
 static bar_track_t g_tracks[NTRACK];
 static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* right caps drawn: their left x and top y */
+static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
+static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
 static float g_thumb[4]; static unsigned g_thumb_frame = ~0u;   /* the scroll thumb drawn last, and when */
 static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
@@ -903,7 +905,8 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
 /* the small font's sets: SET_SMALL + shapes (0 Square Enix's where they are their own, like the tall +; 1 the font's
  * throughout) */
-enum { SET_SMALL = 2, SET_TITLE = 4 };      /* (4: the window titles' letters, after the two small-font sets) */
+enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5 };   /* (4: the window titles' letters, after the two small-font
+                                                          * sets; 5: the title screen's button letters) */
 #define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
@@ -1299,6 +1302,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         const glyph_t *G = &g_gl[dg];
         float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
+        if (G->set == SET_LABELS) es[i] = ey[i];        /* (the title screen's letters: the game squeezes each its own
+                                                         * amount across, never down; ours at their height's scale) */
         small[i] = dg == e->g && g->kind == K_SMALL;
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
         /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
@@ -1326,12 +1331,29 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 kn[i] = kern(P->cp, G->cp) * (small[i] ? 0.47f * sx : rsx);
         }
     }
+    /* The title screen's letters: the game draws each at its own height (an e a little larger than a C, a t smaller)
+     * and leaves two pixels either side of a narrow one (l, i), where a space is six: one size for them all (the
+     * median), and only a gap of a quarter of their height a space */
+    {
+        float sc[MAXRUN]; int ns = 0;
+        for (int i = 0; i < n; i++) if (gd[i] >= 0 && g_gl[gd[i]].set == SET_LABELS) sc[ns++] = ey[i];
+        if (ns) {
+            for (int a = 1; a < ns; a++) { float t = sc[a]; int b = a - 1; while (b >= 0 && sc[b] > t) { sc[b + 1] = sc[b]; b--; } sc[b + 1] = t; }
+            float med = sc[ns / 2];
+            for (int i = 0; i < n; i++) {
+                if (gd[i] < 0 || g_gl[gd[i]].set != SET_LABELS) continue;
+                const glyph_t *G = &g_gl[gd[i]];
+                es[i] = ey[i] = med; adv[i] = G->kind == K_SPACE ? adv[i] : G->adv * med;
+                if (gap[i] > 0 && gap[i] < 0.25f * (g_run[i].v[2].y - g_run[i].v[0].y)) gap[i] = 0;
+            }
+        }
+    }
     /* The game draws narrow letters of the label font (i, t, l) narrower than their cells allow, so their own
      * scale would squeeze them: a stretch of the label font takes its widest scale for all its letters. */
     for (int i = 0; i < n; ) {
         int j = i; float smax = 0;
         while (j < n && small[j] == small[i]) { if (small[j]) smax = fmaxf(smax, es[j]); j++; }
-        if (small[i] && g_gl[gd[i]].set != SET_TITLE)
+        if (small[i] && g_gl[gd[i]].set != SET_TITLE && g_gl[gd[i]].set != SET_LABELS)
             for (int m = i; m < j; m++) if (es[m] < smax) { adv[m] *= smax / es[m]; es[m] = smax; }
         i = j;
     }
@@ -1404,7 +1426,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             } else if (sqex) {                            /* one letter: centred on the game's */
                 rel[i] = (room - a - b) * 0.5f;
             }
-            for (int m = i; m < j; m++) px[m] = gl + a + rel[m];
+            float c0 = 0;                                 /* the title screen's (in their buttons): on the game's middle */
+            if (G0->set == SET_LABELS) c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
+            for (int m = i; m < j; m++) px[m] = gl + a + rel[m] + c0;
             last_our_r = px[j - 1] + b;                   /* its ink's right edge, as laid out */
         } else {
             /* from where the game's first glyph sits in its cell (its sqex pen), not the cell's edge: a cell has room
@@ -1566,6 +1590,12 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        /* the name in a selected bar of the character list: raised with it by the game, so put back down with it */
+        if (g_canvas_pass && g_hl_frame == g_frame && g_run[0].v[0].x >= g_hl[0] - 1 && g_run[0].v[0].x <= g_hl[2] &&
+            g_run[0].v[0].y >= g_hl[1] - 1.5f && g_run[0].v[2].y <= g_hl[3] + 0.5f) {
+            for (int i = 0; i < n; i++) px[i] += 1;
+            base += 1;
+        }
         /* a slash on its own, between the numbers of a count the game draws as a fraction (33/50 in the item list's
          * title, the 33 raised, the 50 lowered): in the font's own characters, the numbers' font's slash (outlined as
          * they are), at their size (the game's slash is as tall as their cells), centred on the game's, leaning more */
@@ -1781,6 +1811,15 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
         int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
+        /* (a sheet of letters wider than 256 texels, the title screen's 512: its quad read in its own texels, as
+         * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further) */
+        vtx_t qs[4];
+        if (titles && g_bound_repl >= 0 && g_repl[g_bound_repl].w > 256 && is_quad(q)) {
+            float ks = g_repl[g_bound_repl].w / 256.0f;
+            memcpy(qs, q, sizeof qs);
+            for (int i = 0; i < 4; i++) { qs[i].u *= ks; qs[i].v *= g_repl[g_bound_repl].h / 256.0f; }
+            q = qs;
+        }
         if (is_quad(q) && (g_swapped || titles)) {
             int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
             if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
@@ -2052,6 +2091,25 @@ game:
             IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
             g_own--;
             return hr2;
+        }
+        /* the character list's selected bar: its coloured highlight drawn from the track's rows, a pixel up and left
+         * of the grey track drawn before it (the bar seemed to jump up when chosen): drawn on the track */
+        if (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) {
+            float x0 = fminf(q[0].x, q[1].x), y0 = q[0].y, w = fabsf(q[1].x - q[0].x), h = q[2].y - q[0].y;
+            if ((q[0].c & 0xffffff) == 0x808080 && (q[0].c >> 24) < 0x60) {
+                float *b = g_bbase[g_nbbase & 15]; b[0] = x0; b[1] = y0; b[2] = w; b[3] = h; g_bbase_frame[g_nbbase & 15] = g_frame; g_nbbase++;
+            } else if ((q[0].c & 0xffffff) != 0x808080) {
+                for (int i = 0; i < 16; i++) {
+                    const float *b = g_bbase[i];
+                    if (g_bbase_frame[i] != g_frame || fabsf(b[0] - (x0 + 1)) > 0.01f || fabsf(b[1] - (y0 + 1)) > 0.01f ||
+                        fabsf(b[2] - w) > 0.01f || fabsf(b[3] - h) > 0.01f) continue;
+                    static vtx_t c[4]; memcpy(c, q, sizeof c);
+                    for (int j = 0; j < 4; j++) { c[j].x += 1; c[j].y += 1; }
+                    data = c; q = c;
+                    g_hl[0] = b[0]; g_hl[1] = b[1]; g_hl[2] = b[0] + b[2]; g_hl[3] = b[1] + b[3]; g_hl_frame = g_frame;
+                    break;
+                }
+            }
         }
         /* the character list's bars: their track is added again after the caps, a pixel into the right one (a bright
          * sliver down the ball's left edge): ended where that cap begins */

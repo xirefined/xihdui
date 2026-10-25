@@ -24,6 +24,7 @@ How to read the "made" column:
 | Damage numbers | font | Helvetica Condensed Bold Oblique |
 | Menu labels and buttons (the small font) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Rockwell Bold Italic |
+| Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright; the game's letter sheet (the one with the kana) is only enlarged for the rest |
 | The ellipsis after a shortened name | font | three periods of the names' font, a little smaller, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems, in `make_glyph_atlas.py` |
 
