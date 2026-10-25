@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.26
+
+- The white submenu triangles in the menu buttons: their back (the straight side) darkens in a smooth gradient into
+  the fill, not a hard darker line.
+
 ## 0.8.25
 
 - The bars in battle (top left) stay in their tracks: each bar's fill is drawn on its own track (as tall, from its

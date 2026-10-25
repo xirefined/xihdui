@@ -109,7 +109,7 @@ def glassy(rgb, X, Y, shape, ridges, sil, glint_at=None):
 # --- triangles (the icons sheet) -----------------------------------------------------------------------------------
 def triangle(sh, p, back, top, bot, tip, edge=0.4):
     """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y): the game's fill (lighter
-    at the top), a darker stripe along the back, a dark edge on the slanted sides"""
+    at the top), darker toward the back in a smooth gradient, a dark edge on the slanted sides"""
     S = sh.S; x0, x1 = min(back, tip[0]) - 1, max(back, tip[0]) + 1; y0, y1 = top - 1, bot + 1
     W, H = int(x1 - x0), int(y1 - y0)
     out = poly(S, x0, y0, W, H, [(back, top), tip, (back, bot)])
@@ -125,8 +125,11 @@ def triangle(sh, p, back, top, bot, tip, edge=0.4):
     t = np.clip((Y - top) / (bot - top), 0, 1)[..., None]
     fill = fill_top * (1 - t) + fill_bot * t
     stripe_c = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
-    stripe = inner * np.clip(1.0 - np.abs(X - (back + d * 0.5)) * 2.0 + 0.5, 0, 1) * (np.abs(X - back) < 1.0)
-    rgba = layers((out, DARK), (inner, fill), (stripe, stripe_c))
+    # the back: darker at its edge, blending smoothly into the fill over two and a half texels (the game's one darker
+    # column, enlarged, was a hard line)
+    w = (np.clip(1 - np.abs(X - back) / 2.5, 0, 1) ** 1.5)[..., None]
+    fill = fill * (1 - w) + stripe_c * w
+    rgba = layers((out, DARK), (inner, fill))
     sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
     sh.put(rgba, x0, y0)
 
