@@ -73,11 +73,9 @@ try {
                 if (Test-Path out\ref\$n.tex) { py ..\ui\window1.py out\ui faded:out\ref\$n.tex | Out-Null; $pairs += @("faded:out\ref\$n.tex", "out\ui\${n}_faded.png") }
             }
         }
-        foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'))) {   # HUD pieces (ui\hud.py)
-            if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
-        }
-        if (Test-Path out\ref\bars.tex) {                  # the bars' caps in their other styles (the caps setting)
-            py ..\ui\hud.py barcaps out\ref\bars.tex out\ui\bars_caps.png | Out-Null; $pairs += @('extra:out\ref\bars.tex', 'out\ui\bars_caps.png')
+        foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'), @('scroll', 'scroll'))) {   # HUD pieces (ui\hud.py)
+            $mark = if ($hk[0] -eq 'bars') { 'bars:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
+            if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("${mark}out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
         }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): glass
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png glass | Out-Null; $pairs += @('out\ref\cursor.tex', 'out\ui\cursor.png')

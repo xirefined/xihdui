@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.23
+
+- The bars' gold caps are the shaded ball (the caps setting is gone), with no dark outline.
+- The bars are lit as their caps are: each fill a cylinder lit from the upper left like the balls (brightest near the
+  top, a glint along it, darker below), drawn as tall as the caps (the game draws the coloured fill a pixel short of
+  them top and bottom), so a bar and its caps are one cylinder.
+- The party MP bar: its small ends are half balls, and are drawn solid (the game adds them onto what is behind, so
+  they came out pale); its fill lines up with its ends.
+- The scroll bars: the ball at each end and the thumb are drawn the same way (turned on end, lit as the game's are).
+- (Captures replayed: texture sheet bars marked in hdui_textures.bin.)
+
 ## 0.8.22
 
 - The auction house's sales list: the date and the seller's name are two pieces of text again (the game draws them

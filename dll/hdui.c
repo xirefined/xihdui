@@ -89,9 +89,6 @@ static float g_net_size = 1.0f;              /* the network panel's numbers: siz
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
 static int g_net_arrow_style;                    /* the arrows: 0 hdui's glass arrow, 1 the menu cursor in green */
 static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
-static int g_caps_style;                         /* the bars' gold caps: 0 the game's in HD (the bars sheet's), 1 XIUI's,
-                                                  * 2 the menu button's in gold, 3 a shaded ball, 4 the game's enlarged
-                                                  * (the bars' extra picture) */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
  * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
@@ -231,9 +228,10 @@ static UINT surface_width(IDirect3DSurface8 *s) {
  * we remember it; one found not to match is remembered with its description, and forgotten now and then. */
 /* faded: another HD copy, for draws whose vertex colours fade across the quad (a window's corner piece, which the
  * game fades out down the window's sides; the same piece drawn evenly is the box around a status icon) */
-typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded, *extra; int text; } repl_t;   /* text: glyph set, or -1 */
+typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded, *extra; int text, bars; } repl_t;   /* text: glyph set, or -1 */
 #define TEXT_FADED 101                     /* in hdui_textures.bin: this entry is the faded copy of the one before */
 #define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
+#define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 64
@@ -1575,19 +1573,48 @@ game:
             return hr;
         }
     }
-    /* the bars' gold caps in another style: the bars sheet's extra picture holds them side by side, 8 texels apart */
-    if (g_canvas_pass && g_caps_style && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
-        g_repl[g_bound_repl].extra && g_repl[g_bound_repl].w == 64 && g_repl[g_bound_repl].h == 64 && is_quad((const vtx_t *)data)) {
+    /* The bars' value fill: the game draws it a texel short of the caps top and bottom (rows 1-7 of the fill, 10-14
+     * of the party's MP bar, one texel inside the caps' height; the MP bar's also a pixel right of its back). In HD
+     * the fill is a cylinder lit as the caps are: drawn as tall as they are, from its whole height, it is one bar. */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
-        int in = 1;
-        for (int i = 0; i < 4 && in; i++) in = q[i].u >= -0.001f && q[i].u <= 8.001f / 64 && q[i].v >= 7.999f / 64 && q[i].v <= 16.001f / 64;
-        if (in) {
-            vtx_t c[4]; memcpy(c, q, sizeof c);
-            for (int i = 0; i < 4; i++) c[i].u += 8.0f * g_caps_style / 64;
+        float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+        int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
+        /* the caps: the game draws the big ones with blending off (their soft edge drawn hard) and the MP bar's added
+         * onto what is behind (washed out, pale); drawn blended as the rest of the menus are, both are solid gold
+         * with a smooth edge */
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        int cap = (fabsf(v0 - 8) < 0.01f && fabsf(v1 - 16) < 0.01f && u1 <= 8.01f) ||
+                  (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && (u1 <= 12.01f || u0 >= 59.99f));
+        if (cap) {
+            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_own--;
             struct saved s2 = before_draw(self);
-            ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra);
+            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+            after_draw(self, s2);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+            g_own--;
+            return hr2;
+        }
+        if (main || mp) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            float px = (q[2].y - q[0].y) / (v1 - v0);   /* screen pixels per texel row */
+            for (int i = 0; i < 4; i++) {
+                int top = i < 2;
+                c[i].y += top ? -px : px;
+                c[i].v = (top ? v0 - 1 : v1 + 1) / 64;
+                if (mp) c[i].x -= px;
+            }
+            struct saved s2 = before_draw(self);
             HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
             after_draw(self, s2);
             return hr2;
         }
@@ -1949,7 +1976,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS };
     }
     fclose(f);
     return g_nrepl;
@@ -2015,7 +2042,6 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
-EXPORT void hdui_caps(int style) { g_caps_style = style >= 0 && style <= 4 ? style : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */

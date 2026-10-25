@@ -160,16 +160,6 @@ local function draw_arrowstyle(imgui, env, s)
     });
 end
 
-local function draw_caps(imgui, env, s)
-    draw_choice(imgui, env, s, {
-        { 'vanilla', 'Vanilla', 'The game\'s own caps in HD: their colours row by row, smooth, without the dark outline.' },
-        { 'xiui', 'XIUI', 'A smooth three-step gradient, as XIUI draws its bar ends, in the game\'s gold.' },
-        { 'button', 'Button', 'The menu buttons\' shading, in the game\'s gold.' },
-        { 'ball', 'Ball', 'A shaded ball, lit from the upper left.' },
-        { 'game', 'The game\'s', 'The game\'s own caps, enlarged.' },
-    });
-end
-
 -- a title: the game's, or any text typed in
 local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
@@ -188,7 +178,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, caps = draw_caps };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

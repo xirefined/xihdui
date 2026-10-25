@@ -4,7 +4,7 @@
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * netwindow (on|off), nettitle (a word, or game), netarrowstyle (glass|cursor), netfade (on|off),
- * caps (vanilla|xiui|button|ball|game), text=<file> (the text hdui read, run
+ * text=<file> (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
@@ -166,8 +166,6 @@ int main(int argc, char **argv) {
         if (arrows && !strcmp(k, "netarrowstyle")) arrows(!strcmp(v, "cursor"));
         void (*netfade)(int) = (void *)GetProcAddress(m, "hdui_netfade");
         if (netfade && !strcmp(k, "netfade")) netfade(!strcmp(v, "on"));
-        void (*caps)(int) = (void *)GetProcAddress(m, "hdui_caps");
-        if (caps && !strcmp(k, "caps")) caps(!strcmp(v, "xiui") ? 1 : !strcmp(v, "button") ? 2 : !strcmp(v, "ball") ? 3 : !strcmp(v, "game") ? 4 : 0);
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
     }
 

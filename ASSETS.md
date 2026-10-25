@@ -59,9 +59,9 @@ How to read the "made" column:
 | Red flags beside the target window | drawn | triangles, the shaded one a cone with a crease; glass |
 | Network arrows (glass style) | drawn | one piece, drawn by hdui in place of the game's head and shaft: one outline (a rod blended into the head), lit with a smooth top-to-bottom gradient as the menu buttons are, see-through, a rim and a glint; a small glint sprite runs along it in step with the game's animation. The game's own pieces on the sheet are only enlarged |
 | Network arrows (cursor style) | drawn | the menu cursor's glass frames (above) in greys, tinted by the game's green |
-| HP/MP/TP bar fill | drawn | a straight top-to-bottom gradient, as XIUI (MIT licence) shades its bars; none of XIUI's files used |
-| Bar end caps (gold) | drawn | vanilla (default): each end's colours row by row from the game's texels, smooth, soft edged; or XIUI's three-step gradient (as XIUI draws its bar ends), the menu buttons' shading recoloured gold, a shaded ball, or the game's enlarged (the caps setting) |
-| Party MP bar | drawn | the game's rows, smooth (its two dark specks gone) |
+| HP/MP/TP bar fill | drawn | a cylinder lit as the caps' balls are (from the upper left), in the texture's hue; drawn as tall as the caps |
+| Bar end caps (gold) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
+| Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end) |
 | Target window's red corner | drawn | a glowing line, its colour along each arm the game's |
 | Compass ring | enlarged | the game's picture, its noise smoothed, its detail sharpened |
 | Compass dot | drawn | a shaded ball, its colours a ramp from the game's dot |
