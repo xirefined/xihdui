@@ -192,6 +192,23 @@ static void dummy_install(void) {
 }
 static void dummy_uninstall(void) { for (int i = 0; i < 4; i++) vput(d_slots[i], d_orig[d_slots[i]]); d_on = 0; }
 
+/* a hook that draws something of its own through the vtable from inside its DrawPrimitiveUP: a cyan canvas-pixel
+ * square at 900..919 x 450..469, once per frame, at the first draw on the canvas (its own flag stops it re-entering) */
+static void *e_orig; static int e_busy, e_armed, e_drawn;
+static HRESULT __stdcall e_DPUP(IDirect3DDevice8 *s, D3DPRIMITIVETYPE p, UINT c, const void *d, UINT st) {
+    if (e_armed && !e_busy) {
+        IDirect3DSurface8 *r = NULL; IDirect3DDevice8_GetRenderTarget(s, &r);
+        if (r) IDirect3DSurface8_Release(r);
+        if (r == cs) {
+            vtx_t q[4]; pquad(q, 900, 450, 920, 470, 0xff00ffff);
+            e_busy = 1; e_armed = 0;
+            e_drawn = SUCCEEDED(IDirect3DDevice8_DrawPrimitiveUP(s, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]));
+            e_busy = 0;
+        }
+    }
+    return ((DPUP_t)e_orig)(s, p, c, d, st);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) { printf("usage: test.exe <hdui canvas dll>\n"); return 2; }
     HMODULE lib = LoadLibraryA(argv[1]);
@@ -248,6 +265,20 @@ int main(int argc, char **argv) {
     show("vanilla", base);
     CHECK(base.red.n && base.green.n && base.blue.n && base.yellow.n && base.mag.n, "baseline draws everything");
 
+    /* --- chaining D: a hook under hdui canvas draws through the vtable from inside its own hook ------------------------- */
+    e_orig = vt[72]; vput(72, (void *)e_DPUP);
+    e_armed = 1; frame();
+    box_t ev = bbox(3);
+    CHECK(e_drawn && ev.n, "D: vanilla, the hook's own square drawn (%d,%d-%d,%d)", ev.x0, ev.y0, ev.x1, ev.y1);
+    CHECK(install(dev) == 0, "D: install over it");
+    frame(); e_armed = 1; frame();
+    box_t eh = bbox(3);
+    CHECK(e_drawn && eh.n && box_close(ev, eh, 4) && same_layout(base, measure(), 4), "D: its square drawn too, scaled with the canvas (%d,%d-%d,%d)", eh.x0, eh.y0, eh.x1, eh.y1);
+    CHECK(uninstall() == 0, "D: uninstall");
+    vput(72, e_orig);
+    CHECK(memcmp(vt, vt0, sizeof vt0) == 0, "D: vtable as before");
+
+
     /* --- hdui canvas on, int mode ----------------------------------------------------------------------------------- */
     CHECK(install(dev) == 0, "install");
     char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "hdui canvas_test.log");
@@ -299,6 +330,70 @@ int main(int argc, char **argv) {
     frame(); frame();
     stats(s);
     CHECK(s[20] == 1 && s[2] == 1 && s[5] == CW * 4 && same_layout(base, measure(), 4) && measure().trans >= 12, "after Reset: canvas found again and upscaled");
+
+    /* recording a state block: Windows' d3d8 puts its own setters back over ours at the end; ours must be back */
+    {
+        void *pre[80]; memcpy(pre, vt, sizeof pre);
+        DWORD tok = 0;
+        IDirect3DDevice8_BeginStateBlock(dev);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)canvas);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHAREF, 1);
+        IDirect3DDevice8_EndStateBlock(dev, &tok);
+        CHECK(memcmp(vt, pre, sizeof pre) == 0, "recording a state block leaves the hooks in place");
+        IDirect3DDevice8_ApplyStateBlock(dev, tok);     /* the canvas: the shadow stands in for it */
+        frame(); frame();
+        CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "after recording and applying it: still upscaled");
+        IDirect3DDevice8_DeleteStateBlock(dev, tok);
+    }
+    /* a state block captured while the shadow stood in for the canvas, applied after something else was bound: the
+     * shadow is bound again and must be on our books, so Reset (which needs our DEFAULT-pool shadow unbound) works */
+    {
+        DWORD tok = 0;
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)canvas);          /* the shadow, in its place */
+        IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &tok);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)stripes);
+        IDirect3DDevice8_ApplyStateBlock(dev, tok);
+        IDirect3DBaseTexture8 *t = NULL; IDirect3DDevice8_GetTexture(dev, 0, &t); if (t) IDirect3DBaseTexture8_Release(t);
+        CHECK(t == (IDirect3DBaseTexture8 *)canvas, "state block captured with the shadow, applied: GetTexture gives the game its canvas");
+        IDirect3DDevice8_DeleteStateBlock(dev, tok);
+        IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;   /* (no unbind first) */
+        IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(bbz);
+        pp = pp0;
+        hr = IDirect3DDevice8_Reset(dev, &pp);
+        CHECK(SUCCEEDED(hr), "Reset after that state block (%#lx)", hr);
+        IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
+        IDirect3DDevice8_GetDepthStencilSurface(dev, &bbz);
+        make_canvas();
+        frame(); frame();
+        CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "after it: upscaled again");
+    }
+
+    /* the canvas freed and made again without a Reset: found again (ours is let go once only we hold it) */
+    free_canvas(); make_canvas();
+    frame(); frame(); frame();
+    CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "canvas made again without Reset: found and upscaled");
+
+    /* a texture ruled out as the canvas (no render-target use), freed, and a canvas made in its place: looked at again */
+    {
+        free_canvas(); frame();                            /* (canvas gone: ours is let go at Present) */
+        IDirect3DTexture8 *plain = NULL;
+        IDirect3DDevice8_CreateTexture(dev, CW, CH, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &plain);
+        vtx_t q[4]; quad(q, 0, 0, BW, BH, 0xffffffff);
+        IDirect3DDevice8_SetRenderTarget(dev, bb, bbz);
+        IDirect3DDevice8_BeginScene(dev);
+        IDirect3DDevice8_SetVertexShader(dev, FVF);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)plain);
+        IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]);   /* a full-screen quad from it */
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        IDirect3DDevice8_EndScene(dev);
+        IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+        void *was = plain;
+        IDirect3DTexture8_Release(plain);
+        make_canvas();
+        frame(); frame();
+        CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "a canvas made after a ruled-out texture was freed: found (%s address)",
+              (void *)canvas == was ? "same" : "another");
+    }
 
     /* uninstall */
     CHECK(uninstall() == 0, "uninstall (all slots restored)");

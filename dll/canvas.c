@@ -62,19 +62,26 @@ static void **g_vtbl;
  * our hook in a chain calls g_stack[slot][n]. When another hook was installed over ours and we were uninstalled, our
  * old instance stays in its chain as a pass-through; installing again puts a new instance on top. A call that comes
  * back into our hook while it is already running for that slot (g_depth > 0) is that older instance: it passes
- * through to its own next pointer, so the chain never loops. Only the outermost instance does any work. */
+ * through to its own next pointer, so the chain never loops. Only the outermost instance does any work.
+ * A call that comes back deeper than we have instances was made by a hook below ours, from inside its own hook (it
+ * draws something of its own through the vtable): that is a call of its own, done in full as a nested call
+ * (g_nest: with its own scratch buffers, as the outer call's copy is still in use below). One level of it; deeper
+ * than that is refused as before. With more than one instance, such a call cannot be told from an older instance's
+ * and is passed through (drawn, not scaled). */
 #define MAXI 8
 static void *g_stack[NSLOT][MAXI];
 static int g_top[NSLOT];          /* instances written into the slot and possibly still in a chain */
 static int g_depth[NSLOT];        /* our hook is running for this slot this many times (render thread only) */
 static void *g_hook[NSLOT];
 static volatile int g_active;     /* installed: hooks act; 0 = every hook passes straight through */
+static int g_nest;                /* 1 while a nested call (above) runs */
 /* call the next function in the chain from the outermost instance */
 #define ORIG(T, m, ...) ({ int s_ = SLOT(m); g_depth[s_]++; HRESULT r_ = ((T)g_stack[s_][g_top[s_] - 1])(__VA_ARGS__); g_depth[s_]--; r_; })
 /* first line of every hook: an inner (older) instance passes straight through */
-#define PASS(T, m, ...) do { int s_ = SLOT(m), d_ = g_depth[s_]; if (d_ > 0) { \
-        if (d_ >= g_top[s_]) return D3DERR_INVALIDCALL; \
-        g_depth[s_]++; HRESULT r_ = ((T)g_stack[s_][g_top[s_] - 1 - d_])(__VA_ARGS__); g_depth[s_]--; return r_; } } while (0)
+#define PASS(T, m, ...) do { int s_ = SLOT(m), d_ = g_depth[s_]; if (d_ > 0) { HRESULT r_; \
+        if (d_ < g_top[s_]) { g_depth[s_]++; r_ = ((T)g_stack[s_][g_top[s_] - 1 - d_])(__VA_ARGS__); g_depth[s_]--; return r_; } \
+        if (g_nest) return D3DERR_INVALIDCALL; \
+        g_nest = 1; g_depth[s_] = 0; r_ = ((T)g_hook[s_])(__VA_ARGS__); g_depth[s_] = d_; g_nest = 0; return r_; } } while (0)
 
 /* settings */
 static int g_on = 1, g_on_req = 1;   /* redirect on (a change takes effect at the next Present) */
@@ -118,10 +125,10 @@ static FILE *g_log;
 static int g_log_frames;
 #define LOG(...) do { if (g_log) fprintf(g_log, __VA_ARGS__); } while (0)
 
-/* scratch buffers */
-static uint8_t *g_buf; static size_t g_bufn;
-static uint8_t *g_ibuf; static size_t g_ibufn;
-static void *grow(uint8_t **b, size_t *n, size_t want) {
+/* scratch buffers: vertices (0) and indices or rects (1), one pair per nesting level (g_nest) */
+static uint8_t *g_scr[2][2]; static size_t g_scrn[2][2];
+static void *scratch(int which, size_t want) {
+    uint8_t **b = &g_scr[g_nest][which]; size_t *n = &g_scrn[g_nest][which];
     if (want > *n) { void *p = realloc(*b, want + 4096); if (!p) return NULL; *b = p; *n = want + 4096; }
     return *b;
 }
@@ -286,9 +293,9 @@ static int covers_screen(const uint8_t *v, UINT n, UINT stride) {
  * what they are: an address is reused when a texture is freed, so one that comes back as something else (the game's
  * new canvas, after a reset) is looked at again. A draw that does not cover the screen rules out nothing: the same
  * texture may be the composite in the next draw. */
+static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];   /* (cleared at Reset: the sizes are the back buffer's) */
+static int negi;
 static void detect(IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stride) {
-    static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];
-    static int negi;
     D3DSURFACE_DESC d;
     if (IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return;
     for (int i = 0; i < 16; i++) if (neg[i].t == t && neg[i].w == d.Width && neg[i].h == d.Height && neg[i].usage == d.Usage) return;
@@ -384,7 +391,7 @@ static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT
     st_clears++;
     LOG("f%u Clear n %lu flags %#lx color %08lx z %.2f%s\n", g_frame, n, f, (unsigned long)c, z, n && r ? "" : " (viewport)");
     if (!n || !r) return ORIG(Clear_t, Clear, self, n, r, f, c, z, st);
-    D3DRECT *s = (D3DRECT *)grow(&g_ibuf, &g_ibufn, n * sizeof(D3DRECT));
+    D3DRECT *s = (D3DRECT *)scratch(1, n * sizeof(D3DRECT));
     if (!s) return ORIG(Clear_t, Clear, self, n, r, f, c, z, st);
     for (DWORD i = 0; i < n; i++) {
         s[i].x1 = lroundf(r[i].x1 * g_kx); s[i].y1 = lroundf(r[i].y1 * g_ky);
@@ -465,7 +472,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         log_states(self);
         if (pt == D3DPT_POINTLIST || pt == D3DPT_LINELIST || pt == D3DPT_LINESTRIP) st_lines++;
         if (!is_rhw(fvf)) { st_xformed++; return ORIG(DPUP_t, DrawPrimitiveUP, self, pt, count, data, stride); }
-        uint8_t *b = stride >= 16 && nv ? grow(&g_buf, &g_bufn, (size_t)nv * stride) : NULL;
+        uint8_t *b = stride >= 16 && nv ? scratch(0, (size_t)nv * stride) : NULL;
         if (!b) { st_fails++; return ORIG(DPUP_t, DrawPrimitiveUP, self, pt, count, data, stride); }
         memcpy(b, data, (size_t)nv * stride);
         scale_verts(b, 0, nv, stride);
@@ -484,7 +491,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 log_states(self);
                 log_v0(data, NULL, stride);
                 if (g_subst[0] && g_fixhalf && covers_screen(data, nv, stride)) {
-                    uint8_t *b = grow(&g_buf, &g_bufn, (size_t)nv * stride);
+                    uint8_t *b = scratch(0, (size_t)nv * stride);
                     int whole = 1;
                     for (UINT i = 0; i < nv && b; i++) { const float *p = (const float *)((const uint8_t *)data + (size_t)i * stride); if (p[0] != floorf(p[0]) || p[1] != floorf(p[1])) whole = 0; }
                     if (b && whole) {
@@ -507,7 +514,7 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
     log_states(self);
     if (pt == D3DPT_POINTLIST || pt == D3DPT_LINELIST || pt == D3DPT_LINESTRIP) st_lines++;
     if (!is_rhw(fvf)) { st_xformed++; return ORIG(DIPUP_t, DrawIndexedPrimitiveUP, self, pt, minIdx, numV, count, idx, ifmt, data, stride); }
-    uint8_t *b = stride >= 16 ? grow(&g_buf, &g_bufn, (size_t)(minIdx + numV) * stride) : NULL;
+    uint8_t *b = stride >= 16 ? scratch(0, (size_t)(minIdx + numV) * stride) : NULL;
     if (!b) { st_fails++; return ORIG(DIPUP_t, DrawIndexedPrimitiveUP, self, pt, minIdx, numV, count, idx, ifmt, data, stride); }
     memcpy(b + (size_t)minIdx * stride, (const uint8_t *)data + (size_t)minIdx * stride, (size_t)numV * stride);
     scale_verts(b, minIdx, numV, stride);
@@ -528,7 +535,7 @@ static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT
     IDirect3DDevice8_GetStreamSource(self, 0, &vb, &stride);
     UINT nv = nverts(pt, count);
     BYTE *p = NULL;
-    uint8_t *b = vb && stride >= 16 && nv ? grow(&g_buf, &g_bufn, (size_t)nv * stride) : NULL;
+    uint8_t *b = vb && stride >= 16 && nv ? scratch(0, (size_t)nv * stride) : NULL;
     if (!b || FAILED(IDirect3DVertexBuffer8_Lock(vb, start * stride, nv * stride, &p, D3DLOCK_READONLY)) || !p) {
         st_vbfail++; LOG("   vertex buffer not readable: drawn unscaled\n");
         if (vb) IDirect3DVertexBuffer8_Release(vb);
@@ -561,8 +568,8 @@ static HRESULT __stdcall hk_DIP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UIN
     if (ib) IDirect3DIndexBuffer8_GetDesc(ib, &id);
     UINT isz = id.Format == D3DFMT_INDEX32 ? 4 : 2;
     BYTE *pv = NULL, *pi = NULL;
-    uint8_t *b = vb && ib && stride >= 16 && numV && ni ? grow(&g_buf, &g_bufn, (size_t)numV * stride) : NULL;
-    uint8_t *ix = b ? grow(&g_ibuf, &g_ibufn, (size_t)ni * isz) : NULL;
+    uint8_t *b = vb && ib && stride >= 16 && numV && ni ? scratch(0, (size_t)numV * stride) : NULL;
+    uint8_t *ix = b ? scratch(1, (size_t)ni * isz) : NULL;
     int ok = ix && SUCCEEDED(IDirect3DVertexBuffer8_Lock(vb, (base + minIdx) * stride, numV * stride, &pv, D3DLOCK_READONLY)) && pv;
     if (ok) { memcpy(b, pv, (size_t)numV * stride); IDirect3DVertexBuffer8_Unlock(vb); }
     if (ok) {
@@ -630,6 +637,7 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     drop_shadow();
     forget_canvas(); g_cw = g_ch = 0;   /* before Reset: it is the game's to release */
     memset(g_game_tex, 0, sizeof g_game_tex);
+    memset(neg, 0, sizeof neg);
     hold_z(NULL); g_rt_bb = 1;
     st_resets++;
     static void *snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
@@ -640,6 +648,31 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     if (rewritten) LOG("f%u Reset rewrote %d vtable slots: restored\n", g_frame, rewritten);
     if (SUCCEEDED(hr)) { read_bb(self); hdui_after_reset(g_bb_w); }
     LOG("f%u Reset %#lx, back buffer %ux%u\n", g_frame, (unsigned long)hr, g_bb_w, g_bb_h);
+    return hr;
+}
+
+/* Windows' own d3d8 records a state block by putting recorders in some setter slots (SetMaterial, SetRenderState,
+ * ApplyStateBlock, SetTexture, SetTextureStageState) and, at the end, its own setters back over whatever was there:
+ * our hooks and hdui's would be gone. Every slot as it was before the recording is put back after it (during it, the
+ * recorders take the calls: nothing reaches the device then, so there is nothing for the hooks to do). */
+typedef HRESULT(__stdcall *BeginSB_t)(IDirect3DDevice8 *);
+typedef HRESULT(__stdcall *EndSB_t)(IDirect3DDevice8 *, DWORD *);
+static void *g_sb_snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
+static int g_sb_snapped;
+static HRESULT __stdcall hk_BeginStateBlock(IDirect3DDevice8 *self) {
+    PASS(BeginSB_t, BeginStateBlock, self);
+    if (g_active) { memcpy(g_sb_snap, g_vtbl, sizeof g_sb_snap); g_sb_snapped = 1; }
+    return ORIG(BeginSB_t, BeginStateBlock, self);
+}
+static HRESULT __stdcall hk_EndStateBlock(IDirect3DDevice8 *self, DWORD *tok) {
+    PASS(EndSB_t, EndStateBlock, self, tok);
+    HRESULT hr = ORIG(EndSB_t, EndStateBlock, self, tok);
+    if (g_active && g_sb_snapped) {
+        int rewritten = 0;
+        for (unsigned i = 0; i < sizeof g_sb_snap / sizeof g_sb_snap[0]; i++) if (g_vtbl[i] != g_sb_snap[i]) { put(i, g_sb_snap[i]); rewritten++; }
+        if (rewritten) LOG("f%u EndStateBlock rewrote %d vtable slots: restored\n", g_frame, rewritten);
+    }
+    g_sb_snapped = 0;
     return hr;
 }
 
@@ -674,6 +707,7 @@ static void set_hooks(void) {
     H(SetViewport, hk_SetViewport); H(GetViewport, hk_GetViewport); H(ApplyStateBlock, hk_ApplyStateBlock);
     H(GetTexture, hk_GetTexture); H(SetTexture, hk_SetTexture); H(DrawPrimitive, hk_DP); H(DrawIndexedPrimitive, hk_DIP);
     H(DrawPrimitiveUP, hk_DPUP); H(DrawIndexedPrimitiveUP, hk_DIPUP);
+    H(BeginStateBlock, hk_BeginStateBlock); H(EndStateBlock, hk_EndStateBlock);
 #undef H
 }
 
