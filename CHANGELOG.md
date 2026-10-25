@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.19
+
+- Network arrows, two styles to try (`/hdui netarrowstyle glass|cursor`, or the settings window):
+  - glass: one smooth outline (the rod runs into the head through a rounded join), lit as the menu buttons are, a
+    gradient from light above to dark below with a soft highlight band, see-through, a rim of light and a glint; a
+    small glint runs along the rod in step with the game's own arrow animation (its speed, stopping when it stops)
+  - cursor: the menu cursor's glass picture in green, its six frames advancing with the game's animation
+- The network window's numbers and arrows keep your size, and hdui's arrows, while the window fades out (they are
+  recognised by where they were, as the game stops drawing the window's background before them).
+- The network window's contents sit in the middle of the window at a smaller size (they were a little low).
+
 ## 0.8.18
 
 - The network arrows are one piece each, a rod running into a glass head, drawn by hdui in place of the game's head

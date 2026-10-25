@@ -5,7 +5,8 @@ gradient that best fits the game's own pixels on that facet (so the glint moves 
 the game's opacity.
 Variants: faithful (as above); polished (a specular streak along the upper face and a bright rim on its top edge);
 soft (the facets' joins softened); glass (see-through, bright where the facets meet and just inside the edge, a
-crisp glint where each frame's light is brightest, a little more opaque toward the edge).
+crisp glint where each frame's light is brightest, a little more opaque toward the edge); grey (the glass cursor in
+greys, as bright as the game's arrows' white: hdui draws the network window's arrows with it, tinted by their green).
 usage: cursor.py <cursor.tex> <out.png> [variant] [comparison.png]"""
 import os, sys
 import numpy as np
@@ -139,7 +140,12 @@ def on_blue(rgba):
 if __name__ == '__main__':
     p, _ = load(sys.argv[1])
     variant = sys.argv[3] if len(sys.argv) > 3 else 'faithful'
-    sh = build(p, variant)
+    sh = build(p, 'glass' if variant == 'grey' else variant)
+    if variant == 'grey':
+        lum = sh.a[..., :3].mean(-1)
+        ref = np.percentile(lum[sh.a[..., 3] > 0.3], 99) if (sh.a[..., 3] > 0.3).any() else 1.0
+        sh.a[..., :3] = np.clip(lum / max(ref, 1e-3), 0, 1)[..., None]
+        sh.a[..., 3] = np.clip(sh.a[..., 3] * 1.3, 0, 1)             # (as opaque as the cursor: the arrows' vertex alpha is lower)
     sh.save(sys.argv[2])
     print('cursor (%s) ->' % variant, sys.argv[2])
     if len(sys.argv) > 4:                                       # every variant's six frames, beside the game's

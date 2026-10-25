@@ -7,7 +7,9 @@ A ref given as text<N>:<ref.tex> marks a sheet of letters that hdui reads and dr
 atlas (the window titles); the HD image still serves whatever on the sheet is not a letter.
 A ref given as faded:<ref.tex> (after that ref's own entry) is a second HD image the DLL binds instead for draws whose
 vertex colours fade across the quad (a window's corner pieces).
-usage: build_textures.py <out.bin> [text<N>:|faded:]<ref.tex> <hd.png> [...]
+A ref given as extra:<ref.tex> (after that ref's own entry) is another picture the DLL draws with in that texture's place
+(the network arrows in the menu cursor's style).
+usage: build_textures.py <out.bin> [text<N>:|faded:|extra:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
 levels, then each level's BGRA rows."""
 import struct, sys
@@ -57,6 +59,8 @@ if __name__ == '__main__':
                 n, ref = ref[4:].split(':', 1); text = int(n)
             elif ref.startswith('faded:'):
                 ref = ref[6:]; text = 101                 # TEXT_FADED in hdui.c
+            elif ref.startswith('extra:'):
+                ref = ref[6:]; text = 102                 # TEXT_EXTRA in hdui.c
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = mips(im)

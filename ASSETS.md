@@ -57,7 +57,8 @@ How to read the "made" column:
 | Menu cursor (six frames) | drawn | its head and tail as polygons; each facet filled with the colour gradient that best fits the game's pixels on it; glass: a rim inside the edge, soft folds, a glint |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, back stripe and dark edge |
 | Red flags beside the target window | drawn | triangles, the shaded one a cone with a crease; glass |
-| Network arrows | drawn | each one piece, a rod running into a glass head, drawn by hdui in place of the game's head and shaft; while the game's shaft moves (data sending), a soft light slides along the rod. The game's own pieces on the sheet are only enlarged |
+| Network arrows (glass style) | drawn | one piece, drawn by hdui in place of the game's head and shaft: one outline (a rod blended into the head), lit with a smooth top-to-bottom gradient as the menu buttons are, see-through, a rim and a glint; a small glint sprite runs along it in step with the game's animation. The game's own pieces on the sheet are only enlarged |
+| Network arrows (cursor style) | drawn | the menu cursor's glass frames (above) in greys, tinted by the game's green |
 | HP/MP/TP bar fill | drawn | the game's rows as a smooth gradient (no dither) |
 | Bar end caps (gold) | drawn | shaded balls, their colours a ramp from the game's cap |
 | Party MP bar | drawn | the game's rows, smooth (its two dark specks gone) |

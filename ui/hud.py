@@ -175,31 +175,58 @@ def parts(p, sh):
 def netarrow(p, sh):
     S = sh.S
     # the game's heads and shaft pieces stay as they are (enlarged): hdui draws its own whole arrow in their place
-    # hdui's own arrow, one piece (the DLL draws it where the game draws a head, and no shaft): a rod into a glass head,
-    # in the sheet's unused bottom rows (u 1-14.1, v 26.6-31.6); and a soft glow it slides along the rod (u 0.5-4.5,
-    # v 0-3.5, unused too)
+    # hdui's own arrow, one piece (the DLL draws it where the game draws a head, and no shaft): glass, in the style of
+    # the menu cursor. One outline: the rod runs into the head through a rounded join (the two shapes' distance fields
+    # blended, not two shapes overlapped), and one fold runs down the middle of both, the lit face above it, the shaded
+    # one below, softly turned. See-through in the middle and brighter toward the edge, as glass is; a rim of light
+    # just inside the edge, a streak along the top, a glint near the tip, a thin dark edge. In the sheet's unused
+    # bottom rows (u 1-14.1, v 26.6-31.6); below it, the glint the DLL slides along the rod (u 0-5, v 0-3.5).
+    from PIL import Image, ImageFilter
     ax0, ay0, AW, AH = 1.0, 26.6, 13.1, 5.0
+    mid = ay0 + 0.5 * AH
+    hb = ax0 + 0.46 * AW
+    HEAD = [(hb, ay0 + 0.03 * AH), (ax0 + 0.99 * AW, mid), (hb, ay0 + 0.97 * AH)]
+    ROD = [(ax0 + 0.02 * AW, mid - 0.19 * AH), (hb + 0.1 * AW, mid - 0.19 * AH), (hb + 0.1 * AW, mid + 0.19 * AH), (ax0 + 0.02 * AW, mid + 0.19 * AH)]
     X, Y = grid(S, 0, 26, 16, 6)
-    u = (X - ax0) / AW; v = (Y - ay0) / AH                      # 0-1 across the arrow
-    head0 = 0.5
-    head = poly(S, 0, 26, 16, 6, [(ax0 + head0 * AW, ay0 + 0.02 * AH), (ax0 + 0.995 * AW, ay0 + 0.5 * AH), (ax0 + head0 * AW, ay0 + 0.98 * AH)])
-    rod = poly(S, 0, 26, 16, 6, [(ax0 + 0.01 * AW, ay0 + 0.3 * AH), (ax0 + (head0 + 0.05) * AW, ay0 + 0.3 * AH), (ax0 + (head0 + 0.05) * AW, ay0 + 0.7 * AH), (ax0 + 0.01 * AW, ay0 + 0.7 * AH)])
-    sil = np.maximum(head, rod)
-    body = np.clip(sil - (grow(1 - sil, 0.28, S) > 0.5), 0, 1)
-    up_c, low_c = mean_rgb(p, 19, 5, 24, 8), mean_rgb(p, 19, 9, 22, 11)
-    shade = np.where((v < 0.5)[..., None], up_c, low_c)
-    rodshade = up_c * (1.05 - 0.45 * np.clip((v - 0.3) / 0.4, 0, 1))[..., None]
-    rodshade = rodshade + np.exp(-0.5 * ((v - 0.4) / 0.06) ** 2)[..., None] * 0.18
-    col = np.where((u < head0)[..., None], rodshade, shade)
-    col = glassy(col.clip(0, 1), X, Y, [(ax0 + head0 * AW, ay0), (ax0 + AW, ay0 + 0.5 * AH), (ax0 + head0 * AW, ay0 + AH)],
-                 [((ax0 + head0 * AW, ay0 + 0.5 * AH), (ax0 + AW, ay0 + 0.5 * AH))], head, (ax0 + 0.62 * AW, ay0 + 0.3 * AH, 1.0, 0.5))
-    col = col * body[..., None] + DARK * (1 - body[..., None])
+    def sdf(pts):                                                            # signed distance, texels (inside < 0)
+        m = poly(S, 0, 26, 16, 6, pts) > 0.5
+        d = np.min([seg_dist(X, Y, pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))], 0)
+        return np.where(m, -d, d)
+    dh, dr = sdf(HEAD), sdf(ROD)
+    k = 0.45                                                                 # the join's roundness
+    hh = np.clip(0.5 + 0.5 * (dr - dh) / k, 0, 1)
+    d = dr * (1 - hh) + dh * hh - k * hh * (1 - hh)                          # smooth union
+    px = 1.0 / sh.K
+    sil = np.clip(0.5 - d / px, 0, 1)                                        # antialiased at the HD texel
+    din = np.maximum(-d, 0)                                                  # depth inside the edge
+    edge = np.clip(0.5 - (d + 0.2) / px, 0, 1)                               # the silhouette less its dark edge
+    # lit as the menu buttons are: one smooth gradient across the arrow's height, light above, a soft highlight band
+    # near the top, darker below, following the shape (the rod's height, widening into the head's and narrowing to
+    # its tip), so it runs on from rod to head with no line through it
+    tipx = ax0 + 0.99 * AW
+    rh, hh0 = 0.19 * AH, 0.47 * AH
+    hx = hh0 * np.clip((tipx - X) / (tipx - hb), 0, 1)                      # the head's half height here
+    j = np.clip((X - (hb - 0.25)) / 0.8, 0, 1); j = j * j * (3 - 2 * j)       # (eased from rod to head)
+    hl = np.maximum(rh * (1 - j) + np.maximum(hx, 0.05) * j, 0.05)
+    hl = np.where(X > hb + 0.55, np.maximum(hx, 0.05), hl)
+    tt = np.clip((Y - mid) / hl, -1, 1)                                      # -1 at the top edge, 1 at the bottom
+    s = (tt + 1) / 2
+    lum = 0.98 - 0.52 * s ** 1.6 + 0.12 * np.exp(-0.5 * ((tt + 0.5) / 0.2) ** 2)
+    lum = lum * (0.92 + 0.08 * np.clip((X - ax0) / AW, 0, 1))                 # (a touch brighter toward the tip)
+    rim = np.exp(-0.5 * ((din - 0.3) / 0.13) ** 2) * (1 - 0.6 * s)          # light just inside the edge, more above
+    gx, gy = ax0 + 0.74 * AW, mid - 0.7
+    glint = np.exp(-0.5 * (((X - gx) / 0.55) ** 2 + ((Y - gy) / 0.25) ** 2))
+    streak = 0 * X
+    lum = (lum + rim * 0.22 + glint * 0.45).clip(0, 1)
+    col = np.dstack([lum] * 3) * edge[..., None] + 0.2 * (1 - edge[..., None])
+    A = sil * np.clip(0.58 + 0.36 * np.exp(-din / 0.45) + 0.4 * glint, 0, 1)   # see-through, as glass
+    A = np.maximum(A, (sil - edge).clip(0, 1) * 0.85)
     sh.clear(0, 26, 16, 32)
-    sh.put(np.dstack([col.clip(0, 1), sil]), 0, 26)
+    sh.put(np.dstack([col.clip(0, 1), A]), 0, 26)
     X, Y = grid(S, 0, 0, 5, 4)
-    glow = np.exp(-0.5 * (((X - 2.5) / 0.9) ** 2 + ((Y - 1.75) / 0.6) ** 2))
+    g = np.exp(-0.5 * (((X - 2.5) / 0.75) ** 2 + ((Y - 1.75) / 0.28) ** 2))   # a small streak of light, not a glow
     sh.clear(0, 0, 5, 3.6)
-    sh.put(np.dstack([np.ones(X.shape + (3,), np.float32), glow * 0.85]), 0, 0)
+    sh.put(np.dstack([np.ones(X.shape + (3,), np.float32), g * 0.9]), 0, 0)
     return ['the network arrows']
 
 # --- bars ----------------------------------------------------------------------------------------------------------

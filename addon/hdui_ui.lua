@@ -152,6 +152,13 @@ local function draw_pills(imgui, env, s)
     });
 end
 
+local function draw_arrowstyle(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'glass', 'Glass arrows', 'One-piece glass arrows; a glint runs along them as data is sent.' },
+        { 'cursor', 'Menu cursor', 'The menu cursor, in green; its glint moves as data is sent.' },
+    });
+end
+
 -- a title: the game's, or any text typed in
 local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
@@ -170,7 +177,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

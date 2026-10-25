@@ -49,6 +49,12 @@ local function check_pills(v)
     if (v == 'game' or v == 'sqex' or v == 'original' or v == 'off') then return 'game'; end
     return nil, 'even (the shadow under the whole button) or game (the game\'s: its top shows lighter)';
 end
+local function check_arrowstyle(v)
+    v = tostring(v):lower();
+    if (v == 'glass' or v == 'arrow' or v == 'hdui') then return 'glass'; end
+    if (v == 'cursor' or v == 'menu') then return 'cursor'; end
+    return nil, 'glass (hdui\'s one-piece glass arrow) or cursor (the menu cursor, in green)';
+end
 local function check_title(v)
     v = tostring(v or ''):match('^%s*(.-)%s*$');
     if (v == '' or v:lower() == 'game' or v == 'Network') then return 'game'; end
@@ -123,6 +129,9 @@ core.settings = {
     { key = 'netarrows', group = 'Menus', label = 'Network arrows', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_netarrows(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden (the numbers centred alone)'; end },
+    { key = 'netarrowstyle', group = 'Menus', label = 'Network arrows style', default = 'glass', check = check_arrowstyle,
+      apply = function (lib, v) lib.hdui_netarrowstyle(v == 'cursor' and 1 or 0); end,
+      words = function (v) return v == 'cursor' and 'the menu cursor, in green' or 'glass arrows'; end },
     { key = 'netsize', group = 'Menus', label = 'Network numbers size', default = '1', check = check_size,
       apply = function (lib, v) lib.hdui_net(tonumber(v), -1); end, words = size_words },
     { key = 'netwindow', group = 'Menus', label = 'Network window', default = 'on', check = check_onoff,
@@ -139,7 +148,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end

@@ -78,6 +78,9 @@ try {
         }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): glass
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png glass | Out-Null; $pairs += @('out\ref\cursor.tex', 'out\ui\cursor.png')
+            if (Test-Path out\ref\netarrow.tex) {          # and in greys, for the network arrows' cursor style
+                py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor_grey.png grey | Out-Null; $pairs += @('extra:out\ref\netarrow.tex', 'out\ui\cursor_grey.png')
+            }
         }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }

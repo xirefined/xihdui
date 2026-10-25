@@ -87,6 +87,7 @@ float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
+static int g_net_arrow_style;                    /* the arrows: 0 hdui's glass arrow, 1 the menu cursor in green */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
  * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
@@ -96,18 +97,21 @@ static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green
 static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
 static float g_nbox[4], g_nbox_cur[4];          /* the network window's box (its background): last frame and this one */
 static float g_seen_box[4], g_abox[4];          /* the box the contents were seen in: this frame, and with the anchor */
+static float g_net_prev[4];                     /* where the contents were last frame (the game's places), or 0s */
 static int net_area(const void *v) {
     const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     return cw && q[0] > cw * 0.84f && q[1] < ch * 0.1f;
 }
-static const float *nbox(void) { return g_nbox_cur[2] > g_nbox_cur[0] ? g_nbox_cur : g_nbox[2] > g_nbox[0] ? g_nbox : NULL; }
+static const float *nbox(void) { return g_nbox_cur[2] > g_nbox_cur[0] ? g_nbox_cur : g_nbox[2] > g_nbox[0] ? g_nbox : g_abox[2] > g_abox[0] ? g_abox : NULL; }
 static void net_seen(float l, float r, float t, float b) { const float *x = nbox(); if (x) memcpy(g_seen_box, x, sizeof g_seen_box); if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
 /* (ax, ay): the point the contents are scaled about; (wx, wy): where it goes */
 static int net_place(float *ax, float *ay, float *wx, float *wy) {
     const float *b = nbox();
     if (!b) return 0;
-    *wx = (b[0] + b[2]) * 0.5f; *wy = (b[1] + 5.5f + b[3]) * 0.5f;      /* below the title line (5.5: its three rows) */
+    /* below the title line (5.5: its three rows); 1.2 higher, as the numbers' cells have more room above their digits
+     * than below (measured: so the contents' ink sits in the middle, as the game's does at their own size) */
+    *wx = (b[0] + b[2]) * 0.5f; *wy = (b[1] + 5.5f + b[3]) * 0.5f - 1.2f;
     int same = fabsf(g_abox[0] - b[0]) < 0.5f && fabsf(g_abox[1] - b[1]) < 0.5f && fabsf(g_abox[2] - b[2]) < 0.5f && fabsf(g_abox[3] - b[3]) < 0.5f;
     if (same && g_net_ax > 0) { *ax = g_net_ax; *ay = g_net_ay; } else { *ax = *wx; *ay = *wy; }
     return 1;
@@ -115,7 +119,11 @@ static int net_place(float *ax, float *ay, float *wx, float *wy) {
 /* inside the window, below its title line (top: how far below the window's top) and above its bottom line */
 static int net_inside(float x0, float y0, float x1, float y1, float top) {
     const float *b = nbox();
-    return b && x0 >= b[0] && x1 <= b[2] && y0 >= b[1] + top && y1 <= b[3] - 3.0f;
+    if (b && x0 >= b[0] && x1 <= b[2] && y0 >= b[1] + top && y1 <= b[3] - 3.0f) return 1;
+    /* or where the contents were last frame: fading out, the game draws the window's background differently, or not
+     * at all, while still drawing what is in it */
+    const float *p = g_net_prev;
+    return p[2] > p[0] && x0 >= p[0] - 3.0f && x1 <= p[2] + 3.0f && y0 >= p[1] - 3.0f && y1 <= p[3] + 3.0f;
 }static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
@@ -129,8 +137,10 @@ static void net_frame(void) {                    /* at Present: this frame's ext
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
     else if (++g_nbox_age > 120) memset(g_nbox, 0, sizeof g_nbox);
     memset(g_nbox_cur, 0, sizeof g_nbox_cur);
-    if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox); }
-    else { g_net_ax = g_net_ay = 0; memset(g_abox, 0, sizeof g_abox); }
+    if (g_net_r > 0) {
+        g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox);
+        g_net_prev[0] = g_net_l; g_net_prev[1] = g_net_t; g_net_prev[2] = g_net_r; g_net_prev[3] = g_net_b;
+    } else { g_net_ax = g_net_ay = 0; memset(g_abox, 0, sizeof g_abox); memset(g_net_prev, 0, sizeof g_net_prev); }
     g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
 }
 static UINT g_bb_w;                        /* back buffer width */
@@ -213,8 +223,9 @@ static UINT surface_width(IDirect3DSurface8 *s) {
  * we remember it; one found not to match is remembered with its description, and forgotten now and then. */
 /* faded: another HD copy, for draws whose vertex colours fade across the quad (a window's corner piece, which the
  * game fades out down the window's sides; the same piece drawn evenly is the box around a status icon) */
-typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded; int text; } repl_t;   /* text: glyph set, or -1 */
+typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded, *extra; int text; } repl_t;   /* text: glyph set, or -1 */
 #define TEXT_FADED 101                     /* in hdui_textures.bin: this entry is the faded copy of the one before */
+#define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 64
@@ -1435,10 +1446,21 @@ game:
         int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
         if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
-            static float last_v[2]; static DWORD moved[2];
+            /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
+             * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
+             * at the game's speed and stops when the game's does */
+            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2]; static unsigned steps[2];
             DWORD now = GetTickCount();
             if (shaft) {
-                if (fabsf(q[0].v - last_v[left]) > 0.001f) { last_v[left] = q[0].v; moved[left] = now; }
+                float v = fminf(q[0].v, q[2].v) * 32;
+                if (fabsf(v - last_v[left]) > 0.1f) {
+                    float dt = (float)(now - moved[left]);
+                    if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
+                    last_v[left] = v; moved[left] = now; steps[left]++;
+                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: grooves at 6.5, 0.5, 2.5, 4.5 */
+                    static const float gc[4] = { 6.5f, 0.5f, 2.5f, 4.5f };
+                    groove[left] = gc[k];
+                }
                 return D3D_OK;
             }
             if (!g_net_show || !g_net_arrows) return D3D_OK;
@@ -1452,15 +1474,30 @@ game:
                 c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
             }
             int n = 4;
-            if (now - moved[left] < 400) {
-                float ph = (now % 700) / 700.0f, f = 0.04f + ph * 0.46f;     /* along the rod, from its end to the head */
+            float since = (float)(now - moved[left]);
+            /* the cursor style: the menu cursor's glass picture (in greys, tinted by the arrow's green), a little
+             * taller than the game's arrow, its six frames (its glint moving) one per step of the game's animation */
+            IDirect3DTexture8 *cur = g_net_arrow_style == 1 ? g_repl[g_bound_repl].extra : NULL;
+            if (cur) {
+                static const float cell[6][2] = { { 0, 1 }, { 32, 1 }, { 0, 22 }, { 32, 22 }, { 0, 43 }, { 32, 43 } };
+                const float *fc = cell[steps[left] % 6];
+                float cy = (Y0 + Y1) * 0.5f, hh = H * 0.625f;
+                for (int i = 0; i < 4; i++) {
+                    c[i].y = i & 2 ? cy + hh : cy - hh;
+                    c[i].u = ((i & 1) ^ left ? fc[0] + 32 : fc[0]) / 64; c[i].v = (i & 2 ? fc[1] + 21 : fc[1]) / 64;
+                }
+            } else if (since < step_ms[left] * 2.5f + 50) {
+                float ph = fmodf(groove[left] + 2.0f * fminf(since / step_ms[left], 1.0f), 8.0f) / 8.0f;
+                float f = 0.04f + ph * 0.5f;                     /* along the rod, from its end to the head's notch */
                 float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
                 DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
+                DWORD r = (q[0].c >> 16) & 255, gg = (q[0].c >> 8) & 255, bl = q[0].c & 255;   /* paler than the arrow: a glint */
+                DWORD pale = (r + (255 - r) * 6 / 10) << 16 | (gg + (255 - gg) * 6 / 10) << 8 | (bl + (255 - bl) * 6 / 10);
                 for (int i = 0; i < 4; i++) {
                     c[4 + i] = q[i];
                     c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
                     c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
-                    c[4 + i].c = (q[i].c & 0xffffff) | a << 24;
+                    c[4 + i].c = pale | a << 24;
                 }
                 n = 8;
             }
@@ -1470,8 +1507,10 @@ game:
                 if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
                 for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
             }
+            if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)cur);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
             if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
+            if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
             return hr;
         }
     }
@@ -1727,7 +1766,7 @@ static int load_glyphs(const char *path) {
 
 static void release_textures(void) {
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); }
+    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); if (g_repl[i].extra) IDirect3DTexture8_Release(g_repl[i].extra); }
     g_nrepl = 0;
     if (g_hd) { IDirect3DTexture8_Release(g_hd); g_hd = NULL; }
     if (g_atlas) { IDirect3DTexture8_Release(g_atlas); g_atlas = NULL; }
@@ -1805,7 +1844,7 @@ EXPORT int hdui_uninstall(void) {
 EXPORT int hdui_textures(const char *path) {
     if (!g_dev) return -1;
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); }
+    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); if (g_repl[i].extra) IDirect3DTexture8_Release(g_repl[i].extra); }
     g_nrepl = 0;
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
@@ -1825,13 +1864,14 @@ EXPORT int hdui_textures(const char *path) {
             IDirect3DTexture8_UnlockRect(t, l);
             if (got != (size_t)lw * lh) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
         }
-        if (text == TEXT_FADED) {                    /* the faded copy of the entry with the same key before it */
+        if (text == TEXT_FADED || text == TEXT_EXTRA) {   /* the faded copy (or other picture) of the entry with the same key before it */
             int j = g_nrepl - 1;
             while (j >= 0 && !(g_repl[j].w == a[0] && g_repl[j].h == a[1] && g_repl[j].fmt == a[2] && g_repl[j].hash == h)) j--;
-            if (j >= 0 && !g_repl[j].faded) g_repl[j].faded = t; else IDirect3DTexture8_Release(t);
+            IDirect3DTexture8 **slot = j < 0 ? NULL : text == TEXT_FADED ? &g_repl[j].faded : &g_repl[j].extra;
+            if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, text >= 0 && text < 64 ? text : -1 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1 };
     }
     fclose(f);
     return g_nrepl;
@@ -1895,6 +1935,7 @@ EXPORT void hdui_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; o
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }
 /* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
+EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
