@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.39
+
+- The Help line's own scroll (0.8.34) is used also with the network window shown (the Help window at its own width).
+- `/hdui helpscroll revamped|classic` (and the settings window): hdui's scroll, or the game's.
+- The Help line ends as far in from the window's right edge as it starts from the left (measured: it stopped about
+  two pixels nearer the edge).
+
 ## 0.8.38
 
 - The network window hidden: its numbers and arrows stay hidden when its box is not drawn (the menus closed: the game

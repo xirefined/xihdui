@@ -55,6 +55,12 @@ local function check_arrowstyle(v)
     if (v == 'cursor' or v == 'menu') then return 'cursor'; end
     return nil, 'glass (hdui\'s one-piece glass arrow) or cursor (the menu cursor, in green)';
 end
+local function check_helpscroll(v)
+    v = tostring(v):lower();
+    if (v == 'revamped' or v == 'hdui' or v == 'smooth' or v == 'on') then return 'revamped'; end
+    if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
+    return nil, 'revamped (hdui\'s own smooth scroll) or classic (the game\'s)';
+end
 local function check_title(v)
     v = tostring(v or ''):match('^%s*(.-)%s*$');
     if (v == '' or v:lower() == 'game' or v == 'Network') then return 'game'; end
@@ -167,6 +173,9 @@ core.settings = {
     { key = 'netarrowstyle', group = 'Menus', label = 'Network arrows style', default = 'glass', check = check_arrowstyle,
       apply = function (lib, v) lib.hdui_netarrowstyle(v == 'cursor' and 1 or 0); end,
       words = function (v) return v == 'cursor' and 'the menu cursor, in green' or 'glass arrows'; end },
+    { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
+      apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
+      words = function (v) return v == 'revamped' and 'hdui\'s own: smooth, as far as the window needs, fading as it starts again' or 'the game\'s'; end },
     { key = 'netfade', group = 'Menus', label = 'Network contents with the window', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_netfade(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'only while the window shows, fading with it' or 'always (the game\'s)'; end },
@@ -186,7 +195,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end

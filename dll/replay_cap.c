@@ -166,6 +166,8 @@ int main(int argc, char **argv) {
         if (textlog && !strcmp(k, "text")) textlog(v);
         void (*arrows)(int) = (void *)GetProcAddress(m, "hdui_netarrowstyle");
         if (arrows && !strcmp(k, "netarrowstyle")) arrows(!strcmp(v, "cursor"));
+        void (*helpscroll)(int) = (void *)GetProcAddress(m, "hdui_helpscroll");
+        if (helpscroll && !strcmp(k, "helpscroll")) helpscroll(!strcmp(v, "revamped"));
         void (*netfade)(int) = (void *)GetProcAddress(m, "hdui_netfade");
         if (netfade && !strcmp(k, "netfade")) netfade(!strcmp(v, "on"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }

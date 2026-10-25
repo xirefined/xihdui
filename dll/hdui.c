@@ -710,6 +710,7 @@ static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixel
 static double g_hp_t;                            /* when the drawn position was last moved */
 static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
+static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
 static double g_hline_t0;                        /* when the line now shown appeared (hdui's own scroll runs from it) */
 static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
 #define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
@@ -1661,12 +1662,16 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
      * uneven steps): it holds at its start, glides left at an even speed (55 pixels a second) until its end reaches the window's right
      * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
     double now = now_ms();
-    float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;   /* the widened window, inside its edges */
+    /* the Help window's right edge: the network window's right edge when the Help window is widened into its place,
+     * else its own (just left of the network window) */
+    float wr = g_net_window ? b[0] - 2 : b[2];
+    float L = g_hstart + g_hs[0].off - 4, R = wr - 2;     /* the window, inside its edges */
     /* its end: the last letter's ink (its advance less the font's 5-texel gap) as far in from the window's right edge
-     * as the line's first letter starts in from its left edge (6.5: the game's own margin, measured) */
+     * as the line's first letter starts in from its left edge (the game's own margin, measured at 4K: 29 pixels to
+     * the first letter's ink; 8.6 here, with the ink of the last letter, as worked out, a pixel inside where it ends) */
     const hglyph_t *last = &g_hs[g_nhs - 1];
     float ink_r = last->off + help_adv(help_code(last), last->w) - 2.5f * last->w / 16;
-    float need = fmaxf(0, g_hstart + ink_r - (b[2] - 6.5f)), d = g_hstart, fade = 1;
+    float need = fmaxf(0, g_hstart + ink_r - (wr - 8.6f)), d = g_hstart, fade = 1;
     if (need > 0) {
         const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
         double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
@@ -1794,7 +1799,7 @@ game:
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
             g_nbox_a = 1;
         }
-        if (!g_net_window && help_letter(self, q)) return D3D_OK;
+        if (g_help_scroll && help_letter(self, q)) return D3D_OK;   /* (the network window shown or hidden) */
         if (!g_net_window) {
             if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
             vtx_t w[4]; memcpy(w, q, sizeof w);
@@ -2445,6 +2450,7 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
+EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */

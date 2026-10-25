@@ -172,6 +172,13 @@ local function draw_px(imgui, env, s)
     tooltip(imgui, TIPS[s.key] or 'The height in pixels the Nameplate plugin draws these at (it keeps them from stretching at 16:9).');
 end
 
+local function draw_helpscroll(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'revamped', 'Revamped', 'hdui scrolls the Help line itself: smoothly at any frame rate, only as far as its window needs (not at all if it fits), fading as it starts again. With the network window hidden, across the widened window.' },
+        { 'classic', 'Classic', 'The game\'s own scroll, as the game draws it.' },
+    });
+end
+
 local function draw_namemode(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'all', 'All', 'Every name.' },
@@ -200,7 +207,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)
