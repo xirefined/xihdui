@@ -243,6 +243,10 @@ static bar_track_t g_tracks[NTRACK];
 static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* right caps drawn: their left x and top y */
 static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
 static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
+#define RING_DOT 0.8f                       /* the "random" music's dots: their size, and the ring's, against the game's */
+#define RING_OPEN 1.15f
+typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
+static ring_dot_t g_rdots[32]; static unsigned g_nrdot;
 static float g_thumb[4]; static unsigned g_thumb_frame = ~0u;   /* the scroll thumb drawn last, and when */
 static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
@@ -905,8 +909,9 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
 /* the small font's sets: SET_SMALL + shapes (0 Square Enix's where they are their own, like the tall +; 1 the font's
  * throughout) */
-enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5 };   /* (4: the window titles' letters, after the two small-font
-                                                          * sets; 5: the title screen's button letters) */
+enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6 };   /* (4: the window titles' letters, after the two small-font
+                                                          * sets; 5: the title screen's button letters; 6: the character list's information) */
+#define OWN_SHEET(set) ((set) == SET_LABELS || (set) == SET_INFO)   /* (5, 6: a sheet of their own) */
 #define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
@@ -1311,7 +1316,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         const glyph_t *G = &g_gl[dg];
         float s = si < 0 ? sx : rsx, t = si < 0 ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
-        if (G->set == SET_LABELS) es[i] = ey[i];        /* (the title screen's letters: the game squeezes each its own
+        if (OWN_SHEET(G->set)) es[i] = ey[i];        /* (the title screen's letters: the game squeezes each its own
                                                          * amount across, never down; ours at their height's scale) */
         small[i] = si < 0 && g->kind == K_SMALL;
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
@@ -1349,12 +1354,12 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
      * median), and only a gap of a quarter of their height a space */
     {
         float sc[MAXRUN]; int ns = 0;
-        for (int i = 0; i < n; i++) if (gd[i] >= 0 && g_gl[gd[i]].set == SET_LABELS) sc[ns++] = ey[i];
+        for (int i = 0; i < n; i++) if (gd[i] >= 0 && OWN_SHEET(g_gl[gd[i]].set)) sc[ns++] = ey[i];
         if (ns) {
             for (int a = 1; a < ns; a++) { float t = sc[a]; int b = a - 1; while (b >= 0 && sc[b] > t) { sc[b + 1] = sc[b]; b--; } sc[b + 1] = t; }
             float med = sc[ns / 2];
             for (int i = 0; i < n; i++) {
-                if (gd[i] < 0 || g_gl[gd[i]].set != SET_LABELS) continue;
+                if (gd[i] < 0 || !OWN_SHEET(g_gl[gd[i]].set)) continue;
                 const glyph_t *G = &g_gl[gd[i]];
                 es[i] = ey[i] = med; adv[i] = G->kind == K_SPACE ? adv[i] : G->adv * med;
                 if (gap[i] > 0 && gap[i] < 0.25f * (g_run[i].v[2].y - g_run[i].v[0].y)) gap[i] = 0;
@@ -1366,7 +1371,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     for (int i = 0; i < n; ) {
         int j = i; float smax = 0;
         while (j < n && small[j] == small[i]) { if (small[j]) smax = fmaxf(smax, es[j]); j++; }
-        if (small[i] && g_gl[gd[i]].set != SET_TITLE && g_gl[gd[i]].set != SET_LABELS)
+        if (small[i] && g_gl[gd[i]].set != SET_TITLE && !OWN_SHEET(g_gl[gd[i]].set))
             for (int m = i; m < j; m++) if (es[m] < smax) { adv[m] *= smax / es[m]; es[m] = smax; }
         i = j;
     }
@@ -1418,7 +1423,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             float a = G0->ox * k * es[i], b = (G1->is[2] - G1->ox) * k * es[j - 1];
             float room = gr - gl, natural = rel[j - 1] + a + b;
-            if (!sqex) room *= 1.15f;                    /* the font's spacing may grow a label a little */
+            if (!sqex && G0->set != SET_INFO) room *= 1.15f;   /* the font's spacing may grow a label a little (not the
+                                                          * character list's information: as wide as the game's) */
             if (natural > room && natural > 0) {
                 /* too wide for its room: the added space between letters gives way first (letters keep their
                  * shape); only if the font's own spacing does not fit are the letters narrowed */
@@ -1825,6 +1831,47 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
+    /* The title screen config's "random" title music: a ring of six dots, each one of the window title sheet's dots
+     * (texels 79-86, 5-12) drawn three pixels across, on whole pixels (an uneven ring), without mipmaps (the HD
+     * disc, sampled that small, looks square). Drawn with mipmaps, each moved onto an even ring round last
+     * frame's ring's middle (a menu stays put). */
+    if (g_canvas_pass && g_text_set == SET_TITLE && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = q[0].u * 256, v0 = q[0].v * 256, u1 = q[1].u * 256, v1 = q[2].v * 256, w = q[1].x - q[0].x;
+        if (fabsf(u0 - 79) < 0.1f && fabsf(v0 - 5) < 0.1f && fabsf(u1 - 86) < 0.1f && fabsf(v1 - 12) < 0.1f && w > 2 && w < 5) {
+            float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
+            ring_dot_t *rd = &g_rdots[g_nrdot++ & 31]; rd->x = cx; rd->y = cy; rd->c = q[0].c; rd->frame = g_frame;
+            float mx = 0, my = 0; int m = 0;             /* last frame's ring of this colour, near this dot */
+            for (int i = 0; i < 32; i++) {
+                const ring_dot_t *o = &g_rdots[i];
+                if (o->frame + 1 != g_frame || o->c != q[0].c || fabsf(o->x - cx) > 8 || fabsf(o->y - cy) > 8) continue;
+                mx += o->x; my += o->y; m++;
+            }
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            if (m == 6) {
+                mx /= m; my /= m;
+                float rr = 0;
+                for (int i = 0; i < 32; i++) {
+                    const ring_dot_t *o = &g_rdots[i];
+                    if (o->frame + 1 != g_frame || o->c != q[0].c || fabsf(o->x - cx) > 8 || fabsf(o->y - cy) > 8) continue;
+                    rr += hypotf(o->x - mx, o->y - my) / m;
+                }
+                /* (the game's: a dot straight up and one straight down; the rest a sixth of a turn apart) */
+                float a = atan2f(cy - my, cx - mx), st = 3.14159265f / 3;
+                a = roundf((a - st * 0.5f) / st) * st + st * 0.5f;
+                float nx = mx + rr * RING_OPEN * cosf(a), ny = my + rr * RING_OPEN * sinf(a);
+                for (int i = 0; i < 4; i++) { c[i].x += nx - cx; c[i].y += ny - cy; }
+                cx = nx; cy = ny;
+            }
+            /* (each dot a little smaller, the ring a little wider: dots apart, not touching) */
+            for (int i = 0; i < 4; i++) { c[i].x = cx + (c[i].x - cx) * RING_DOT; c[i].y = cy + (c[i].y - cy) * RING_DOT; }
+            DWORD mip = tss(self, D3DTSS_MIPFILTER);
+            g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR); g_own--;
+            HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, mip); g_own--;
+            return hr;
+        }
+    }
     DWORD fvf = 0;
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {

@@ -58,13 +58,20 @@ try {
     if ($labels -and -not (fresh @('out\label_font.json') @('label_font.py', 'title_font.py', 'out\ref\titlelabels.tex'))) {
         py label_font.py out\ref\titlelabels.tex out\label_font.json out\label_font.png | Select-String 'rows|skipped'
     }
-    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
+    # the character list's information (World, Race, Job, the name): MistralMN, set 6 (after the title screen's)
+    $infofont = @("$fonts\MistralMN.ttf", "$env:WINDIR\Fonts\MistralMN.ttf") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $info = $labels -and (Test-Path out\ref\charinfo.tex) -and $infofont
+    if ($info -and -not (fresh @('out\charinfo_font.json') @('charinfo_font.py', 'out\ref\charinfo.tex'))) {
+        py charinfo_font.py out\ref\charinfo.tex out\charinfo_font.json out\charinfo_font.png | Select-String 'rows|skipped'
+    }
+    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', 'out\charinfo_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
     if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
         @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" }) `
-        @(if ($labels) { '--titles', 'out\label_font.json', $dat, "$labfont@fit=0@fill=0.94" })
+        @(if ($labels) { '--titles', 'out\label_font.json', $dat, "$labfont@fit=0@fill=0.94" }) `
+        @(if ($info) { '--titles', 'out\charinfo_font.json', $dat, "$infofont@fit=0@fill=0.9@radius=0.6@outline=0.0" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     }
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
@@ -94,6 +101,10 @@ try {
         if ($labels) {                                   # the title screen's letters: hdui draws them (set 5)
             py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
             $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')
+            if ($info) {                                 # the character list's information: hdui draws it (set 6)
+                py label_font.py --png out\ref\charinfo.tex out\ui\charinfo.png
+                $pairs += @('text6:out\ref\charinfo.tex', 'out\ui\charinfo.png')
+            }
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }
         if ((Test-Path out\ref\compass.tex) -and (Test-Path $cors)) {   # the compass letters, from Monotype Corsiva

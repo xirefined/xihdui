@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.52
+
+- The character list's information (the name, World, Race, Job, Level, Area) in HD: hdui draws it itself in
+  MistralMN, the font the game's letters are (glyph set 6; `fonts\charinfo_font.py` maps the game's sheet), one size
+  per line, as wide as the game's.
+- The title screen config's "random" title music: its ring of six dots drawn with mipmaps (they looked square), a
+  little smaller on an even ring a little wider, apart.
+
 ## 0.8.51
 
 - "Gamepad Settings" (the title screen's config) no longer reads "Gamepad  Setting s": a label the game draws in
