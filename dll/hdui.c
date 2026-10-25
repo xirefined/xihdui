@@ -720,6 +720,7 @@ static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixel
 static double g_hp_t;                            /* when the drawn position was last moved */
 static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
+static float g_relabel_fit;                      /* a reworded label: the right edge it must end inside (0 none) */
 static int g_wordspace = 1;                      /* labels: a space where a capital follows a small letter */
 static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
 static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: hdui's scroll runs from it) */
@@ -1361,6 +1362,41 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 kn[i] = kern(P->cp, G->cp) * (small[i] ? 0.47f * sx : rsx);
         }
     }
+    /* A label reworded: the character list's "+ : Settings Management" (too long for its window: it was squeezed
+     * and stuck out) reads "Manage Settings". Its letters are the run's own, rewritten (the font's glyphs for the new
+     * text), a word's space before the second word, the letters left over not drawn. */
+    {
+        static const struct { const char *from, *to; } RELABEL[] = { { "SettingsManagement", "Manage Settings" } };
+        char t[MAXRUN + 1]; int k = 0, at = -1;
+        for (int i = 0; i < n; i++) { int c = gd[i] >= 0 && g_gl[gd[i]].cp < 128 ? g_gl[gd[i]].cp : '?'; t[k++] = (char)c; }
+        t[k] = 0;
+        for (int r = 0; r < (int)(sizeof RELABEL / sizeof RELABEL[0]); r++) {
+            const char *p = strstr(t, RELABEL[r].from);
+            if (!p) continue;
+            at = (int)(p - t);
+            int len = (int)strlen(RELABEL[r].from), set = g_gl[gd[at]].set, kind = g_gl[gd[at]].kind, hide = -1;
+            for (int j = 0; j < g_ngl && hide < 0; j++) if (g_gl[j].kind == K_SPACE) hide = j;
+            float space = 0.45f * g_space * rsx;        /* (a label's word space: the names' space is wider; one after the colon too: ": Manage") */
+            int m = at, word = at > 0 && gd[at - 1] >= 0 && g_gl[gd[at - 1]].cp == ':';
+            g_relabel_fit = g_run[n - 1].v[1].x - 8;    /* (ends inside its window: the game's own text stuck out) */
+            for (const char *c = RELABEL[r].to; *c && m < at + len; c++) {
+                if (*c == ' ') { word = 1; continue; }
+                int gi = -1;
+                for (int j = 0; j < g_ngl && gi < 0; j++) if (g_gl[j].set == set && g_gl[j].kind == kind && g_gl[j].cp == (unsigned char)*c) gi = j;
+                if (gi < 0) break;
+                float s = es[m];
+                gd[m] = gi; adv[m] = g_gl[gi].adv * s; gap[m] = word ? space : 0; kn[m] = 0; word = 0; m++;
+            }
+            for (; m < at + len && hide >= 0; m++) { gd[m] = hide; adv[m] = 0; tpx[m] = 0; gap[m] = 0; kn[m] = 0; }
+            /* (the whole hint in the font's own proportions: the game draws it squeezed across; made to fit by
+             * size instead, as much both ways, below) */
+            for (int i = 0; i < n; i++) {
+                if (gd[i] < 0 || g_gl[gd[i]].kind == K_SPACE) continue;
+                adv[i] *= ey[i] / es[i]; es[i] = ey[i];
+            }
+            break;
+        }
+    }
     /* The title screen's letters: the game draws each at its own height (an e a little larger than a C, a t smaller)
      * and leaves two pixels either side of a narrow one (l, i), where a space is six: one size for them all (the
      * median), and only a gap of a quarter of their height a space */
@@ -1382,7 +1418,10 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
      * scale would squeeze them: a stretch of the label font takes its widest scale for all its letters. */
     for (int i = 0; i < n; ) {
         int j = i; float smax = 0;
-        while (j < n && small[j] == small[i]) { if (small[j]) smax = fmaxf(smax, es[j]); j++; }
+        while (j < n && small[j] == small[i]) {   /* (of its letters and digits: a + or a colon may be drawn wider) */
+            if (small[j] && gd[j] >= 0 && g_gl[gd[j]].cp < 128 && isalnum(g_gl[gd[j]].cp)) smax = fmaxf(smax, es[j]);
+            j++;
+        }
         if (small[i] && g_gl[gd[i]].set != SET_TITLE && !OWN_SHEET(g_gl[gd[i]].set))
             for (int m = i; m < j; m++) if (es[m] < smax) { adv[m] *= smax / es[m]; es[m] = smax; }
         i = j;
@@ -1434,6 +1473,15 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
              * the whole label is narrowed to fit. */
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             float a = G0->ox * k * es[i], b = (G1->is[2] - G1->ox) * k * es[j - 1];
+            if (g_relabel_fit > 0) {                     /* a reworded label: smaller (as much both ways) if it would not fit */
+                float nat = rel[j - 1] + a + b;
+                if (gl + nat > g_relabel_fit && nat > 0) {
+                    float f = (g_relabel_fit - gl) / nat;
+                    for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; ey[m] *= f; }
+                    a *= f; b *= f;
+                }
+                g_relabel_fit = 0;
+            }
             float room = gr - gl, natural = rel[j - 1] + a + b;
             if (!sqex && G0->set != SET_INFO) room *= 1.15f;   /* the font's spacing may grow a label a little (not the
                                                           * character list's information: as wide as the game's) */
@@ -1675,7 +1723,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * ("+:Settings Management" on the character list). The controller button bound to the same thing (the
          * window's options), as the PS2 version drew it, when one is chosen, centred where the game's "+" is, not
          * leaning; it, or the "+", centred on the colon's middle (the game's "+" sits low) */
-        float dy0 = 0;                                  /* (the key's own move up or down: the rest stay on the line) */
+        float dy0 = 0, dy1 = 0;                         /* (the key's own move up or down, and its colon's: the rest stay on the line) */
         int with_colon = n >= 2 && g_run[1].g >= 0 && g_gl[g_run[1].g].cp == ':';
         if (g_canvas_pass && (n == 1 || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
             (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
@@ -1688,6 +1736,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 int rr[4]; rect_of(q, rr);
                 float sxq = (q[1].x - q[0].x) / rr[2], cx = q[0].x + (gs->cx + gs->cw * 0.5f - rr[0]) * sxq;
                 gd[0] = pg;
+                es[0] = ey[0];                          /* (its own shape: never narrowed with a label that is) */
                 px[0] = cx + (G->ox - G->is[2] * 0.5f) * k * es[0];
                 /* snug against its colon ("(Y): Sort", not "(Y) : Sort"): its outline meeting the colon's, the colon
                  * and the label where the game puts them */
@@ -1697,9 +1746,15 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     px[0] = g_hint_colon_x - (G->is[2] - G->ox) * k * es[0];
                 g_skew = 0;
             }
-            if (g_colon_gl[si] >= 0) {                  /* (a glyph's middle is its bitmap's: its outline is even round it) */
-                const glyph_t *C = &g_gl[g_colon_gl[si]], *G = &g_gl[gd[0]];
-                dy0 = (G->oy - G->is[3] * 0.5f) * k * ey[0] - (C->oy - C->is[3] * 0.5f) * k * ey[0];
+            /* on the middle of the text's capitals (an H of the same font; a glyph's middle is its bitmap's: its
+             * outline is even round it), and its colon with it, when drawn in the same run */
+            int hg = -1;
+            for (int j = 0; j < g_ngl && hg < 0; j++) if (g_gl[j].set == g_gl[g_run[0].g].set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') hg = j;
+            if (hg >= 0) {
+                const glyph_t *H = &g_gl[hg], *G = &g_gl[gd[0]];
+                float hm = (H->oy - H->is[3] * 0.5f) * k;
+                dy0 = ((G->oy - G->is[3] * 0.5f) * k - hm) * ey[0];
+                if (with_colon && gd[1] >= 0) { const glyph_t *C = &g_gl[gd[1]]; dy1 = ((C->oy - C->is[3] * 0.5f) * k - hm) * ey[1]; }
             }
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
@@ -1738,7 +1793,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     const glyph_t *g = &g_gl[gd[i]];
                     if (g->kind == K_SPACE) continue;
                     const uint16_t *sl = layer ? g->fs : g->is;
-                    float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0 + (i ? 0 : dy0);
+                    float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0 + (i == 0 ? dy0 : i == 1 ? dy1 : 0);
                     if (g_canvas_pass && g->cp == '+' && g->set == 0) {   /* a plus beside digits ("54 +4"): on their middle */
                         int j = i + 1 < n && gd[i + 1] >= 0 && isdigit(g_gl[gd[i + 1]].cp) ? i + 1 : i && gd[i - 1] >= 0 && isdigit(g_gl[gd[i - 1]].cp) ? i - 1 : -1;
                         if (j >= 0) {

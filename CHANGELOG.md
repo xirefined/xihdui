@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.58
+
+- The character list's hint reads ": Manage Settings" (it was "Settings Management", squeezed and sticking out of its
+  window): reworded in the font's own proportions (the game squeezes it across), made smaller, as much both ways, if
+  it would not end inside its window.
+- A hint's button or keycap is never narrowed with a label that is; it, and its colon in the same run, sit on the
+  middle of the text's capitals.
+- The Numpad + keycap is a square key (Kenney's tall key, its middle cut, made when the atlas is built).
+- A label's widest letter scale (which narrow letters take) counts its letters and digits only: a + or colon
+  stretched the rest.
+
 ## 0.8.57
 
 - `/hdui wordspace on|off` (Menus, "Space between run-together words"; on by default): the space hdui puts before a

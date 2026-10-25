@@ -166,6 +166,28 @@ PROMPT_CP = 0xF7A0
 # and the keyboard's key for it, Numpad + (Kenney's numpad plus keycap): codepoint 0xF7B0
 PROMPT_KEY, PROMPT_KEY_CP = 'keyboard_numpad_plus', 0xF7B0
 
+KEY_SIDE = 86                  # the keycap's side on Kenney's 128 canvas (the buttons are 96 across; a square looks larger)
+
+def square_key(im):
+    """Kenney's Numpad + is the tall key (two rows): made a square one, as an ordinary key. Its rounded top and bottom
+    (as tall as its corners) kept, the plain rows between them, round the +, cut to the key's width; then scaled to
+    KEY_SIDE and centred on the canvas."""
+    a = np.asarray(im)
+    ys, xs = np.nonzero(a[..., 3] > 20)
+    t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    w, h = r - l, b - t
+    k = a[t:b, l:r]
+    edge = k[:, 0, 3] > 20                            # (the corner's height: where its left edge column starts)
+    cr = int(np.argmax(edge)) if edge.any() else w // 6
+    mid = (h - 2 * cr)                                # the plain middle; kept: w - 2 * cr of it, about the +
+    keep = w - 2 * cr
+    m0 = cr + (mid - keep) // 2
+    sq = np.concatenate([k[:cr], k[m0:m0 + keep], k[h - cr:]], axis=0)
+    sqi = Image.fromarray(sq, 'RGBA').resize((KEY_SIDE, KEY_SIDE), Image.LANCZOS)
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    out.paste(sqi, ((im.size[0] - KEY_SIDE) // 2, (im.size[1] - KEY_SIDE) // 2))
+    return out
+
 def prompt_glyphs(setno, cap, base, RADIUS, FILL, OUTL):
     pdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ui', 'prompts')
     items = []
@@ -177,7 +199,9 @@ def prompt_glyphs(setno, cap, base, RADIUS, FILL, OUTL):
             cp = PROMPT_CP + style * 8 + pos if pos < len(PROMPTS) else PROMPT_KEY_CP + style
             path = os.path.join(pdir, name + suffix + '.png')
             if not os.path.exists(path): continue
-            a = np.asarray(Image.open(path).convert('RGBA').resize((size, size), Image.LANCZOS), np.float32)[..., 3] / 255
+            src = Image.open(path).convert('RGBA')
+            if name == PROMPT_KEY: src = square_key(src)
+            a = np.asarray(src.resize((size, size), Image.LANCZOS), np.float32)[..., 3] / 255
             m = 2 * R
             fill = np.zeros((size + 2 * m, size + 2 * m), np.float32)
             fill[m:m + size, m:m + size] = a
