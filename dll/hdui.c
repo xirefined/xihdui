@@ -941,6 +941,22 @@ static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap
 /* the colon of a menu hint (drawn after its key): where its ink starts, its baseline, and when (the key is drawn
  * against it, as the frame before) */
 static float g_hint_colon_x, g_hint_colon_bl; static unsigned g_hint_colon_frame = ~0u;
+/* and its key (drawn before its colon): where it ends and its baseline */
+static float g_hint_key_x, g_hint_key_bl; static unsigned g_hint_key_frame = ~0u;
+/* the menus' labels as drawn (this frame and the last): where the game starts each, its baseline and ours, for a
+ * hint's key and colon to sit on the middle of the capitals of the label after them ("+ : Sort") */
+typedef struct { float x, bl, base; unsigned frame; } hint_label_t;
+static hint_label_t g_hlabels[16]; static unsigned g_nhlabel;
+static int hint_label_base(float after_x, float bl, float *base) {
+    const hint_label_t *best = NULL;
+    for (int i = 0; i < 16; i++) {
+        const hint_label_t *L = &g_hlabels[i];
+        if ((L->frame != g_frame && L->frame + 1 != g_frame) || L->x < after_x - 6 || L->x > after_x + 20 || fabsf(L->bl - bl) > 3) continue;
+        if (!best || L->x < best->x || (L->x == best->x && L->frame > best->frame)) best = L;
+    }
+    if (best) *base = best->base;
+    return best != NULL;
+}
 static const int8_t PROMPT_BUTTON[3][4] = { { 0, 1, 2, 3 }, { 4, 5, 6, 7 }, { 1, 0, 3, 2 } };   /* (style, place) -> button */
 static int g_cp0_fslash = -1;               /* and its fraction slash (as bold as its digits) */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
@@ -1276,6 +1292,11 @@ static float ink_left(const elem_t *e) {
 }
 
 /* set 0's stand-in for a small-font punctuation mark beside nameplate text (its own font), or -1 */
+/* a set's capital H (its capitals' middle, for what is centred on a line of it), or -1 */
+static int cap_glyph(int set) {
+    for (int j = 0; j < g_ngl; j++) if (g_gl[j].set == set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') return j;
+    return -1;
+}
 static int stand_in(const glyph_t *g) {
     if (g->kind != K_SMALL || game_symbol(g)) return -1;
     if (g->cp < 128) return ispunct(g->cp) ? g_cp0[g->cp] : -1;
@@ -1703,6 +1724,10 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 base += g_tok[1] - mid;
             }
         }
+        if (g_canvas_pass && n > 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
+            hint_label_t *L = &g_hlabels[g_nhlabel++ & 15];
+            L->x = g_run[0].v[0].x; L->bl = g_run[0].bl; L->base = base; L->frame = g_frame;
+        }
         /* the name in a selected bar of the character list: raised with it by the game, so put back down with it */
         if (g_canvas_pass && g_hl_frame == g_frame && g_run[0].v[0].x >= g_hl[0] - 1 && g_run[0].v[0].x <= g_hl[2] &&
             g_run[0].v[0].y >= g_hl[1] - 1.5f && g_run[0].v[2].y <= g_hl[3] + 0.5f) {
@@ -1730,6 +1755,18 @@ static void flush_impl(IDirect3DDevice8 *d) {
         /* a colon on its own in a menu: perhaps a hint's (after its key): noted, for the key next frame */
         if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == ':') {
             g_hint_colon_x = ink_left(&g_run[0]); g_hint_colon_bl = g_run[0].bl; g_hint_colon_frame = g_frame;
+            /* (a hint's: its key drawn just left of it this frame; then on the middle of its label's capitals, as
+             * the key is: the label the game draws a pixel lower than the two) */
+            float tb;
+            if (g_hint_key_frame == g_frame && g_run[0].v[0].x > g_hint_key_x && g_run[0].v[0].x - g_hint_key_x < 40 &&
+                fabsf(g_run[0].bl - g_hint_key_bl) < 3 && hint_label_base(g_run[0].v[1].x, g_run[0].bl, &tb)) {
+                int hg = cap_glyph(g_gl[g_run[0].g].set);
+                if (hg >= 0 && gd[0] >= 0) {
+                    const glyph_t *H = &g_gl[hg], *C = &g_gl[gd[0]]; float k = 1.0f / g_R;
+                    float target = tb - (H->oy - H->is[3] * 0.5f) * k * ey[0], mid = base - (C->oy - C->is[3] * 0.5f) * k * ey[0];
+                    base += target - mid;
+                }
+            }
         }
         /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart), or starting a run with its colon
          * ("+:Settings Management" on the character list). The controller button bound to the same thing (the
@@ -1764,14 +1801,17 @@ static void flush_impl(IDirect3DDevice8 *d) {
             }
             /* on the middle of the text's capitals (an H of the same font; a glyph's middle is its bitmap's: its
              * outline is even round it), and its colon with it, when drawn in the same run */
-            int hg = -1;
-            for (int j = 0; j < g_ngl && hg < 0; j++) if (g_gl[j].set == g_gl[g_run[0].g].set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') hg = j;
+            int hg = cap_glyph(g_gl[g_run[0].g].set);
             if (hg >= 0) {
                 const glyph_t *H = &g_gl[hg], *G = &g_gl[gd[0]];
                 float hm = (H->oy - H->is[3] * 0.5f) * k;
-                dy0 = ((G->oy - G->is[3] * 0.5f) * k - hm) * ey[0];
+                /* (its colon apart, "+ : Sort": the label's own baseline, which the game puts a pixel lower) */
+                float tb;
+                float lift = !with_colon && hint_label_base(g_hint_colon_x + 4, g_run[0].bl, &tb) ? tb - base : 0;
+                dy0 = ((G->oy - G->is[3] * 0.5f) * k - hm) * ey[0] + lift;
                 if (with_colon && gd[1] >= 0) { const glyph_t *C = &g_gl[gd[1]]; dy1 = ((C->oy - C->is[3] * 0.5f) * k - hm) * ey[1]; }
             }
+            g_hint_key_x = g_run[0].v[1].x; g_hint_key_bl = g_run[0].bl; g_hint_key_frame = g_frame;
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */

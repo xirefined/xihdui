@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.62
+
+- "+ : Sort" (its key, colon and label drawn apart): the key and the colon sit on the middle of the label's
+  capitals, as in ": Manage Settings" (the game draws the label a pixel lower than the two; the colon sat low).
+
 ## 0.8.61
 
 - A "+" on its own is a hint's key ("+ : Sort") only with its colon just right of it: the sell menu's quantity
