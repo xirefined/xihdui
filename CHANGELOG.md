@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.31
+
+- The network window hidden: hdui draws the Help line itself, across the whole widened window. It learns the line as
+  the game shows it, draws every letter it knows (clipped smoothly at both edges, none of the game's: no more garbled
+  letter at the end), and moves it smoothly between the game's positions in real time (the game's own scroll jumps in
+  uneven whole-pixel steps), so it glides at any frame rate and pauses when the game's does. Once it has seen a whole
+  scroll, it scrolls only as far as the wider window needs, or not at all. Lines are remembered (24 of them): opening
+  the same menu again, its line is whole from the start. (A line seen for the first time fills the extra width as the
+  game scrolls it in.)
+- The Help window's title moves right with its window (where the network window's title was).
+
 ## 0.8.30
 
 - The Nameplate plugin's settings are hdui's now (the Names and Damage numbers tabs, or `/hdui namepx <pixels>`,

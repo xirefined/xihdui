@@ -139,7 +139,9 @@ static int g_net_window = 1;                     /* 0: hidden */
 static char g_net_title[32];                     /* its title, or "" for the game's */
 static int g_retitled; static float g_title_cx, g_title_extra;   /* (and the game's tightening of each gap) */  /* the run being drawn is the title retitled: centred here */
 static unsigned g_nbox_age;                      /* frames since the window's background was last drawn */
+static void help_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
+    help_frame();
     /* the window kept for a second after its background was last seen: fading out, the game stops drawing it before
      * the numbers in it, which would otherwise go back to their own size */
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
@@ -668,6 +670,126 @@ static int help_widen(vtx_t *q, int nv) {
     q[1].x += d; q[3].x += d; q[1].u += d * dudx; q[3].u += d * dudx;
     return 1;
 }
+/* --- the Help line, when the network window is hidden --------------------------------------------------------------
+ * The game draws the Help window's line of text (in the big font) letter by letter, only the letters inside its own
+ * window, and scrolls a long line in whole-pixel steps (2, 2, 1 ...: uneven, and no smoother at a higher frame rate).
+ * With the window widened into the network window's place, hdui draws the line itself:
+ *   it learns the whole line as the game shows it (each letter's place in the line, its picture and colour; a new
+ *   line when the letters no longer match), from the letters the game draws each frame (lined up at Present);
+ *   it draws every letter it knows across the widened window, clipped smoothly at both edges, and none of the game's;
+ *   it moves the line smoothly between the game's positions, timed in real time (each step eased over the time the
+ *   game's steps take), so it glides at any frame rate and stops when the game's line stops;
+ *   once it has seen the game scroll the whole line (and jump back), it scrolls only as far as the wider window needs,
+ *   in the same time, or not at all when the line fits. */
+#define HMAX 256
+typedef struct { float off, w, y0, y1, u0, v0, u1, v1; DWORD c; } hglyph_t;
+static hglyph_t g_hs[HMAX]; static int g_nhs;   /* the line as learned, by place in it */
+static hglyph_t g_hf[HMAX]; static int g_nhf;   /* the letters the game drew this frame (off: their x) */
+static unsigned g_hdrawn = ~0u;                  /* the frame the line was drawn by hdui */
+static float g_hpos = NAN, g_hd_from, g_hd_to;     /* the game's line position (its first letter's x) and the easing */
+static double g_hd_t, g_hstep = 50;              /* when it last moved, and how long its steps take (ms) */
+static float g_hstart = NAN, g_hend = NAN;       /* its position at the start and at the end of a scroll */
+static int g_hcycle, g_habsent;                  /* a whole scroll seen; frames without the line */
+static float g_hgame_r;                          /* the right edge of the game's own window (its letters stop there) */
+/* lines learned before (opening the same menu again: its line is whole from the first frame) */
+#define HCACHE 24
+static int help_key(const hglyph_t *a, const hglyph_t *b);
+typedef struct { hglyph_t g[HMAX]; int n; float start, end; int cycle; unsigned used; } hline_t;
+static hline_t *g_hcache;                        /* (allocated when first needed) */
+static unsigned g_hclock;
+static void help_store(void) {
+    if (g_nhs < 4 || isnan(g_hstart)) return;
+    if (!g_hcache && !(g_hcache = calloc(HCACHE, sizeof *g_hcache))) return;
+    int slot = 0;
+    for (int i = 0; i < HCACHE; i++) {           /* the same line (its first letters alike) or the least recently used */
+        hline_t *L = &g_hcache[i];
+        if (L->n && help_key(&L->g[0], &g_hs[0]) && fabsf(L->g[0].off - g_hs[0].off) < 0.6f && L->n <= g_nhs) { slot = i; break; }
+        if (g_hcache[i].used < g_hcache[slot].used) slot = i;
+    }
+    hline_t *L = &g_hcache[slot];
+    if (L->n > g_nhs) return;                    /* (it knew more) */
+    memcpy(L->g, g_hs, g_nhs * sizeof *g_hs); L->n = g_nhs;
+    L->start = 0; L->end = g_hcycle ? g_hend - g_hstart : NAN; L->cycle = g_hcycle; L->used = ++g_hclock;
+}
+static int help_key(const hglyph_t *a, const hglyph_t *b) { return fabsf(a->u0 - b->u0) < 1e-5f && fabsf(a->v0 - b->v0) < 1e-5f && fabsf(a->u1 - b->u1) < 1e-5f; }
+/* where the frame's letters sit in the learned line: the line's position (d) and how many letters agree */
+static int help_align(float *d) {
+    int best = 0; float bd = 0;
+    for (int i = 0; i < g_nhs; i++) {
+        if (!help_key(&g_hs[i], &g_hf[0])) continue;
+        float dd = g_hf[0].off - g_hs[i].off;
+        int ok = 0;
+        for (int j = 0; j < g_nhf; j++)
+            for (int k = 0; k < g_nhs; k++)
+                if (fabsf(g_hs[k].off - (g_hf[j].off - dd)) < 0.6f) { ok += help_key(&g_hs[k], &g_hf[j]); break; }
+        if (ok > best) { best = ok; bd = dd; }
+    }
+    *d = bd;
+    return best;
+}
+static void help_learn_at(float d) {
+    for (int j = 0; j < g_nhf; j++) {
+        float off = g_hf[j].off - d;
+        int k = 0, have = 0;
+        while (k < g_nhs && g_hs[k].off < off - 0.6f) k++;
+        if (k < g_nhs && fabsf(g_hs[k].off - off) < 0.6f) have = 1;
+        if (have || g_nhs == HMAX) continue;
+        memmove(&g_hs[k + 1], &g_hs[k], (g_nhs - k) * sizeof *g_hs);
+        g_hs[k] = g_hf[j]; g_hs[k].off = off; g_nhs++;
+    }
+}
+static float help_drawn_d(double now);
+/* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
+static void help_frame(void) {
+    if (!g_nhf) {
+        if (++g_habsent > 30 && g_nhs) { help_store(); g_nhs = 0; g_hpos = g_hstart = g_hend = NAN; g_hcycle = 0; }
+        return;
+    }
+    g_habsent = 0;
+    float d = 0;
+    if (g_nhs && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
+    else {                                       /* a new line: one learned before, or from scratch */
+        help_store();
+        g_nhs = 0; g_hpos = NAN; g_hstart = g_hend = NAN; g_hcycle = 0;
+        for (int i = 0; g_hcache && i < HCACHE; i++) {
+            hline_t *L = &g_hcache[i];
+            if (!L->n) continue;
+            memcpy(g_hs, L->g, L->n * sizeof *g_hs); g_nhs = L->n;
+            if (help_align(&d) >= (g_nhf * 3 + 4) / 5 && d >= g_hf[0].off - L->g[0].off - 0.6f) {
+                /* (the line's start: where its first letter was when the game showed it from the start) */
+                g_hstart = d; g_hcycle = L->cycle; g_hend = L->cycle ? d + L->end : NAN; L->used = ++g_hclock;
+                break;
+            }
+            g_nhs = 0;
+        }
+        if (!g_nhs) d = g_hf[0].off;
+        help_learn_at(d);
+    }
+    double now = now_ms();
+    if (isnan(g_hpos)) { g_hpos = g_hd_from = g_hd_to = d; g_hd_t = now; g_hstart = d; }
+    else if (fabsf(d - g_hpos) > 0.01f) {
+        if (fabsf(d - g_hpos) > 30) {              /* a jump: back to the start, a whole scroll seen */
+            if (d > g_hpos) { g_hend = g_hpos; g_hcycle = 1; help_store(); }
+            g_hd_from = g_hd_to = d;
+        } else {
+            double dt = now - g_hd_t;
+            if (dt > 1 && dt < 300) g_hstep = g_hstep * 0.8 + dt * 0.2;
+            g_hd_from = help_drawn_d(now); g_hd_to = d;
+        }
+        g_hpos = d; g_hd_t = now;
+        if (d > g_hstart) g_hstart = d;
+    }
+    for (int j = 0; j < g_nhf; j++) if (g_hf[j].off + g_hf[j].w > g_hgame_r) g_hgame_r = g_hf[j].off + g_hf[j].w;
+    g_nhf = 0;
+}
+/* the line's position to draw at: eased from the last drawn position to the game's over one step's time */
+static float help_drawn_d(double now) {
+    if (isnan(g_hpos)) return 0;
+    double a = (now - g_hd_t) / fmax(g_hstep, 8);
+    if (a >= 1) return g_hd_to;
+    a = a * a * (3 - 2 * a);
+    return g_hd_from + (g_hd_to - g_hd_from) * (float)a;
+}
 #pragma pack(push, 1)
 typedef struct { int16_t cx, cy, cw, ch; uint16_t cp, kind; float base, adv; uint16_t fs[4], is[4]; float ox, oy, sq; uint16_t set, res; } glyph_t;
 typedef struct { uint16_t a, b; float v; } kpair_t;
@@ -1129,6 +1251,12 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 ir += extra * (j - 1 - i);
             }
             float start = (g_retitled ? g_title_cx : (gl + gr) * 0.5f) - (il + ir) * 0.5f;   /* (another word: on the game's middle) */
+            /* the Help window's title, the network window hidden: moved right as far as its window grew (so it sits
+             * where the network window's title was, as far from the window's right end as before) */
+            const float *nb = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
+            if (!g_net_window && g_canvas_pass && nb && gr <= nb[0] + 0.5f && gr >= nb[0] - 200 &&
+                g_run[i].v[0].y >= nb[1] - 8 && g_run[i].v[0].y <= nb[1] + 8)
+                start += nb[2] - (nb[0] - 2);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
         } else if (lab) {
             /* A label (a word or a line of the bold font) covers exactly the ink the game's covers, or less: our
@@ -1414,6 +1542,48 @@ done:
     g_in_flush = 0;
 }
 
+/* a letter of the Help line (the big font, in the Help window's band, left of the network window): noted, and the
+ * line drawn by hdui at the first of them each frame (returns 1: the game's letter is not drawn) */
+static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
+    const float *b = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
+    if (!b || !g_tex0 || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;
+    float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+    if (w < 8 || w > 24 || h < 8 || h > 24 || q[0].y < b[1] - 8 || q[2].y > b[3] + 3 || q[0].x < 120 || q[1].x > b[0] + 14) return 0;
+    D3DSURFACE_DESC td;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) || td.Width < 1024) return 0;   /* (the big font's sheet) */
+    if (g_nhf < HMAX) {
+        hglyph_t *g = &g_hf[g_nhf++];
+        g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
+    }
+    if (g_hdrawn == g_frame) return 1;
+    if (!g_nhs || isnan(g_hpos)) return 0;
+    /* the line is known: draw all of it now, under the states the game set for its letters */
+    double now = now_ms();
+    float d = help_drawn_d(now);
+    float L = g_hstart - 4, R = b[2] - 2;              /* the widened window, inside its edges */
+    if (g_hcycle && !isnan(g_hend) && g_hstart > g_hend) {   /* a whole scroll seen: scroll only as far as needed */
+        const hglyph_t *last = &g_hs[g_nhs - 1];
+        float need = fmaxf(0, last->off + last->w - 4 - (R - L) + 4), game = g_hstart - g_hend;
+        d = g_hstart - (g_hstart - d) * need / game;
+        if (d > g_hstart) d = g_hstart;
+    }
+    vtx_t c[4];
+    for (int i = 0; i < g_nhs; i++) {
+        const hglyph_t *g = &g_hs[i];
+        float x0 = d + g->off, x1 = x0 + g->w;
+        if (x1 <= L || x0 >= R) continue;
+        float cx0 = fmaxf(x0, L), cx1 = fminf(x1, R), du = (g->u1 - g->u0) / g->w;
+        for (int k = 0; k < 4; k++) {
+            c[k] = q[k];
+            c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0; c[k].c = g->c;
+            c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
+        }
+        ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));
+    }
+    g_hdrawn = g_frame;
+    return 1;
+}
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
@@ -1500,6 +1670,7 @@ game:
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
             g_nbox_a = 1;
         }
+        if (!g_net_window && help_letter(self, q)) return D3D_OK;
         if (!g_net_window) {
             if (in_nbox(q, 4)) return D3D_OK;
             vtx_t w[4]; memcpy(w, q, sizeof w);
