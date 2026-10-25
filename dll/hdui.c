@@ -246,6 +246,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
 static bar_track_t g_tracks[NTRACK];
+static float g_thumb[4]; static unsigned g_thumb_frame = ~0u;   /* the scroll thumb drawn last, and when */
 static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
@@ -1586,6 +1587,61 @@ game:
             if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
             if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
             return hr;
+        }
+    }
+    /* The scroll bar (the scroll sheet). Its track (texels 56-64, all its length): the game adds it faintly onto what
+     * is behind, and it hangs a few pixels past its window's edge, so beside the thumb the scene shows through it (a
+     * brown line over stone and earth): drawn blended over, nearly opaque, nothing shows through it. Its thumb: the game draws it from texels 58-64 of the track, one right of where it
+     * sits on it (57-63); the HD track is a cylinder centred on itself, so the thumb is drawn from under where it sits. */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        if (fabsf(u0 - 56) < 0.01f && fabsf(u1 - 64) < 0.01f && (q[0].c >> 24) < 0x60) {
+            /* blended over (not added), 88% opaque, its colour scaled so that over a window it looks as the game's
+             * faint added track did (0x31 doubled is 38% of the track's light, over the windows' blue: a blue-tinted colour, 88% opaque, gives about that).
+             * The game draws the thumb before the track: where the thumb is (this frame), the track is drawn as the
+             * game draws it (faint, added: the thumb shows), above and below it blended over. */
+            float y0 = q[0].y, y1 = q[2].y, tv0 = q[0].v, tv1 = q[2].v;
+            float cut0 = y1, cut1 = y1;                 /* the thumb's span on the track, if drawn this frame */
+            if (g_thumb_frame == g_frame && g_thumb[0] < q[1].x && g_thumb[2] > q[0].x && g_thumb[1] < y1 && g_thumb[3] > y0) {
+                cut0 = fmaxf(g_thumb[1], y0); cut1 = fminf(g_thumb[3], y1);
+            }
+            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+            struct saved s2 = before_draw(self);
+            HRESULT hr2 = D3D_OK;
+            for (int part = 0; part < 3; part++) {
+                float a0 = part == 0 ? y0 : part == 1 ? cut0 : cut1, a1 = part == 0 ? cut0 : part == 1 ? cut1 : y1;
+                if (a1 - a0 < 0.01f) continue;
+                vtx_t c[4]; memcpy(c, q, sizeof c);
+                for (int i = 0; i < 4; i++) {
+                    float y = i & 2 ? a1 : a0;
+                    c[i].y = y; c[i].v = tv0 + (tv1 - tv0) * (y - y0) / (y1 - y0);
+                    if (part != 1) c[i].c = 0x70363d55;
+                }
+                g_own++;
+                IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+                IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+                IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, part == 1 ? db : D3DBLEND_INVSRCALPHA);
+                g_own--;
+                hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            }
+            after_draw(self, s2);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+            g_own--;
+            return hr2;
+        }
+        if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            g_thumb[0] = q[0].x; g_thumb[1] = q[0].y; g_thumb[2] = q[1].x; g_thumb[3] = q[2].y; g_thumb_frame = g_frame;
+            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;
+            struct saved s2 = before_draw(self);
+            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            after_draw(self, s2);
+            return hr2;
         }
     }
     /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and

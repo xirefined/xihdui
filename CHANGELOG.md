@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.29
+
+- The scroll bars' empty track is drawn nearly opaque, in the windows' blue: the game adds it faintly onto what is
+  behind, and it hangs past its window's edge, so the scene showed through it (a brown line beside the list). Over
+  the thumb it is drawn as the game draws it, so the thumb shows as before.
+- The scroll thumb is drawn from under where it sits again (0.8.25 lost it), so it sits evenly in its track.
+
 ## 0.8.28
 
 - The scroll bars' track (and the thumb drawn from it) is lit from the front, as the game's is: light across its
