@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.30
+
+- The Nameplate plugin's settings are hdui's now (the Names and Damage numbers tabs, or `/hdui namepx <pixels>`,
+  `/hdui dmgpx <pixels>`, `/hdui stars on|off`, `/hdui namemode all|none|hideself|hidepc|hidepcself|hidenpc|hidenpcself`):
+  hdui runs Nameplate's own commands for them and saves its settings file, so /nameplate is not needed. The first time,
+  hdui takes Nameplate's current values (nothing changes); after that, at load, only what differs is sent.
+  (Nameplate is a separate, GPL-3 plugin: it stays loaded, and its own commands still work.)
+
 ## 0.8.29
 
 - The scroll bars' empty track is drawn nearly opaque, in the windows' blue: the game adds it faintly onto what is

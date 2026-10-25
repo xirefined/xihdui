@@ -113,4 +113,20 @@ t.case('every DLL error has an explanation', function ()
     end
 end)
 
+t.case('the Nameplate plugin settings run its commands, but not while all are applied at once', function ()
+    local sent = {}
+    core.nameplate = function (cmd) sent[#sent + 1] = cmd end
+    local lib = mocklib()
+    core.set(lib, 'namepx', '64');         t.eq(sent[#sent], 'fontsize 64')
+    core.set(lib, 'dmgpx', '80.4');        t.eq(sent[#sent], 'damagefontsize 80')
+    core.set(lib, 'stars', 'off');         t.eq(sent[#sent], 'hidestars')
+    core.set(lib, 'namemode', 'hidepc');   t.eq(sent[#sent], 'mode hidepc')
+    local n = #sent
+    core.apply_all(lib);                   t.eq(#sent, n, 'apply_all sends nothing to Nameplate')
+    t.eq(core.set(lib, 'namepx', '3'), nil, 'a height under 8 is refused')
+    t.eq(core.set(lib, 'namemode', 'some'), nil, 'an unknown mode is refused')
+    core.nameplate = nil
+    core.reset_values()
+end)
+
 t.done()

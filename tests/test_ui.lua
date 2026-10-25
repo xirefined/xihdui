@@ -36,6 +36,12 @@ local function fake_imgui()
         local c = clicked(label); if (c ~= nil) then v[1] = c; return true end
         return false
     end
+    function im.SliderInt(label, v, lo, hi, fmt)
+        assert(type(label) == 'string' and type(v) == 'table' and type(v[1]) == 'number' and lo < hi and type(fmt) == 'string', 'SliderInt(label, {n}, lo, hi, fmt)')
+        record('slider', label)
+        local c = clicked(label); if (c ~= nil) then v[1] = math.floor(c); return true end
+        return false
+    end
     function im.Button(label, size) assert(type(label) == 'string'); record('button', label); return clicked(label) ~= nil end
     function im.InputText(label, buf, size)
         assert(type(label) == 'string' and type(buf) == 'table' and type(buf[1]) == 'string' and type(size) == 'number', 'InputText(label, {string}, size)')

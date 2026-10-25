@@ -160,6 +160,28 @@ local function draw_arrowstyle(imgui, env, s)
     });
 end
 
+-- a height in pixels (the Nameplate plugin's): sent when the slider is let go, not on every step of a drag
+local function draw_px(imgui, env, s)
+    local c = cell(s.key, 72);
+    if (not ui.px_editing or ui.px_editing ~= s.key) then c[1] = tonumber(env.core.values[s.key]) or 72; end
+    local changed = imgui.SliderInt(s.label .. '##' .. s.key, c, 8, 200, '%d px');
+    if (imgui.IsItemDeactivatedAfterEdit ~= nil) then
+        if (changed) then ui.px_editing = s.key; end
+        if (imgui.IsItemDeactivatedAfterEdit()) then ui.px_editing = nil; set(env, s.key, tostring(c[1])); end
+    elseif (changed) then set(env, s.key, tostring(c[1])); end
+    tooltip(imgui, TIPS[s.key] or 'The height in pixels the Nameplate plugin draws these at (it keeps them from stretching at 16:9).');
+end
+
+local function draw_namemode(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'all', 'All', 'Every name.' },
+        { 'hideself', 'Not mine', 'Every name but your own.' },
+        { 'hidepc', 'No players', 'No players\' names (unless charmed).' },
+        { 'hidenpc', 'No NPCs', 'No NPCs\' or monsters\' names.' },
+        { 'none', 'None', 'No names.' },
+    });
+end
+
 -- a title: the game's, or any text typed in
 local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
@@ -178,7 +200,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

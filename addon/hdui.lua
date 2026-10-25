@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.8.29';
+addon.version   = '0.8.30';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -71,7 +71,7 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28', '0.8.29' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -99,6 +99,48 @@ local function status()
         lines[#lines + 1] = ('The menu canvas hit %d problems; /hdui canvaslog records two frames to look into them.'):fmt(c[22]);
     end
     return lines;
+end
+
+-- The Nameplate plugin (names and damage numbers kept from stretching at 16:9, their height in pixels, stars, which
+-- names show): hdui's settings for it run its commands, and save its settings file, while it is loaded.
+local function nameplate_loaded()
+    local ok, r = pcall(function () return AshitaCore:GetPluginManager():IsLoaded('Nameplate'); end);
+    return ok and r == true;
+end
+core.nameplate = function (cmd)
+    if (not nameplate_loaded()) then return; end
+    local cm = AshitaCore:GetChatManager();
+    cm:QueueCommand(-1, '/nameplate ' .. cmd);
+    cm:QueueCommand(-1, '/nameplate save');
+end
+-- at load: hdui's settings for Nameplate and Nameplate's own file agree. A setting hdui.cfg does not have yet takes
+-- Nameplate's value (nothing changes when hdui first takes these over); one that differs is sent to Nameplate.
+local function sync_nameplate()
+    if (not nameplate_loaded()) then return; end
+    local f = io.open(AshitaCore:GetInstallPath() .. '\\config\\nameplate\\defaults.ini', 'r');
+    if (f == nil) then return; end
+    local ini = {};
+    for line in f:lines() do
+        local k, v = line:match('^%s*(%w+)%s*=%s*(%-?%d+)');
+        if (k ~= nil) then ini[k] = tonumber(v); end
+    end
+    f:close();
+    local theirs = {
+        namepx = ini.FontSizeInPx and tostring(ini.FontSizeInPx),
+        dmgpx = ini.DamageFontSizeInPx and tostring(ini.DamageFontSizeInPx),
+        stars = ini.HideStars and (ini.HideStars ~= 0 and 'off' or 'on'),
+        namemode = ini.NameMode and core.NAME_MODES[ini.NameMode + 1],
+    };
+    local adopted = false;
+    for _, key in ipairs({ 'namepx', 'dmgpx', 'stars', 'namemode' }) do
+        local v = theirs[key];
+        if (v ~= nil and not core.loaded[key]) then
+            if (core.by_key[key].check(v) ~= nil) then core.values[key] = core.by_key[key].check(v); adopted = true; end
+        elseif (v ~= core.values[key]) then
+            core.by_key[key].apply(lib, core.values[key]);
+        end
+    end
+    if (adopted) then save(); end
 end
 
 local function help()
@@ -132,6 +174,7 @@ ashita.events.register('load', 'load_cb', function ()
     local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
     if (tf ~= nil) then tf:close(); lib.hdui_textures(dir .. '\\hdui_textures.bin'); end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
+    sync_nameplate(); step('Nameplate matched');
     say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));
 end);
 

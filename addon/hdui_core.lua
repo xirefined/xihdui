@@ -69,6 +69,29 @@ local function check_depth(v)
     return nil, 'how many yalms a name may sit inside a wall and still show (0 to 10), off, or all';
 end
 
+-- The Nameplate plugin's settings (Velyn/Shirk's, GPL-3: its own /nameplate commands, run for hdui's settings): the
+-- names' and damage numbers' height in pixels (it keeps them from stretching at 16:9), the Job Mastery stars and which
+-- names show. hdui.lua sets core.nameplate to a function that runs one of its commands (and saves its settings file);
+-- while every setting is applied at once (core.apply_all) they are left alone: hdui.lua matches them to Nameplate's
+-- own settings file then, sending only what differs.
+core.nameplate = nil;
+local function nameplate(cmd)
+    if (core.nameplate ~= nil and not core.bulk) then core.nameplate(cmd); end
+end
+local function check_px(v)
+    local n = tonumber(v);
+    if (n ~= nil and n >= 8 and n <= 200) then return tostring(math.floor(n + 0.5)); end
+    return nil, 'a height in pixels from 8 to 200';
+end
+core.NAME_MODES = { 'all', 'none', 'hideself', 'hidepc', 'hidepcself', 'hidenpc', 'hidenpcself' };
+local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but your own', hidepc = 'no players\' (unless charmed)',
+    hidepcself = 'no players\' (unless charmed), never your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', never your own' };
+local function check_namemode(v)
+    v = tostring(v):lower();
+    if (MODE_WORDS[v] ~= nil) then return v; end
+    return nil, 'all, none, hideself, hidepc, hidepcself, hidenpc or hidenpcself';
+end
+
 -- glyph sets / styles in the DLL
 local NAMES, DAMAGE, MENUS, LABELS = 0, 1, 2, 3
 
@@ -97,6 +120,15 @@ core.settings = {
     { key = 'canvas', group = 'General', label = 'Menus at full resolution', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_canvas(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'drawn at full resolution' or 'drawn the game\'s way (small, then stretched)'; end },
+    { key = 'namepx', group = 'Names', label = 'Name height (pixels)', default = '72', check = check_px,
+      apply = function (lib, v) nameplate('fontsize ' .. v); end,
+      words = function (v) return v .. ' pixels'; end },
+    { key = 'stars', group = 'Names', label = 'Job Mastery stars', default = 'on', check = check_onoff,
+      apply = function (lib, v) nameplate(v == 'on' and 'showstars' or 'hidestars'); end,
+      words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
+    { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
+      apply = function (lib, v) nameplate('mode ' .. v); end,
+      words = function (v) return MODE_WORDS[v] or v; end },
     { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
       apply = apply_spacing(NAMES), words = spacing_words },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
@@ -112,6 +144,9 @@ core.settings = {
           if (v == 'all') then return 'drawn over everything'; end
           return ('readable up to %g yalms inside a wall'):format(tonumber(v));
       end },
+    { key = 'dmgpx', group = 'Damage numbers', label = 'Damage number height (pixels)', default = '72', check = check_px,
+      apply = function (lib, v) nameplate('damagefontsize ' .. v); end,
+      words = function (v) return v .. ' pixels'; end },
     { key = 'dmgspacing', group = 'Damage numbers', label = 'Damage number spacing', default = '2', check = check_spacing,
       apply = apply_spacing(DAMAGE), words = spacing_words },
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
@@ -151,7 +186,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
@@ -187,10 +222,13 @@ function core.set(lib, key, value)
 end
 
 function core.apply_all(lib)
+    core.bulk = true;
     for _, s in ipairs(core.settings) do s.apply(lib, core.values[s.key]); end
+    core.bulk = false;
 end
 
 -- hdui.cfg: one key=value per line. Unknown keys and bad values are ignored (the default stays).
+core.loaded = {};                                -- the keys hdui.cfg had
 function core.load(path)
     local f = io.open(path, 'r');
     if (f == nil) then return false; end
@@ -199,7 +237,7 @@ function core.load(path)
         local s = k and core.by_key[k];
         if (s ~= nil) then
             local ok = s.check(v);
-            if (ok ~= nil) then core.values[k] = ok; end
+            if (ok ~= nil) then core.values[k] = ok; core.loaded[k] = true; end
         end
     end
     f:close();
