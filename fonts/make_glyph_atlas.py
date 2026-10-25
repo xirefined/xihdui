@@ -31,8 +31,9 @@ for i, a in enumerate(sys.argv):
     if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural', True])
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
-# small-font cells the game uses inside names (found in a frame log): period, comma, space
-NAME_EXTRA = {'.': ((23, 13, 4, 11), 1), ',': ((1, 11, 6, 13), 1), ' ': ((0, 0, 4, 8), 2)}
+# small-font cells the game uses inside names (found in a frame log, and in a capture's text.txt): period, comma,
+# apostrophe ("Fomor's Bats"), space
+NAME_EXTRA = {'.': ((23, 13, 4, 11), 1), ',': ((1, 11, 6, 13), 1), "'": ((72, 0, 5, 7), 1), ' ': ((0, 0, 4, 8), 2)}
 NAME_DESC = set('gjpqy/,')
 private = iter(range(0xE000, 0xF8FF))
 

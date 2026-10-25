@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.20
+
+- `/hdui capture <frames>` records up to 300 frames in a row (an animation: the Help window's scrolling, the network
+  arrows); `replay_cap.exe` plays them all through, saving each frame (out_000.bmp, out_001.bmp, ...).
+- Each capture writes text.txt beside it: every run of text hdui read, what it says, where and in which glyph set,
+  with ? for a glyph it did not recognise (and that glyph's place on the font sheet), and every font-sheet quad it
+  did not recognise outside a run. (A regression like 0.8.17's commas shows at once.) `replay_cap.exe text=<file>`
+  writes the same from a replay.
+- `replay_cap.exe` finds a capture's textures whichever slash its path uses.
+- The apostrophe in names over characters ("Fomor's Bats") is the names' font's (it was not recognised: found by the
+  first text.txt).
+
 ## 0.8.19
 
 - Network arrows, two styles to try (`/hdui netarrowstyle glass|cursor`, or the settings window):

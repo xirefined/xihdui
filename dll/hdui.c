@@ -353,6 +353,17 @@ static char g_whybuf[160];
  *   # comments: what ended each run of glyphs */
 static FILE *g_cap, *g_cap_next;             /* recording; opened, waiting for the frame to start */
 static int g_cap_frames, g_own;              /* g_own: hdui's own calls are being made (not recorded) */
+/* text.txt beside a capture (or hdui_textlog's file): one line per run of text, what it says (UTF-8; ? for a glyph
+ * hdui did not recognise), where (the first glyph's top left and the baseline, on the target it is drawn to) and in
+ * which glyph set; and every quad of a font sheet hdui did not recognise outside a run, drawn as the game's */
+static FILE *g_textf;
+static int g_textf_cap;                      /* opened by a capture: closed when it ends */
+static void put_utf8(FILE *f, unsigned cp) {
+    if (cp >= 0xe000 && cp < 0xf900) fprintf(f, "{U+%04X}", cp);          /* (private: the game's own symbols) */
+    else if (cp < 0x80) fputc(cp >= 32 ? (int)cp : '?', f);
+    else if (cp < 0x800) { fputc(0xc0 | cp >> 6, f); fputc(0x80 | (cp & 63), f); }
+    else { fputc(0xe0 | cp >> 12, f); fputc(0x80 | ((cp >> 6) & 63), f); fputc(0x80 | (cp & 63), f); }
+}
 static void cap(const char *fmt, ...) {
     if (!g_cap || g_own) return;
     va_list a; va_start(a, fmt); vfprintf(g_cap, fmt, a); va_end(a);
@@ -1229,6 +1240,35 @@ static void flush_impl(IDirect3DDevice8 *d) {
         if (g_log) fprintf(g_log, "   run \"%s\" (%d) ended by %s\n", text, n, g_why);
         cap("# run \"%s\" (%d) ended by %s\n", text, n, g_why);
     }
+    if (g_textf && (g_cap || !g_textf_cap)) {        /* (a capture's: from its first frame) */
+        int set = -1, unknown = 0;
+        float x = 1e9f, y = 1e9f, bl = NAN;
+        for (int i = 0; i < n; i++) {
+            const elem_t *e = &g_run[i];
+            if (e->g >= 0 && set < 0) set = g_gl[e->g].set;
+            if (e->g >= 0 && isnan(bl)) bl = e->bl;
+            if (e->g < 0 && !e->tex) unknown++;
+            x = fminf(x, e->v[0].x); y = fminf(y, e->v[0].y);
+        }
+        fprintf(g_textf, "f%-4u %-6s x %7.1f y %7.1f baseline %7.1f set %2d  \"", g_frame, g_canvas_pass ? "menu" : "screen", x, y, bl, set);
+        for (int i = 0; i < n; i++) {
+            const elem_t *e = &g_run[g_run_dir < 0 ? n - 1 - i : i];
+            if (e->tex) fputs("[icon]", g_textf);
+            else if (e->g < 0) fputc('?', g_textf);
+            else put_utf8(g_textf, g_gl[e->g].kind == K_SPACE ? ' ' : (unsigned)g_gl[e->g].cp);
+        }
+        fputc('"', g_textf);
+        if (unknown) {                               /* each ? with its rectangle on the font sheet */
+            fputs("   <- ? not recognised:", g_textf);
+            for (int i = 0; i < n; i++) {
+                const elem_t *e = &g_run[i];
+                if (e->g >= 0 || e->tex) continue;
+                int r[4]; rect_of(e->v, r);
+                fprintf(g_textf, " %d,%d %dx%d", r[0], r[1], r[2], r[3]);
+            }
+        }
+        fputc('\n', g_textf);
+    }
     g_why = "";
     if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
@@ -1393,6 +1433,11 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 cont = 1;
             }
             if (g_have_cand) emit_cand(self);
+            if (g_textf && (g_cap || !g_textf_cap) && gi < 0 && !cont) {              /* drawn as the game's: nobody would see it in a run */
+                int r[4]; rect_of(q, r);
+                fprintf(g_textf, "f%-4u %-6s x %7.1f y %7.1f  not recognised: %s rectangle %d,%d %dx%d (drawn as the game's)\n", g_frame,
+                        g_canvas_pass ? "menu" : "screen", q[0].x, q[0].y, titles ? "title-sheet" : "font-sheet", r[0], r[1], r[2], r[3]);
+            }
             if (gi >= 0 || cont) {
                 if ((!cont || g_nrun == MAXRUN) && g_nrun) {
                     const elem_t *l = &g_run[g_nrun - 1];
@@ -1658,7 +1703,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
         g_p_layout += a * (g_t_layout - g_p_layout); g_p_lookup += a * (g_t_lookup - g_p_lookup); g_p_repl += a * (g_t_repl - g_p_repl);
         g_t_layout = g_t_lookup = g_t_repl = 0;
     }
-    if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; }
+    if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; if (g_textf && g_textf_cap) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; } }
     if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;
     if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
@@ -1963,9 +2008,20 @@ EXPORT int hdui_capture(const char *path, int frames) {
     if (g_cap_dir[0]) { char t[MAX_PATH]; snprintf(t, sizeof t, "%s\\tex", g_cap_dir); CreateDirectoryA(t, NULL); }
     g_cap_next = fopen(path, "w");
     g_ndumped = 0;
+    if (g_cap_next && g_cap_dir[0] && !g_textf) {         /* its text, beside it */
+        char t[MAX_PATH]; snprintf(t, sizeof t, "%s\\text.txt", g_cap_dir);
+        if ((g_textf = fopen(t, "w")) != NULL) g_textf_cap = 1;
+    }
     g_cap_frames = frames > 0 ? frames : 1;
     if (g_cap_next) fprintf(g_cap_next, "# hdui capture, back buffer %u wide\n", g_bb_w);
     return g_cap_next ? 0 : -1;
+}
+
+/* the text hdui reads, run by run, to a file (see g_textf), until called again with NULL */
+EXPORT int hdui_textlog(const char *path) {
+    if (g_textf) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; }
+    if (path && path[0]) g_textf = fopen(path, "w");
+    return path && path[0] && !g_textf ? -1 : 0;
 }
 
 /* for replay_cap.exe: a draw it does not make again (from a vertex buffer, or untransformed) still ends a run */

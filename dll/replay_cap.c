@@ -3,7 +3,9 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netarrowstyle (glass|cursor).
+ * netwindow (on|off), nettitle (a word, or game), netarrowstyle (glass|cursor), text=<file> (the text hdui read, run
+ * by run, as text.txt beside a capture).
+ * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
  * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
  * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second
@@ -66,6 +68,29 @@ static IDirect3DTexture8 *stand_in(IDirect3DDevice8 *dev, const char *id, UINT w
     return t;
 }
 
+/* the back buffer as a BMP */
+static int save_bmp(IDirect3DSurface8 *bb, const char *path) {
+    D3DLOCKED_RECT lr;
+    if (FAILED(IDirect3DSurface8_LockRect(bb, &lr, NULL, D3DLOCK_READONLY))) { printf("lock failed\n"); return 2; }
+    FILE *f = fopen(path, "wb");
+    if (!f) { IDirect3DSurface8_UnlockRect(bb); printf("cannot write %s\n", path); return 2; }
+    uint32_t rowb = BW * 3, fsize = 54 + rowb * BH;
+    uint8_t hdr[54] = { 'B', 'M' };
+    memcpy(hdr + 2, &fsize, 4); uint32_t off = 54, dib = 40, wd = BW, ht = BH; uint16_t planes = 1, bpp = 24;
+    memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &dib, 4); memcpy(hdr + 18, &wd, 4); memcpy(hdr + 22, &ht, 4);
+    memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
+    fwrite(hdr, 1, 54, f);
+    static uint8_t row[BW * 3];
+    for (int y = BH - 1; y >= 0; y--) {
+        const uint32_t *px = (const uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch);
+        for (int x = 0; x < BW; x++) { row[x * 3] = px[x] & 255; row[x * 3 + 1] = (px[x] >> 8) & 255; row[x * 3 + 2] = (px[x] >> 16) & 255; }
+        fwrite(row, 1, sizeof row, f);
+    }
+    fclose(f);
+    IDirect3DSurface8_UnlockRect(bb);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 6) { printf("usage: replay_cap dll sheet glyphs capture.txt out.bmp [runlog] [setting=value ...]\n"); return 2; }
     static uint8_t ref[0x10000];
@@ -77,7 +102,8 @@ int main(int argc, char **argv) {
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
     char *text = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
     snprintf(g_texdir, sizeof g_texdir, "%s", argv[4]);              /* <capture's folder>\tex */
-    { char *sl = strrchr(g_texdir, '\\'); if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
+    { char *sl = strrchr(g_texdir, '\\'), *s2 = strrchr(g_texdir, '/'); if (s2 > sl) sl = s2;   /* (either slash) */
+      if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
 
     HMODULE m = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
@@ -133,6 +159,8 @@ int main(int argc, char **argv) {
         void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
+        int (*textlog)(const char *) = (void *)GetProcAddress(m, "hdui_textlog");
+        if (textlog && !strcmp(k, "text")) textlog(v);
         void (*arrows)(int) = (void *)GetProcAddress(m, "hdui_netarrowstyle");
         if (arrows && !strcmp(k, "netarrowstyle")) arrows(!strcmp(v, "cursor"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
@@ -144,7 +172,8 @@ int main(int argc, char **argv) {
      * bound later is that target */
     struct { UINT w, h; IDirect3DTexture8 *t; IDirect3DSurface8 *s; } rts[8]; int nrt = 0;
     static uint8_t vbuf[1 << 20];
-    int saved = 0;
+    int saved = 0, frames = 0, frame = 0;
+    for (const char *s = text; s; s = strchr(s, '\n')) { if (*s == '\n') s++; if (*s == 'F') frames++; }
     int trace = getenv("REPLAY_TRACE") != NULL, shader = 0;   /* shader: the game's own vertex declaration is set */
     for (int pass = 0; pass < 3 && !saved; pass++) {     /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
         if (pass == 2 && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
@@ -214,7 +243,17 @@ int main(int argc, char **argv) {
             } else if (c == 'F') {
                 IDirect3DDevice8_EndScene(dev);
                 if (pass < 2) { IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL); }
-                else saved = 1;
+                else if (frames > 1 && frame < frames - 1) {   /* each frame of several saved, then on to the next */
+                    char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
+                    char *dot = strrchr(out, '.'); if (dot) *dot = 0;
+                    snprintf(out + strlen(out), sizeof out - strlen(out), "_%03d.bmp", frame++);
+                    if (save_bmp(bb, out)) return 2;
+                    IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+                    IDirect3DDevice8_BeginScene(dev);
+                    if (!e) break;
+                    *e = '\n'; p = e + 1;
+                    continue;
+                } else saved = 1;
                 if (e) *e = '\n';
                 break;
             }
@@ -226,21 +265,12 @@ int main(int argc, char **argv) {
     if (drepl) { double r[4]; drepl(r); printf("replacements bound %g, checked %g, last hash ..%08lx, drawn smoothly %g\n", r[0], r[1], (unsigned long)r[2], r[3]); }
     double s[11]; stats(s);
     printf("%g runs, %g glyphs laid out\n", s[9], s[10]);
-    if (FAILED(IDirect3DSurface8_LockRect(bb, &lr, NULL, D3DLOCK_READONLY))) { printf("lock failed\n"); return 2; }
-    f = fopen(argv[5], "wb");
-    uint32_t rowb = BW * 3, fsize = 54 + rowb * BH;
-    uint8_t hdr[54] = { 'B', 'M' };
-    memcpy(hdr + 2, &fsize, 4); uint32_t off = 54, dib = 40, wd = BW, ht = BH; uint16_t planes = 1, bpp = 24;
-    memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &dib, 4); memcpy(hdr + 18, &wd, 4); memcpy(hdr + 22, &ht, 4);
-    memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
-    fwrite(hdr, 1, 54, f);
-    static uint8_t row[BW * 3];
-    for (int y = BH - 1; y >= 0; y--) {
-        const uint32_t *px = (const uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch);
-        for (int x = 0; x < BW; x++) { row[x * 3] = px[x] & 255; row[x * 3 + 1] = (px[x] >> 8) & 255; row[x * 3 + 2] = (px[x] >> 16) & 255; }
-        fwrite(row, 1, sizeof row, f);
+    if (frames > 1) {
+        char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
+        char *dot = strrchr(out, '.'); if (dot) *dot = 0;
+        snprintf(out + strlen(out), sizeof out - strlen(out), "_%03d.bmp", frame);
+        printf("%d frames saved\n", frame + 1);
+        return save_bmp(bb, out);
     }
-    fclose(f);
-    IDirect3DSurface8_UnlockRect(bb);
-    return 0;
+    return save_bmp(bb, argv[5]);
 }
