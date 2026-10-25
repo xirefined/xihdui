@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.27
+
+- netfade: the network window's numbers and arrows are fully opaque while the window is on screen, and fade out
+  (or in) over a fifth of a second as it goes (or comes). They were faded by the window background's alpha, which the
+  game draws at 2 or so: one step down left them half transparent.
+
 ## 0.8.26
 
 - The white submenu triangles in the menu buttons: their back (the straight side) darkens in a smooth gradient into

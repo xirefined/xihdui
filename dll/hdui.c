@@ -97,7 +97,9 @@ static int g_net_fade;                           /* the numbers and arrows only 
  * title; the arrows the small pieces there (the frame's pieces are at its edges, or larger). */
 static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
 static float g_nbox[4], g_nbox_cur[4];          /* the network window's box (its background): last frame and this one */
-static DWORD g_nbox_a, g_nbox_amax = 1;          /* its background's alpha this frame (0: not drawn), and the most seen */
+static DWORD g_nbox_a;                           /* its background was drawn this frame */
+static float g_net_fa = 1;                       /* with netfade on: how much the contents show, 0-1 (see net_frame) */
+static DWORD g_net_fa_t;                         /* when that was last moved */
 static float g_seen_box[4], g_abox[4];          /* the box the contents were seen in: this frame, and with the anchor */
 static float g_net_prev[4];                     /* where the contents were last frame (the game's places), or 0s */
 static int net_area(const void *v) {
@@ -127,8 +129,9 @@ static int net_inside(float x0, float y0, float x1, float y1, float top) {
     const float *p = g_net_prev;
     return p[2] > p[0] && x0 >= p[0] - 3.0f && x1 <= p[2] + 3.0f && y0 >= p[1] - 3.0f && y1 <= p[3] + 3.0f;
 }static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
-/* with netfade on, how opaque the contents are: as the window's background is this frame (0: not on screen) */
-static float net_alpha(void) { return !g_net_fade ? 1.0f : g_nbox_a ? fminf((float)g_nbox_a / (float)g_nbox_amax, 1.0f) : 0.0f; }
+/* with netfade on, how opaque the contents are: they fade in while the window is on screen and out when it is not,
+ * over a fifth of a second (the window's background is drawn at an alpha of 2 or so: too coarse to fade by) */
+static float net_alpha(void) { return !g_net_fade ? 1.0f : g_net_fa; }
 static void fade_c(DWORD *c, float f) { *c = (*c & 0xffffff) | (DWORD)((*c >> 24) * f + 0.5f) << 24; }
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
@@ -141,6 +144,12 @@ static void net_frame(void) {                    /* at Present: this frame's ext
      * the numbers in it, which would otherwise go back to their own size */
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
     else if (++g_nbox_age > 120) memset(g_nbox, 0, sizeof g_nbox);
+    {                                            /* the contents' fade, for the next frame */
+        DWORD now = GetTickCount();
+        float step = g_net_fa_t ? (float)(now - g_net_fa_t) / 200.0f : 1.0f;
+        g_net_fa_t = now;
+        g_net_fa = g_nbox_a ? fminf(g_net_fa + step, 1.0f) : fmaxf(g_net_fa - step, 0.0f);
+    }
     memset(g_nbox_cur, 0, sizeof g_nbox_cur); g_nbox_a = 0;
     if (g_net_r > 0) {
         g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox);
@@ -1488,7 +1497,7 @@ game:
         UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
         if (net_area(q) && q[0].y < ch * 0.05f && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
-            g_nbox_a = q[0].c >> 24; if (g_nbox_a > g_nbox_amax) g_nbox_amax = g_nbox_a;
+            g_nbox_a = 1;
         }
         if (!g_net_window) {
             if (in_nbox(q, 4)) return D3D_OK;
