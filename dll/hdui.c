@@ -237,8 +237,8 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
-#define TEXT_CURSOR 105                    /* ... the menu cursor's sheet */
-#define CURSOR_SHIFT 3.0f                  /* the menu cursor drawn this far left (canvas pixels): its tip clear of the text */
+#define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
+static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
@@ -367,6 +367,8 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
     if (!want && g_on_swap && g_canvas_pass && g_tex0) {   /* every replacement is menu art: only the canvas is looked at */
         IDirect3DBaseTexture8 *r = replacement(g_tex0);
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
+        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].bars == 3 && g_cursor_style && g_repl[g_repl_idx].extra)   /* (the cursor's other style) */
+            t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
     return ORIG(SetTex_t, V_SETTEX)(self, 0, t);
@@ -2308,17 +2310,6 @@ game:
             return hr;
         }
     }
-    /* The menu cursor: a little left of where the game puts it, its tip clear of the item's first letter (the HD
-     * cursor is crisp where the game's was faint and blurred, so it covered the letter) */
-    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
-        g_repl[g_bound_repl].bars == 3 && is_quad((const vtx_t *)data)) {
-        vtx_t c[4]; memcpy(c, data, sizeof c);
-        for (int i = 0; i < 4; i++) c[i].x -= CURSOR_SHIFT;
-        struct saved s2 = before_draw(self);
-        HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-        after_draw(self, s2);
-        return hr2;
-    }
     /* The scroll bar (the scroll sheet). Its track (texels 56-64, all its length): the game adds it faintly onto what
      * is behind, and it hangs a few pixels past its window's edge, so beside the thumb the scene shows through it (a
      * brown line over stone and earth): drawn blended over, nearly opaque, nothing shows through it. Its thumb: the game draws it from texels 58-64 of the track, one right of where it
@@ -2918,6 +2909,8 @@ EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 /* a space before a capital straight after a small letter in a label ("MasterLevels", "PortBastok"): 1 on */
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
+/* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
+EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */

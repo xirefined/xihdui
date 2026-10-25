@@ -31,6 +31,12 @@ local function check_size(v)
     if (n ~= nil and n >= 0.5 and n <= 3) then return tostring(n); end
     return nil, 'a number from 0.5 to 3 (1 is the game\'s size)';
 end
+local function check_cursorstyle(v)
+    v = tostring(v):lower();
+    if (v == 'crystal' or v == 'glass') then return 'crystal'; end
+    if (v == 'faithful' or v == 'game') then return 'faithful'; end
+    return nil, 'crystal or faithful';
+end
 local function check_onoff(v)
     v = tostring(v):lower();
     if (v == 'on' or v == '1' or v == 'true' or v == 'yes') then return 'on'; end
@@ -217,6 +223,9 @@ core.settings = {
     { key = 'promptbutton', group = 'Menus', label = 'Controller button for the window options', default = 'auto', check = check_promptbutton,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return v == 'auto' and 'the one bound in the game\'s gamepad settings' or ('the ' .. v .. ' face button'); end },
+    { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'crystal', check = check_cursorstyle,
+      apply = function (lib, v) if (lib.hdui_cursorstyle ~= nil) then lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end end,
+      words = function (v) return v == 'faithful' and 'faithful (the game\'s facets and opacity)' or 'a crystal (the game\'s colours and opacity, light on its ridges)'; end },
     { key = 'wordspace', group = 'Menus', label = 'Space between run-together words', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'a space before a capital after a small letter ("Master Levels", "Port Bastok")' or 'as the game writes them ("MasterLevels")'; end },
@@ -239,7 +248,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end

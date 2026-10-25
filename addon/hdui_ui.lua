@@ -21,6 +21,7 @@ local TIPS = {
     nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
     netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
     netarrows = 'The green arrows beside the connection numbers.',
+    cursorstyle = 'Crystal: the game\'s colours and see-through facets, with light along its ridges and edges and a glint at the tip.\nFaithful: the game\'s facets and opacity, nothing added.',
     wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nOff: as the game writes them.',
     netfade = 'On: the connection numbers and arrows show only while the Network window does, fading in and out with it.\nOff: as the game draws them (they stay when the window has gone).',
 };
@@ -200,6 +201,12 @@ local function draw_promptkey(imgui, env, s)
         { 'plain', 'Plain +', 'The game\'s +.' },
     });
 end
+local function draw_cursorstyle(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'crystal', 'Crystal', 'The game\'s colours and see-through facets, light along its ridges and edges, a glint at the tip.' },
+        { 'faithful', 'Faithful', 'The game\'s facets and opacity, nothing added.' },
+    });
+end
 local function draw_promptbutton(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'auto', 'As bound', 'The button bound to the window\'s options in the game\'s gamepad settings.' },
@@ -238,7 +245,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

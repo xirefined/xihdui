@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.65
+
+- `/hdui cursorstyle crystal|faithful` (Menus, "Menu cursor"): both cursors ship, to compare in game (faithful: the
+  game's facets and opacity, nothing added). The cursor is drawn where the game puts it again (0.8.64's shift
+  moved it everywhere).
+
 ## 0.8.64
 
 - The menu cursor is a cut crystal in the game's own colours, as see-through as the game's (its opacity fitted facet
