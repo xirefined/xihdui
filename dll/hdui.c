@@ -1775,7 +1775,19 @@ game:
         if (!g_net_window) {
             if (in_nbox(q, 4)) return D3D_OK;
             vtx_t w[4]; memcpy(w, q, sizeof w);
-            if (help_widen(w, 4)) { struct saved s2 = before_draw(self); HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride); after_draw(self, s2); return hr2; }
+            if (help_widen(w, 4)) {
+                /* (a corner the game fades, its vertex alpha differing across it: the corners' faded copy, without
+                 * the upright edges, as in the draws below) */
+                IDirect3DBaseTexture8 *fd = NULL;
+                if (g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].faded && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd)
+                    for (int i = 1; i < 4 && !fd; i++) if ((w[i].c >> 24) != (w[0].c >> 24)) fd = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
+                struct saved s2 = before_draw(self);
+                if (fd) ORIG(SetTex_t, V_SETTEX)(self, 0, fd);
+                HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride);
+                if (fd) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+                after_draw(self, s2);
+                return hr2;
+            }
         }
     }
     /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data

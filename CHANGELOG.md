@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.37
+
+- The widened Help window's right corners use the corners' faded copy where the game fades them (as other windows'
+  corners do since 0.8.10): the faint upright line at its right edge is gone.
+
 ## 0.8.36
 
 - The Help line keeps its own scroll through the game's loop: the game's line runs on past its end into its start,
