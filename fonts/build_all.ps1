@@ -94,6 +94,13 @@ try {
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
             if ($tb) { $pairs += @('out\ref\titlebutton.tex', 'out\ui\titlebutton.png') }
         }
+        if ((Test-Path out\ref\token.tex) -and (Test-Path out\ref\token_photo.jpg) -and (Test-Path out\ref\token_photo2.jpg)) {
+            # the title screen's security token: from the pictures the user supplied (not committed)
+            if (-not (fresh @('out\ui\token.png') @('..\ui\securetoken.py', 'out\ref\token.tex', 'out\ref\token_photo.jpg', 'out\ref\token_photo2.jpg'))) {
+                py ..\ui\securetoken.py out\ref\token.tex out\ref\token_photo.jpg out\ref\token_photo2.jpg out\ui\token.png | Out-Null
+            }
+            $pairs += @('out\ref\token.tex', 'out\ui\token.png')
+        }
         if (Test-Path out\ref\icons128.tex) {            # the small icon sheet: enlarged, the music note drawn again
             py ..\ui\icons128.py out\ref\icons128.tex out\ui\icons128.png | Out-Null
             $pairs += @('out\ref\icons128.tex', 'out\ui\icons128.png')

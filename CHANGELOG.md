@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.59
+
+- The title screen's security token ("Secured") in HD: from the token's own product pictures (supplied, not
+  committed: `fonts\outef	oken_photo.jpg` and `token_photo2.jpg`), its LCD empty, without its key ring, the
+  label's arrow drawn across the first picture covered from the second (fitted onto it), its edge smooth
+  (`ui\securetoken.py`).
+
 ## 0.8.58
 
 - The character list's hint reads ": Manage Settings" (it was "Settings Management", squeezed and sticking out of its
