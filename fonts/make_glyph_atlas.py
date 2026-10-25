@@ -204,16 +204,29 @@ def build_punct(setno, fpath, caps, fitj):
     for ch in NAME_PUNCT:
         W, H = int(float(caps) * 2 * R) * SS, int(float(caps) * 2.2 * R) * SS
         px0, py0 = 6 * R * SS, int(float(caps) * 1.6 * R * SS)
-        im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
-        xs = XS * (0.72 if ch == '\u2026' else 1.0)   # the ellipsis as tight as the game's three dots
-        im = im.transform(im.size, Image.AFFINE, (1 / xs, 0, px0 - px0 / xs, 0, 1, 0), resample=Image.BILINEAR)
+        im = Image.new('L', (W, H), 0)
+        xs = XS
+        if ch == '\u2026':
+            # three periods, a little smaller than the font's, apart enough that their outlines only meet: the font's
+            # own ellipsis sits so tight that the outlines run together into one bold blot
+            fdot = ImageFont.truetype(fpath, int(round(size * 0.88)))
+            l0, t0, r0, b0 = fdot.getbbox('.', anchor='ls')
+            pitch = (r0 - l0) * XS + 1.5 * ol['radius_px'] * R * SS     # (outlines just meeting)
+            for i in range(3):
+                d = Image.new('L', (W, H), 0); ImageDraw.Draw(d).text((px0, py0), '.', font=fdot, fill=255, anchor='ls')
+                d = d.transform(d.size, Image.AFFINE, (1 / XS, 0, px0 - px0 / XS - i * pitch / XS, 0, 1, 0), resample=Image.BILINEAR)
+                im = Image.fromarray(np.maximum(np.asarray(im), np.asarray(d)))
+            ell_adv = (2 * pitch + (r0 - l0) * XS + 0.3 * R * SS) / (R * SS)
+        else:
+            ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
+            im = im.transform(im.size, Image.AFFINE, (1 / xs, 0, px0 - px0 / xs, 0, 1, 0), resample=Image.BILINEAR)
         k = int(round(fit['weight_px'] * R * SS))
         if k > 0: im = im.filter(ImageFilter.MaxFilter(2 * k + 1))
         f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
         ink = ink_of(f, ol['radius_px'] * R)
         ys_, xs_ = np.nonzero(ink > 0.002)
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
-        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=fnt.getlength(ch) / (R * SS) * xs,
+        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=ell_adv if ch == '\u2026' else fnt.getlength(ch) / (R * SS) * xs,
                           sq=0.0, base=0.0, outl=ol['colour'],
                           slot=dict(fill=f[t:b, l:r], ink=ink[t:b, l:r], flum=np.full((b - t, r - l), ol['fill']), ox=px0 / SS - l, oy=py0 / SS - t)))
     return items

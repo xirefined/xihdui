@@ -2,7 +2,8 @@
  * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
- * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off).
+ * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * netwindow (on|off), nettitle (a word, or game).
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
  * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
  * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second
@@ -128,6 +129,10 @@ int main(int argc, char **argv) {
         void (*net)(float, int) = (void *)GetProcAddress(m, "hdui_net");
         if (net && !strcmp(k, "netsize")) net((float)atof(v), -1);
         if (net && !strcmp(k, "nettext")) net(-1, !strcmp(v, "on"));
+        void (*netwin)(int) = (void *)GetProcAddress(m, "hdui_netwindow");
+        void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
+        if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
+        if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
     }
 

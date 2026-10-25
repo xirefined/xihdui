@@ -152,7 +152,18 @@ local function draw_pills(imgui, env, s)
     });
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs };
+-- a title: the game's, a few words to pick from, or (by command) any word, shown as its own choice when set
+local function draw_title(imgui, env, s)
+    local v = env.core.values[s.key];
+    local choices = { { 'game', 'Network', 'The game\'s title.' }, { 'Distance', 'Distance' }, { 'Ping', 'Ping' }, { 'Connection', 'Connection' } };
+    local listed = false;
+    for _, c in ipairs(choices) do if (c[1] == v) then listed = true; end end
+    if (not listed) then choices[#choices + 1] = { v, v }; end
+    for _, c in ipairs(choices) do c[3] = c[3] or 'Any other word: /hdui nettitle <word>'; end
+    draw_choice(imgui, env, s, choices);
+end
+
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

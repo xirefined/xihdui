@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.13
+
+(0.8.12 was a test build of the same work.)
+
+- 33/50 back where the game puts it; with the font's own characters its slash leans more, as a fraction's does.
+- Menu labels: every letter of a stretch of the label font at one width (the game draws i, t and l narrower, which
+  squeezed them: "Switch Target"); round letters (c, o, a, S) dip half as far below the baseline.
+- With the font's own characters, the plus beside a number ("54 +4" in the status window) sits on the digits' middle.
+- The ellipsis after a shortened party name: three periods apart enough that their outlines only meet, a little
+  smaller (the font's own ran together into one bold blot).
+- Damage numbers are drawn after the names, so a name no longer covers one: their draws are kept, with their
+  states, and made when the scene ends.
+- The network window: can be hidden (`/hdui netwindow off`), the Help window widened into its place; and given
+  another title (`/hdui nettitle Distance`, or a choice in the window), set as closely as the game sets "Network".
+  The Help window's text does not grow with it: the game draws only as much as fits its own width.
+- The network window's numbers and arrows are found from this frame's window, not from the alpha they are drawn
+  with or last frame's window, so they no longer jump while the window fades in or out; they are centred in it.
 ## 0.8.11
 
 - With the font's own characters, a count the game draws as a staggered fraction (33/50 in the item list's title)

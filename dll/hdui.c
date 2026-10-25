@@ -74,6 +74,7 @@ static IDirect3DBaseTexture8 *g_font;      /* the game's sheet, once recognised 
                                               * sheet is bound in its place, nothing else keeps it alive for the game) */
 static IDirect3DBaseTexture8 *g_tex0;      /* what the game bound on stage 0 (held: set_tex0) */
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (below) */
+static void defer_draw(IDirect3DDevice8 *d);   /* the scene's damage numbers, drawn after its names */
 static int g_swapped;                      /* stage 0 holds g_hd in place of g_font */
 static int g_rt_full = 1;                  /* the target is full size: the 3D scene, or the menu canvas drawn at 4x */
 static int g_canvas_pass;                  /* the target is the menu canvas, drawn at 4x (canvas.c) */
@@ -86,35 +87,45 @@ float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
-/* the window they sit in (its background, below its title line), seen last frame and this one */
-static float g_win[4], g_win_cur[4], g_tline, g_tline_cur;
-/* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them
- * are scaled about one point, the middle of the two together (as seen last frame), so they shrink together and stay
- * centred in the window; hidden, both go. The arrows are told apart from the window's own small pieces (the title
- * line's ends, the frame) by the alpha the game draws them with (0x91) and by lying in the numbers' band. */
-static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay, g_band_t, g_band_b;
+/* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
+ * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
+ * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
+ * before what is in it), so nothing jumps while the window fades in or out: the middle of the contents is last
+ * frame's while the window has not moved, else the window's own. The numbers are the text in the window below its
+ * title; the arrows the small pieces there (the frame's pieces are at its edges, or larger). */
+static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
+static float g_nbox[4], g_nbox_cur[4];          /* the network window's box (its background): last frame and this one */
+static float g_seen_box[4], g_abox[4];          /* the box the contents were seen in: this frame, and with the anchor */
 static int net_area(const void *v) {
     const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     return cw && q[0] > cw * 0.84f && q[1] < ch * 0.1f;
 }
-static void net_seen(float l, float r, float t, float b) { if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
-static void net_anchor(float *ax, float *ay) {
-    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-    *ax = g_net_ax > 0 ? g_net_ax : cw * 0.965f;
-    *ay = g_net_ay > 0 ? g_net_ay : ch * 0.055f;
+static const float *nbox(void) { return g_nbox_cur[2] > g_nbox_cur[0] ? g_nbox_cur : g_nbox[2] > g_nbox[0] ? g_nbox : NULL; }
+static void net_seen(float l, float r, float t, float b) { const float *x = nbox(); if (x) memcpy(g_seen_box, x, sizeof g_seen_box); if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
+/* (ax, ay): the point the contents are scaled about; (wx, wy): where it goes */
+static int net_place(float *ax, float *ay, float *wx, float *wy) {
+    const float *b = nbox();
+    if (!b) return 0;
+    *wx = (b[0] + b[2]) * 0.5f; *wy = (b[1] + 5.5f + b[3]) * 0.5f;      /* below the title line (5.5: its three rows) */
+    int same = fabsf(g_abox[0] - b[0]) < 0.5f && fabsf(g_abox[1] - b[1]) < 0.5f && fabsf(g_abox[2] - b[2]) < 0.5f && fabsf(g_abox[3] - b[3]) < 0.5f;
+    if (same && g_net_ax > 0) { *ax = g_net_ax; *ay = g_net_ay; } else { *ax = *wx; *ay = *wy; }
+    return 1;
 }
-/* where the content's middle goes: the middle of the window below its title line (or where it was, if no window) */
-static void net_target(float ax, float ay, float *wx, float *wy) {
-    if (g_win[2] > g_win[0]) {
-        float top = g_tline > g_win[1] && g_tline < g_win[3] ? g_tline : g_win[1];
-        *wx = (g_win[0] + g_win[2]) * 0.5f; *wy = (top + g_win[3]) * 0.5f;
-    } else { *wx = ax; *wy = ay; }
-}
-static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
+/* inside the window, below its title line (top: how far below the window's top) and above its bottom line */
+static int net_inside(float x0, float y0, float x1, float y1, float top) {
+    const float *b = nbox();
+    return b && x0 >= b[0] && x1 <= b[2] && y0 >= b[1] + top && y1 <= b[3] - 3.0f;
+}static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
+/* The network window can be hidden, the Help window to its left widened into its place, and given another title.
+ * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
+static int g_net_window = 1;                     /* 0: hidden */
+static char g_net_title[16];                     /* its title, or "" for the game's */
+static int g_retitled; static float g_title_cx, g_title_extra;   /* (and the game's tightening of each gap) */  /* the run being drawn is the title retitled: centred here */
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
-    if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; g_band_t = g_net_t; g_band_b = g_net_b; }
-    memcpy(g_win, g_win_cur, sizeof g_win); memset(g_win_cur, 0, sizeof g_win_cur); g_tline = g_tline_cur; g_tline_cur = 0;
+    memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); memset(g_nbox_cur, 0, sizeof g_nbox_cur);
+    if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox); }
+    else { g_net_ax = g_net_ay = 0; memset(g_abox, 0, sizeof g_abox); }
     g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
 }
 static UINT g_bb_w;                        /* back buffer width */
@@ -428,6 +439,7 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
 static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSurface8 *rt, IDirect3DSurface8 *z) {
     if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
+    defer_draw(self);                              /* the scene's damage numbers, before it is left */
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
         g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2.5f;
@@ -587,6 +599,26 @@ static int nudge(IDirect3DDevice8 *d, uint8_t *v, UINT nv, UINT stride) {
 
 /* --- relayout ---------------------------------------------------------------------------------------------------- */
 typedef struct { float x, y, z, rhw; DWORD c; float u, v; } vtx_t;          /* the game's glyph quads: fvf 0x144 */
+static int in_nbox(const vtx_t *q, int nv) {     /* a draw of the network window (its pieces, title and numbers) */
+    const float *b = nbox();
+    if (!b) return 0;
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+    for (int i = 0; i < nv; i++) { x0 = fminf(x0, q[i].x); x1 = fmaxf(x1, q[i].x); y0 = fminf(y0, q[i].y); y1 = fmaxf(y1, q[i].y); }
+    return x0 >= b[0] - 2 && x1 <= b[2] + 14 && y0 >= b[1] - 8 && y0 < b[3] - 1 && y1 <= b[3] + 3;
+}
+/* the Help window's pieces at its right edge (just left of the network window, in its band): moved right (a corner,
+ * a side) or widened (the background, the lines along the top and bottom) by the network window's width */
+static int help_widen(vtx_t *q, int nv) {
+    const float *b = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;   /* (last frame's: the Help window is drawn before it) */
+    if (!b || nv != 4) return 0;
+    float l = b[0], x0 = fminf(q[0].x, q[2].x), x1 = fmaxf(q[1].x, q[3].x), y0 = fminf(q[0].y, q[1].y), y1 = fmaxf(q[2].y, q[3].y);
+    if (!(x1 >= l - 30 && x1 <= l + 0.5f && y0 >= b[1] - 8 && y0 < b[3] - 1 && y1 <= b[3] + 3)) return 0;
+    float d = b[2] - (l - 2);
+    if (x0 >= l - 30) { for (int i = 0; i < 4; i++) q[i].x += d; return 1; }
+    float dudx = (q[1].u - q[0].u) / fmaxf(q[1].x - q[0].x, 1e-3f);
+    q[1].x += d; q[3].x += d; q[1].u += d * dudx; q[3].u += d * dudx;
+    return 1;
+}
 #pragma pack(push, 1)
 typedef struct { int16_t cx, cy, cw, ch; uint16_t cp, kind; float base, adv; uint16_t fs[4], is[4]; float ox, oy, sq; uint16_t set, res; } glyph_t;
 typedef struct { uint16_t a, b; float v; } kpair_t;
@@ -604,6 +636,7 @@ static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepo
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
 static int g_apos[8];                       /* each small-font set's apostrophe, or -1 */
+static float g_flat_desc[8];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
 #define MAXRUN 96
@@ -740,18 +773,70 @@ static float kern(uint16_t a, uint16_t b) {
 /* quads as triangle lists, so a whole layer of a name is one draw */
 typedef struct { vtx_t v[MAXRUN * 6]; int n; } batch_t;
 static batch_t g_batch;
+static float g_skew;                        /* glyphs leaned further: the top moved right by this much of the height */
 static void add_quad(batch_t *b, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, const vtx_t *src) {
     if (b->n + 6 > MAXRUN * 6) return;
-    vtx_t tl = { x0, y0, src->z, src->rhw, src->c, u0, v0 }, tr = { x1, y0, src->z, src->rhw, src->c, u1, v0 };
-    vtx_t bl = { x0, y1, src->z, src->rhw, src->c, u0, v1 }, br = { x1, y1, src->z, src->rhw, src->c, u1, v1 };
+    float sk = g_skew * (y1 - y0) * 0.5f;
+    vtx_t tl = { x0 + sk, y0, src->z, src->rhw, src->c, u0, v0 }, tr = { x1 + sk, y0, src->z, src->rhw, src->c, u1, v0 };
+    vtx_t bl = { x0 - sk, y1, src->z, src->rhw, src->c, u0, v1 }, br = { x1 - sk, y1, src->z, src->rhw, src->c, u1, v1 };
     vtx_t *o = &b->v[b->n];
     o[0] = tl; o[1] = tr; o[2] = bl; o[3] = tr; o[4] = br; o[5] = bl;
     b->n += 6;
 }
+/* --- damage numbers drawn last in the scene ---------------------------------------------------------------------
+ * The game draws the damage numbers before the names, so a name drawn after a number covers it where they meet. A
+ * damage number's draws are kept (their vertices and the states they are drawn with) and made when the scene ends:
+ * at the next render-target change, EndScene or Present. */
+static const D3DRENDERSTATETYPE DEF_RS[] = { D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_ZFUNC, D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND,
+    D3DRS_DESTBLEND, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, D3DRS_CULLMODE, D3DRS_FOGENABLE };
+static const D3DTEXTURESTAGESTATETYPE DEF_TSS[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1,
+    D3DTSS_ALPHAARG2, D3DTSS_MINFILTER, D3DTSS_MAGFILTER, D3DTSS_MIPFILTER, D3DTSS_ADDRESSU, D3DTSS_ADDRESSV };
+#define NDEF_RS (sizeof DEF_RS / sizeof DEF_RS[0])
+#define NDEF_TSS (sizeof DEF_TSS / sizeof DEF_TSS[0])
+typedef struct { int first, n; DWORD rs[NDEF_RS], tss[NDEF_TSS], tss1[2], fvf; } dgroup_t;
+#define DEF_V 6144
+static vtx_t g_dv[DEF_V];
+static dgroup_t g_dg[96];
+static int g_ndv, g_ndg, g_defer;           /* g_defer: the run being drawn is a damage number */
+static int g_defer_dmg = 1;                 /* the setting */
+static void states_get(IDirect3DDevice8 *d, dgroup_t *g) {
+    for (unsigned i = 0; i < NDEF_RS; i++) IDirect3DDevice8_GetRenderState(d, DEF_RS[i], &g->rs[i]);
+    for (unsigned i = 0; i < NDEF_TSS; i++) IDirect3DDevice8_GetTextureStageState(d, 0, DEF_TSS[i], &g->tss[i]);
+    IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_COLOROP, &g->tss1[0]);
+    IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_ALPHAOP, &g->tss1[1]);
+    IDirect3DDevice8_GetVertexShader(d, &g->fvf);
+}
+static void states_set(IDirect3DDevice8 *d, const dgroup_t *g) {
+    for (unsigned i = 0; i < NDEF_RS; i++) ORIG(SetRS_t, V_SETRS)(d, DEF_RS[i], g->rs[i]);
+    for (unsigned i = 0; i < NDEF_TSS; i++) ORIG(SetTSS_t, V_SETTSS)(d, 0, DEF_TSS[i], g->tss[i]);
+    ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, g->tss1[0]);
+    ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, g->tss1[1]);
+    ORIG(SetVS_t, V_SETVS)(d, g->fvf);
+}
+static int defer_batch(IDirect3DDevice8 *d, const batch_t *b) {
+    if (g_ndg == (int)(sizeof g_dg / sizeof g_dg[0]) || g_ndv + b->n > DEF_V) return 0;   /* full: drawn now */
+    dgroup_t *g = &g_dg[g_ndg++];
+    g->first = g_ndv; g->n = b->n;
+    memcpy(&g_dv[g_ndv], b->v, b->n * sizeof(vtx_t)); g_ndv += b->n;
+    states_get(d, g);
+    return 1;
+}
+static void defer_draw(IDirect3DDevice8 *d) {
+    if (!g_ndg) return;
+    dgroup_t now; states_get(d, &now);
+    ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
+    for (int i = 0; i < g_ndg; i++) {
+        states_set(d, &g_dg[i]);
+        ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, g_dg[i].n / 3, &g_dv[g_dg[i].first], sizeof(vtx_t));
+    }
+    states_set(d, &now);
+    ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
+    g_ndg = g_ndv = 0;
+}
 static void draw_batch(IDirect3DDevice8 *d, batch_t *b) {
     if (!b->n) return;
     if (g_on_top == 1 && !g_canvas_pass && nudge(d, (uint8_t *)b->v, b->n, sizeof(vtx_t))) g_stats_nudged++;
-    ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, b->n / 3, b->v, sizeof(vtx_t));
+    if (!(g_defer && g_atlas && defer_batch(d, b))) ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, b->n / 3, b->v, sizeof(vtx_t));
     b->n = 0;
 }
 static void draw_quad(IDirect3DDevice8 *d, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, const vtx_t *src) {
@@ -934,6 +1019,15 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 kn[i] = kern(P->cp, G->cp) * (small[i] ? 0.47f * sx : rsx);
         }
     }
+    /* The game draws narrow letters of the label font (i, t, l) narrower than their cells allow, so their own
+     * scale would squeeze them: a stretch of the label font takes its widest scale for all its letters. */
+    for (int i = 0; i < n; ) {
+        int j = i; float smax = 0;
+        while (j < n && small[j] == small[i]) { if (small[j]) smax = fmaxf(smax, es[j]); j++; }
+        if (small[i] && g_gl[gd[i]].set != SET_TITLE)
+            for (int m = i; m < j; m++) if (es[m] < smax) { adv[m] *= smax / es[m]; es[m] = smax; }
+        i = j;
+    }
     float prev_end = -1e9f, prev_game_end = 0;            /* where the last stretch ended: ours, and the game's */
     float first_gl = 0, last_game_r = 0, last_our_r = 0; int last_lab = 0;
     for (int i = 0; i < n; ) {
@@ -961,11 +1055,11 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
             if (j - i > 1) {                              /* the font's spacing, evenly tightened (or loosened) to the game's width */
-                float extra = ((gr - gl) - (ir - il)) / (j - i - 1);
+                float extra = g_retitled ? g_title_extra : ((gr - gl) - (ir - il)) / (j - i - 1);
                 for (int m = i; m < j; m++) rel[m] += extra * (m - i);
                 ir += extra * (j - 1 - i);
             }
-            float start = (gl + gr) * 0.5f - (il + ir) * 0.5f;
+            float start = (g_retitled ? g_title_cx : (gl + gr) * 0.5f) - (il + ir) * 0.5f;   /* (another word: on the game's middle) */
             for (int m = i; m < j; m++) px[m] = start + rel[m];
         } else if (lab) {
             /* A label (a word or a line of the bold font) covers exactly the ink the game's covers, or less: our
@@ -1039,25 +1133,41 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     return base;
 }
 
-/* A count the game draws as a fraction (33/50 in the item list's title: the 33 raised, a slash, the 50 lowered) is
- * set on one line in the font's own characters: the numbers on the slash's baseline. The game draws the slash first,
- * then each number as a run of its own. Returns the run's baseline. */
-static struct { unsigned frame; float l, r, base; DWORD c; } g_slash;
-static int cp_in(int i, int lo, int hi) {        /* (the slash is the small font's, the numbers the nameplate font's) */
-    return g_run[i].g >= 0 && g_gl[g_run[i].g].cp >= lo && g_gl[g_run[i].g].cp <= hi;
-}
-static float fraction_line(int n, float base) {
-    const vtx_t *f = g_run[0].v, *l = g_run[n - 1].v;
-    float h = f[2].y - f[0].y;
-    if (n == 1 && cp_in(0, '/', '/')) {
-        g_slash.frame = g_frame; g_slash.l = f[0].x; g_slash.r = f[1].x; g_slash.base = base; g_slash.c = f[0].c;
-        return base;
+/* The network window's title ("Network", its letters from the title sheet) as another word: the word's letters, in
+ * the font's own spacing, centred where the game centred its own. Returns the run's new length. */
+static int net_retitle(int n) {
+    static const char game[] = "Network";
+    if (n != 7 || !net_area(g_run[0].v)) return n;
+    for (int i = 0; i < n; i++) if (g_run[i].g < 0 || g_gl[g_run[i].g].set != SET_TITLE || g_gl[g_run[i].g].cp != (unsigned char)game[i]) return n;
+    const elem_t *f = &g_run[0], *l = &g_run[n - 1];
+    int r0[4]; rect_of(f->v, r0);
+    float sx = (f->v[1].x - f->v[0].x) / r0[2], sy = (f->v[2].y - f->v[0].y) / r0[3];
+    float gl = ink_left(f), gr = ink_left(l) + g_gl[l->g].cw * sx, bl = f->bl;
+    /* how much the game's word is closer set than the font sets it, per gap: the new word is set as close */
+    float es = sx * g_size[STYLE_MENU], k = 1.0f / g_R, nat = 0;
+    for (int i = 0; i + 1 < n; i++) nat += g_gl[g_run[i].g].adv * es;
+    nat += (g_gl[l->g].is[2] - g_gl[l->g].ox) * k * es + g_gl[f->g].ox * k * es;
+    g_title_extra = ((gr - gl) - nat) / (n - 1);
+    vtx_t tm = f->v[0];
+    release_run(n);
+    int m = 0; float pen = 0;
+    for (const char *c = g_net_title; *c && m < MAXRUN; c++) {
+        int gi = -1;
+        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == (unsigned char)*c) gi = i;
+        if (gi < 0) continue;
+        const glyph_t *G = &g_gl[gi];
+        elem_t *e = &g_run[m++];
+        e->g = gi; e->tex = NULL; e->aref = 0; e->bl = bl;
+        float x0 = pen, x1 = pen + G->cw * sx, y0 = bl - G->base * sy, y1 = y0 + G->ch * sy;
+        float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
+        e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
+        e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
+        e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = v1;
+        e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
+        pen = x1;
     }
-    if (g_slash.frame != g_frame || f[0].c != g_slash.c) return base;
-    for (int i = 0; i < n; i++) if (!cp_in(i, '0', '9')) return base;
-    int before = l[1].x > g_slash.l - h && l[1].x < g_slash.l + 0.5f * h;      /* the numerator, ending at the slash */
-    int after = f[0].x > g_slash.r - 0.5f * h && f[0].x < g_slash.r + h;      /* the denominator, starting after it */
-    return (before || after) && fabsf(base - g_slash.base) > 0.15f * h ? g_slash.base : base;
+    g_retitled = m > 0; g_title_cx = (gl + gr) * 0.5f;
+    return m;
 }
 
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
@@ -1077,10 +1187,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
     g_why = "";
     if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
+    if (g_canvas_pass && !g_net_window && in_nbox(g_run[0].v, 4)) {  /* the hidden network window's title and numbers */
+        release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return;
+    }
     if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
         for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
         g_run_sort = 0;
     }
+    if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) ref = i;
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_SMALL) ref = i;
@@ -1096,17 +1210,18 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
-        if (g_canvas_pass && g_natural) base = fraction_line(n, base);
+        /* a slash on its own, between the numbers of a count the game draws as a fraction (33/50 in the item list's
+         * title, the 33 raised, the 50 lowered): in the font's own characters, slanted more, as a fraction's is */
+        g_skew = g_canvas_pass && g_natural && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '/' ? 0.16f : 0;
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
-        if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && net_area(g_run[0].v)) {
-            float ax, ay; net_anchor(&ax, &ay);
-            float l = 1e9f, r = 0, t = 1e9f, b = -1e9f;
-            for (int i = 0; i < n; i++) { l = fminf(l, g_run[i].v[0].x); r = fmaxf(r, g_run[i].v[1].x); t = fminf(t, g_run[i].v[0].y); b = fmaxf(b, g_run[i].v[2].y); }
-            net_seen(l, r, t, b);
+        float nl = 1e9f, nr = 0, nt = 1e9f, nb = -1e9f;
+        for (int i = 0; i < n; i++) { nl = fminf(nl, g_run[i].v[0].x); nr = fmaxf(nr, g_run[i].v[1].x); nt = fminf(nt, g_run[i].v[0].y); nb = fmaxf(nb, g_run[i].v[2].y); }
+        if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE && net_inside(nl, nt, nr, nb, 0.5f))   /* (its title is the title sheet's) */ {
+            net_seen(nl, nr, nt, nb);
             if (!g_net_show) goto done;
-            if (net_moving()) {
-                float wx, wy; net_target(ax, ay, &wx, &wy);
+            float ax, ay, wx, wy;
+            if (net_moving() && net_place(&ax, &ay, &wx, &wy)) {
                 for (int i = 0; i < n; i++) { px[i] = wx + (px[i] - ax) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
                 base = wy + (base - ay) * g_net_size;
             }
@@ -1119,6 +1234,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
         /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
         g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;
+        g_defer = g_defer_dmg && g_nudge_extra > 0 && !foreign;   /* (drawn after the names: see defer_draw) */
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
         for (int p = 0; p < passes; p++) {
             float sx0 = soft ? (p % 3 - 1) * 0.7f : 0, sy0 = soft ? (p / 3 - 1) * 0.7f : 0;
@@ -1130,6 +1246,17 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     if (g->kind == K_SPACE) continue;
                     const uint16_t *sl = layer ? g->fs : g->is;
                     float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0;
+                    if (g_canvas_pass && g->cp == '+' && g->set == 0) {   /* a plus beside digits ("54 +4"): on their middle */
+                        int j = i + 1 < n && gd[i + 1] >= 0 && isdigit(g_gl[gd[i + 1]].cp) ? i + 1 : i && gd[i - 1] >= 0 && isdigit(g_gl[gd[i - 1]].cp) ? i - 1 : -1;
+                        if (j >= 0) {
+                            const glyph_t *D = &g_gl[gd[j]];
+                            y0 += (D->is[3] * 0.5f - D->oy) * k * ey[j] - (g->is[3] * 0.5f - g->oy) * k * ey[i];
+                        }
+                    }
+                    if (g_canvas_pass && g->kind == K_SMALL && g->set < 8 && g_flat_desc[g->set] > 0) {
+                        float over = (g->is[3] - g->oy) - g_flat_desc[g->set];   /* a round letter's dip below the baseline */
+                        if (over > 0 && over <= 4) y0 -= 0.5f * over * k * ey[i];
+                    }
                     vtx_t src = e->v[0];
                     if (soft) src.c = (src.c & 0xffffff) | ((a0 / 10) << 24);   /* together, lighter than the game's */
                     add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
@@ -1139,7 +1266,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 draw_batch(d, &g_batch);
             }
         }
-        g_nudge_extra = 0;
+        g_nudge_extra = 0; g_skew = 0; g_defer = 0; g_retitled = 0;
         if (foreign) {                                    /* icons: moved with the name, at their own size */
             for (int i = 0; i < n; i++) {
                 const vtx_t *q = g_run[i].v;
@@ -1234,24 +1361,28 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     }
 game:
     FLUSH(self);
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+        if (net_area(q) && q[0].y < ch * 0.05f && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
+            g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
+        }
+        if (!g_net_window) {
+            if (in_nbox(q, 4)) return D3D_OK;
+            vtx_t w[4]; memcpy(w, q, sizeof w);
+            if (help_widen(w, 4)) { struct saved s2 = before_draw(self); HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride); after_draw(self, s2); return hr2; }
+        }
+    }
     if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
-        if (is_quad(q) && net_area(q) && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td))) {
-            float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
-            /* the window: its background quad, holding the numbers' band; its title line: a thin frame piece along its top */
-            if (td.Width >= 64 && w > 60 && g_band_b > g_band_t && q[0].y <= g_band_t && q[2].y >= g_band_b) {
-                g_win_cur[0] = q[0].x; g_win_cur[1] = q[0].y; g_win_cur[2] = q[1].x; g_win_cur[3] = q[2].y;
-            }
-            if (td.Width == 32 && w > 40 && h <= 6 && g_win[3] > 0 && fabsf(q[0].y - g_win[1]) < 1.0f && q[2].y > g_tline_cur) g_tline_cur = q[2].y;
-        }
-        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && (q[0].c >> 24) == 0x91 &&
-            g_band_b > g_band_t && q[0].y >= g_band_t - 2 && q[2].y <= g_band_b + 2 &&
+        float ax, ay, wx, wy;
+        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
             if (!g_net_show || !g_net_arrows) return D3D_OK;
             net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
-            float ax, ay, wx, wy; net_anchor(&ax, &ay); net_target(ax, ay, &wx, &wy);
+            if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = q[0].x; ay = wy = q[0].y; }
             vtx_t c[4];
             for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = wx + (q[i].x - ax) * g_net_size; c[i].y = wy + (q[i].y - ay) * g_net_size; }
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
@@ -1325,7 +1456,7 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
     return hr;
 }
 
-static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) { cap("E\n"); FLUSH(self); return ORIG(Scene_t, V_ENDSCENE)(self); }
+static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) { cap("E\n"); FLUSH(self); defer_draw(self); return ORIG(Scene_t, V_ENDSCENE)(self); }
 static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
     cap("C %lu %lu %08lx %g %lu\n", (unsigned long)n, (unsigned long)f, (unsigned long)c, z, (unsigned long)st);
     FLUSH(self); return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
@@ -1376,6 +1507,7 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     FLUSH(self);
+    g_ndg = g_ndv = 0;                           /* (drawn at EndScene; none is drawn outside a scene) */
     cap("F\n");
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
@@ -1403,7 +1535,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 }
 
 void hdui_before_reset(void) {
-    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0;
+    release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0; g_ndg = g_ndv = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     set_tex0(NULL); g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }
@@ -1472,7 +1604,8 @@ static int load_glyphs(const char *path) {
             if (g_gl[i].set == 0 && g_gl[i].cp < 128 && g_cp0[g_gl[i].cp] < 0 && (pass || g_gl[i].res == 2)) g_cp0[g_gl[i].cp] = (int16_t)i;
     g_cp0_ellipsis = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
-    memset(g_apos, 0xff, sizeof g_apos);
+    memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 8) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 8) g_apos[g_gl[i].set] = i;
     if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, h[0], h[1], h[2], 0, D3DFMT_A8L8, D3DPOOL_MANAGED, &g_atlas))) { fclose(f); return -14; }
     for (uint32_t l = 0; l < h[2]; l++) {
@@ -1547,7 +1680,7 @@ EXPORT int hdui_uninstall(void) {
         g_soft = 1;
         hdui_canvas_enable(0);
     }
-    g_canvas_pass = 0;
+    g_canvas_pass = 0; g_ndg = g_ndv = 0;
     release_run(g_nrun); g_nrun = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     release_textures();                  /* first: a rebind through our own (still chained) hook must not swap again */
@@ -1658,6 +1791,10 @@ EXPORT void hdui_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; o
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }
 /* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
+/* the network window: shown (1), or hidden with the Help window widened into its place (0) */
+EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
+/* its title: a word of letters (up to 15), or "" for the game's "Network" */
+EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
 
 /* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
 

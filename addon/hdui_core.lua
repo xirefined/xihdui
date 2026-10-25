@@ -49,6 +49,12 @@ local function check_pills(v)
     if (v == 'game' or v == 'sqex' or v == 'original' or v == 'off') then return 'game'; end
     return nil, 'even (the shadow under the whole button) or game (the game\'s: its top shows lighter)';
 end
+local function check_title(v)
+    v = tostring(v);
+    if (v:lower() == 'game' or v == 'Network') then return 'game'; end
+    if (v:match('^%a+$') and #v <= 12) then return v; end
+    return nil, 'a word of letters (up to 12), or game for the game\'s "Network"';
+end
 local function check_depth(v)
     v = tostring(v):lower();
     if (v == 'off' or v == 'all') then return v; end
@@ -119,6 +125,12 @@ core.settings = {
       words = function (v) return v == 'on' and 'shown' or 'hidden (the numbers centred alone)'; end },
     { key = 'netsize', group = 'Menus', label = 'Network numbers size', default = '1', check = check_size,
       apply = function (lib, v) lib.hdui_net(tonumber(v), -1); end, words = size_words },
+    { key = 'netwindow', group = 'Menus', label = 'Network window', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_netwindow(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'shown' or 'hidden (the Help window widened into its place)'; end },
+    { key = 'nettitle', group = 'Menus', label = 'Network window title', default = 'game', check = check_title,
+      apply = function (lib, v) lib.hdui_nettitle(v == 'game' and '' or v); end,
+      words = function (v) return v == 'game' and 'Network, as in the game' or ('"%s"'):format(v); end },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
       apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
       words = function (v)
@@ -128,7 +140,7 @@ core.settings = {
 };
 -- what kind of control each setting is (the settings window draws one per kind)
 local kinds = { [check_onoff] = 'onoff', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
-                [check_glyphs] = 'glyphs', [check_pills] = 'pills' };
+                [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
