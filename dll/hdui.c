@@ -237,6 +237,8 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
+#define TEXT_CURSOR 105                    /* ... the menu cursor's sheet */
+#define CURSOR_SHIFT 3.0f                  /* the menu cursor drawn this far left (canvas pixels): its tip clear of the text */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
@@ -2306,6 +2308,17 @@ game:
             return hr;
         }
     }
+    /* The menu cursor: a little left of where the game puts it, its tip clear of the item's first letter (the HD
+     * cursor is crisp where the game's was faint and blurred, so it covered the letter) */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars == 3 && is_quad((const vtx_t *)data)) {
+        vtx_t c[4]; memcpy(c, data, sizeof c);
+        for (int i = 0; i < 4; i++) c[i].x -= CURSOR_SHIFT;
+        struct saved s2 = before_draw(self);
+        HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        after_draw(self, s2);
+        return hr2;
+    }
     /* The scroll bar (the scroll sheet). Its track (texels 56-64, all its length): the game adds it faintly onto what
      * is behind, and it hangs a few pixels past its window's edge, so beside the thumb the scene shows through it (a
      * brown line over stone and earth): drawn blended over, nearly opaque, nothing shows through it. Its thumb: the game draws it from texels 58-64 of the track, one right of where it
@@ -2837,7 +2850,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : 0 };
     }
     fclose(f);
     return g_nrepl;

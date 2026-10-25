@@ -92,7 +92,7 @@ Words used in the "made" column:
 |---|---|---|
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
-| Menu cursor (six frames) | drawn | its head and tail as polygons; each facet filled with the colour gradient that best fits the game's pixels on it; glass: a rim inside the edge, soft folds, a glint |
+| Menu cursor (six frames) | drawn | a cut crystal: its head and tail as polygons, each facet a flat face in the colour gradient that best fits the game's pixels on it and as see-through as the game's (its opacity fitted the same way), light along the ridges and the upper edges, shade on the lower ones, a glint at the tip; the style after stock pictures of crystals the author showed (a style reference only: nothing taken from them). Drawn 3 pixels left of the game's place, its tip clear of the text |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window | drawn | triangles, the shaded one a cone with a crease; glass |
 | Network arrows (glass style) | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation |

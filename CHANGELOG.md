@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.64
+
+- The menu cursor is a cut crystal in the game's own colours, as see-through as the game's (its opacity fitted facet
+  by facet: the glass one was about 1.4 times as opaque, and covered the names it pointed at), with light along its
+  ridges and upper edges and a glint at its tip (`ui\cursor.py crystal`); drawn 3 pixels left of where the game puts
+  it, its tip clear of the text.
+
 ## 0.8.63
 
 - Clean-up, no change to what is drawn (every replayed capture identical, pixel for pixel):

@@ -8,7 +8,7 @@ atlas (the window titles); the HD image still serves whatever on the sheet is no
 A ref given as faded:<ref.tex> (after that ref's own entry) is a second HD image the DLL binds instead for draws whose
 vertex colours fade across the quad (a window's corner pieces).
 A ref given as extra:<ref.tex> (after that ref's own entry) is another picture the DLL draws with in that texture's place
-(the network arrows in the menu cursor's style). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
+(the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (drawn a little left). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
 fill as tall as their caps).
 usage: build_textures.py <out.bin> [text<N>:|faded:|extra:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
@@ -66,6 +66,8 @@ if __name__ == '__main__':
                 ref = ref[5:]; text = 103                 # TEXT_BARS in hdui.c: the HP/MP/TP bars' sheet
             elif ref.startswith('scroll:'):
                 ref = ref[7:]; text = 104                 # TEXT_SCROLL in hdui.c: the scroll bars' sheet
+            elif ref.startswith('cursor:'):
+                ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = mips(im)

@@ -118,11 +118,64 @@ def frame(p, cell, variant, S):
         w = np.exp(-0.5 * (ridge / 0.9) ** 2)[..., None] * 0.85
         rgb = rgb * (1 - w) + soft * w
         A = sil * np.clip(A0 * (1.0 + 0.45 * np.exp(-0.5 * (din / 0.9) ** 2) + 0.5 * glint + 0.25 * ridge_l), 0, 1)
+    if variant == 'crystal':
+        rgb, A = crystal(p, cell, rgb, sil, body, X, Y, S)
+        return np.dstack([rgb, A]).astype(np.float32)
     rgb = rgb.clip(0, 1)
     ec = edge_colour(p, cell) * 0.7
     col = rgb * body[..., None] + ec * (1 - body[..., None])
     if variant == 'glass': A = np.maximum(A, (1 - body) * sil * min(1.0, A0 * 1.4))
     return np.dstack([col, A]).astype(np.float32)
+
+def alpha_fit(p, cell, pts):
+    """the least-squares opacity plane (a + b x + c y) of the game's pixels inside the facet"""
+    cx, cy = cell
+    S = 16
+    cov = poly(S, 0, 0, 32, 21, pts).reshape(21, S, 32, S).mean((1, 3))
+    a = p[cy:cy + 21, cx:cx + 32, 3].astype(np.float32) / 255
+    ys, xs = np.nonzero(cov > 0.6)
+    if len(xs) < 3: return np.array([a[cov > 0.2].mean() if (cov > 0.2).any() else 0.3, 0, 0])
+    M = np.stack([np.ones(len(xs)), xs + 0.5, ys + 0.5], 1)
+    coef, *_ = np.linalg.lstsq(M, a[ys, xs], rcond=None)
+    return coef
+
+def crystal(p, cell, rgb, sil, body, X, Y, S):
+    """The cursor as a cut crystal (the author's picture of it), in the game's own colours: each facet a flat face in
+    the colour fitted to the game's pixels on it (so the light moves from frame to frame as the game's does), the
+    faces' contrast a little stronger, lit from within along its ridge, crisp light along the ridges, its edges
+    catching the light on the upper left and shaded on the lower right, a glint at the tip (every highlight a lighter
+    shade of the colour under it, every shadow a darker one); as see-through as the game's cursor, facet by facet (its
+    opacity fitted as its colours are), a little more where light is caught."""
+    W, H = 32, 21
+    def lighter(c, k): return c + (1 - c) * k
+    lum = rgb.mean(-1)
+    inside = sil > 0.5
+    mean = lum[inside].mean() if inside.any() else 0.5
+    col = rgb * (1 + (lum - mean)[..., None] * 0.35)              # the faces apart
+    hr = seg_dist(X, Y, NOTCH, TIP)                             # the head's ridge, and the tail's two crossing
+    tr = np.minimum(seg_dist(X, Y, TAIL[0], TAIL[2]), seg_dist(X, Y, TAIL[1], TAIL[3]))
+    core = np.exp(-0.5 * (hr / 2.6) ** 2) * sil                 # lit from within, along the ridge
+    col = lighter(col, core[..., None] * 0.2)
+    line = (np.exp(-0.5 * (hr / 0.22) ** 2) + 0.45 * np.exp(-0.5 * (tr / 0.2) ** 2)).clip(0, 1) * sil   # the ridges: crisp light
+    col = lighter(col, line[..., None] * 0.4)
+    head, tail = poly(S, 0, 0, W, H, HEAD), poly(S, 0, 0, W, H, TAIL)
+    din = np.minimum(np.where(head > 0.5, edge_dist(X, Y, HEAD), 9), np.where(tail > 0.5, edge_dist(X, Y, TAIL), 9))
+    rim = np.exp(-0.5 * ((din - 0.45) / 0.25) ** 2) * sil
+    upper = (Y < 9.6).astype(np.float32)[..., None]              # (the edges above the middle face the light)
+    col = lighter(col, rim[..., None] * upper * 0.35) * (1 - rim[..., None] * (1 - upper) * 0.3)
+    glint = np.exp(-0.5 * (((X - (TIP[0] - 3.0)) / 1.8) ** 2 + ((Y - (TIP[1] - 0.6)) / 0.6) ** 2)) * head
+    col = lighter(col, glint[..., None] * 0.55)
+    edge = np.clip(1 - body, 0, 1) * sil                        # the outline: the game's edge colour
+    col = col * (1 - edge[..., None]) + edge_colour(p, cell) * 0.7 * edge[..., None]
+    # opacity: the game's, facet by facet, a little more where light is caught
+    A = np.zeros_like(sil); cover = np.zeros_like(sil)
+    for pts in facets():
+        m = poly(S, 0, 0, W, H, pts)
+        c = alpha_fit(p, cell, pts)
+        A += np.clip(c[0] + c[1] * X + c[2] * Y, 0.05, 1) * m; cover += m
+    A = A / np.maximum(cover, 1e-6)
+    A = np.clip(A * (1 + 0.6 * line + 0.5 * rim + 0.6 * glint) + 0.12 * edge, 0, 1) * sil
+    return col.clip(0, 1), A
 
 def build(p, variant):
     sh = Sheet(p, K)
@@ -151,7 +204,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 4:                                       # every variant's six frames, beside the game's
         rows = []
         g = np.repeat(np.repeat(p.astype(np.float32) / 255, K, 0), K, 1)
-        sheets = [('the game\'s', g)] + [(v, build(p, v).a) for v in ('faithful', 'polished', 'glass')]
+        sheets = [('the game\'s', g)] + [(v, build(p, v).a) for v in ('faithful', 'glass', 'crystal')]
         for name, a in sheets:
             frames = [on_blue(a[c[1] * K:(c[1] + 21) * K, c[0] * K:(c[0] + 32) * K]) for c in CELLS]
             row = np.concatenate([np.pad(f, ((6, 6), (6, 6), (0, 0)), constant_values=1) for f in frames], 1)
