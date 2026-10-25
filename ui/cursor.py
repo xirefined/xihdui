@@ -10,13 +10,13 @@ greys, as bright as the game's arrows' white: hdui draws the network window's ar
 usage: cursor.py <cursor.tex> <out.png> [variant] [comparison.png]"""
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools'))
 sys.path.insert(0, here)
 from textures import load
-from hud import Sheet, poly, grid, SS
+from hud import Sheet, poly, grid
 
 K = 8
 CELLS = [(0, 1), (32, 1), (0, 22), (32, 22), (0, 43), (32, 43)]   # each frame's top left: where its shape starts (32 x 21;

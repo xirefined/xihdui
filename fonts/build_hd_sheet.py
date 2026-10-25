@@ -8,7 +8,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from measure import sheet
-from sheetrefs import NAME, find_refs, fits
+from sheetrefs import NAME, find_refs
 
 K = 4; N = 256 * K
 src, cellsf, gj, dst, prev = sys.argv[1:6]

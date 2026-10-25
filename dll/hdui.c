@@ -135,7 +135,8 @@ static void fade_c(DWORD *c, float f) { *c = (*c & 0xffffff) | (DWORD)((*c >> 24
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
 static int g_net_window = 1;                     /* 0: hidden */
 static char g_net_title[32];                     /* its title, or "" for the game's */
-static int g_retitled; static float g_title_cx, g_title_extra;   /* (and the game's tightening of each gap) */  /* the run being drawn is the title retitled: centred here */
+static int g_retitled; static float g_title_cx, g_title_extra;   /* the run being drawn is the title retitled: centred
+                                                                      * here, the game's tightening of each gap */
 static unsigned g_nbox_age;                      /* frames since the window's background was last drawn */
 static void help_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
@@ -154,9 +155,9 @@ static void net_frame(void) {                    /* at Present: this frame's ext
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
-static float g_nudge_extra;
+static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
 static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
-static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */                  /* more, for what is being drawn now (damage numbers) */
+static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
 
@@ -703,23 +704,16 @@ static int help_widen(vtx_t *q, int nv) {
  * With the window widened into the network window's place, hdui draws the line itself:
  *   it learns the whole line as the game shows it (each letter's place in the line, its picture and colour; a new
  *   line when the letters no longer match), from the letters the game draws each frame (lined up at Present);
- *   it draws every letter it knows across the widened window, clipped smoothly at both edges, and none of the game's;
- *   it moves the line smoothly between the game's positions, timed in real time (each step eased over the time the
- *   game's steps take), so it glides at any frame rate and stops when the game's line stops;
- *   once it has seen the game scroll the whole line (and jump back), it scrolls only as far as the wider window needs,
- *   in the same time, or not at all when the line fits. */
+ *   once it knows the whole line (one of the game's help lines, hdui_help.bin), it draws every letter of it across
+ *   the widened window, clipped at both edges, and none of the game's, scrolled by its own clock (help_letter): held
+ *   at its start, gliding at an even speed until its end reaches the window's right edge, held, faded out and in
+ *   again; a line that fits does not move. */
 #define HMAX 256
 typedef struct { float off, w, y0, y1, u0, v0, u1, v1; DWORD c; } hglyph_t;
 static hglyph_t g_hs[HMAX]; static int g_nhs;   /* the line as learned, by place in it */
 static hglyph_t g_hf[HMAX]; static int g_nhf;   /* the letters the game drew this frame (off: their x) */
 static unsigned g_hdrawn = ~0u;                  /* the frame the line was drawn by hdui */
 static float g_hpos = NAN;                        /* the game's line position (its first letter's x) */
-static double g_hd_t, g_hstep = 50;              /* when it last moved, and how long its steps take (ms) */
-/* the line as drawn: it glides at the game's speed (measured over its last steps), pulled gently toward the game's
- * position, never more than a few pixels from it; the game's own steps are uneven (2, 2, 1 pixels a frame) */
-static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixels per ms) */
-static double g_hp_t;                            /* when the drawn position was last moved */
-static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
 static float g_relabel_fit;                      /* a reworded label: the right edge it must end inside (0 none) */
 static int g_wordspace = 1;                      /* labels: a space where a capital follows a small letter */
@@ -728,11 +722,8 @@ static int64_t g_hline_q;                        /* when the line now shown appe
 static double help_since(void) { return (double)(now_ticks() - g_hline_q) * 1000.0 / (double)g_qpf.QuadPart; }   /* ms since then */
 static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
 #define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
-#define HHIST 16
-static struct { double t; float d; } g_hh[HHIST]; static int g_nhh;   /* the game's recent positions, when they changed */
-static float g_hstart = NAN, g_hend = NAN;       /* its position at the start and at the end of a scroll */
-static int g_hcycle, g_habsent;                  /* a whole scroll seen; frames without the line */
-static float g_hgame_r;                          /* the right edge of the game's own window (its letters stop there) */
+static float g_hstart = NAN;                     /* its position at its start */
+static int g_habsent;                            /* frames without the line */
 /* the game's help lines and the big font's advances (hdui_help.bin, see tools\help_index.py): a line is made whole
  * from the letters the game shows of it (its sheet's cells are in character order: a cell's number + 32 is its code) */
 static uint8_t g_hadv[96];                       /* advance of each code 32-127, sheet texels (a cell is 32) */
@@ -826,21 +817,13 @@ static void help_complete(void) {
         return;
     }
 }
-/* the game's scroll, for a whole line: from its start until its last letter reaches the right of the game's window */
-static void help_ends(void) {
-    if (!g_hfull || g_hcycle || g_hgame_r <= 0 || isnan(g_hstart)) return;
-    const hglyph_t *last = &g_hs[g_nhs - 1];
-    float e = g_hgame_r - (last->off + last->w);
-    g_hend = e < g_hstart ? e : g_hstart; g_hcycle = 1;
-    HLOG("scroll range: start %.1f end %.1f", g_hstart, g_hend);
-}
 /* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
 static void help_frame(void) {
     static unsigned frames, drawn;               /* (how often the line is drawn by hdui: in the log) */
     frames++; if (g_hdrawn == g_frame) drawn++;
     if (frames >= 600) { HLOG("the line drawn by hdui in %u of the last %u frames", drawn, frames); frames = drawn = 0; }
     if (!g_nhf) {
-        if (++g_habsent > 30 && g_nhs) { g_nhs = 0; g_hpos = g_hstart = g_hend = NAN; g_hcycle = 0; g_hfull = 0; g_hline_idx = -1; }
+        if (++g_habsent > 30 && g_nhs) { g_nhs = 0; g_hpos = g_hstart = NAN; g_hfull = 0; g_hline_idx = -1; }
         return;
     }
     g_habsent = 0;
@@ -865,51 +848,27 @@ static void help_frame(void) {
     else {                                       /* a new line: one learned before, or from scratch */
         HLOG("new line (%d letters this frame; %d known before)", g_nhf, g_nhs);
         g_hline_q = now_ticks();
-        g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0; g_hfull = 0; g_hline_idx = -1;
+        g_nhs = 0; g_hpos = g_hstart = NAN; g_hfull = 0; g_hline_idx = -1;
         d = g_hf[0].off;
         help_learn_at(d);
     }
-    double now = now_ms();
     if (isnan(g_hpos)) {
-        g_hpos = g_hp = d; g_hv = 0; g_hd_t = g_hp_t = now; g_nhh = 0;
+        g_hpos = d;
         if (isnan(g_hstart)) g_hstart = d;
         HLOG("line at %.1f, %d letters known, start %.1f", d, g_nhs, g_hstart);
     }
     else if (d < g_hpos - 30 && ++g_hleftjump < 3) {
         HLOG("left jump %.1f -> %.1f not yet believed", g_hpos, d);   /* (a frame lined up wrongly: wait and see) */
     }
-    else if (fabsf(d - g_hpos) > 0.01f) {
+    else if (fabsf(d - g_hpos) > 0.01f) {         /* the game's line moved (its start: the furthest right it has been) */
         g_hleftjump = 0;
-        if (fabsf(d - g_hpos) > 30) {              /* a jump: back to the start, a whole scroll seen */
-            HLOG("jump %.1f -> %.1f (start %.1f)", g_hpos, d, g_hstart);
-            if (d > g_hpos) { g_hend = g_hpos; g_hcycle = 1; }
-            g_hp = d; g_hv = 0; g_nhh = 0;
-        } else {
-            double dt = now - g_hd_t;
-            if (dt > 1 && dt < 300) g_hstep = g_hstep * 0.8 + dt * 0.2;
-            /* its recent positions (the last 0.6 s): a straight line through them is the even motion its uneven
-             * steps make */
-            if (g_nhh == HHIST) { memmove(g_hh, g_hh + 1, (HHIST - 1) * sizeof *g_hh); g_nhh--; }
-            g_hh[g_nhh].t = now; g_hh[g_nhh].d = d; g_nhh++;
-            int k = 0;
-            while (k < g_nhh - 1 && now - g_hh[k].t > 600) k++;
-            if (k) { memmove(g_hh, g_hh + k, (g_nhh - k) * sizeof *g_hh); g_nhh -= k; }
-            if (g_nhh >= 3) {
-                double st = 0, sd = 0, stt = 0, std_ = 0, n = g_nhh;
-                for (int i = 0; i < g_nhh; i++) { double x = g_hh[i].t - now; st += x; sd += g_hh[i].d; stt += x * x; std_ += x * g_hh[i].d; }
-                double den = n * stt - st * st;
-                if (den > 1e-6) { g_hv = (float)((n * std_ - st * sd) / den); g_hfit_d = (float)((sd - g_hv * st) / n); g_hfit_t = now; }
-            } else if (dt > 1 && dt < 300) { g_hv = (float)((d - g_hpos) / dt); g_hfit_d = d; g_hfit_t = now; }
-        }
-        g_hpos = d; g_hd_t = now;
+        if (fabsf(d - g_hpos) > 30) HLOG("jump %.1f -> %.1f (start %.1f)", g_hpos, d, g_hstart);
+        g_hpos = d;
         if (d > g_hstart) g_hstart = d;
-        HLOG("d %.1f drawn %.2f speed %.4f", d, g_hp, g_hv);
     } else g_hleftjump = 0;
-    for (int j = 0; j < g_nhf; j++) if (g_hf[j].off + g_hf[j].w > g_hgame_r) g_hgame_r = g_hf[j].off + g_hf[j].w;
     /* a line shown from its start (the game holds it there a while): where lines start */
     if (g_nhs && fabsf(d - g_hstart) < 0.01f && (isnan(g_hleft) || fabsf(d + g_hs[0].off - g_hleft) < 8)) g_hleft = d + g_hs[0].off;
     help_complete();
-    help_ends();
     g_nhf = 0;
 }
 #pragma pack(push, 1)
@@ -982,8 +941,8 @@ typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t 
 /* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
  * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];
-static int g_run_dir;
-static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */                       /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
+static int g_run_dir;   /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
+static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
 static IDirect3DBaseTexture8 *g_cand_tex;
 static DWORD g_cand_aref;                   /* its alpha-test reference: the game sets another one for the font */
@@ -1132,7 +1091,6 @@ typedef struct { int first, n; DWORD rs[NDEF_RS], tss[NDEF_TSS], tss1[2], fvf; }
 static vtx_t g_dv[DEF_V];
 static dgroup_t g_dg[96];
 static int g_ndv, g_ndg, g_defer;           /* g_defer: the run being drawn is a damage number */
-static int g_defer_dmg = 1;                 /* the setting */
 static void states_get(IDirect3DDevice8 *d, dgroup_t *g) {
     for (unsigned i = 0; i < NDEF_RS; i++) IDirect3DDevice8_GetRenderState(d, DEF_RS[i], &g->rs[i]);
     for (unsigned i = 0; i < NDEF_TSS; i++) IDirect3DDevice8_GetTextureStageState(d, 0, DEF_TSS[i], &g->tss[i]);
@@ -1291,12 +1249,12 @@ static float ink_left(const elem_t *e) {
     return e->v[0].x + (g_gl[e->g].cx - r[0]) * (e->v[1].x - e->v[0].x) / r[2];
 }
 
-/* set 0's stand-in for a small-font punctuation mark beside nameplate text (its own font), or -1 */
 /* a set's capital H (its capitals' middle, for what is centred on a line of it), or -1 */
 static int cap_glyph(int set) {
     for (int j = 0; j < g_ngl; j++) if (g_gl[j].set == set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') return j;
     return -1;
 }
+/* set 0's stand-in for a small-font punctuation mark beside nameplate text (its own font), or -1 */
 static int stand_in(const glyph_t *g) {
     if (g->kind != K_SMALL || game_symbol(g)) return -1;
     if (g->cp < 128) return ispunct(g->cp) ? g_cp0[g->cp] : -1;
@@ -1716,8 +1674,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         /* "Secured" beside the title screen's security token: its capitals' middle on the token's (it sat low) */
         if (g_canvas_pass && g_tok_frame == g_frame && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL && g_run[0].v[0].x >= g_tok[0] - 2 &&
             g_run[0].v[0].x <= g_tok[0] + 30 && g_run[0].v[0].y < g_tok[3] && g_run[0].v[2].y > g_tok[2]) {
-            int hg = -1;
-            for (int j = 0; j < g_ngl && hg < 0; j++) if (g_gl[j].set == g_gl[gd[0]].set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') hg = j;
+            int hg = cap_glyph(g_gl[gd[0]].set);
             if (hg >= 0) {
                 const glyph_t *H = &g_gl[hg]; float k = 1.0f / g_R;
                 float mid = base - (H->oy - H->is[3] * 0.5f) * k * ey[0];
@@ -1838,7 +1795,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
         /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
         g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;
-        g_defer = g_defer_dmg && g_nudge_extra > 0 && !foreign;   /* (drawn after the names: see defer_draw) */
+        g_defer = g_nudge_extra > 0 && !foreign;   /* (drawn after the names: see defer_draw) */
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
         for (int p = 0; p < passes; p++) {
             float sx0 = soft ? (p % 3 - 1) * 0.7f : 0, sy0 = soft ? (p / 3 - 1) * 0.7f : 0;
@@ -2962,9 +2919,6 @@ EXPORT void hdui_netwindow(int on) {
 }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
 EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
-
-/* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */
-
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

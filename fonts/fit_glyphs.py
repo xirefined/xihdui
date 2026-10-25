@@ -22,7 +22,7 @@ def opt(name, n, default):
     if name not in rest: return default
     i = rest.index(name); v = rest[i + 1:i + 1 + n]
     return v[0] if n == 1 else v
-CAPS = float(opt('--caps', 1, 19.0)); OUTLUM = float(opt('--outlum', 1, 0.21)); BG = 0.45; SOFT = 1.0
+CAPS = float(opt('--caps', 1, 19.0)); OUTLUM = float(opt('--outlum', 1, 0.21)); BG = 0.45
 GRAD = [float(v) for v in opt('--gradient', 2, [0.98, 0.98])]
 PREFIX = opt('--prefix', 1, '')
 glyphs = json.load(open(gj, encoding='utf-8'))
@@ -109,11 +109,6 @@ def distance(fill, S):
 
 def outline(dist, r, soft):
     return np.clip((r - dist) / soft + 0.5, 0, 1)
-
-def composite(fill, ol, olum=OUTLUM):
-    a = np.maximum(fill, ol)
-    lum = np.where(a > 0, (fill + (a - fill) * olum) / np.maximum(a, 1e-6), 0)
-    return lum * a + BG * (1 - a)
 
 fits, tiles = {}, []
 for ch, g in glyphs.items():

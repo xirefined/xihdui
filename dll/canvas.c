@@ -760,7 +760,7 @@ EXPORT int hdui_canvas_log(const char *path, int frames) {
     return g_log ? 0 : -1;
 }
 
-/* out[20]: active, on, canvas found, canvas w, h, shadow w, h, kx, ky, frames, redirects, scaled draws,
+/* out[24]: out[0..19] active, on, canvas found, canvas w, h, shadow w, h, kx, ky, frames, redirects, scaled draws,
  * transformed draws (viewport-scaled), line/point draws, vertex-buffer draws converted, vertex buffers unreadable,
  * clears, viewports, composites, copyrects on the canvas; out[20..23]: resets, state-block fixes, failures, redirecting now */
 EXPORT void hdui_canvas_stats(double *o) {

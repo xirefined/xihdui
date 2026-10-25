@@ -184,7 +184,7 @@ def netarrow(p, sh):
     # one below, softly turned. See-through in the middle and brighter toward the edge, as glass is; a rim of light
     # just inside the edge, a streak along the top, a glint near the tip, a thin dark edge. In the sheet's unused
     # bottom rows (u 1-14.1, v 26.6-31.6); below it, the glint the DLL slides along the rod (u 0-5, v 0-3.5).
-    from PIL import Image, ImageFilter
+    from PIL import Image
     ax0, ay0, AW, AH = 1.0, 26.6, 13.1, 5.0
     mid = ay0 + 0.5 * AH
     hb = ax0 + 0.46 * AW
@@ -357,10 +357,9 @@ def scroll(p, sh):
     return ['the scroll bars\' ball, thumb and track']
 
 # --- the compass -----------------------------------------------------------------------------------------------------
-# the compass's look: its shapes from the game's design, their brightness and opacity fitted (tools\fit_asset.py)
+# the compass's look: its shapes from the game's design, their brightness and opacity fitted to the game's (once)
 COMPASS = dict(R=30.6, edge=1.4, inner_r=23.0, band_l=0.72, band_a=0.85, ring_l=0.25, ring_a=-0.14,
                spoke_l=0.78, spoke_a=0.35, mark_l=0.72, mark_a=0.32, centre_l=0.6, centre_a=0.4)
-FIT_COMPASS = ('band_l', 'band_a', 'ring_l', 'ring_a', 'spoke_l', 'spoke_a', 'mark_l', 'mark_a', 'centre_l', 'centre_a')
 
 def compassring(p, sh):
     """a quarter of the compass (the game draws it four times, turned, its corner at the middle): a see-through disc,
@@ -421,7 +420,6 @@ def compassring_sharp(p, sh, denoise=0.55, amount=0.9, radius=1.1):
     """the compass from the game's own picture: enlarged smoothly (its 4-bit alpha's steps and the colour blocks
     smoothed first), then its detail sharpened (what stands out from a blur of radius texels, made `amount` stronger),
     so the rose, the rim's marks and the rings come out crisper without changing what they are"""
-    from PIL import ImageFilter
     K = sh.K
     a = p.astype(np.float32) / 255
     pm = np.dstack([a[..., :3] * a[..., 3:4], a[..., 3:4]])

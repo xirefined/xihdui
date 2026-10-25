@@ -1,7 +1,7 @@
 """The textures a capture saved (tex\\*.tex, see dump_tex in dll\\hdui.c) as PNGs, plus a contact sheet labelled with
 each texture's address, size and format, and how the capture's screen-space draws use them.
 usage: textures.py <capture folder> <out folder>"""
-import os, re, struct, sys
+import os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
