@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.54
+
+- Closing quotes in the big font (the Help line, the title screen's bottom line: "We Are Vana'diel") face the right
+  way: the font has only an opening one; one straight after a letter is drawn turned half round.
+- The title music's numbers sit in the middle of their round buttons (the game's are left of it, and high).
+
 ## 0.8.53
 
 - The "random" title music's dots are round: each is drawn with a texel more of the sheet round it (its dark rim

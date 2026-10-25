@@ -243,7 +243,8 @@ static bar_track_t g_tracks[NTRACK];
 static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* right caps drawn: their left x and top y */
 static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
 static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
-#define RING_DOT 0.8f                       /* the "random" music's dots: their size, and the ring's, against the game's */
+static float g_rbtn[32][2]; static unsigned g_rbtn_frame[32], g_nrbtn;   /* round buttons drawn: their middles */
+#define RING_DOT 0.8f                      /* the "random" music's dots: their size, and the ring's, against the game's */
 #define RING_OPEN 1.15f
 typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
 static ring_dot_t g_rdots[32]; static unsigned g_nrdot;
@@ -765,7 +766,7 @@ static void help_learn_at(float d) {
     }
 }
 static int help_code(const hglyph_t *g) {
-    int cx = (int)floorf(g->u0 * 64 + 0.5f), cy = (int)floorf(g->v0 * 128 + 0.5f);   /* (2048 x 4096, 32-texel cells) */
+    int cx = (int)floorf(fminf(g->u0, g->u1) * 64 + 0.5f), cy = (int)floorf(fminf(g->v0, g->v1) * 128 + 0.5f);   /* (2048 x 4096, 32-texel cells) */
     return cy * 64 + cx + 32;
 }
 static void help_glyph_for(hglyph_t *g, int code, const hglyph_t *like, float off) {
@@ -804,6 +805,15 @@ static void help_complete(void) {
         float off = 0;
         for (int i = 0; i < len; i++) {
             help_glyph_for(&g_hs[i], (unsigned char)L[i], like, off);
+            /* the font has one double quote, an opening one (“): one closing a quotation (after a letter, "We are
+             * Vana'diel") is that turned half round (”), moved back to where the opening one sits in its cell (its
+             * ink: rows 6-13, columns 3-11 of 32) */
+            if (L[i] == '"' && i && L[i - 1] != ' ') {
+                hglyph_t *g = &g_hs[i]; float t;
+                t = g->u0; g->u0 = g->u1; g->u1 = t; t = g->v0; g->v0 = g->v1; g->v1 = t;
+                float sy = (g->y1 - g->y0) / 32;
+                g->off -= 17 * g->w / 32; g->y0 -= 12 * sy; g->y1 -= 12 * sy;
+            }
             off += help_adv((unsigned char)L[i], like->w);
         }
         g_nhs = len; g_hfull = 1; g_hline_idx = l;
@@ -1615,6 +1625,22 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
+         * sits left of it, and a little high) */
+        if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
+            const vtx_t *q = g_run[0].v;
+            float qx = (q[0].x + q[1].x) * 0.5f, qy = (q[0].y + q[2].y) * 0.5f, bd = 1e9f; const float *bb = NULL;
+            for (int i = 0; i < 32; i++) {
+                if (g_rbtn_frame[i] != g_frame) continue;
+                float d = hypotf(g_rbtn[i][0] - qx, g_rbtn[i][1] - qy);
+                if (d < 6.0f && d < bd) { bd = d; bb = g_rbtn[i]; }
+            }
+            if (bb) {
+                const glyph_t *G = &g_gl[gd[0]]; float k = 1.0f / g_R;
+                px[0] = bb[0] - (G->is[2] * 0.5f - G->ox) * k * es[0];
+                base = bb[1] + (G->oy - G->is[3] * 0.5f) * k * ey[0];
+            }
+        }
         /* the name in a selected bar of the character list: raised with it by the game, so put back down with it */
         if (g_canvas_pass && g_hl_frame == g_frame && g_run[0].v[0].x >= g_hl[0] - 1 && g_run[0].v[0].x <= g_hl[2] &&
             g_run[0].v[0].y >= g_hl[1] - 1.5f && g_run[0].v[2].y <= g_hl[3] + 0.5f) {
@@ -1831,6 +1857,45 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
+    /* The big font (the Help line, the title screen's bottom line) has one double quote, an opening one (“): one
+     * closing a quotation (straight after a letter: its pen where that letter's advance ends, "We are Vana'diel")
+     * is drawn turned half round (”), moved back to where the opening one sits in its cell (ink: rows 6-13,
+     * columns 3-11 of 32). */
+    if (pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_tex0 && is_quad((const vtx_t *)data) &&
+        IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        D3DSURFACE_DESC td;
+        if (w >= 6 && w <= 40 && h >= 6 && h <= 40 && fabsf(w - h) < 0.5f && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+            td.Width == 2048 && td.Height == 4096 && fabsf((q[1].u - q[0].u) * 2048 - 32) < 0.5f) {
+            hglyph_t cur = { q[0].x, w, q[0].y, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q[0].c };
+            int code = help_code(&cur);
+            /* (the game draws its spaces too, each letter at the one before's advance: after anything but a space,
+             * on the same line, straight after it) */
+            static hglyph_t prev; static unsigned prev_frame = ~0u; static int prev_code;
+            int closing = code == '"' && prev_frame == g_frame && fabsf(prev.y0 - q[0].y) < 0.5f && prev.c == q[0].c &&
+                          prev_code != ' ' && fabsf(q[0].x - (prev.off + help_adv(prev_code, prev.w))) < 0.3f * w;
+            prev = cur; prev_code = code; prev_frame = g_frame;
+            if (closing) {
+                static vtx_t c[4]; memcpy(c, q, sizeof c);
+                for (int i = 0; i < 4; i++) {
+                    c[i].u = (i & 1) ? q[0].u : q[1].u; c[i].v = (i & 2) ? q[0].v : q[2].v;
+                    c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
+                }
+                data = c;
+            }
+        }
+    }
+    /* a round button (the title music's: fifteen texels at the top left of its sheet, drawn fifteen pixels across,
+     * and its black shadow): where, for the number in it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[1].u * 64 - 15) < 0.1f && fabsf(q[2].v * 64 - 15) < 0.1f &&
+            fabsf(q[1].x - q[0].x - 15) < 0.6f && fabsf(q[2].y - q[0].y - 15) < 0.6f) {
+            float *b = g_rbtn[g_nrbtn & 31]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
+            g_rbtn_frame[g_nrbtn & 31] = g_frame; g_nrbtn++;
+        }
+    }
     /* The title screen config's "random" title music: a ring of six dots, each one of the window title sheet's dots
      * (texels 79-86, 5-12) drawn three pixels across, on whole pixels (an uneven ring), without mipmaps (the HD
      * disc, sampled that small, looks square). Drawn with mipmaps, each moved onto an even ring round last
