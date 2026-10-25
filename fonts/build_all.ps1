@@ -1,11 +1,14 @@
 # Rebuilds every hdui asset from the game's own files and the installed fonts, then the DLL and all the tests.
-#   .\build_all.ps1                 fits, atlases, DLL build + tests (about 15 minutes; the fits are the slow part)
-#   .\build_all.ps1 -SkipFits       reuse the fits in out\ (atlases, DLL and tests only: a minute)
+#   .\build_all.ps1                 what is out of date, then the DLL build + tests: each step runs only when what it
+#                                   makes is missing or older than what it is made from (its script, the game's file,
+#                                   the fonts, the step before), so a build after a small change takes a minute or two
+#   .\build_all.ps1 -Force          every step again (the fits take about six minutes)
+#   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date
 #   .\build_all.ps1 -Install        also copy the DLL, the addon and the atlases into the game's addons\hdui folder
 # Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique, Bold Oblique and Black Oblique (licensed copies
 # in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
 # never committed (they are made from the game's files and licensed fonts).
-param([switch]$SkipFits, [switch]$Install, [string]$Version = '', [string]$MenuFont = '')
+param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$MenuFont = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $dat = 'C:\Games\FFXI\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT'
@@ -22,30 +25,46 @@ foreach ($f in $dat, $names, $dmg, $small) { if (-not (Test-Path $f)) { throw "m
 Push-Location $here
 try {
     function py { python -I @args; if ($LASTEXITCODE) { throw "python $($args[0]) failed" } }
+    # is everything in $outs there and newer than everything in $ins (files; missing inputs are ignored)?
+    function fresh([string[]]$outs, [string[]]$ins) {
+        if ($Force) { return $false }
+        foreach ($o in $outs) { if (-not (Test-Path $o)) { return $false } }
+        $made = ($outs | ForEach-Object { (Get-Item $_).LastWriteTimeUtc } | Measure-Object -Minimum).Minimum
+        foreach ($i in $ins) { if ((Test-Path $i) -and (Get-Item $i).LastWriteTimeUtc -gt $made) { return $false } }
+        return $true
+    }
+    $lib = @('measure.py', 'small_font.py', 'small_render.py', 'ffxitex.py', 'otkern.py')   # (shared by the steps)
     # 1. the game's glyphs: nameplate cells (measure.py) and the big damage digits (dmg_glyphs.py)
-    py measure.py $dat out | Out-Null
-    py dmg_glyphs.py $dat out\dmg | Out-Null
-    py small_font.py $dat out\small_font.json out\small_font.png | Out-Null
+    if (-not (fresh @('out\glyphs.json') (@($dat) + $lib))) { py measure.py $dat out | Out-Null }
+    if (-not (fresh @('out\dmg\glyphs.json') (@($dat, 'dmg_glyphs.py') + $lib))) { py dmg_glyphs.py $dat out\dmg | Out-Null }
+    if (-not (fresh @('out\small_font.json') (@($dat) + $lib))) { py small_font.py $dat out\small_font.json out\small_font.png | Out-Null }
     # 2. per-glyph fits (the slow part)
-    if (-not $SkipFits) {
+    if (-not $SkipFits -and -not (fresh @('out\glyph_fit.json', 'out\hd4_cells.npz') @('fit_glyphs.py', $names, 'out\glyphs.json'))) {
         py fit_glyphs.py out\glyphs.json $names 0.0 0.25 2.4 out | Select-String 'mean|outline'
+    }
+    if (-not $SkipFits -and -not (fresh @('out\glyph_fit_dmg.json', 'out\hd4_cells_dmg.npz') @('fit_glyphs.py', $dmg, 'out\dmg\glyphs.json'))) {
         py fit_glyphs.py out\dmg\glyphs.json $dmg 0.0 0.25 1.0 out --caps 35 --margin 1.0 1.0 --radius 1.0 `
             --gradient 1.0 0.775 --outlum 0.0 --prefix _dmg | Select-String 'mean|outline'
     }
     # 3. the HD sheet (draw-time swap) and the relayout glyph atlas
+    if (-not (fresh @('out\hdui_sheet.bin') @('build_hd_sheet.py', 'out\hd4_cells.npz', 'out\hd4_cells_dmg.npz', 'out\glyphs.json', 'out\dmg\glyphs.json', $dat))) {
     py build_hd_sheet.py $dat out\hd4_cells.npz out\glyphs.json unused out\atlas_preview.png --atlas out\hdui_sheet.bin `
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
+    }
+    $atlas_in = @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
+    if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
         @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
+    }
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
     # out\ref (menu2fon.tex: the game's own sheet, read from memory): skipped when out\ref has none
     if (Test-Path out\ref\menu2fon.tex) {
-        py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null
+        if (-not (fresh @('out\title_font.json') (@('title_font.py', 'out\ref\menu2fon.tex') + $lib))) { py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null }
         $rock = "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6"
-        if (-not $SkipFits -or -not (Test-Path out\title_fit.json)) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
+        if (-not (Test-Path out\title_fit.json) -or (-not $SkipFits -and -not (fresh @('out\title_fit.json') (@('fit_small.py', 'out\title_font.json') + $lib)))) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         if (Test-Path out\captures) { py title_rects.py out\title_font.json out\title_rects.json (Get-ChildItem out\captures\*.txt).FullName | Out-Null }
         py ..\ui\titles.py out\ref\menu2fon.tex out\title_font.json $rock out\title_fit.json out\ui\menu2fon.png | Out-Null
         py ..\ui\menu2fon_extras.py out\ref\menu2fon.tex out\ui\menu2fon.png   # the rest of the sheet: abbreviations, dots, signs, rank letters
