@@ -64,6 +64,8 @@ if __name__ == '__main__':
                 ref = ref[6:]; text = 102                 # TEXT_EXTRA in hdui.c
             elif ref.startswith('bars:'):
                 ref = ref[5:]; text = 103                 # TEXT_BARS in hdui.c: the HP/MP/TP bars' sheet
+            elif ref.startswith('scroll:'):
+                ref = ref[7:]; text = 104                 # TEXT_SCROLL in hdui.c: the scroll bars' sheet
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = mips(im)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.24
+
+- The scroll bars: the track is a cylinder centred on itself, lit as the balls are, and the thumb is drawn from the
+  part of it under where it sits (the game takes it from a texel to the right), so the thumb sits evenly in its track.
+- The red underline under a chosen setting (Config): a smooth red line with a soft glow, fading at its ends (the
+  notches at its ends were the texture compression's specks).
+- Builds run only the steps that are out of date (`build_all.ps1 -Force` for all).
+
 ## 0.8.23
 
 - The bars' gold caps are the shaded ball (the caps setting is gone), with no dark outline.

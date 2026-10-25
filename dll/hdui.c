@@ -232,6 +232,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_FADED 101                     /* in hdui_textures.bin: this entry is the faded copy of the one before */
 #define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
+#define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 64
@@ -1576,8 +1577,23 @@ game:
     /* The bars' value fill: the game draws it a texel short of the caps top and bottom (rows 1-7 of the fill, 10-14
      * of the party's MP bar, one texel inside the caps' height; the MP bar's also a pixel right of its back). In HD
      * the fill is a cylinder lit as the caps are: drawn as tall as they are, from its whole height, it is one bar. */
+    /* the scroll bar's thumb: the game draws it from texels 58-64 of its track, one right of where it sits on the track
+     * (57-63); the HD track is a cylinder centred on itself, so the thumb is drawn from under where it sits */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
-        g_repl[g_bound_repl].bars && is_quad((const vtx_t *)data)) {
+        g_repl[g_bound_repl].bars == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;
+            struct saved s2 = before_draw(self);
+            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            after_draw(self, s2);
+            return hr2;
+        }
+    }
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars == 1 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
         int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
@@ -1976,7 +1992,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : 0 };
     }
     fclose(f);
     return g_nrepl;

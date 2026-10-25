@@ -293,6 +293,18 @@ def bars(p, sh):
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
     sh.put(minibar(hue, ramp, S), 9, 9)
+    # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
+    # pieces: a left end from 9, the middle stretched from 10-18, a right end to 19): a smooth red line two texels
+    # tall with a soft glow, the game's red, fading in at its left end and out at its right; the compression's specks
+    # along its top (which showed as notches at its ends) gone. Black is nothing (it is added).
+    X, Y = grid(S, 9, 21, 10, 5)
+    red = a[23:25, 10:18, :3].reshape(-1, 3).max(0)
+    d = np.maximum(np.abs(Y - 24.0) - 1.0, 0)                               # outside the two-texel core
+    glow = np.clip(1 - d * S / SS * 0.9, 0, 1) * 0.85 + np.exp(-0.5 * (d / 0.45) ** 2) * 0.15
+    ends = np.clip((X - 9.0) / 0.9, 0, 1) * np.clip((19.0 - X) / 0.9, 0, 1)
+    c = red * (glow * ends)[..., None]
+    sh.clear(9, 21, 19, 26)
+    sh.put(np.dstack([c.clip(0, 1), np.ones(X.shape, np.float32)]), 9, 21)
     # the target window's red corner (rows 32-54): a glowing line along the top and down the side, its colour along
     # each arm the game's (bright at the corner, dark at the far end)
     X, Y = grid(S, 0, 31, 34, 25)
@@ -311,7 +323,7 @@ def bars(p, sh):
     c = (c * (0.75 + 0.35 * core[..., None])).clip(0, 1)
     sh.clear(0, 31, 33, 55)
     sh.put(np.dstack([c, A]), 0, 31)
-    return ['the bars\' fill, gold caps and MP bar (lit as one)', 'the target window\'s red corner']
+    return ['the bars\' fill, gold caps and MP bar (lit as one)', 'the red underline', 'the target window\'s red corner']
 
 # --- the scroll bars (the sheet with the scroll ball and thumb) ----------------------------------------------------
 def scroll(p, sh):
@@ -327,7 +339,19 @@ def scroll(p, sh):
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
-    return ['the scroll bars\' ball and thumb']
+    # the track (texels 56-64, the whole height: the game repeats it down the bar), its middle six also the thumb
+    # (hdui draws the thumb from texels 57-63, under where the game draws it): a cylinder centred on the track, lit as
+    # the balls are (from the right: their light turned with them), the same all the way down (no seam as it repeats)
+    col = a[:, 56:64]
+    hue = np.median(col[..., :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
+    X = (np.arange(8 * S) + 0.5) / S + 56
+    dx = np.clip((X - 60.0) / 4.0, -0.98, 0.98)
+    lit = ball_light(np.zeros_like(dx), -dx)
+    bright = 0.45 + 0.55 * lit + np.clip((lit - 0.88) * 8, 0, 1) * 0.25
+    img = np.clip(hue[None, None, :] * bright[None, :, None], 0, 1) * np.ones((64 * S, 1, 1), np.float32)
+    sh.clear(56, 0, 64, 64)
+    sh.put(np.dstack([img, np.ones((64 * S, 8 * S), np.float32)]).astype(np.float32), 56, 0)
+    return ['the scroll bars\' ball, thumb and track']
 
 # --- the compass -----------------------------------------------------------------------------------------------------
 # the compass's look: its shapes from the game's design, their brightness and opacity fitted (tools\fit_asset.py)

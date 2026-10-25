@@ -93,7 +93,7 @@ try {
             }
         }
         foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'), @('scroll', 'scroll'))) {   # HUD pieces (ui\hud.py)
-            $mark = if ($hk[0] -eq 'bars') { 'bars:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
+            $mark = if ($hk[0] -eq 'bars') { 'bars:' } elseif ($hk[0] -eq 'scroll') { 'scroll:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
             if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("${mark}out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
         }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): glass
