@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.41
+
+- The Help line scrolls smoothly at any frame rate. Its clock only moved every 32 ms (about 30 times a second):
+  Direct3D 8 sets the FPU to single precision for the whole process, and milliseconds since the PC started (hundreds
+  of millions) round to 32 there. hdui's clock now counts from hdui's start, and the Help line's from when it
+  appeared, as an integer difference: to the microsecond.
+- The network arrows' moving light is timed to the millisecond (it used Windows' 16 ms tick).
+- The Help line's last letter is no longer clipped at the end of its scroll (its ink was taken a texel short).
+
 ## 0.8.40
 
 - The Help line's right margin matches its left (27 pixels at 4K from the window's edge to the text, measured): the

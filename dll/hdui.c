@@ -286,7 +286,17 @@ static LARGE_INTEGER g_qpf;
 static double g_t_layout, g_t_lookup, g_t_repl;      /* this frame: relaying out and drawing text; finding glyphs; textures */
 static double g_p_layout, g_p_lookup, g_p_repl, g_p_frame;   /* averaged over recent frames, in ms */
 static LARGE_INTEGER g_last_present;
-static double now_ms(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf); return t.QuadPart * 1000.0 / g_qpf.QuadPart; }
+/* milliseconds since hdui first asked. (Direct3D 8 sets the FPU to single precision for the whole process unless the
+ * game asks it not to: a double is rounded to 24 bits there, and milliseconds since the PC started, some hundreds of
+ * millions, would only step in 32 ms; counted from hdui's start, and from an integer difference, they stay fine.) */
+static LARGE_INTEGER g_q0;
+static double now_ms(void) {
+    LARGE_INTEGER t; QueryPerformanceCounter(&t);
+    if (!g_qpf.QuadPart) { QueryPerformanceFrequency(&g_qpf); g_q0 = t; }
+    return (double)(t.QuadPart - g_q0.QuadPart) * 1000.0 / (double)g_qpf.QuadPart;
+}
+/* the counter now, for times measured from a moment kept as a counter value (help_since) */
+static int64_t now_ticks(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!g_qpf.QuadPart) { QueryPerformanceFrequency(&g_qpf); g_q0 = t; } return t.QuadPart; }
 
 static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b);
 static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) { double t = now_ms(); IDirect3DBaseTexture8 *r = replacement_impl(b); g_t_repl += now_ms() - t; return r; }
@@ -703,7 +713,8 @@ static double g_hp_t;                            /* when the drawn position was 
 static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
 static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
-static double g_hline_t0;                        /* when the line now shown appeared (hdui's own scroll runs from it) */
+static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: hdui's scroll runs from it) */
+static double help_since(void) { return (double)(now_ticks() - g_hline_q) * 1000.0 / (double)g_qpf.QuadPart; }   /* ms since then */
 static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
 #define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
 #define HHIST 16
@@ -830,7 +841,7 @@ static void help_frame(void) {
     if (g_nhs && !g_hfull && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
     else {                                       /* a new line: one learned before, or from scratch */
         HLOG("new line (%d letters this frame; %d known before)", g_nhf, g_nhs);
-        g_hline_t0 = now_ms();
+        g_hline_q = now_ticks();
         g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0; g_hfull = 0; g_hline_idx = -1;
         d = g_hf[0].off;
         help_learn_at(d);
@@ -1653,7 +1664,6 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
      * it itself, by the clock (not following the game's own scroll, which is for its narrower window and moves in
      * uneven steps): it holds at its start, glides left at an even speed (55 pixels a second) until its end reaches the window's right
      * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
-    double now = now_ms();
     /* the Help window's right edge: the network window's right edge when the Help window is widened into its place,
      * else its own (just left of the network window) */
     float wr = g_net_window ? b[0] - 2 : b[2];
@@ -1666,17 +1676,17 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     /* (the game's right edge is a pixel nearer its window's edge than its left: here the right mirrors the left, 6.5
      * in, and half a pixel more for the first letter's ink sitting inside its cell: measured, 27 pixels a side at 4K) */
     float L = have_vp ? (float)vp0.X : g_hstart + g_hs[0].off - 4, R = wr - 7.0f;
-    /* its end: the last letter's ink (its advance less the font's 5-texel gap) half a pixel inside the right edge, as
-     * the first letter's ink is inside the left edge */
+    /* its end: the last letter's ink (to the right of its last column: its advance less 4 texels) a pixel inside the
+     * right edge, so it is not clipped */
     const hglyph_t *last = &g_hs[g_nhs - 1];
-    float ink_r = last->off + help_adv(help_code(last), last->w) - 2.5f * last->w / 16;
-    float need = fmaxf(0, g_hstart + ink_r - (R - 0.5f)), d = g_hstart, fade = 1;
+    float ink_r = last->off + help_adv(help_code(last), last->w) - 4.0f * last->w / 32;
+    float need = fmaxf(0, g_hstart + ink_r - (R - 1.0f)), d = g_hstart, fade = 1;
     if (need > 0) {
         const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
-        double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
+        double since = help_since(), run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, since), cycle);
         d = g_hstart - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
         if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);                       /* fading out */
-        else if (now - g_hline_t0 > cycle && tt < FADE) fade = (float)(tt / FADE);       /* back at the start, fading in */
+        else if (since > cycle && tt < FADE) fade = (float)(tt / FADE);                   /* back at the start, fading in */
     }
     HLOG("draw at %.2f, fade %.2f (window %.1f-%.1f)", d, fade, L, R);
     /* the game's viewport, widened to the window's new right edge while the line is drawn (clipped at R below) */
@@ -1833,7 +1843,7 @@ game:
              * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
              * at the game's speed and stops when the game's does */
             static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2]; static unsigned steps[2];
-            DWORD now = GetTickCount();
+            DWORD now = (DWORD)now_ms();                 /* (to the millisecond: GetTickCount steps in 16 ms) */
             if (shaft) {
                 float v = fminf(q[0].v, q[2].v) * 32;
                 if (fabsf(v - last_v[left]) > 0.1f) {
@@ -2451,7 +2461,7 @@ EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {
-    if ((on ? 1 : 0) != g_net_window) g_hline_t0 = now_ms();   /* (the Help window's width changes: its line starts again) */
+    if ((on ? 1 : 0) != g_net_window) g_hline_q = now_ticks();   /* (the Help window's width changes: its line starts again) */
     g_net_window = on ? 1 : 0;
 }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
