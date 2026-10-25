@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.38
+
+- The network window hidden: its numbers and arrows stay hidden when its box is not drawn (the menus closed: the game
+  still draws them). They were known only by being in the window's box, kept a second after it was last drawn.
+- The network numbers and arrows are known by what they are (the numbers: the only menu text at alpha 0x90 in the top
+  right; the arrows: the arrow sheet's head and shaft pieces there), so their size, fading and hdui's arrow apply
+  also when the window is not drawn (after a reload with the menus closed, they were the game's).
+- The Help line fades at the end of its scroll: the game adds it onto what is behind (alpha is not used), so it fades
+  by its colour.
+- The Help line ends as far in from the window's right edge (to its last letter's ink) as it starts from the left.
+- `/hdui helplog` notes, every 600 frames, how many the Help line was drawn in.
+
 ## 0.8.37
 
 - The widened Help window's right corners use the corners' faded copy where the game fades them (as other windows'

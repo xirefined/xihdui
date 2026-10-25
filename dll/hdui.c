@@ -657,6 +657,16 @@ static int in_nbox(const vtx_t *q, int nv) {     /* a draw of the network window
     for (int i = 0; i < nv; i++) { x0 = fminf(x0, q[i].x); x1 = fmaxf(x1, q[i].x); y0 = fminf(y0, q[i].y); y1 = fmaxf(y1, q[i].y); }
     return x0 >= b[0] - 2 && x1 <= b[2] + 14 && y0 >= b[1] - 8 && y0 < b[3] - 1 && y1 <= b[3] + 3;
 }
+/* a piece of the network window's arrows (a head or a shaft of the 32x32 arrow sheet, in the top right), known by what
+ * it is, so also when the window's box is not drawn (the menus closed: the game still draws them) */
+static int net_arrow_piece(const vtx_t *q) {
+    if (!net_area(q) || !g_tex0 || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;
+    if (q[1].x - q[0].x > 16 || q[2].y - q[0].y > 16) return 0;
+    D3DSURFACE_DESC td;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) || td.Width != 32 || td.Height != 32) return 0;
+    float tw = fabsf(q[1].u - q[0].u) * 32, th = fabsf(q[2].v - q[0].v) * 32;
+    return (tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f) || (tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f);
+}
 /* the Help window's pieces at its right edge (just left of the network window, in its band): moved right (a corner,
  * a side) or widened (the background, the lines along the top and bottom) by the network window's width */
 static int help_widen(vtx_t *q, int nv) {
@@ -799,6 +809,9 @@ static void help_ends(void) {
 }
 /* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
 static void help_frame(void) {
+    static unsigned frames, drawn;               /* (how often the line is drawn by hdui: in the log) */
+    frames++; if (g_hdrawn == g_frame) drawn++;
+    if (frames >= 600) { HLOG("the line drawn by hdui in %u of the last %u frames", drawn, frames); frames = drawn = 0; }
     if (!g_nhf) {
         if (++g_habsent > 30 && g_nhs) { g_nhs = 0; g_hpos = g_hstart = g_hend = NAN; g_hcycle = 0; g_hfull = 0; g_hline_idx = -1; }
         return;
@@ -1507,7 +1520,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
     g_why = "";
     if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
-    if (g_canvas_pass && !g_net_window && in_nbox(g_run[0].v, 4)) {  /* the hidden network window's title and numbers */
+    /* the hidden network window's title and numbers: in its box, or (the box not drawn: the menus closed, when the game
+     * still draws the numbers) the numbers known by their alpha (0x90: no other menu text) in the top right */
+    if (g_canvas_pass && !g_net_window && (in_nbox(g_run[0].v, 4) || (net_area(g_run[0].v) && (g_run[0].v[0].c >> 24) == 0x90))) {
         release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return;
     }
     if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
@@ -1552,7 +1567,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
         float nl = 1e9f, nr = 0, nt = 1e9f, nb = -1e9f;
         for (int i = 0; i < n; i++) { nl = fminf(nl, g_run[i].v[0].x); nr = fmaxf(nr, g_run[i].v[1].x); nt = fminf(nt, g_run[i].v[0].y); nb = fmaxf(nb, g_run[i].v[2].y); }
-        if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE && net_inside(nl, nt, nr, nb, 0.5f))   /* (its title is the title sheet's) */ {
+        /* (in the window below its title, or, the window not drawn, known by their alpha) */
+        if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE &&
+            (net_inside(nl, nt, nr, nb, 0.5f) || (g_run[0].v[0].c >> 24) == 0x90))   /* (its title is the title sheet's) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
             if (!g_net_show || fa <= 0) goto done;
@@ -1645,8 +1662,11 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
      * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
     double now = now_ms();
     float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;   /* the widened window, inside its edges */
+    /* its end: the last letter's ink (its advance less the font's 5-texel gap) as far in from the window's right edge
+     * as the line's first letter starts in from its left edge (6.5: the game's own margin, measured) */
     const hglyph_t *last = &g_hs[g_nhs - 1];
-    float need = fmaxf(0, g_hstart + last->off + last->w - 4 - R), d = g_hstart, fade = 1;
+    float ink_r = last->off + help_adv(help_code(last), last->w) - 2.5f * last->w / 16;
+    float need = fmaxf(0, g_hstart + ink_r - (b[2] - 6.5f)), d = g_hstart, fade = 1;
     if (need > 0) {
         const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
         double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
@@ -1675,7 +1695,10 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         for (int k = 0; k < 4; k++) {
             c[k] = q[k];
             c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0; c[k].c = g->c;
-            if (fade < 1) fade_c(&c[k].c, fade);
+            if (fade < 1) {                               /* (the game adds the line onto what is behind: fainter is darker) */
+                DWORD cc = c[k].c;
+                c[k].c = (cc & 0xff000000) | (DWORD)(((cc >> 16) & 255) * fade) << 16 | (DWORD)(((cc >> 8) & 255) * fade) << 8 | (DWORD)((cc & 255) * fade);
+            }
             c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
         }
         ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));
@@ -1773,7 +1796,7 @@ game:
         }
         if (!g_net_window && help_letter(self, q)) return D3D_OK;
         if (!g_net_window) {
-            if (in_nbox(q, 4)) return D3D_OK;
+            if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
             vtx_t w[4]; memcpy(w, q, sizeof w);
             if (help_widen(w, 4)) {
                 /* (a corner the game fades, its vertex alpha differing across it: the corners' faded copy, without
@@ -1801,7 +1824,7 @@ game:
         float tw = fabsf(q[1].u - q[0].u) * 32, th = fabsf(q[2].v - q[0].v) * 32;
         int left = q[1].u < q[0].u;                     /* (the lower arrow, pointing left: its picture mirrored) */
         int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
-        if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
+        if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_arrow_piece(q) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
             /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
              * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
@@ -2003,7 +2026,8 @@ game:
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
         float ax, ay, wx, wy;
-        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
+        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) &&
+            (net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) || net_arrow_piece(q)) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
             if (!g_net_show || !g_net_arrows || net_alpha() <= 0) return D3D_OK;
             net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
