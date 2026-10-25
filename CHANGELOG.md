@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.60
+
+- "Secured" sits level with the security token (its capitals' middle on the token's; it sat low), and the token is a
+  touch darker, as the game's is (its darks most).
+
 ## 0.8.59
 
 - The title screen's security token ("Secured") in HD: from the token's own product pictures (supplied, not

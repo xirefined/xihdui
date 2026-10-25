@@ -17,6 +17,7 @@ from textures import load
 K = 8                                              # HD texels per game texel
 BG = np.array([185, 209, 243], np.float32)          # the photograph's background
 CROP = (179, 391, 46, 515)                           # the front view in it: top, bottom, left, right (pixels)
+GAMMA = 1.15                                         # its tones against the picture's (above 1: darker)
 LOGO = (219, 330)                                    # where the SQUARE ENIX logo starts (left, top): its red kept
 LCD = (222, 255, 402, 305)                           # the LCD's box (left, top, right, bottom): not compared
 REF1 = (50, 387)                                     # the token's left end and bottom in the first picture
@@ -182,6 +183,8 @@ def main():
         rgbo[new] = acc[new] / cnt[new][..., None]
         known |= new
     outa = np.zeros((p.shape[0] * K, p.shape[1] * K, 4), np.float32)
+    # (a touch darker, as the game's is: its darks most, the studio picture's rubber rim lighter than the game's)
+    rgbo = 255 * (rgbo / 255) ** GAMMA
     outa[gt * K:gb * K, gl * K:gr * K, :3] = rgbo
     outa[gt * K:gb * K, gl * K:gr * K, 3] = a * amax
     Image.fromarray(outa.astype(np.uint8), 'RGBA').save(out)

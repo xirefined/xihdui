@@ -244,6 +244,7 @@ static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* rig
 static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
 static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
 static float g_rbtn[32][2]; static unsigned g_rbtn_frame[32], g_nrbtn;   /* round buttons drawn: their middles */
+static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security token drawn: right, middle, top, bottom */
 #define RING_DOT 0.8f                      /* the "random" music's dots: their size, and the ring's, against the game's */
 #define RING_OPEN 1.15f
 typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
@@ -1691,6 +1692,17 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 base = bb[1] + (G->oy - G->is[3] * 0.5f) * k * ey[0];
             }
         }
+        /* "Secured" beside the title screen's security token: its capitals' middle on the token's (it sat low) */
+        if (g_canvas_pass && g_tok_frame == g_frame && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL && g_run[0].v[0].x >= g_tok[0] - 2 &&
+            g_run[0].v[0].x <= g_tok[0] + 30 && g_run[0].v[0].y < g_tok[3] && g_run[0].v[2].y > g_tok[2]) {
+            int hg = -1;
+            for (int j = 0; j < g_ngl && hg < 0; j++) if (g_gl[j].set == g_gl[gd[0]].set && g_gl[j].kind == K_SMALL && g_gl[j].cp == 'H') hg = j;
+            if (hg >= 0) {
+                const glyph_t *H = &g_gl[hg]; float k = 1.0f / g_R;
+                float mid = base - (H->oy - H->is[3] * 0.5f) * k * ey[0];
+                base += g_tok[1] - mid;
+            }
+        }
         /* the name in a selected bar of the character list: raised with it by the game, so put back down with it */
         if (g_canvas_pass && g_hl_frame == g_frame && g_run[0].v[0].x >= g_hl[0] - 1 && g_run[0].v[0].x <= g_hl[2] &&
             g_run[0].v[0].y >= g_hl[1] - 1.5f && g_run[0].v[2].y <= g_hl[3] + 0.5f) {
@@ -2028,6 +2040,16 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 }
                 data = c;
             }
+        }
+    }
+    /* the title screen's security token (its sheet's top half, about 54 by 21 pixels): where, for "Secured" beside it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 0.5f) < 0.001f &&
+            w > 45 && w < 65 && h > 17 && h < 26 && w > 2.2f * h) {
+            /* (its middle: the token's rows in its half sheet, 1-30 of 32) */
+            g_tok[0] = q[1].x; g_tok[1] = q[0].y + h * (15.5f / 32); g_tok[2] = q[0].y; g_tok[3] = q[2].y; g_tok_frame = g_frame;
         }
     }
     /* a round button (the title music's: fifteen texels at the top left of its sheet, drawn fifteen pixels across,
