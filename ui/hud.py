@@ -106,6 +106,47 @@ def glassy(rgb, X, Y, shape, ridges, sil, glint_at=None):
     out = rgb + ((lum - m) * 0.35)[..., None] + (rim * 0.22 + rl * 0.25 + g * 0.45)[..., None] * np.array([1.0, 0.85, 0.75])
     return out.clip(0, 1)
 
+def faithful_face(p, S, x0, y0, W, H, facets, detail=0.8):
+    """a piece's faces as the game's (as the menu cursor's faithful style, ui\cursor.py): each facet a curved colour
+    surface fitted to the game's texels on it, plus the game's own detail there (its texels enlarged smoothly, less
+    the fitted surface enlarged the same way), so its shading and texture are the game's, only its edges crisp.
+    facets: polygons in sheet texels. Returns the rgb image (S per texel) of the W x H area at (x0, y0)."""
+    X, Y = grid(S, x0, y0, W, H)
+    g = p[y0:y0 + H, x0:x0 + W].astype(np.float32) / 255
+    gx, gy = np.meshgrid(np.arange(W) + x0 + 0.5, np.arange(H) + y0 + 0.5)
+    rgb = np.zeros((H * S, W * S, 3), np.float32); cover = np.zeros((H * S, W * S), np.float32)
+    low = np.zeros((H, W, 3), np.float32); lowc = np.zeros((H, W), np.float32)
+    def T(x, y, quad): return np.stack([np.ones_like(x), x, y] + ([x * x * 0.05, x * y * 0.05, y * y * 0.05] if quad else []), -1)
+    for pts in facets:
+        m = poly(S, x0, y0, W, H, pts)
+        cov = m.reshape(H, S, W, S).mean((1, 3))
+        ok = (cov > 0.6) & (g[..., 3] > 0.5)
+        ys, xs = np.nonzero(ok)
+        if len(xs) < 3: continue
+        quad = len(xs) >= 10
+        coef = np.linalg.lstsq(T(gx[ys, xs], gy[ys, xs], quad), g[ys, xs, :3], rcond=None)[0]
+        rgb += (T(X, Y, quad) @ coef).clip(0, 1) * m[..., None]; cover += m
+        low += (T(gx, gy, quad) @ coef).clip(0, 1) * cov[..., None]; lowc += cov
+    rgb = rgb / np.maximum(cover, 1e-6)[..., None]
+    low = low / np.maximum(lowc, 1e-6)[..., None]
+    def up(a): return np.stack([np.asarray(Image.fromarray(a[..., i]).resize((W * S, H * S), Image.BICUBIC), np.float32) for i in range(a.shape[-1])], -1)
+    # (the game's own edge, its jagged darker texels against what it does not draw, is no detail of the face: there
+    # the fitted surface stands in, or it would show as dark blotches inside the crisp edge)
+    on = g[..., 3] > 0.5
+    nb = np.zeros_like(on)
+    nb[1:] |= ~on[:-1]; nb[:-1] |= ~on[1:]; nb[:, 1:] |= ~on[:, :-1]; nb[:, :-1] |= ~on[:, 1:]
+    inner = on & ~nb
+    src = np.where(inner[..., None], g[..., :3], low)
+    return (rgb + (up(src) - up(low)) * detail).clip(0, 1)
+
+def edge_rgb(p, x0, y0, x1, y1):
+    """the game's edge colour on a piece: its drawn texels next to an undrawn one"""
+    a = p[y0:y1, x0:x1].astype(np.float32); on = a[..., 3] > 127
+    nb = np.zeros_like(on)
+    nb[1:] |= ~on[:-1]; nb[:-1] |= ~on[1:]; nb[:, 1:] |= ~on[:, :-1]; nb[:, :-1] |= ~on[:, 1:]
+    m = on & nb
+    return a[..., :3][m].mean(0) / 255 if m.any() else DARK
+
 # --- triangles (the icons sheet) -----------------------------------------------------------------------------------
 def triangle(sh, p, back, top, bot, tip, edge=0.4):
     """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y): the game's fill (lighter
@@ -140,38 +181,25 @@ def icons(p, sh):
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------
 def parts(p, sh):
+    """the red flags on either side of the target window, as the game's (faithful_face): crisp outlines, each face the
+    game's colours and texture, a thin edge in the game's own edge colour"""
     S = sh.S
-    # the flat one: bright red, a dark edge
+    # the flat one
     x0, y0, W, H = 39, 35, 21, 12
     out = poly(S, x0, y0, W, H, [(40, 36), (58.4, 40.7), (40, 46)])
-    inner = poly(S, x0, y0, W, H, [(40.6, 37.0), (57.0, 40.7), (40.6, 45.0)])
-    red = mean_rgb(p, 41, 38, 50, 44)
-    edge_c = mean_rgb(p, 40, 36, 41, 46) * 0.85
-    X, Y = grid(S, x0, y0, W, H)
-    shape = [(40.6, 37.0), (57.0, 40.7), (40.6, 45.0)]
-    t = np.clip((Y - 37.0) / 8.0, 0, 1)[..., None]
-    base = red * (1.08 - 0.25 * t)                              # lit from above
-    face = glassy(base, X, Y, shape, [((40.6, 40.9), (57.0, 40.7))], inner, (44.5, 38.9, 2.2, 0.8))
+    inner = poly(S, x0, y0, W, H, [(40.5, 36.8), (57.3, 40.7), (40.5, 45.2)])
+    face = faithful_face(p, S, x0, y0, W, H, [[(40, 36), (58.4, 40.7), (40, 46)]])
     sh.clear(39.5, 35.5, 59.5, 46.5)
-    sh.put(layers((out, edge_c * 0.5), (inner, face)), x0, y0)
-    # the shaded one (jutting from the target window): a cone, lit from above, a dark crease below its axis (the game's
-    # two-texel stub at its back is left out: drawn crisp, it reads as a stem)
+    sh.put(layers((out, edge_rgb(p, 39, 35, 60, 47)), (inner, face)), x0, y0)
+    # the shaded one (jutting from the target window): its upper and lower faces, the crease between them the game's
+    # (the game's two-texel stub at its back is left out: drawn crisp, it reads as a stem)
     x0, y0, W, H = 35, 49, 27, 13
-    X, Y = grid(S, x0, y0, W, H)
-    tip = (60.4, 55.7)
+    tip, axis = (60.4, 55.7), 55.7
     out = poly(S, x0, y0, W, H, [(40, 50), tip, (40, 61.2)])
-    inner = poly(S, x0, y0, W, H, [(40.6, 51.0), (58.8, 55.7), (40.6, 60.2)])
-    px = lambda x, y: p[y, x, :3].astype(np.float32) / 255
-    up_near, up_far, crease_c, low_c = px(42, 53), px(45, 54), px(45, 55), px(45, 57)
-    axis = 55.7                                                 # the crease runs along the axis, a little below it
-    along = np.clip((X - 40.6) / (tip[0] - 40.6), 0, 1)[..., None]
-    upper = up_near * (1 - np.clip(along * 3, 0, 1)) + up_far * np.clip(along * 3, 0, 1)
-    shade = np.where((Y < axis)[..., None], upper, low_c) * (1 - 0.25 * along)
-    crease = np.exp(-0.5 * ((Y - (axis + 0.35)) / 0.6) ** 2) * inner
-    shade = shade * (1 - crease[..., None]) + crease_c * crease[..., None]
-    shade = glassy(shade, X, Y, [(40.6, 51.0), (58.8, 55.7), (40.6, 60.2)], [((40.6, axis), (58.8, axis))], inner, (44.0, 53.2, 2.4, 0.8))
+    inner = poly(S, x0, y0, W, H, [(40.5, 50.8), (59.2, 55.7), (40.5, 60.4)])
+    face = faithful_face(p, S, x0, y0, W, H, [[(40, 50), tip, (40, axis)], [(40, axis), tip, (40, 61.2)]])
     sh.clear(35.5, 49.5, 61.5, 61.5)
-    sh.put(layers((out, DARK), (inner, shade)), x0, y0)
+    sh.put(layers((out, edge_rgb(p, 39, 49, 62, 62)), (inner, face)), x0, y0)
     return ['the target window\'s flags']
 
 # --- network arrows ------------------------------------------------------------------------------------------------

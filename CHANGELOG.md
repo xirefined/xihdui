@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.68
+
+- The target window's red flags are drawn as the game's, the way the faithful cursor is: crisp outlines, each face the
+  game's own colours and texture (a fitted surface plus the game's detail), a thin edge in the game's edge colour
+  (they had a glass streak, pink highlights and a heavy dark outline the game's do not have).
+
 ## 0.8.67
 
 - The menu cursor's default style is faithful (the game's facets, detail and opacity); crystal stays an option.
