@@ -1,0 +1,56 @@
+"""The small icon sheet (128x64, sixteen-texel cells: nation crests, the GM sign, the mentor leaf, the title music's
+note in the title screen's config) in HD: the sheet enlarged smoothly, and the music note (column 5, row 3) drawn
+again from Segoe UI Symbol's eighth note, fitted to the game's note's box, in its grey and its opacity.
+usage: icons128.py <icons128.tex> <out.png> [font.ttf]"""
+import os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, '..', 'tools'))
+from textures import load
+
+K = 8                                      # HD texels per game texel
+NOTE = (80, 48, 16, 16)                    # the note's cell: x, y, w, h
+LEAN = 0.22                                # the note's lean (across per down)
+
+def enlarged(p):
+    """premultiplied, bicubic: colour does not bleed from transparent texels"""
+    a = p[..., 3:4].astype(np.float32) / 255
+    pc = np.dstack([p[..., :3].astype(np.float32) * a, a[..., 0] * 255])
+    h, w = p.shape[:2]
+    big = np.dstack([np.asarray(Image.fromarray(pc[..., c]).resize((w * K, h * K), Image.BICUBIC), np.float32) for c in range(4)])
+    al = np.clip(big[..., 3], 0, 255)
+    rgb = big[..., :3] / np.maximum(al[..., None] / 255, 1e-3)
+    return np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8)
+
+def note(p, font):
+    x0, y0, w, h = NOTE
+    c = p[y0:y0 + h, x0:x0 + w].astype(np.float32)
+    m = c[..., 3] > 40
+    ys, xs = np.nonzero(m)
+    bx0, by0, bx1, by1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1      # the game's note's box, in texels
+    grey = np.percentile(c[..., :3].mean(-1)[m], 90)                         # its fill (the light part)
+    amax = c[..., 3].max()
+    S = 4                                                                    # supersampling
+    f = ImageFont.truetype(font, 400)
+    im = Image.new('L', (800, 800), 0); ImageDraw.Draw(im).text((200, 600), '\u266a', font=f, fill=255, anchor='ls')
+    # leaning as the game's does (its stem moves about two texels right over nine rows): the top moved right
+    im = im.transform(im.size, Image.AFFINE, (1, LEAN, -LEAN * 600, 0, 1, 0), Image.BICUBIC)
+    g = np.asarray(im); gy, gx = np.nonzero(g > 127)
+    glyph = Image.fromarray(g[gy.min():gy.max() + 1, gx.min():gx.max() + 1])
+    W, H = (bx1 - bx0) * K, (by1 - by0) * K
+    cov = np.asarray(glyph.resize((W * S, H * S), Image.LANCZOS).resize((W, H), Image.BOX), np.float32) / 255
+    out = np.zeros((h * K, w * K, 4), np.float32)
+    out[..., :3] = grey
+    out[by0 * K:by1 * K, bx0 * K:bx1 * K, 3] = np.clip(cov, 0, 1) * amax
+    return out.astype(np.uint8)
+
+if __name__ == '__main__':
+    p, kind = load(sys.argv[1])
+    font = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'seguisym.ttf')
+    hd = enlarged(p)
+    x0, y0, w, h = NOTE
+    hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
+    Image.fromarray(hd, 'RGBA').save(sys.argv[2])
+    print(f'icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, the note from {os.path.basename(font)}')

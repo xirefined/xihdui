@@ -87,6 +87,10 @@ try {
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
             if ($tb) { $pairs += @('out\ref\titlebutton.tex', 'out\ui\titlebutton.png') }
         }
+        if (Test-Path out\ref\icons128.tex) {            # the small icon sheet: enlarged, the music note drawn again
+            py ..\ui\icons128.py out\ref\icons128.tex out\ui\icons128.png | Out-Null
+            $pairs += @('out\ref\icons128.tex', 'out\ui\icons128.png')
+        }
         if ($labels) {                                   # the title screen's letters: hdui draws them (set 5)
             py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
             $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')

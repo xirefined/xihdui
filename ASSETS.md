@@ -56,6 +56,7 @@ How to read the "made" column:
 |---|---|---|
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles, `ui\buttons.py` |
 | Title screen buttons (one pill, drawn in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size, `ui\buttons.py --title` |
+| Small icon sheet (nation crests, GM sign, mentor leaf, the title music note) | enlarged / font | the sheet enlarged; the music note from Segoe UI Symbol's eighth note, leaning as the game's, in its grey, `ui\icons128.py` |
 | Menu cursor (six frames) | drawn | its head and tail as polygons; each facet filled with the colour gradient that best fits the game's pixels on it; glass: a rim inside the edge, soft folds, a glint |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window | drawn | triangles, the shaded one a cone with a crease; glass |

@@ -131,11 +131,7 @@ def build(setno, gj, fitj, fpath, caps, extra):
                           sq=float(sq), base=base.get(ch, 0.0) if kind == 0 else 0.0))
     for it in items: it.update(set=setno, adv=adv[it['ch']] * T, outl=OUTL)
     chars = {it['ch']: it['cp'] for it in items}
-    kp = {(a, b): v * T for (a, b), v in kern.items() if a in chars and b in chars and v}
-    if extra == 'names':                # a period before a digit ("ver.30261006"): the leaning digit's foot met it
-        for dgt in '0123456789':
-            if '.' in chars and dgt in chars: kp[('.', dgt)] = kp.get(('.', dgt), 0.0) + 4.0
-    pairs = [(chars[a], chars[b], v) for (a, b), v in kp.items()]
+    pairs = [(chars[a], chars[b], v * T) for (a, b), v in kern.items() if a in chars and b in chars and v]
     space = adv[' '] * T if ' ' in adv else 0.0
     return items, pairs, space, dict(R=R, XS=XS, YS=YS, baseline=std)
 

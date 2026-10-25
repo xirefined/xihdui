@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.51
+
+- "Gamepad Settings" (the title screen's config) no longer reads "Gamepad  Setting s": a label the game draws in
+  pieces follows the piece before it even when that piece is drawn later in the frame (last frame's), letters
+  overlapping allowed.
+- "Select Character" no longer reads "Se lect": a capital I between small letters is drawn as the l it stands for
+  (the game's I and l look alike, so it uses one for the other); and a small-font letter is matched to the largest
+  glyph that fits its rectangle.
+- A period before a digit in the names' font gets a fifth of the line's height of room (ver.30261006: the kerning
+  of 0.8.50 did not show).
+- A one-character label (the title music's numbers) is centred on the game's character, in its button.
+- The small icon sheet in HD: enlarged, and the title music's note drawn again (Segoe UI Symbol, `ui\icons128.py`).
+
 ## 0.8.50
 
 - The title screen's button letters (Select Character, Accept, ...) in HD: hdui draws them itself (glyph set 5,

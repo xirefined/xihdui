@@ -998,17 +998,20 @@ static int find_glyph_impl(const int r[4], int small) {
         if (!g_gl[i].res && !(small && g_gl[i].kind == K_PUNCT) &&
             g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
     if (!small || r[2] <= 0 || r[3] <= 0) return -1;
-    int want = SET_SMALL + g_natural;
+    int want = SET_SMALL + g_natural, best = -1, besta = 0;
     for (int i = 0; i < g_ngl; i++) {
         const glyph_t *g = &g_gl[i];
         if (g->kind != K_SMALL || g->set != want) continue;
         int fx = g->cx + 1, fy = g->cy + 1, fw = g->cw - 2, fh = g->ch - 2;   /* the fill: the ink box less its outline */
         /* (and the rectangle about the glyph's width: a letter the game cuts short at a window's edge, a part of its
          * cell, must not be taken for another letter that happens to lie inside it; its height may be the line's,
-         * as the comma's is in "3,215") */
-        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3] && r[2] <= g->cw + 4 && r[3] <= 16) return i;
+         * as the comma's is in "3,215"). Of those inside, the largest: an l's rectangle also holds the I beside it
+         * on the sheet ("SeIect"), an I's never the taller l. */
+        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3] && r[2] <= g->cw + 4 && r[3] <= 16 && fw * fh > besta) {
+            best = i; besta = fw * fh;
+        }
     }
-    return -1;
+    return best;
 }
 /* A letter of a title sheet (glyph set set): the game's rectangle covers most of the letter's fill (it often
  * leaves the outline out, and varies from window to window); the one it covers best. */
@@ -1274,8 +1277,9 @@ static int stand_in(const glyph_t *g) {
 /* A label the game draws in two runs ("Linkshell", then "2" a few pixels after it, each with its shadow): the second
  * moves with the first's right edge as laid out, keeping the game's gap. The last few label runs of this frame, by
  * colour (a shadow follows a shadow): */
-typedef struct { DWORD c; unsigned frame; float base, game_r, our_r; } follow_t;
-static follow_t g_follow[8];
+typedef struct { DWORD c; unsigned frame; float base, game_l, game_r, our_r; } follow_t;
+#define NFOLLOW 64
+static follow_t g_follow[NFOLLOW];
 static unsigned g_followi;
 static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
     float size = g_size[STYLE_MENU];
@@ -1286,7 +1290,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     int named = 0;
     for (int i = 0; i < n; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) named = 1;
     float adv[MAXRUN], kn[MAXRUN], gap[MAXRUN], tpx[MAXRUN];
-    int small[MAXRUN];                                    /* a label-font glyph drawn as itself */
+    int small[MAXRUN] = { 0 };                                  /* a label-font glyph drawn as itself */
     for (int i = 0; i < n; i++) {
         const elem_t *e = &g_run[i];
         const vtx_t *q = e->v;
@@ -1298,13 +1302,18 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g, si = named ? stand_in(g) : -1;
         if (si >= 0) dg = si;
+        /* a capital I between small letters ("SeIect Character" in the title screen's config): the game's own I
+         * and l look alike, so it draws one for the other; in the font they do not: the l */
+        if (g->cp == 'I' && i && i + 1 < n && g_run[i - 1].g >= 0 && g_run[i + 1].g >= 0 &&
+            g_gl[g_run[i - 1].g].cp < 128 && islower(g_gl[g_run[i - 1].g].cp) && g_gl[g_run[i + 1].g].cp < 128 && islower(g_gl[g_run[i + 1].g].cp))
+            for (int k2 = 0; k2 < g_ngl; k2++) if (g_gl[k2].set == g->set && g_gl[k2].cp == 'l' && g_gl[k2].kind == g->kind) { dg = k2; break; }
         if (si >= 0 && g->cp == 0x2026) gap[i] = 0;      /* a shortened name's ellipsis meets its last letter */
         const glyph_t *G = &g_gl[dg];
-        float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
+        float s = si < 0 ? sx : rsx, t = si < 0 ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
         if (G->set == SET_LABELS) es[i] = ey[i];        /* (the title screen's letters: the game squeezes each its own
                                                          * amount across, never down; ours at their height's scale) */
-        small[i] = dg == e->g && g->kind == K_SMALL;
+        small[i] = si < 0 && g->kind == K_SMALL;
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
         /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
         int st = small[i] ? STYLE_LABEL : STYLE_MENU;
@@ -1318,6 +1327,10 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         if (!small[i] && i && !gap[i] && g->kind == K_CELL && g_run[i - 1].g >= 0 && g_gl[gd[i - 1]].kind == K_CELL &&
             G->cp < 128 && isdigit(G->cp) && g_gl[gd[i - 1]].cp < 128 && isalpha(g_gl[gd[i - 1]].cp))
             gap[i] = 0.32f * g->ch * sy;
+        /* a digit straight after a period ("ver.30261006" on the title screen): the leaning digit's foot met the
+         * period; a little room */
+        if (i && !gap[i] && g_run[i - 1].g >= 0 && gd[i - 1] >= 0 && g_gl[gd[i - 1]].cp == '.' && G->cp < 128 && isdigit(G->cp) && G->set == 0)
+            gap[i] = 0.2f * (q[2].y - q[0].y);
         /* a word after one in capitals, run together by the game ("NEXTLevel"): a capital after two capitals and
          * before a small letter starts it */
         if (!small[i] && i >= 2 && i + 1 < n && !gap[i] && g->kind == K_CELL && G->cp < 128 && isupper(G->cp) &&
@@ -1427,7 +1440,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 rel[i] = (room - a - b) * 0.5f;
             }
             float c0 = 0;                                 /* the title screen's (in their buttons): on the game's middle */
-            if (G0->set == SET_LABELS) c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
+            /* (and a label of one character, a number in a round button: on the game's character's middle) */
+            if (G0->set == SET_LABELS || (n == 1 && j - i == 1)) c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
             for (int m = i; m < j; m++) px[m] = gl + a + rel[m] + c0;
             last_our_r = px[j - 1] + b;                   /* its ink's right edge, as laid out */
         } else {
@@ -1447,26 +1461,31 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         last_lab = lab && !title; last_game_r = gr;
         i = j;
     }
-    /* the second run of a label: moved as far as the first one's right edge moved */
+    /* the second run of a label ("Setting" and "s" of "Gamepad Settings", each drawn on its own): moved as far as
+     * the run before it moved its right edge, that run ending up to a space before it. The game may draw the later
+     * run first ("Setting", then "Gamepad"): last frame's then (a menu stays put from frame to frame). */
     if (small[0] && g_gl[g_run[0].g].set != SET_TITLE) {
         float h = re->v[2].y - re->v[0].y;
-        for (unsigned f = 1; f <= 8; f++) {              /* the latest first */
-            const follow_t *F = &g_follow[(g_followi - f) & 7];
-            if (F->frame != g_frame || F->c != g_run[0].v[0].c || fabsf(F->base - base) > 1.0f) continue;
-            if (first_gl < F->game_r - 0.5f || first_gl > F->game_r + 0.8f * h) continue;
-            float shift = F->our_r - F->game_r;
+        const follow_t *best = NULL;
+        for (unsigned f = 1; f <= NFOLLOW; f++) {        /* the nearest before it; this frame's before last frame's */
+            const follow_t *F = &g_follow[(g_followi - f) & (NFOLLOW - 1)];
+            if ((F->frame != g_frame && F->frame + 1 != g_frame) || F->c != g_run[0].v[0].c || fabsf(F->base - base) > 1.0f) continue;
+            if (F->game_l >= first_gl - 0.5f || first_gl < F->game_r - 0.4f * h || first_gl > F->game_r + 1.6f * h) continue;   /* (letters overlap: up to 0.4 of their height) */
+            if (!best || F->game_r > best->game_r + 0.5f || (fabsf(F->game_r - best->game_r) <= 0.5f && F->frame > best->frame)) best = F;
+        }
+        if (best) {
+            float shift = best->our_r - best->game_r;
             for (int m = 0; m < n; m++) px[m] += shift;
             last_our_r += shift;
-            break;
         }
     }
     if (last_lab) {                                       /* remembered, for a run that may follow it */
-        follow_t *F = &g_follow[g_followi++ & 7];
-        F->c = g_run[n - 1].v[0].c; F->frame = g_frame; F->base = base; F->game_r = last_game_r; F->our_r = last_our_r;
+        follow_t *F = &g_follow[g_followi++ & (NFOLLOW - 1)];
+        F->c = g_run[n - 1].v[0].c; F->frame = g_frame; F->base = base; F->game_l = first_gl; F->game_r = last_game_r; F->our_r = last_our_r;
     }
     /* punctuation in the nameplate font between two glyphs (the colon in 21:30): centred between their ink */
     for (int i = 1; i + 1 < n; i++) {
-        if (g_run[i].g < 0 || gd[i] == g_run[i].g || g_run[i - 1].g < 0 || g_run[i + 1].g < 0) continue;
+        if (g_run[i].g < 0 || gd[i] == g_run[i].g || g_gl[gd[i]].set == g_gl[g_run[i].g].set || g_run[i - 1].g < 0 || g_run[i + 1].g < 0) continue;
         const glyph_t *A = &g_gl[gd[i - 1]], *G = &g_gl[gd[i]], *B = &g_gl[gd[i + 1]];
         if (A->kind == K_SPACE || B->kind == K_SPACE || gap[i] || gap[i + 1]) continue;
         float ar = px[i - 1] - A->ox * k * es[i - 1] + A->fs[2] * k * es[i - 1];      /* right of the one before */
