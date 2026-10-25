@@ -233,6 +233,11 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
+/* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
+typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
+#define NTRACK 64
+static bar_track_t g_tracks[NTRACK];
+static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 64
@@ -1574,33 +1579,21 @@ game:
             return hr;
         }
     }
-    /* The bars' value fill: the game draws it a texel short of the caps top and bottom (rows 1-7 of the fill, 10-14
-     * of the party's MP bar, one texel inside the caps' height; the MP bar's also a pixel right of its back). In HD
-     * the fill is a cylinder lit as the caps are: drawn as tall as they are, from its whole height, it is one bar. */
-    /* the scroll bar's thumb: the game draws it from texels 58-64 of its track, one right of where it sits on the track
-     * (57-63); the HD track is a cylinder centred on itself, so the thumb is drawn from under where it sits */
-    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
-        g_repl[g_bound_repl].bars == 2 && is_quad((const vtx_t *)data)) {
-        const vtx_t *q = data;
-        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
-        if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
-            vtx_t c[4]; memcpy(c, q, sizeof c);
-            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;
-            struct saved s2 = before_draw(self);
-            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            after_draw(self, s2);
-            return hr2;
-        }
-    }
+    /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and
+     * not always in the same place against it: a texel inside it top and bottom in the party list, flush with its top
+     * and a pixel left of it in battle, a pixel right of it on the party's MP bar. In HD the fill is a cylinder lit as
+     * the caps are: drawn on its track (as tall, from its left end; its length the game's), it is one bar with them.
+     * The track is drawn after the fill, so it is last frame's (bars do not move between frames); a fill with no
+     * track near it is drawn as the game draws it. */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
         g_repl[g_bound_repl].bars == 1 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
         int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
         /* the caps: the game draws the big ones with blending off (their soft edge drawn hard) and the MP bar's added
          * onto what is behind (washed out, pale); drawn blended as the rest of the menus are, both are solid gold
          * with a smooth edge */
-        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
         int cap = (fabsf(v0 - 8) < 0.01f && fabsf(v1 - 16) < 0.01f && u1 <= 8.01f) ||
                   (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && (u1 <= 12.01f || u0 >= 59.99f));
         if (cap) {
@@ -1620,19 +1613,33 @@ game:
             g_own--;
             return hr2;
         }
+        /* a track: the whole height of the fill (rows 0-8) or of the MP bar (9-15, its middle), remembered */
+        int track = (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f);
+        if (track) {
+            bar_track_t *k = &g_tracks[g_ntrack++ & (NTRACK - 1)];
+            k->x0 = q[0].x; k->y0 = q[0].y; k->x1 = q[1].x; k->y1 = q[2].y; k->frame = g_frame; k->mp = v0 > 4;
+        }
         if (main || mp) {
-            vtx_t c[4]; memcpy(c, q, sizeof c);
-            float px = (q[2].y - q[0].y) / (v1 - v0);   /* screen pixels per texel row */
-            for (int i = 0; i < 4; i++) {
-                int top = i < 2;
-                c[i].y += top ? -px : px;
-                c[i].v = (top ? v0 - 1 : v1 + 1) / 64;
-                if (mp) c[i].x -= px;
+            const bar_track_t *best = NULL;
+            for (int i = 0; i < NTRACK; i++) {
+                const bar_track_t *k = &g_tracks[i];
+                if (k->frame + 1 < g_frame || k->frame > g_frame || k->mp != mp) continue;
+                if (fabsf(k->x0 - q[0].x) <= 1.5f && q[0].y >= k->y0 - 0.5f && q[2].y <= k->y1 + 0.5f && q[1].x <= k->x1 + 1.5f) { best = k; break; }
             }
-            struct saved s2 = before_draw(self);
-            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            after_draw(self, s2);
-            return hr2;
+            if (best) {
+                vtx_t c[4]; memcpy(c, q, sizeof c);
+                float len = q[1].x - q[0].x;
+                for (int i = 0; i < 4; i++) {
+                    int top = i < 2, right = i & 1;
+                    c[i].x = right ? best->x0 + fminf(len, best->x1 - best->x0) : best->x0;
+                    c[i].y = top ? best->y0 : best->y1;
+                    c[i].v = (top ? v0 - 1 : v1 + 1) / 64;
+                }
+                struct saved s2 = before_draw(self);
+                HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+                after_draw(self, s2);
+                return hr2;
+            }
         }
     }
     if (g_canvas_pass && (!g_net_show || net_moving() || g_net_fade) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&

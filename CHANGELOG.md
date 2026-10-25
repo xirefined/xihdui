@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.25
+
+- The bars in battle (top left) stay in their tracks: each bar's fill is drawn on its own track (as tall, from its
+  left end), wherever the game places the fill against it (inside it in the party list, flush with its top and a
+  pixel left in battle, a pixel right on the party's MP bar), not at one fixed offset.
+
 ## 0.8.24
 
 - The scroll bars: the track is a cylinder centred on itself, lit as the balls are, and the thumb is drawn from the
