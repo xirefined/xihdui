@@ -236,16 +236,18 @@ def build_punct(setno, fpath, caps, fitj):
             ImageDraw.Draw(im).polygon([(px0, y0s), (px0 + stem, y0s), (px0 + stem + lean, y1s), (px0 + lean, y1s)], fill=255)
             ell_adv = (stem + lean + 0.5 * R * SS) / (R * SS)
         elif ch == '\u2026':
-            # three periods, a little smaller than the font's, close enough that their outlines just overlap: the
-            # font's own ellipsis sits so tight that the outlines run together into one bold blot
+            # three round dots, each as tall as the font's period (a little smaller), drawn as discs at the
+            # supersampled size (smooth edges; not the period narrowed to the names' width, which made blocky
+            # ovals), close enough that their outlines just overlap
             fdot = ImageFont.truetype(fpath, int(round(size * 0.88)))
             l0, t0, r0, b0 = fdot.getbbox('.', anchor='ls')
-            pitch = (r0 - l0) * XS + 1.0 * ol['radius_px'] * R * SS
+            dia = (b0 - t0); cy = py0 + (t0 + b0) * 0.5
+            pitch = dia + 1.0 * ol['radius_px'] * R * SS
+            dr = ImageDraw.Draw(im)
             for i in range(3):
-                d = Image.new('L', (W, H), 0); ImageDraw.Draw(d).text((px0, py0), '.', font=fdot, fill=255, anchor='ls')
-                d = d.transform(d.size, Image.AFFINE, (1 / XS, 0, px0 - px0 / XS - i * pitch / XS, 0, 1, 0), resample=Image.BILINEAR)
-                im = Image.fromarray(np.maximum(np.asarray(im), np.asarray(d)))
-            ell_adv = (2 * pitch + (r0 - l0) * XS + 0.3 * R * SS) / (R * SS)
+                x = px0 + i * pitch
+                dr.ellipse([x, cy - dia * 0.5, x + dia, cy + dia * 0.5], fill=255)
+            ell_adv = (2 * pitch + dia + 0.3 * R * SS) / (R * SS)
         else:
             ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
             im = im.transform(im.size, Image.AFFINE, (1 / xs, 0, px0 - px0 / xs, 0, 1, 0), resample=Image.BILINEAR)

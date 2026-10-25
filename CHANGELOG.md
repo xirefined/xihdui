@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.18
+
+- The network arrows are one piece each, a rod running into a glass head, drawn by hdui in place of the game's head
+  and shaft; while the game's arrows move (data sending), a soft light slides along the rod toward the head. The
+  game's own arrow pieces on the sheet are left as they are (enlarged).
+- The ellipsis after a shortened name meets the name (no gap) and is three round dots, smooth at any size.
+- 33/50: the slash sits evenly between the raised and lowered numbers.
+- Commas beside numbers ("3,215" for EXP) are the font's again (0.8.17's check for cut-off letters turned them away).
+- "NEXTLevel" reads "NEXT Level": a capital after two capitals and before a small letter starts a word.
+- "S 183" in the network window: a small space between a letter and the number after it.
+
 ## 0.8.17
 
 - The network arrows: clean straight-sided glass heads; their rods keep the game's animation as a light pulse moving

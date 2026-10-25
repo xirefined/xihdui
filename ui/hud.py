@@ -174,37 +174,32 @@ def parts(p, sh):
 # --- network arrows ------------------------------------------------------------------------------------------------
 def netarrow(p, sh):
     S = sh.S
-    for y0 in (4, 18):                                         # the heads: bright, and dim
-        x0, W, H = 17, 15, 10
-        shape = [(18.2, y0 - 0.1), (29.9, y0 + 4.0), (18.2, y0 + 8.1)]      # a clean triangle, straight sides
-        out = poly(S, x0, y0 - 1, W, H, shape)
-        inner = poly(S, x0, y0 - 1, W, H, [(18.85, y0 + 0.85), (28.6, y0 + 4.0), (18.85, y0 + 7.15)])
-        X, Y = grid(S, x0, y0 - 1, W, H)
-        up_c, low_c, base_c = mean_rgb(p, 19, y0 + 1, 24, y0 + 4), mean_rgb(p, 19, y0 + 4, 24, y0 + 6), mean_rgb(p, 19, y0 + 6, 22, y0 + 8)
-        t = (Y - (y0 + 4.0))
-        shade = np.where(t[..., None] < 0, up_c, np.where(t[..., None] < 1.8, low_c, base_c))
-        shade = glassy(shade, X, Y, shape, [((18.8, y0 + 4.0), (29.0, y0 + 4.05))], inner, (21.5, y0 + 2.0, 1.8, 0.7))
-        sh.clear(17.5, y0 - 0.5, 31.5, y0 + 8.5)
-        sh.put(layers((out, DARK), (inner, shade)), x0, y0 - 1)
-    for y0 in (4, 10, 16, 22):                                 # the shaft pieces: a rod, with its grooves
-        a = p[y0:y0 + 4, 5:15].astype(np.float32)[..., :3].mean(-1) / 255
-        rows = np.median(a, 1)
-        col = p[y0:y0 + 4, 5:15].astype(np.float32)[..., :3] / 255
-        X, Y = grid(S, 5, y0, 10, 4)
-        yy = np.clip(Y - y0 - 0.5, 0, 3)
-        prof = np.interp(yy, np.arange(4), rows)                # down the rod, smoothly
-        hue = col.reshape(-1, 3).mean(0); hue = hue / max(hue.mean(), 1e-3)
-        img = prof[..., None] * hue
-        img = (img + np.exp(-0.5 * ((Y - y0 - 1.3) / 0.45) ** 2)[..., None] * 0.18).clip(0, 1)   # a highlight along it
-        # the game cycles these four pieces, a dark groove further along in each, to show the data moving: here a
-        # soft bright pulse where each one's groove is, so the light runs along a clean rod
-        dev = np.abs(a - rows[:, None]).mean(0)
-        gc = 5 + int(np.argmax(dev)) + 0.5
-        pulse = np.exp(-0.5 * ((X - gc) / 0.9) ** 2)[..., None]
-        img = (img + pulse * 0.32).clip(0, 1)
-        m = np.ones(X.shape, np.float32)
-        sh.clear(5, y0, 15, y0 + 4)
-        sh.put(np.dstack([img, m]), 5, y0)
+    # the game's heads and shaft pieces stay as they are (enlarged): hdui draws its own whole arrow in their place
+    # hdui's own arrow, one piece (the DLL draws it where the game draws a head, and no shaft): a rod into a glass head,
+    # in the sheet's unused bottom rows (u 1-14.1, v 26.6-31.6); and a soft glow it slides along the rod (u 0.5-4.5,
+    # v 0-3.5, unused too)
+    ax0, ay0, AW, AH = 1.0, 26.6, 13.1, 5.0
+    X, Y = grid(S, 0, 26, 16, 6)
+    u = (X - ax0) / AW; v = (Y - ay0) / AH                      # 0-1 across the arrow
+    head0 = 0.5
+    head = poly(S, 0, 26, 16, 6, [(ax0 + head0 * AW, ay0 + 0.02 * AH), (ax0 + 0.995 * AW, ay0 + 0.5 * AH), (ax0 + head0 * AW, ay0 + 0.98 * AH)])
+    rod = poly(S, 0, 26, 16, 6, [(ax0 + 0.01 * AW, ay0 + 0.3 * AH), (ax0 + (head0 + 0.05) * AW, ay0 + 0.3 * AH), (ax0 + (head0 + 0.05) * AW, ay0 + 0.7 * AH), (ax0 + 0.01 * AW, ay0 + 0.7 * AH)])
+    sil = np.maximum(head, rod)
+    body = np.clip(sil - (grow(1 - sil, 0.28, S) > 0.5), 0, 1)
+    up_c, low_c = mean_rgb(p, 19, 5, 24, 8), mean_rgb(p, 19, 9, 22, 11)
+    shade = np.where((v < 0.5)[..., None], up_c, low_c)
+    rodshade = up_c * (1.05 - 0.45 * np.clip((v - 0.3) / 0.4, 0, 1))[..., None]
+    rodshade = rodshade + np.exp(-0.5 * ((v - 0.4) / 0.06) ** 2)[..., None] * 0.18
+    col = np.where((u < head0)[..., None], rodshade, shade)
+    col = glassy(col.clip(0, 1), X, Y, [(ax0 + head0 * AW, ay0), (ax0 + AW, ay0 + 0.5 * AH), (ax0 + head0 * AW, ay0 + AH)],
+                 [((ax0 + head0 * AW, ay0 + 0.5 * AH), (ax0 + AW, ay0 + 0.5 * AH))], head, (ax0 + 0.62 * AW, ay0 + 0.3 * AH, 1.0, 0.5))
+    col = col * body[..., None] + DARK * (1 - body[..., None])
+    sh.clear(0, 26, 16, 32)
+    sh.put(np.dstack([col.clip(0, 1), sil]), 0, 26)
+    X, Y = grid(S, 0, 0, 5, 4)
+    glow = np.exp(-0.5 * (((X - 2.5) / 0.9) ** 2 + ((Y - 1.75) / 0.6) ** 2))
+    sh.clear(0, 0, 5, 3.6)
+    sh.put(np.dstack([np.ones(X.shape + (3,), np.float32), glow * 0.85]), 0, 0)
     return ['the network arrows']
 
 # --- bars ----------------------------------------------------------------------------------------------------------

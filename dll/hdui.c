@@ -718,9 +718,10 @@ static int find_glyph_impl(const int r[4], int small) {
         const glyph_t *g = &g_gl[i];
         if (g->kind != K_SMALL || g->set != want) continue;
         int fx = g->cx + 1, fy = g->cy + 1, fw = g->cw - 2, fh = g->ch - 2;   /* the fill: the ink box less its outline */
-        /* (and the rectangle about the glyph's size: a letter the game cuts short at a window's edge, a part of its
-         * cell, must not be taken for another letter that happens to lie inside it) */
-        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3] && r[2] <= g->cw + 4 && r[3] <= g->ch + 4) return i;
+        /* (and the rectangle about the glyph's width: a letter the game cuts short at a window's edge, a part of its
+         * cell, must not be taken for another letter that happens to lie inside it; its height may be the line's,
+         * as the comma's is in "3,215") */
+        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3] && r[2] <= g->cw + 4 && r[3] <= 16) return i;
     }
     return -1;
 }
@@ -1009,6 +1010,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g, si = named ? stand_in(g) : -1;
         if (si >= 0) dg = si;
+        if (si >= 0 && g->cp == 0x2026) gap[i] = 0;      /* a shortened name's ellipsis meets its last letter */
         const glyph_t *G = &g_gl[dg];
         float s = dg == e->g ? sx : rsx, t = dg == e->g ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
@@ -1021,6 +1023,18 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
          * letters only look apart. A capital after a small letter starts a word: give it a space. */
         if (small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
             gap[i] = 0.3f * (g->ch - 2) * sx;
+        /* a letter straight before a digit in the names' font ("S183" in the network window: the game's S cell has
+         * room after it): a small space, so it reads as the game's "S 183" */
+        if (!small[i] && i && !gap[i] && g->kind == K_CELL && g_run[i - 1].g >= 0 && g_gl[gd[i - 1]].kind == K_CELL &&
+            G->cp < 128 && isdigit(G->cp) && g_gl[gd[i - 1]].cp < 128 && isalpha(g_gl[gd[i - 1]].cp))
+            gap[i] = 0.32f * g->ch * sy;
+        /* a word after one in capitals, run together by the game ("NEXTLevel"): a capital after two capitals and
+         * before a small letter starts it */
+        if (!small[i] && i >= 2 && i + 1 < n && !gap[i] && g->kind == K_CELL && G->cp < 128 && isupper(G->cp) &&
+            g_run[i - 1].g >= 0 && g_run[i - 2].g >= 0 && g_run[i + 1].g >= 0) {
+            int a = g_gl[g_run[i - 2].g].cp, b = g_gl[g_run[i - 1].g].cp, c = g_gl[g_run[i + 1].g].cp;
+            if (a < 128 && b < 128 && c < 128 && isupper(a) && isupper(b) && islower(c)) gap[i] = 0.32f * g->ch * sy;
+        }
         if (i && g_run[i - 1].g >= 0 && !gap[i]) {        /* kerning (the nameplate font's, for both fonts) */
             const glyph_t *P = &g_gl[gd[i - 1]];
             if (P->kind != K_SPACE && G->kind != K_SPACE)
@@ -1102,7 +1116,14 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             for (int m = i; m < j; m++) px[m] = gl + a + rel[m];
             last_our_r = px[j - 1] + b;                   /* its ink's right edge, as laid out */
         } else {
-            float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl;   /* a number drawn from the right */
+            /* from where the game's first glyph sits in its cell (its sqex pen), not the cell's edge: a cell has room
+             * either side of its glyph, so starting at the edge closes the gap after what comes before ("S 183") */
+            float gl0 = gl;
+            if (g_run[i].g >= 0 && gd[i] == g_run[i].g && g_gl[gd[i]].kind == K_CELL) {
+                int r0[4]; rect_of(g_run[i].v, r0);
+                gl0 = g_run[i].v[0].x + g_gl[gd[i]].sq * (g_run[i].v[1].x - g_run[i].v[0].x) / r0[2];
+            }
+            float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl0;   /* a number drawn from the right */
             if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
         }
@@ -1236,7 +1257,8 @@ static void flush_impl(IDirect3DDevice8 *d) {
             float cx = q[0].x + (gs->cx + gs->cw * 0.5f - rr[0]) * sxq, cy = q[0].y + (gs->cy + gs->ch * 0.5f - rr[1]) * syq;
             gd[0] = fs;
             es[0] = ey[0] = (q[2].y - q[0].y) / 23.0f * 1.2f;   /* about the digits' scale: their cells are 23 texels tall */
-            px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0];
+            /* (a little right of the game's: its numbers, in the font's spacing, sit further right below than above) */
+            px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0] + 0.2f * G->is[3] * kk * ey[0];
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
             g_skew = 0;
         }
@@ -1398,6 +1420,59 @@ game:
             if (in_nbox(q, 4)) return D3D_OK;
             vtx_t w[4]; memcpy(w, q, sizeof w);
             if (help_widen(w, 4)) { struct saved s2 = before_draw(self); HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride); after_draw(self, s2); return hr2; }
+        }
+    }
+    /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
+     * moves). With the HD sheet bound, the head is drawn as hdui's whole arrow (rod and head, from the sheet's unused
+     * bottom rows) over both pieces' place and the shaft not at all; while the game's shaft moves, a soft light slides
+     * along the rod toward the head */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&
+        IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && is_quad((const vtx_t *)data) && net_area(data)) {
+        const vtx_t *q = data;
+        D3DSURFACE_DESC td;
+        float tw = fabsf(q[1].u - q[0].u) * 32, th = fabsf(q[2].v - q[0].v) * 32;
+        int left = q[1].u < q[0].u;                     /* (the lower arrow, pointing left: its picture mirrored) */
+        int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
+        if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
+            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
+            static float last_v[2]; static DWORD moved[2];
+            DWORD now = GetTickCount();
+            if (shaft) {
+                if (fabsf(q[0].v - last_v[left]) > 0.001f) { last_v[left] = q[0].v; moved[left] = now; }
+                return D3D_OK;
+            }
+            if (!g_net_show || !g_net_arrows) return D3D_OK;
+            float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
+            float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
+            vtx_t c[8];
+            float u0 = 1.0f / 32, u1 = 14.1f / 32;
+            for (int i = 0; i < 4; i++) {
+                c[i] = q[i];
+                c[i].x = i & 1 ? X1 : X0; c[i].y = i & 2 ? Y1 : Y0;
+                c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
+            }
+            int n = 4;
+            if (now - moved[left] < 400) {
+                float ph = (now % 700) / 700.0f, f = 0.04f + ph * 0.46f;     /* along the rod, from its end to the head */
+                float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
+                DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
+                for (int i = 0; i < 4; i++) {
+                    c[4 + i] = q[i];
+                    c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
+                    c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
+                    c[4 + i].c = (q[i].c & 0xffffff) | a << 24;
+                }
+                n = 8;
+            }
+            if (!g_net_show || net_moving()) {
+                float ax, ay, wx, wy;
+                net_seen(X0, X1, Y0, Y1);
+                if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
+                for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
+            }
+            HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
+            return hr;
         }
     }
     if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
