@@ -1913,7 +1913,7 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     if (!g_nbl || g_bl_w <= room) return 0;              /* (a line that fits: the game's, centred) */
     if (g_bl_drawn == g_frame) return 1;
     g_bl_drawn = g_frame;
-    float need = g_bl_w - room, d = L, fade = 1;
+    float need = g_bl_w - (room - 2.0f), d = L, fade = 1;   /* (its last letter's ink a little inside the right end, not cut) */
     const double HOLD = 2000, SPEED = 0.055, FADE = 300;   /* as the Help line's */
     double since = (double)(now_ticks() - g_bl_q) * 1000.0 / (double)g_qpf.QuadPart;
     double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, since), cycle);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.56
+
+- The bottom line's end stops two pixels short of the bar's right padding (its last period was cut).
+
 ## 0.8.55
 
 - The title and character screens' bottom line scrolls as the Help line does (`/hdui helpscroll revamped`, the
