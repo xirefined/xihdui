@@ -718,7 +718,9 @@ static int find_glyph_impl(const int r[4], int small) {
         const glyph_t *g = &g_gl[i];
         if (g->kind != K_SMALL || g->set != want) continue;
         int fx = g->cx + 1, fy = g->cy + 1, fw = g->cw - 2, fh = g->ch - 2;   /* the fill: the ink box less its outline */
-        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3]) return i;
+        /* (and the rectangle about the glyph's size: a letter the game cuts short at a window's edge, a part of its
+         * cell, must not be taken for another letter that happens to lie inside it) */
+        if (r[0] <= fx && r[1] <= fy && fx + fw <= r[0] + r[2] && fy + fh <= r[1] + r[3] && r[2] <= g->cw + 4 && r[3] <= g->ch + 4) return i;
     }
     return -1;
 }
@@ -1226,10 +1228,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * they are), at their size (the game's slash is as tall as their cells), centred on the game's, leaning more */
         int fs = g_cp0_fslash >= 0 ? g_cp0_fslash : g_cp0['/'];
         if (g_canvas_pass && g_natural && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '/' && fs >= 0) {
-            const vtx_t *q = g_run[0].v; const glyph_t *G = &g_gl[fs];
-            float kk = 1.0f / g_R, h = q[2].y - q[0].y, cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
+            const vtx_t *q = g_run[0].v; const glyph_t *G = &g_gl[fs], *gs = &g_gl[g_run[0].g];
+            float kk = 1.0f / g_R;
+            /* where the game's slash is inside its rectangle (its glyph's ink box), and how tall: ours there */
+            int rr[4]; rect_of(q, rr);
+            float sxq = (q[1].x - q[0].x) / rr[2], syq = (q[2].y - q[0].y) / rr[3];
+            float cx = q[0].x + (gs->cx + gs->cw * 0.5f - rr[0]) * sxq, cy = q[0].y + (gs->cy + gs->ch * 0.5f - rr[1]) * syq;
             gd[0] = fs;
-            es[0] = ey[0] = h / (G->ch > 0 ? G->ch : 23);
+            es[0] = ey[0] = (q[2].y - q[0].y) / 23.0f * 1.2f;   /* about the digits' scale: their cells are 23 texels tall */
             px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0];
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
             g_skew = 0;

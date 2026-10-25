@@ -230,8 +230,8 @@ def build_punct(setno, fpath, caps, fitj):
             # a stroke as thick as the digits' stems (the 1's), leaning like the font's slash, three quarters of a cap high
             f1 = Image.new('L', (W, H), 0); ImageDraw.Draw(f1).text((px0, py0), '1', font=fnt, fill=255, anchor='ls')
             row = np.asarray(f1)[int(py0 - float(caps) * R * SS * 0.5)]
-            stem = max(1, (row > 127).sum()) * XS
-            hgt = float(caps) * R * SS * 0.78; lean = hgt * 0.62
+            stem = max(1, (row > 127).sum()) * XS * 1.15
+            hgt = float(caps) * R * SS * 0.78; lean = hgt * 0.95       # (a fraction's slash: about 45 degrees)
             y0s, y1s = py0 - float(caps) * R * SS * 0.04, py0 - float(caps) * R * SS * 0.04 - hgt
             ImageDraw.Draw(im).polygon([(px0, y0s), (px0 + stem, y0s), (px0 + stem + lean, y1s), (px0 + lean, y1s)], fill=255)
             ell_adv = (stem + lean + 0.5 * R * SS) / (R * SS)

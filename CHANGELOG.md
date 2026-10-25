@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.17
+
+- The network arrows: clean straight-sided glass heads; their rods keep the game's animation as a light pulse moving
+  along them.
+- 33/50: the fraction slash leans about 45 degrees, a little heavier, centred on the game's slash's ink.
+- The cursor's folds across its middle are softer (the facets blend there).
+- A letter the game cuts short at a window's edge (scrolling help text) is drawn as the game's piece, not taken for
+  another letter.
+- 1-bit-alpha sheets keep hard alpha edges (no specks around the gil coin); the target corner's glow stays in its rows.
+- ASSETS.md: every graphic hdui replaces and how it is made.
+
 ## 0.8.16
 
 (0.8.14 and 0.8.15 were test builds of the same work.)

@@ -109,7 +109,13 @@ def frame(p, cell, variant, S):
         gx, gy = X[iy, ix], Y[iy, ix]
         glint = np.exp(-0.5 * (((X - gx) / 1.6) ** 2 + ((Y - gy) / 0.8) ** 2)) * head
         boost = (lum - lum[sil > 0.5].mean()) * 0.25              # the facets' contrast, a little stronger
-        rgb = (rgb + boost[..., None] + (ridge_l * 0.13 + rim * 0.2 + glint * 0.5)[..., None]).clip(0, 1)
+        rgb = (rgb + boost[..., None] + (ridge_l * 0.05 + rim * 0.2 + glint * 0.5)[..., None]).clip(0, 1)
+        # the folds across the middle: the facets blended into each other there, so the fold is a turn of the light,
+        # not an edge
+        from PIL import ImageFilter
+        soft = np.stack([np.asarray(Image.fromarray((rgb[..., i] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9 * S)), np.float32) / 255 for i in range(3)], -1)
+        w = np.exp(-0.5 * (ridge / 0.9) ** 2)[..., None] * 0.85
+        rgb = rgb * (1 - w) + soft * w
         A = sil * np.clip(A0 * (1.0 + 0.45 * np.exp(-0.5 * (din / 0.9) ** 2) + 0.5 * glint + 0.25 * ridge_l), 0, 1)
     rgb = rgb.clip(0, 1)
     ec = edge_colour(p, cell) * 0.7

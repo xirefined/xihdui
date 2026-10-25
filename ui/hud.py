@@ -27,7 +27,10 @@ class Sheet:
         pm = np.dstack([a[..., :3] * a[..., 3:4], a[..., 3:4]])
         up = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((p.shape[1] * K, p.shape[0] * K), Image.BICUBIC)) for i in range(4)], -1).clip(0, 1)
         col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0)
-        self.a = np.dstack([col.clip(0, 1), up[..., 3:4]]).astype(np.float32)
+        A = up[..., 3:4]
+        if set(np.unique(p[..., 3])) <= {0, 255}:                # 1-bit alpha (drawn alpha-tested): hard edges, or the
+            A = (A > 0.5).astype(np.float32)                      # smoothing's faint fringe shows as specks
+        self.a = np.dstack([col.clip(0, 1), A]).astype(np.float32)
     def clear(self, x0, y0, x1, y1):
         K = self.K
         self.a[int(round(y0 * K)):int(round(y1 * K)), int(round(x0 * K)):int(round(x1 * K))] = 0
@@ -173,10 +176,9 @@ def netarrow(p, sh):
     S = sh.S
     for y0 in (4, 18):                                         # the heads: bright, and dim
         x0, W, H = 17, 15, 10
-        shape = [(18.0, y0 - 0.1), (20.0, y0 + 0.4), (25.5, y0 + 2.4), (29.9, y0 + 4.1), (25.0, y0 + 5.0), (22.2, y0 + 6.2), (20.0, y0 + 7.8), (18.0, y0 + 8.1)]
+        shape = [(18.2, y0 - 0.1), (29.9, y0 + 4.0), (18.2, y0 + 8.1)]      # a clean triangle, straight sides
         out = poly(S, x0, y0 - 1, W, H, shape)
-        cx_, cy_ = 21.0, y0 + 3.8
-        inner = poly(S, x0, y0 - 1, W, H, [(cx_ + (x - cx_) * 0.93, cy_ + (y - cy_) * 0.9) for x, y in shape])
+        inner = poly(S, x0, y0 - 1, W, H, [(18.85, y0 + 0.85), (28.6, y0 + 4.0), (18.85, y0 + 7.15)])
         X, Y = grid(S, x0, y0 - 1, W, H)
         up_c, low_c, base_c = mean_rgb(p, 19, y0 + 1, 24, y0 + 4), mean_rgb(p, 19, y0 + 4, 24, y0 + 6), mean_rgb(p, 19, y0 + 6, 22, y0 + 8)
         t = (Y - (y0 + 4.0))
@@ -193,8 +195,13 @@ def netarrow(p, sh):
         prof = np.interp(yy, np.arange(4), rows)                # down the rod, smoothly
         hue = col.reshape(-1, 3).mean(0); hue = hue / max(hue.mean(), 1e-3)
         img = prof[..., None] * hue
-        # a plain rod: the game's grooves (which scroll, to show the data moving) are left out
         img = (img + np.exp(-0.5 * ((Y - y0 - 1.3) / 0.45) ** 2)[..., None] * 0.18).clip(0, 1)   # a highlight along it
+        # the game cycles these four pieces, a dark groove further along in each, to show the data moving: here a
+        # soft bright pulse where each one's groove is, so the light runs along a clean rod
+        dev = np.abs(a - rows[:, None]).mean(0)
+        gc = 5 + int(np.argmax(dev)) + 0.5
+        pulse = np.exp(-0.5 * ((X - gc) / 0.9) ** 2)[..., None]
+        img = (img + pulse * 0.32).clip(0, 1)
         m = np.ones(X.shape, np.float32)
         sh.clear(5, y0, 15, y0 + 4)
         sh.put(np.dstack([img, m]), 5, y0)
@@ -262,7 +269,7 @@ def bars(p, sh):
     d = np.minimum(d_top, d_side)
     core = np.clip((0.55 - d) * S / SS * 0.9 + 0.5, 0, 1)
     glow = np.exp(-0.5 * (d / 0.7) ** 2) * np.clip((1.6 - d) * 4, 0, 1)
-    A = np.maximum(core, glow * 0.75)
+    A = np.maximum(core, glow * 0.75) * np.clip((Y - 31.9) * 8, 0, 1)   # (its glow kept off the row above: the coin's)
     ct = np.stack([np.interp(np.clip(X - 1.0, 0, 31), np.arange(32), [c[i] for c in top_cols]) for i in range(3)], -1)
     cs = np.stack([np.interp(np.clip(Y - 32.0, 0, 22), np.arange(23), [c[i] for c in side_rows]) for i in range(3)], -1)
     c = np.where((d_top <= d_side)[..., None], ct, cs)
