@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.35
+
+- The Help line's own scroll runs uninterrupted: a whole line is now known by its text (the letters the game draws
+  are part of it), not by where the game puts them. Before, the game's letters, a pixel or so from where the font's
+  advances put hdui's, were taken for new letters: the line gained near-copies, was taken for a new line now and
+  then, and its scroll started over (so it stopped short of the end, never faded, and jumped).
+- The memory of lines seen before is gone (hdui draws only lines it makes whole from the game's help lines).
+
 ## 0.8.34
 
 - The Help line (network window hidden) scrolls by hdui's own clock, not following the game's scroll (which is for

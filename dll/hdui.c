@@ -713,27 +713,9 @@ static float g_hgame_r;                          /* the right edge of the game's
 static uint8_t g_hadv[96];                       /* advance of each code 32-127, sheet texels (a cell is 32) */
 static char *g_hblob; static const char **g_hline; static uint16_t *g_hlinelen; static int g_nhline;
 static int g_hfull;                              /* the line learned is whole (from the help lines) */
+static int g_hline_idx = -1;                     /* which of the help lines it is */
 static float g_hleft = NAN;                      /* where a line's first letter is when the game shows its start */
-/* lines learned before (opening the same menu again: its line is whole from the first frame) */
-#define HCACHE 24
-static int help_key(const hglyph_t *a, const hglyph_t *b);
-typedef struct { hglyph_t g[HMAX]; int n; float start, end; int cycle; unsigned used; } hline_t;
-static hline_t *g_hcache;                        /* (allocated when first needed) */
-static unsigned g_hclock;
-static void help_store(void) {
-    if (g_nhs < 4 || isnan(g_hstart)) return;
-    if (!g_hcache && !(g_hcache = calloc(HCACHE, sizeof *g_hcache))) return;
-    int slot = 0;
-    for (int i = 0; i < HCACHE; i++) {           /* the same line (its first letters alike) or the least recently used */
-        hline_t *L = &g_hcache[i];
-        if (L->n && help_key(&L->g[0], &g_hs[0]) && fabsf(L->g[0].off - g_hs[0].off) < 0.6f && L->n <= g_nhs) { slot = i; break; }
-        if (g_hcache[i].used < g_hcache[slot].used) slot = i;
-    }
-    hline_t *L = &g_hcache[slot];
-    if (L->n > g_nhs) return;                    /* (it knew more) */
-    memcpy(L->g, g_hs, g_nhs * sizeof *g_hs); L->n = g_nhs;
-    L->start = 0; L->end = g_hcycle ? g_hend - g_hstart : NAN; L->cycle = g_hcycle; L->used = ++g_hclock;
-}
+
 static int help_key(const hglyph_t *a, const hglyph_t *b) { return fabsf(a->u0 - b->u0) < 1e-5f && fabsf(a->v0 - b->v0) < 1e-5f && fabsf(a->u1 - b->u1) < 1e-5f; }
 /* where the frame's letters sit in the learned line: the line's position (d) and how many letters agree */
 static int help_align(float *d) {
@@ -801,7 +783,7 @@ static void help_complete(void) {
             m++;
         }
         memcpy(g_hs, tmp, m * sizeof *g_hs); g_nhs = m;
-        g_hfull = 1;
+        g_hfull = 1; g_hline_idx = l;
         HLOG("whole: help line %d, %d letters (seen %d from letter %d)", l, m, n, k);
         if (!isnan(g_hleft) && k > 0) g_hstart = g_hleft - g_hs[0].off;   /* (seen mid-scroll: where its start would be) */
         return;
@@ -818,30 +800,31 @@ static void help_ends(void) {
 /* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
 static void help_frame(void) {
     if (!g_nhf) {
-        if (++g_habsent > 30 && g_nhs) { help_store(); g_nhs = 0; g_hpos = g_hstart = g_hend = NAN; g_hcycle = 0; }
+        if (++g_habsent > 30 && g_nhs) { g_nhs = 0; g_hpos = g_hstart = g_hend = NAN; g_hcycle = 0; g_hfull = 0; g_hline_idx = -1; }
         return;
     }
     g_habsent = 0;
     float d = 0;
-    if (g_nhs && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
+    /* a whole line: still the same while the letters the game draws are part of its text (where the game puts them
+     * does not matter: hdui scrolls it itself; nothing more is learned) */
+    if (g_hfull && g_hline_idx >= 0) {
+        char seen[HMAX + 1]; int n = 0;
+        for (int j = 0; j < g_nhf && n < HMAX; j++) {   /* (the game draws them left to right) */
+            int c = help_code(&g_hf[j]);
+            seen[n++] = c >= 32 && c < 127 ? (char)c : 1;
+        }
+        seen[n] = 0;
+        const char *L = g_hline[g_hline_idx]; int len = g_hlinelen[g_hline_idx], same = 0;
+        for (int k = 0; k + n <= len && !same; k++) same = !memcmp(L + k, seen, n);
+        if (same) { g_nhf = 0; return; }
+        HLOG("the line's text changed");
+    }
+    if (g_nhs && !g_hfull && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
     else {                                       /* a new line: one learned before, or from scratch */
         HLOG("new line (%d letters this frame; %d known before)", g_nhf, g_nhs);
         g_hline_t0 = now_ms();
-        help_store();
-        g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0;
-        for (int i = 0; g_hcache && i < HCACHE; i++) {
-            hline_t *L = &g_hcache[i];
-            if (!L->n) continue;
-            memcpy(g_hs, L->g, L->n * sizeof *g_hs); g_nhs = L->n;
-            if (help_align(&d) >= (g_nhf * 3 + 4) / 5 && d >= g_hf[0].off - L->g[0].off - 0.6f) {
-                /* (the line's start: where its first letter was when the game showed it from the start) */
-                g_hstart = d; g_hcycle = L->cycle; g_hend = L->cycle ? d + L->end : NAN; L->used = ++g_hclock;
-                break;
-            }
-            g_nhs = 0;
-        }
-        if (!g_nhs) d = g_hf[0].off;
-        g_hfull = g_hcycle;                      /* (a line remembered after a whole scroll is whole) */
+        g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0; g_hfull = 0; g_hline_idx = -1;
+        d = g_hf[0].off;
         help_learn_at(d);
     }
     double now = now_ms();
@@ -857,7 +840,7 @@ static void help_frame(void) {
         g_hleftjump = 0;
         if (fabsf(d - g_hpos) > 30) {              /* a jump: back to the start, a whole scroll seen */
             HLOG("jump %.1f -> %.1f (start %.1f)", g_hpos, d, g_hstart);
-            if (d > g_hpos) { g_hend = g_hpos; g_hcycle = 1; help_store(); }
+            if (d > g_hpos) { g_hend = g_hpos; g_hcycle = 1; }
             g_hp = d; g_hv = 0; g_nhh = 0;
         } else {
             double dt = now - g_hd_t;
