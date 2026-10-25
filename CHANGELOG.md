@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.11
+
+- With the font's own characters, a count the game draws as a staggered fraction (33/50 in the item list's title)
+  is set on one line: both numbers on the slash's baseline. With Square Enix's shapes it stays the game's.
+
 ## 0.8.10
 
 - Window type 1's silver trim as thick as the game's: a bright core as wide as its bright row, the glow over its dim

@@ -1039,6 +1039,27 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     return base;
 }
 
+/* A count the game draws as a fraction (33/50 in the item list's title: the 33 raised, a slash, the 50 lowered) is
+ * set on one line in the font's own characters: the numbers on the slash's baseline. The game draws the slash first,
+ * then each number as a run of its own. Returns the run's baseline. */
+static struct { unsigned frame; float l, r, base; DWORD c; } g_slash;
+static int cp_in(int i, int lo, int hi) {        /* (the slash is the small font's, the numbers the nameplate font's) */
+    return g_run[i].g >= 0 && g_gl[g_run[i].g].cp >= lo && g_gl[g_run[i].g].cp <= hi;
+}
+static float fraction_line(int n, float base) {
+    const vtx_t *f = g_run[0].v, *l = g_run[n - 1].v;
+    float h = f[2].y - f[0].y;
+    if (n == 1 && cp_in(0, '/', '/')) {
+        g_slash.frame = g_frame; g_slash.l = f[0].x; g_slash.r = f[1].x; g_slash.base = base; g_slash.c = f[0].c;
+        return base;
+    }
+    if (g_slash.frame != g_frame || f[0].c != g_slash.c) return base;
+    for (int i = 0; i < n; i++) if (!cp_in(i, '0', '9')) return base;
+    int before = l[1].x > g_slash.l - h && l[1].x < g_slash.l + 0.5f * h;      /* the numerator, ending at the slash */
+    int after = f[0].x > g_slash.r - 0.5f * h && f[0].x < g_slash.r + h;      /* the denominator, starting after it */
+    return (before || after) && fabsf(base - g_slash.base) > 0.15f * h ? g_slash.base : base;
+}
+
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush_impl(IDirect3DDevice8 *d);
 static void flush(IDirect3DDevice8 *d) { double t = now_ms(); flush_impl(d); g_t_layout += now_ms() - t; }
@@ -1075,6 +1096,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        if (g_canvas_pass && g_natural) base = fraction_line(n, base);
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
         if (g_canvas_pass && (g_run[0].v[0].c >> 24) == 0x90 && net_area(g_run[0].v)) {
