@@ -700,6 +700,7 @@ static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixel
 static double g_hp_t;                            /* when the drawn position was last moved */
 static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
+static double g_hline_t0;                        /* when the line now shown appeared (hdui's own scroll runs from it) */
 static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
 #define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
 #define HHIST 16
@@ -760,7 +761,6 @@ static void help_learn_at(float d) {
         g_hs[k] = g_hf[j]; g_hs[k].off = off; g_nhs++;
     }
 }
-static float help_drawn_d(double now);
 static int help_code(const hglyph_t *g) {
     int cx = (int)floorf(g->u0 * 64 + 0.5f), cy = (int)floorf(g->v0 * 128 + 0.5f);   /* (2048 x 4096, 32-texel cells) */
     return cy * 64 + cx + 32;
@@ -826,6 +826,7 @@ static void help_frame(void) {
     if (g_nhs && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
     else {                                       /* a new line: one learned before, or from scratch */
         HLOG("new line (%d letters this frame; %d known before)", g_nhf, g_nhs);
+        g_hline_t0 = now_ms();
         help_store();
         g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0;
         for (int i = 0; g_hcache && i < HCACHE; i++) {
@@ -885,24 +886,6 @@ static void help_frame(void) {
     help_complete();
     help_ends();
     g_nhf = 0;
-}
-/* the line's position to draw at, moved on to now. While the game's line moves: at the speed of the straight line
- * through its recent positions, pulled gently toward that line (not toward its steps, so the speed stays even), never
- * more than 3 pixels from the game's position. When it stops (no step for a few of its steps): eased onto it. */
-static float help_drawn_d(double now) {
-    if (isnan(g_hpos)) return 0;
-    if (isnan(g_hp)) { g_hp = g_hpos; g_hp_t = now; }
-    double dt = now - g_hp_t;
-    if (dt < 0 || dt > 250) dt = 0;
-    g_hp_t = now;
-    float target = g_hpos;
-    if (now - g_hd_t > fmax(3 * g_hstep, 120)) g_hv = 0;          /* the game's line has stopped */
-    else target = g_hfit_d + g_hv * (float)(now - g_hfit_t);
-    g_hp += g_hv * (float)dt;
-    g_hp += (target - g_hp) * (float)fmin(1.0, dt / (g_hv != 0 ? 400.0 : 120.0));
-    if (g_hp > g_hpos + 3) g_hp = g_hpos + 3;
-    if (g_hp < g_hpos - 3) g_hp = g_hpos - 3;
-    return g_hp;
 }
 #pragma pack(push, 1)
 typedef struct { int16_t cx, cy, cw, ch; uint16_t cp, kind; float base, adv; uint16_t fs[4], is[4]; float ox, oy, sq; uint16_t set, res; } glyph_t;
@@ -1670,21 +1653,21 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
     }
     if (g_hdrawn == g_frame) return 1;
-    if (!g_nhs || isnan(g_hpos)) return 0;
-    /* the line is known: draw all of it now, under the states the game set for its letters */
+    if (!g_nhs || !g_hfull || isnan(g_hstart)) return 0;   /* (a line not whole yet: the game's, as it draws it) */
+    /* The whole line is known: hdui draws all of it now, under the states the game set for its letters, and scrolls
+     * it itself, by the clock (not following the game's own scroll, which is for its narrower window and moves in
+     * uneven steps): it holds at its start, glides left at an even speed until its end reaches the window's right
+     * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
     double now = now_ms();
-    float d = help_drawn_d(now);
-    /* the widened window, inside its edges: from where the line's first letter is at its start */
-    float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;
-    if (g_hcycle && !isnan(g_hend) && g_hstart > g_hend) {   /* the whole line known: scroll only as far as needed */
-        /* (how far the line must move for its end to reach the window's right edge; the game's own scroll goes
-         * further, so this is never faster than the game's, and it stops at the line's end even if the game goes on) */
-        const hglyph_t *last = &g_hs[g_nhs - 1];
-        float need = fmaxf(0, g_hstart + last->off + last->w - 4 - R), game = g_hstart - g_hend;
-        float k = game > 0.5f ? fminf(1.0f, need / game) : 0;
-        d = g_hstart - (g_hstart - d) * k;
-        if (d > g_hstart) d = g_hstart;
-        if (d < g_hstart - need) d = g_hstart - need;
+    float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;   /* the widened window, inside its edges */
+    const hglyph_t *last = &g_hs[g_nhs - 1];
+    float need = fmaxf(0, g_hstart + last->off + last->w - 4 - R), d = g_hstart, fade = 1;
+    if (need > 0) {
+        const double HOLD = 2000, SPEED = 0.08, FADE = 300;   /* ms; canvas pixels a ms (80 a second); ms */
+        double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
+        d = g_hstart - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
+        if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);                       /* fading out */
+        else if (now - g_hline_t0 > cycle && tt < FADE) fade = (float)(tt / FADE);       /* back at the start, fading in */
     }
     /* the game clips its line to its own window with the viewport (x 136-874): widened to the window's new right
      * edge while the line is drawn */
@@ -1707,6 +1690,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         for (int k = 0; k < 4; k++) {
             c[k] = q[k];
             c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0; c[k].c = g->c;
+            if (fade < 1) fade_c(&c[k].c, fade);
             c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
         }
         ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));

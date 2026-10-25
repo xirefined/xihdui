@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.34
+
+- The Help line (network window hidden) scrolls by hdui's own clock, not following the game's scroll (which is for
+  its narrower window and moves in uneven steps): a whole line holds at its start for 2 seconds, glides left at an
+  even 80 pixels a second until its end reaches the window's right edge, holds 2 seconds, fades out and starts again,
+  fading in; a line that fits does not move. Smooth at any frame rate (its place is worked out from the clock each
+  frame). A line hdui cannot make whole (not among the game's help lines) is left to the game.
+
 ## 0.8.33
 
 - The Help line's scroll: never faster than the game's, and it stops when the line's end reaches the window's right
