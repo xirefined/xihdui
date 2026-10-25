@@ -240,6 +240,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
 static bar_track_t g_tracks[NTRACK];
+static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* right caps drawn: their left x and top y */
 static float g_thumb[4]; static unsigned g_thumb_frame = ~0u;   /* the scroll thumb drawn last, and when */
 static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
@@ -1587,10 +1588,13 @@ static void flush_impl(IDirect3DDevice8 *d) {
         if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == ':') {
             g_hint_colon_x = ink_left(&g_run[0]); g_hint_colon_bl = g_run[0].bl; g_hint_colon_frame = g_frame;
         }
-        /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart). The controller button bound to the
-         * same thing (the window's options), as the PS2 version drew it, when one is chosen, centred where the game's
-         * "+" is, not leaning; it, or the "+", centred on the colon's middle (the game's "+" sits low) */
-        if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
+        /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart), or starting a run with its colon
+         * ("+:Settings Management" on the character list). The controller button bound to the same thing (the
+         * window's options), as the PS2 version drew it, when one is chosen, centred where the game's "+" is, not
+         * leaning; it, or the "+", centred on the colon's middle (the game's "+" sits low) */
+        float dy0 = 0;                                  /* (the key's own move up or down: the rest stay on the line) */
+        int with_colon = n >= 2 && g_run[1].g >= 0 && g_gl[g_run[1].g].cp == ':';
+        if (g_canvas_pass && (n == 1 || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
             (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
             int si = g_gl[g_run[0].g].set - SET_SMALL;
             /* (the controller's button; else the keyboard's key, Numpad +, as a keycap; else the game's "+") */
@@ -1604,14 +1608,15 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 px[0] = cx + (G->ox - G->is[2] * 0.5f) * k * es[0];
                 /* snug against its colon ("(Y): Sort", not "(Y) : Sort"): its outline meeting the colon's, the colon
                  * and the label where the game puts them */
-                if (g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > cx && g_hint_colon_x - cx < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3)
+                if (with_colon && gd[1] >= 0)           /* (its colon in the run: where that is drawn) */
+                    px[0] = px[1] - g_gl[gd[1]].ox * k * es[1] - (G->is[2] - G->ox) * k * es[0];
+                else if (g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > cx && g_hint_colon_x - cx < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3)
                     px[0] = g_hint_colon_x - (G->is[2] - G->ox) * k * es[0];
                 g_skew = 0;
             }
             if (g_colon_gl[si] >= 0) {                  /* (a glyph's middle is its bitmap's: its outline is even round it) */
                 const glyph_t *C = &g_gl[g_colon_gl[si]], *G = &g_gl[gd[0]];
-                float mid = base - (C->oy - C->is[3] * 0.5f) * k * ey[0];
-                base = mid + (G->oy - G->is[3] * 0.5f) * k * ey[0];
+                dy0 = (G->oy - G->is[3] * 0.5f) * k * ey[0] - (C->oy - C->is[3] * 0.5f) * k * ey[0];
             }
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
@@ -1650,7 +1655,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     const glyph_t *g = &g_gl[gd[i]];
                     if (g->kind == K_SPACE) continue;
                     const uint16_t *sl = layer ? g->fs : g->is;
-                    float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0;
+                    float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0 + (i ? 0 : dy0);
                     if (g_canvas_pass && g->cp == '+' && g->set == 0) {   /* a plus beside digits ("54 +4"): on their middle */
                         int j = i + 1 < n && gd[i + 1] >= 0 && isdigit(g_gl[gd[i + 1]].cp) ? i + 1 : i && gd[i - 1] >= 0 && isdigit(g_gl[gd[i - 1]].cp) ? i - 1 : -1;
                         if (j >= 0) {
@@ -2028,6 +2033,9 @@ game:
          * with a smooth edge */
         int cap = (fabsf(v0 - 8) < 0.01f && fabsf(v1 - 16) < 0.01f && u1 <= 8.01f) ||
                   (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && (u1 <= 12.01f || u0 >= 59.99f));
+        if (cap && fabsf(v0 - 8) < 0.01f && u0 >= 3.99f) {   /* (a right cap: where it starts, for the track after it) */
+            g_rcaps[g_nrcap & 15][0] = fminf(q[0].x, q[1].x); g_rcaps[g_nrcap & 15][1] = q[0].y; g_rcap_frame[g_nrcap & 15] = g_frame; g_nrcap++;
+        }
         if (cap) {
             DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
             g_own++;
@@ -2044,6 +2052,22 @@ game:
             IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
             g_own--;
             return hr2;
+        }
+        /* the character list's bars: their track is added again after the caps, a pixel into the right one (a bright
+         * sliver down the ball's left edge): ended where that cap begins */
+        if (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f && (q[0].c >> 24) < 0x60) {
+            float x1 = fmaxf(q[0].x, q[1].x);
+            for (int i = 0; i < 16; i++) {
+                if (g_rcap_frame[i] != g_frame || fabsf(g_rcaps[i][1] - q[0].y) > 0.5f) continue;
+                float cx = g_rcaps[i][0];
+                if (x1 > cx + 0.01f && x1 - cx <= 1.5f) {
+                    static vtx_t c[4]; memcpy(c, q, sizeof c);
+                    float x0 = fminf(q[0].x, q[1].x);
+                    for (int j = 0; j < 4; j++) if (c[j].x > cx) { c[j].u = c[j].u + (q[j ^ 1].u - c[j].u) * (c[j].x - cx) / (x1 - x0); c[j].x = cx; }
+                    data = c; q = c;
+                    break;
+                }
+            }
         }
         /* a track: the whole height of the fill (rows 0-8) or of the MP bar (9-15, its middle), remembered */
         /* (only the dim track, drawn at about 0x31: a selected slider has a highlight from the same rows over it, a

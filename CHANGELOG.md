@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.49
+
+- The character list's "+:Settings Management" shows the controller button (or keycap) as the menus' hints do: a
+  hint's key and colon drawn as one run are found too.
+- The character list's bars: no bright sliver down the left of the right-hand ball (the game adds the bar's track
+  again after its caps, a pixel into the right one; ended where the cap begins).
+
 ## 0.8.48
 
 - The title screen's buttons take the menu buttons' own colours (they had kept the old title pill's brightness), so
