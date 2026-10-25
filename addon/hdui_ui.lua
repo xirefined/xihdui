@@ -179,6 +179,36 @@ local function draw_helpscroll(imgui, env, s)
     });
 end
 
+local function draw_prompts(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'auto', 'Automatic', 'The controller button while you use a controller, the + while you use the keyboard: it changes as you switch.' },
+        { 'controller', 'Controller', 'Always the controller button.' },
+        { 'keyboard', 'Keyboard', 'Always the + (the game\'s).' },
+    });
+end
+local function draw_promptstyle(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'xbox', 'Xbox', 'A, B, X, Y.' },
+        { 'playstation', 'PlayStation', 'Cross, circle, square, triangle.' },
+        { 'switch', 'Switch', 'B, A, Y, X (where they are on a Nintendo pad).' },
+    });
+end
+local function draw_promptfill(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'filled', 'Filled', 'The symbol cut out of a disc.' },
+        { 'outline', 'Outline', 'The symbol in a ring.' },
+    });
+end
+local function draw_promptbutton(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'auto', 'As bound', 'The button bound to the window\'s options in the game\'s gamepad settings.' },
+        { 'bottom', 'Bottom', 'The bottom face button (A, cross).' },
+        { 'right', 'Right', 'The right face button (B, circle).' },
+        { 'left', 'Left', 'The left face button (X, square).' },
+        { 'top', 'Top', 'The top face button (Y, triangle).' },
+    });
+end
+
 local function draw_namemode(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'all', 'All', 'Every name.' },
@@ -207,7 +237,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptfill = draw_promptfill };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)

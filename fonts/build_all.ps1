@@ -51,7 +51,7 @@ try {
     py build_hd_sheet.py $dat out\hd4_cells.npz out\glyphs.json unused out\atlas_preview.png --atlas out\hdui_sheet.bin `
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     }
-    $atlas_in = @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
+    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
     if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `

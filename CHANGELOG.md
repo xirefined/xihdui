@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.43
+
+- A menu hint's "+" ("+ : Sort", the key for the window's options) can show the controller button bound to the same
+  thing, as the PS2 version did: `/hdui prompts auto|controller|keyboard` (automatic: the button while you use a
+  controller, the + while you use the keyboard, changing as you switch), `/hdui promptstyle xbox|playstation|switch`,
+  `/hdui promptfill filled|outline`, and `/hdui promptbutton auto|bottom|right|left|top` (automatic: the button bound
+  in the game's gamepad settings, read from the registry). The buttons are Kenney's Input Prompts (CC0), drawn as glyphs of the menu font, so they
+  take its colour and outline.
+
+## 0.8.42
+
+- The Help line is made whole from the letters the game draws in a single frame, read and matched against the game's
+  help lines as a loop, so it is found wherever in its loop the game is (first seen where the game's line runs from
+  its end into its start, it was never found, and the game's own line stayed). Its scroll starts from the beginning.
+
 ## 0.8.41
 
 - The Help line scrolls smoothly at any frame rate. Its clock only moved every 32 ms (about 30 times a second):

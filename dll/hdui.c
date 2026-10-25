@@ -768,38 +768,41 @@ static void help_glyph_for(hglyph_t *g, int code, const hglyph_t *like, float of
     g->v0 = (cell / 64) * 32 / 4096.0f; g->v1 = g->v0 + 32 / 4096.0f;
 }
 static float help_adv(int code, float w) { int a = code >= 32 && code < 128 ? g_hadv[code - 32] : 0; return (a ? a : 14) * w / 32; }
-/* the line made whole: the letters learned so far (in a row, no gaps) are found in one of the game's help lines and
- * the rest of that line put before and after them, each letter where the font's advances put it */
+/* the line made whole, from the letters the game draws this frame: read (the big font's cells are in character
+ * order), found in one of the game's help lines (as a loop, spaces left out: the game's line runs on past its end
+ * into its start, so it may show its end and then its start), and that line laid out whole from its first letter,
+ * each letter where the font's advances put it, starting where the game starts its lines (hdui's scroll starts over) */
 static void help_complete(void) {
-    if (g_hfull || !g_nhline || g_nhs < 3) return;
-    char seen[HMAX + 1]; int n = 0;
-    for (int i = 0; i < g_nhs; i++) {
-        int c = help_code(&g_hs[i]);
+    if (g_hfull || !g_nhline || g_nhf < 3) return;
+    char seen[HMAX]; int n = 0, first = -1;
+    for (int j = 0; j < g_nhf; j++) {             /* (the game draws them left to right) */
+        int c = help_code(&g_hf[j]);
         if (c < 32 || c > 126) return;
-        if (i && fabsf(g_hs[i].off - g_hs[i - 1].off - help_adv(help_code(&g_hs[i - 1]), g_hs[i - 1].w)) > 0.6f) return;   /* (a gap) */
+        if (c == ' ') continue;
+        if (first < 0) first = j;
         seen[n++] = (char)c;
     }
-    seen[n] = 0;
+    if (n < 3) return;
+    static char ns[2 * HMAX]; static int16_t at[2 * HMAX];
     for (int l = 0; l < g_nhline; l++) {
-        const char *L = g_hline[l]; int len = g_hlinelen[l];
-        if (len < n || len > HMAX) continue;
-        const char *at = NULL;
-        for (int k = 0; k + n <= len && !at; k++) if (!memcmp(L + k, seen, n)) at = L + k;
-        if (!at) continue;
-        int k = (int)(at - L);
-        hglyph_t tmp[HMAX]; int m = 0;
-        float off = g_hs[0].off;
-        for (int i = k - 1; i >= 0; i--) off -= help_adv((unsigned char)L[i], g_hs[0].w);
+        const char *L = g_hline[l]; int len = g_hlinelen[l], m = 0;
+        if (len > HMAX) continue;
+        for (int i = 0; i < len; i++) if (L[i] != ' ') { ns[m] = L[i]; at[m] = (int16_t)i; m++; }
+        if (n > m || (n < 8 && n != m)) continue;   /* (a few letters could be in many lines: at least 8, or all) */
+        for (int i = 0; i < m; i++) { ns[m + i] = ns[i]; at[m + i] = at[i]; }
+        int k = -1;
+        for (int i = 0; i + n <= 2 * m && k < 0; i++) if (!memcmp(ns + i, seen, n)) k = i;
+        if (k < 0) continue;
+        const hglyph_t *like = &g_hf[first];
+        float off = 0;
         for (int i = 0; i < len; i++) {
-            if (i >= k && i < k + n) tmp[m] = g_hs[i - k];
-            else help_glyph_for(&tmp[m], (unsigned char)L[i], &g_hs[i < k ? 0 : g_nhs - 1], off);
-            off = tmp[m].off + help_adv((unsigned char)L[i], tmp[m].w);
-            m++;
+            help_glyph_for(&g_hs[i], (unsigned char)L[i], like, off);
+            off += help_adv((unsigned char)L[i], like->w);
         }
-        memcpy(g_hs, tmp, m * sizeof *g_hs); g_nhs = m;
-        g_hfull = 1; g_hline_idx = l;
-        HLOG("whole: help line %d, %d letters (seen %d from letter %d)", l, m, n, k);
-        if (!isnan(g_hleft) && k > 0) g_hstart = g_hleft - g_hs[0].off;   /* (seen mid-scroll: where its start would be) */
+        g_nhs = len; g_hfull = 1; g_hline_idx = l;
+        g_hstart = !isnan(g_hleft) ? g_hleft : 135.5f;   /* (where the game starts its lines: 135.5 in its Help window) */
+        g_hline_q = now_ticks();
+        HLOG("whole: help line %d, %d letters (seen %d, from its letter %d)", l, len, n, at[k]);
         return;
     }
 }
@@ -904,6 +907,15 @@ enum { SET_SMALL = 2, SET_TITLE = 4 };      /* (4: the window titles' letters, a
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
+/* controller face buttons in the menu font (make_glyph_atlas.py PROMPTS: codepoint 0xF7A0 + fill * 8 + button: A, B,
+ * X, Y, cross, circle, square, triangle; fill 0 filled, 1 outline), in both small-font sets; and which to draw in place
+ * of a menu hint's "+" ("+ : Sort", the key for the window's options): its place on the pad (0 bottom, 1 right,
+ * 2 left, 3 top; -1 none: the "+"), the style (0 Xbox, 1 PlayStation, 2 Switch: Nintendo's letters, placed as on its
+ * pad) and the fill */
+#define PROMPT_CP 0xF7A0
+static int16_t g_prompt_gl[2][16];
+static int g_prompt = -1, g_prompt_style, g_prompt_fill;
+static const int8_t PROMPT_BUTTON[3][4] = { { 0, 1, 2, 3 }, { 4, 5, 6, 7 }, { 1, 0, 3, 2 } };   /* (style, place) -> button */
 static int g_cp0_fslash = -1;               /* and its fraction slash (as bold as its digits) */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
 static int g_apos[8];                       /* each small-font set's apostrophe, or -1 */
@@ -1566,6 +1578,21 @@ static void flush_impl(IDirect3DDevice8 *d) {
             px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0] + 0.2f * G->is[3] * kk * ey[0];
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
             g_skew = 0;
+        }
+        /* a menu hint's key: a "+" on its own ("+ : Sort", its colon drawn apart): the controller button bound to the
+         * same thing (the window's options), as the PS2 version drew it, when one is chosen; centred on the game's "+",
+         * on the line's baseline (the button is centred on the capitals), not leaning */
+        if (g_canvas_pass && g_prompt >= 0 && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
+            (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
+            int pg = g_prompt_gl[g_gl[g_run[0].g].set - SET_SMALL][g_prompt_fill * 8 + PROMPT_BUTTON[g_prompt_style][g_prompt]];
+            if (pg >= 0) {
+                const vtx_t *q = g_run[0].v; const glyph_t *G = &g_gl[pg], *gs = &g_gl[g_run[0].g];
+                int rr[4]; rect_of(q, rr);
+                float sxq = (q[1].x - q[0].x) / rr[2], cx = q[0].x + (gs->cx + gs->cw * 0.5f - rr[0]) * sxq;
+                gd[0] = pg;
+                px[0] = cx + (G->ox - G->is[2] * 0.5f) * (1.0f / g_R) * es[0];
+                g_skew = 0;
+            }
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
@@ -2268,6 +2295,10 @@ static int load_glyphs(const char *path) {
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
     g_cp0_fslash = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2044) g_cp0_fslash = i;
+    memset(g_prompt_gl, 0xff, sizeof g_prompt_gl);
+    for (int i = 0; i < g_ngl; i++)
+        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp >= PROMPT_CP && g_gl[i].cp < PROMPT_CP + 16)
+            g_prompt_gl[g_gl[i].set - SET_SMALL][g_gl[i].cp - PROMPT_CP] = (int16_t)i;
     memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 8) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 8) g_apos[g_gl[i].set] = i;
@@ -2459,6 +2490,11 @@ EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
+/* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the "+"; style
+ * 0 Xbox, 1 PlayStation, 2 Switch; fill 0 filled, 1 outline */
+EXPORT void hdui_prompt(int place, int style, int fill) {
+    g_prompt = place >= 0 && place < 4 ? place : -1; g_prompt_style = style >= 0 && style < 3 ? style : 0; g_prompt_fill = fill ? 1 : 0;
+}
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {
     if ((on ? 1 : 0) != g_net_window) g_hline_q = now_ticks();   /* (the Help window's width changes: its line starts again) */

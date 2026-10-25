@@ -156,6 +156,37 @@ NAME_PUNCT = ':%()-+\'\u2026\u2044'     # (U+2044: the slash of a count drawn as
 # the window titles' set also has these, drawn from the font with no cell of the game's (a title of your own)
 TITLE_EXTRA = '0123456789.,:;!?\'"-+&/()#%*@~_=<>[]'
 
+# controller face buttons, for the "+" of a menu hint ("+ : Sort"): Kenney's Input Prompts (CC0, ui\prompts), drawn as
+# glyphs of the menu font (the button's shape as the fill, the font's outline round it), so they take the text's
+# colour. Codepoint 0xF7A0 + fill * 8 + button: buttons A, B, X, Y (Xbox's; Nintendo's are the same letters, placed
+# differently: the DLL places them), cross, circle, square, triangle; fill 0 filled (a disc, the symbol cut out),
+# 1 outline (a ring, the symbol drawn).
+PROMPTS = ['xbox_button_a', 'xbox_button_b', 'xbox_button_x', 'xbox_button_y',
+           'playstation_button_cross', 'playstation_button_circle', 'playstation_button_square', 'playstation_button_triangle']
+PROMPT_CP = 0xF7A0
+
+def prompt_glyphs(setno, cap, base, RADIUS, FILL, OUTL):
+    pdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ui', 'prompts')
+    items = []
+    D = cap * 1.3                                              # (a little taller than a capital, as the PS2's)
+    size = max(4, int(round(D * R)))
+    for style, suffix in enumerate(('', '_outline')):
+        for pos, name in enumerate(PROMPTS):
+            path = os.path.join(pdir, name + suffix + '.png')
+            if not os.path.exists(path): continue
+            a = np.asarray(Image.open(path).convert('RGBA').resize((size, size), Image.LANCZOS), np.float32)[..., 3] / 255
+            m = 2 * R
+            fill = np.zeros((size + 2 * m, size + 2 * m), np.float32)
+            fill[m:m + size, m:m + size] = a
+            ox, oy = m - 0.5 * R, m + (cap * 0.5 + D * 0.5) * R   # (the pen half a texel left; centred on the capitals)
+            ink = ink_of(fill, RADIUS)
+            ys_, xs_ = np.nonzero(ink > 0.002)
+            tt, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
+            items.append(dict(ch='prompt%d_%d' % (style, pos), cp=PROMPT_CP + style * 8 + pos, cell=(0, 0, 0, 0), kind=3, set=setno,
+                              res=2, adv=D + 1.0, sq=0.0, base=base, outl=OUTL,
+                              slot=dict(fill=fill[tt:b, l:r], ink=ink[tt:b, l:r], flum=np.full((b - tt, r - l), FILL), ox=ox - l, oy=oy - tt)))
+    return items
+
 def build_small(setno, sj, dat, fpath, mode, titles=False):
     """The small font (menu labels and buttons), drawn as small_render.py says: 'game' keeps Square Enix's shapes
     where they are their own (the tall +), 'natural' is the font's throughout. Cells are the glyphs' ink boxes (fill
@@ -208,6 +239,8 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
             items.append(dict(ch='t' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=3, set=setno, res=2, adv=adv, sq=0.0,
                               base=float(S['n']['baseline'] - S['n']['ink'][1]), outl=OUTL,
                               slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
+    if not titles:                                             # the controller buttons, for menu hints
+        items += prompt_glyphs(setno, float(font.cap), float(S['n']['baseline'] - S['n']['ink'][1]), RADIUS, FILL, OUTL)
     print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {font.cap} texels, width {font.xs:.2f}, fill {FILL:.2f}, {len(items)} glyphs')
     return items
 

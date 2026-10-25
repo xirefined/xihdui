@@ -61,6 +61,34 @@ local function check_helpscroll(v)
     if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
     return nil, 'revamped (hdui\'s own smooth scroll) or classic (the game\'s)';
 end
+-- the controller button for a menu hint's "+" ("+ : Sort"): when, which glyph set, which button
+local function check_prompts(v)
+    v = tostring(v):lower();
+    if (v == 'auto' or v == 'controller' or v == 'keyboard') then return v; end
+    if (v == 'pad' or v == 'gamepad' or v == 'on') then return 'controller'; end
+    if (v == 'off' or v == 'plus' or v == 'key') then return 'keyboard'; end
+    return nil, 'auto (the button while you use a controller, the + while you use the keyboard), controller or keyboard';
+end
+core.PROMPT_STYLES = { xbox = 0, playstation = 1, switch = 2 };
+local function check_promptstyle(v)
+    v = tostring(v):lower();
+    if (v == 'ps' or v == 'ps2' or v == 'ps4' or v == 'ps5' or v == 'dualshock' or v == 'dualsense') then v = 'playstation'; end
+    if (v == 'nintendo' or v == 'pro') then v = 'switch'; end
+    if (core.PROMPT_STYLES[v] ~= nil) then return v; end
+    return nil, 'xbox, playstation or switch';
+end
+core.PROMPT_PLACES = { bottom = 0, right = 1, left = 2, top = 3 };
+local function check_promptfill(v)
+    v = tostring(v):lower();
+    if (v == 'filled' or v == 'fill' or v == 'solid') then return 'filled'; end
+    if (v == 'outline' or v == 'outlined' or v == 'ring') then return 'outline'; end
+    return nil, 'filled or outline';
+end
+local function check_promptbutton(v)
+    v = tostring(v):lower();
+    if (v == 'auto' or core.PROMPT_PLACES[v] ~= nil) then return v; end
+    return nil, 'auto (the button bound to it in the game\'s gamepad settings), or bottom, right, left or top';
+end
 local function check_title(v)
     v = tostring(v or ''):match('^%s*(.-)%s*$');
     if (v == '' or v:lower() == 'game' or v == 'Network') then return 'game'; end
@@ -176,6 +204,18 @@ core.settings = {
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'hdui\'s own: smooth, as far as the window needs, fading as it starts again' or 'the game\'s'; end },
+    { key = 'prompts', group = 'Menus', label = 'Controller buttons in hints', default = 'auto', check = check_prompts,
+      apply = function (lib, v) core.apply_prompt(lib); end,
+      words = function (v) return ({ auto = 'the button while you use a controller, the + while you use the keyboard', controller = 'the button', keyboard = 'the + (the game\'s)' })[v] or v; end },
+    { key = 'promptstyle', group = 'Menus', label = 'Controller button style', default = 'xbox', check = check_promptstyle,
+      apply = function (lib, v) core.apply_prompt(lib); end,
+      words = function (v) return ({ xbox = 'Xbox', playstation = 'PlayStation', switch = 'Nintendo Switch' })[v] or v; end },
+    { key = 'promptfill', group = 'Menus', label = 'Controller button fill', default = 'filled', check = check_promptfill,
+      apply = function (lib, v) core.apply_prompt(lib); end,
+      words = function (v) return v == 'filled' and 'filled (the symbol cut out of a disc)' or 'outline (the symbol in a ring)'; end },
+    { key = 'promptbutton', group = 'Menus', label = 'Controller button for the window options', default = 'auto', check = check_promptbutton,
+      apply = function (lib, v) core.apply_prompt(lib); end,
+      words = function (v) return v == 'auto' and 'the one bound in the game\'s gamepad settings' or ('the ' .. v .. ' face button'); end },
     { key = 'netfade', group = 'Menus', label = 'Network contents with the window', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_netfade(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'only while the window shows, fading with it' or 'always (the game\'s)'; end },
@@ -195,7 +235,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptfill] = 'promptfill', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
@@ -228,6 +268,23 @@ function core.set(lib, key, value)
     core.values[key] = v;
     if (lib ~= nil) then s.apply(lib, v); end
     return ('%s: %s.'):format(s.label, s.words(v));
+end
+
+-- What the menu hint's "+" shows: the button (its place on the pad, 0 bottom, 1 right, 2 left, 3 top) or -1 for the
+-- "+". core.prompt_bound: the place bound in the game's gamepad settings (hdui.lua reads them), or nil;
+-- core.pad_in_use: the last input was the controller's (hdui.lua follows the input).
+core.prompt_bound = nil;
+core.pad_in_use = false;
+function core.prompt_place()
+    local v = core.values;
+    if (v.prompts == 'keyboard' or (v.prompts == 'auto' and not core.pad_in_use)) then return -1; end
+    if (v.promptbutton ~= 'auto') then return core.PROMPT_PLACES[v.promptbutton] or -1; end
+    return core.prompt_bound or -1;
+end
+function core.apply_prompt(lib)
+    if (lib ~= nil and lib.hdui_prompt ~= nil) then
+        lib.hdui_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptfill == 'outline' and 1 or 0);
+    end
 end
 
 function core.apply_all(lib)

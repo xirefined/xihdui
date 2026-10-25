@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.8.41';
+addon.version   = '0.8.43';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -42,6 +42,9 @@ ffi.cdef[[
     int hdui_helptext(const char* path);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
+    void hdui_prompt(int place, int style, int fill);
+    typedef void* HKEY;
+    long RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
     void hdui_netwindow(int on);
     void hdui_nettitle(const char *s);
     void hdui_perf(double* out);
@@ -64,6 +67,44 @@ local function say(msg) print(chat.header(addon.name):append(chat.message(msg)))
 local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end end
 local function save() core.save(cfgpath); end
 
+-- The game's gamepad settings (the registry: FFXI's own config tool writes them; read only): which button is bound to
+-- the window's options (padsin000, its 9th entry), and whether the pad is read as XInput (padmode000, its 6th flag).
+-- Its place on the pad, for the menu hint's "+": 0 bottom, 1 right, 2 left, 3 top; nil if not a face button.
+local function read_pad_binding()
+    local ok, adv = pcall(ffi.load, 'advapi32');
+    if (not ok) then return nil; end
+    local function get(sub, name)
+        local buf, size = ffi.new('char[512]'), ffi.new('unsigned long[1]', 512);
+        local r = adv.RegGetValueA(ffi.cast('HKEY', 0x80000002), sub, name, 0x2, nil, buf, size);   -- HKLM, REG_SZ
+        if (r ~= 0) then return nil; end
+        return ffi.string(buf);
+    end
+    for _, region in ipairs({ 'PlayOnlineUS', 'PlayOnlineEU', 'PlayOnline' }) do
+        local sub = ('SOFTWARE\\%s\\SquareEnix\\FinalFantasyXI'):fmt(region);   -- (a 32-bit game: WOW6432Node)
+        local sin, mode = get(sub, 'padsin000'), get(sub, 'padmode000');
+        if (sin ~= nil) then
+            local ids, flags = {}, {};
+            for n in sin:gmatch('%-?%d+') do ids[#ids + 1] = tonumber(n); end
+            for n in (mode or ''):gmatch('%-?%d+') do flags[#flags + 1] = tonumber(n); end
+            local id = ids[9];
+            if (id == nil or id < 0 or id > 3) then return nil; end
+            if (flags[6] == 1) then return ({ [0] = 1, [1] = 2, [2] = 3, [3] = 0 })[id]; end   -- XInput: B, X, Y, A
+            return ({ [0] = 2, [1] = 0, [2] = 1, [3] = 3 })[id];                                 -- DirectInput: square, cross, circle, triangle
+        end
+    end
+    return nil;
+end
+
+-- automatic: the button while the controller is used, the + while the keyboard is
+local function input_used(pad)
+    if (core.pad_in_use == pad) then return; end
+    core.pad_in_use = pad;
+    if (lib ~= nil and core.values.prompts == 'auto') then core.apply_prompt(lib); end
+end
+ashita.events.register('key', 'prompt_key_cb', function (e) input_used(false); end);
+ashita.events.register('xinput_button', 'prompt_xinput_cb', function (e) input_used(true); end);
+ashita.events.register('dinput_button', 'prompt_dinput_cb', function (e) input_used(true); end);
+
 -- boot.log: each step of starting up and the first frames, written as they happen, to see where a crash happens
 local bootlog = io.open(dir .. '\\boot.log', 'w');
 local function step(what)
@@ -74,7 +115,7 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('hdui-%s.dll'):fmt(addon.version);
-local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28', '0.8.29', '0.8.30', '0.8.31', '0.8.32', '0.8.33', '0.8.34', '0.8.35', '0.8.36', '0.8.37', '0.8.38', '0.8.39', '0.8.40' };   -- add each released version here when bumping addon.version
+local previous_versions = { '0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.4.0', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '0.5.8', '0.5.9', '0.5.10', '0.5.11', '0.5.12', '0.5.13', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6', '0.6.7', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '0.8.7', '0.8.8', '0.8.9', '0.8.10', '0.8.11', '0.8.12', '0.8.13', '0.8.14', '0.8.15', '0.8.16', '0.8.17', '0.8.18', '0.8.19', '0.8.20', '0.8.21', '0.8.22', '0.8.23', '0.8.24', '0.8.25', '0.8.26', '0.8.27', '0.8.28', '0.8.29', '0.8.30', '0.8.31', '0.8.32', '0.8.33', '0.8.34', '0.8.35', '0.8.36', '0.8.37', '0.8.38', '0.8.39', '0.8.40', '0.8.41', '0.8.42' };   -- add each released version here when bumping addon.version
 local function remove_old_dlls()
     for _, v in ipairs(previous_versions) do os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
 end
@@ -181,6 +222,7 @@ ashita.events.register('load', 'load_cb', function ()
     if (hf ~= nil) then hf:close(); lib.hdui_helptext(dir .. '\\hdui_help.bin'); end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     sync_nameplate(); step('Nameplate matched');
+    core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
     say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));
 end);
 
