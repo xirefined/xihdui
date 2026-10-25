@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.55
+
+- The title and character screens' bottom line scrolls as the Help line does (`/hdui helpscroll revamped`, the
+  default): hdui draws it by the clock, from as far in from the bar's left as it stops short of its right, holding at
+  its start, gliding at 55 pixels a second, holding at its end, fading out and back in. The game's own ticker (moved
+  two pixels a frame, made for 30 frames a second: at 120 it raced, in steps) stays with `helpscroll classic`. A
+  line that fits is the game's, centred.
+
 ## 0.8.54
 
 - Closing quotes in the big font (the Help line, the title screen's bottom line: "We Are Vana'diel") face the right

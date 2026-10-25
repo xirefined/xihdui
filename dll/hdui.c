@@ -1854,6 +1854,93 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     return 1;
 }
 
+/* The title and character screens' bottom line (the big font, along the bar at the bottom): the game draws all of
+ * a long line every frame and moves it two pixels a frame as a ticker, looping (made for 30 frames a second: at
+ * 120 it races, in whole-pixel steps). With the revamped Help scroll it is drawn as the Help line is: by hdui, by
+ * the clock, from last frame's letters (their text and the game's spacing): from as far in from the bar's left as
+ * it ends from its right, holding, gliding at 55 pixels a second, holding at its end, fading out and in again. A
+ * line that fits is the game's (it centres it). Returns 1: the game's letter is not drawn. */
+#define BAR_MAX 512
+#define BAR_PAD 24.0f                                   /* canvas pixels in from the bar's ends, either side */
+static hglyph_t g_bf[2][BAR_MAX]; static int g_nbf[2]; static unsigned g_bf_frame = ~0u; static int g_bfi;
+static hglyph_t g_bl[BAR_MAX]; static int g_nbl; static char g_bl_text[BAR_MAX + 1]; static float g_bl_w;
+static int64_t g_bl_q; static unsigned g_bl_drawn = ~0u;
+static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
+    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+    float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+    if (!cw || !ch || w < 8 || w > 24 || fabsf(w - h) > 0.5f || q[0].y < ch * 0.85f || q[2].y > ch * 0.95f) return 0;
+    if (g_nbox[2] > g_nbox[0] || !g_tex0 || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;   /* (no network window: not in the game) */
+    D3DSURFACE_DESC td;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) || td.Width != 2048 || td.Height != 4096) return 0;
+    if (g_bf_frame != g_frame) {                        /* a new frame: last frame's letters make the line */
+        g_bfi ^= 1; g_nbf[g_bfi] = 0; g_bf_frame = g_frame;
+        const hglyph_t *L = g_bf[g_bfi ^ 1]; int n = g_nbf[g_bfi ^ 1];
+        if (n >= 2) {
+            static hglyph_t s[BAR_MAX]; memcpy(s, L, n * sizeof *s);
+            for (int i = 1; i < n; i++) { hglyph_t t = s[i]; int j = i - 1; while (j >= 0 && s[j].off > t.off) { s[j + 1] = s[j]; j--; } s[j + 1] = t; }
+            int m = n;                                  /* (two copies, the loop wrapping: one) */
+            if (!(n & 1)) {
+                int same = 1;
+                for (int i = 0; i < n / 2 && same; i++) same = help_code(&s[i]) == help_code(&s[i + n / 2]);
+                if (same) m = n / 2;
+            }
+            char text[BAR_MAX + 1];                     /* ('?': the empty cells the game puts between copies) */
+            for (int i = 0; i < m; i++) { int c = help_code(&s[i]); text[i] = (char)(c >= 32 && c < 127 ? c : '?'); }
+            text[m] = 0;
+            /* (a copy starts anywhere in the loop: the line's first letter is the one after the empty cells) */
+            int st = 0;
+            for (int i = 0; i < m; i++) if (text[i] != '?' && text[(i + m - 1) % m] == '?') { st = i; break; }
+            char rot[BAR_MAX + 1]; for (int i = 0; i < m; i++) rot[i] = text[(i + st) % m]; rot[m] = 0;
+            int e = m; while (e > 0 && (rot[e - 1] == '?' || rot[e - 1] == ' ')) e--;   /* (the gap before the next copy) */
+            rot[e] = 0;
+            if (strcmp(rot, g_bl_text)) { memcpy(g_bl_text, rot, e + 1); g_bl_q = now_ticks(); }
+            /* (its letters in a row: from the second copy where the loop wraps; with one copy drawn, what wraps is
+             * only the empty cells, left off) */
+            float x0 = s[st].off;
+            g_nbl = 0;
+            for (int i = 0; i < e; i++) {
+                hglyph_t g = m < n ? s[st + i] : s[(st + i) % m]; g.off -= x0;
+                g_bl[g_nbl++] = g;
+            }
+            g_bl_w = g_nbl ? g_bl[g_nbl - 1].off + help_adv(help_code(&g_bl[g_nbl - 1]), g_bl[g_nbl - 1].w) : 0;
+        } else g_nbl = 0;
+    }
+    if (g_nbf[g_bfi] < BAR_MAX) {
+        hglyph_t *g = &g_bf[g_bfi][g_nbf[g_bfi]++];
+        g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
+    }
+    float L = BAR_PAD, R = cw - BAR_PAD, room = R - L;
+    if (!g_nbl || g_bl_w <= room) return 0;              /* (a line that fits: the game's, centred) */
+    if (g_bl_drawn == g_frame) return 1;
+    g_bl_drawn = g_frame;
+    float need = g_bl_w - room, d = L, fade = 1;
+    const double HOLD = 2000, SPEED = 0.055, FADE = 300;   /* as the Help line's */
+    double since = (double)(now_ticks() - g_bl_q) * 1000.0 / (double)g_qpf.QuadPart;
+    double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, since), cycle);
+    d = L - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
+    if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);
+    else if (since > cycle && tt < FADE) fade = (float)(tt / FADE);
+    int add = rs(self, D3DRS_SRCBLEND) == D3DBLEND_ONE;  /* (added: fainter is darker; else by its alpha) */
+    vtx_t c[4];
+    for (int i = 0; i < g_nbl; i++) {
+        const hglyph_t *g = &g_bl[i];
+        float x0 = d + g->off, x1 = x0 + g->w;
+        if (x1 <= L || x0 >= R) continue;
+        float cx0 = fmaxf(x0, L), cx1 = fminf(x1, R), du = (g->u1 - g->u0) / g->w;
+        for (int k = 0; k < 4; k++) {
+            c[k] = q[k];
+            c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0;
+            DWORD cc = g->c;
+            if (fade < 1) cc = add ? (cc & 0xff000000) | (DWORD)(((cc >> 16) & 255) * fade) << 16 | (DWORD)(((cc >> 8) & 255) * fade) << 8 | (DWORD)((cc & 255) * fade)
+                                   : (cc & 0xffffff) | (DWORD)((cc >> 24) * fade) << 24;
+            c[k].c = cc;
+            c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
+        }
+        ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));
+    }
+    return 1;
+}
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
@@ -2037,6 +2124,7 @@ game:
             g_nbox_a = q[0].c >> 24;
         }
         if (g_help_scroll && help_letter(self, q)) return D3D_OK;   /* (the network window shown or hidden) */
+        if (g_help_scroll && bar_letter(self, q)) return D3D_OK;    /* (the title screens' bottom line) */
         if (!g_net_window) {
             if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
             vtx_t w[4]; memcpy(w, q, sizeof w);
