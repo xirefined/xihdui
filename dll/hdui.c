@@ -2229,9 +2229,9 @@ game:
         }
     }
     /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
-     * moves). With the HD sheet bound, the head is drawn as the menu cursor (the pack's extra picture, in greys, tinted
-     * by the arrow's green) over both pieces' place, a frame further on each step of the game's shaft, and the shaft
-     * not at all. (Without that picture: the sheet's own whole arrow, from its unused bottom rows.) */
+     * moves). With the HD sheet bound, the head is drawn as hdui's whole glass arrow (rod and head, from the sheet's
+     * unused bottom rows) over both pieces' place and the shaft not at all; while the game's shaft moves, a soft light
+     * slides along the rod toward the head */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&
         IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && is_quad((const vtx_t *)data) && net_area(data)) {
         const vtx_t *q = data;
@@ -2241,17 +2241,28 @@ game:
         int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
         if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_arrow_piece(q) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
-            static float last_v[2]; static unsigned steps[2];   /* each step of the game's shaft picture */
+            /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
+             * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
+             * at the game's speed and stops when the game's does */
+            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2];
+            DWORD now = (DWORD)now_ms();                 /* (to the millisecond: GetTickCount steps in 16 ms) */
             if (shaft) {
                 float v = fminf(q[0].v, q[2].v) * 32;
-                if (fabsf(v - last_v[left]) > 0.1f) { last_v[left] = v; steps[left]++; }
+                if (fabsf(v - last_v[left]) > 0.1f) {
+                    float dt = (float)(now - moved[left]);
+                    if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
+                    last_v[left] = v; moved[left] = now;
+                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: grooves at 6.5, 0.5, 2.5, 4.5 */
+                    static const float gc[4] = { 6.5f, 0.5f, 2.5f, 4.5f };
+                    groove[left] = gc[k];
+                }
                 return D3D_OK;
             }
             float fa = net_alpha();
             if (!g_net_show || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
-            float Y0 = q[0].y, Y1 = q[2].y, H = Y1 - Y0;
-            vtx_t c[4];
+            float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
+            vtx_t c[8];
             float u0 = 1.0f / 32, u1 = 14.1f / 32;
             for (int i = 0; i < 4; i++) {
                 c[i] = q[i];
@@ -2259,16 +2270,21 @@ game:
                 c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
             }
             int n = 4;
-            /* the menu cursor, a little taller than the game's arrow, its six frames one per step of the game's shaft */
-            IDirect3DTexture8 *cur = g_bound_repl < g_nrepl ? g_repl[g_bound_repl].extra : NULL;
-            if (cur) {
-                static const float cell[6][2] = { { 0, 1 }, { 32, 1 }, { 0, 22 }, { 32, 22 }, { 0, 43 }, { 32, 43 } };
-                const float *fc = cell[steps[left] % 6];
-                float cy = (Y0 + Y1) * 0.5f, hh = H * 0.625f;
+            float since = (float)(now - moved[left]);
+            if (since < step_ms[left] * 2.5f + 50) {
+                float ph = fmodf(groove[left] + 2.0f * fminf(since / step_ms[left], 1.0f), 8.0f) / 8.0f;
+                float f = 0.04f + ph * 0.5f;                     /* along the rod, from its end to the head's notch */
+                float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
+                DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
+                DWORD r = (q[0].c >> 16) & 255, gg = (q[0].c >> 8) & 255, bl = q[0].c & 255;   /* paler than the arrow: a glint */
+                DWORD pale = (r + (255 - r) * 6 / 10) << 16 | (gg + (255 - gg) * 6 / 10) << 8 | (bl + (255 - bl) * 6 / 10);
                 for (int i = 0; i < 4; i++) {
-                    c[i].y = i & 2 ? cy + hh : cy - hh;
-                    c[i].u = ((i & 1) ^ left ? fc[0] + 32 : fc[0]) / 64; c[i].v = (i & 2 ? fc[1] + 21 : fc[1]) / 64;
+                    c[4 + i] = q[i];
+                    c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
+                    c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
+                    c[4 + i].c = pale | a << 24;
                 }
+                n = 8;
             }
             if (!g_net_show || net_moving()) {
                 float ax, ay, wx, wy;
@@ -2277,9 +2293,8 @@ game:
                 for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
             }
             if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
-            if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)cur);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+            if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
             return hr;
         }
     }

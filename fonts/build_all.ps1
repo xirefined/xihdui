@@ -138,9 +138,6 @@ try {
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png crystal | Out-Null; $pairs += @('cursor:out\ref\cursor.tex', 'out\ui\cursor.png')
             # (and the faithful style, the game's facets without the crystal's light: /hdui cursorstyle faithful)
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor_faithful.png faithful | Out-Null; $pairs += @('extra:out\ref\cursor.tex', 'out\ui\cursor_faithful.png')
-            if (Test-Path out\ref\netarrow.tex) {          # and in greys, for the network arrows' cursor style
-                py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor_grey.png grey | Out-Null; $pairs += @('extra:out\ref\netarrow.tex', 'out\ui\cursor_grey.png')
-            }
         }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }

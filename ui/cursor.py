@@ -4,9 +4,8 @@ faces (above and below the ridge from its notch to its tip) and the tail's four,
 gradient that best fits the game's own pixels on that facet (so the glint moves as it did), a dark edge around, at
 the game's opacity.
 Variants: faithful (as above); polished (a specular streak along the upper face and a bright rim on its top edge);
-soft (the facets' joins softened); glass (see-through, bright where the facets meet and just inside the edge, a
-crisp glint where each frame's light is brightest, a little more opaque toward the edge); grey (the glass cursor in
-greys, as bright as the game's arrows' white: hdui draws the network window's arrows with it, tinted by their green).
+soft (the facets' joins softened); crystal (light along its ridges and upper edges, shade on the lower ones, a glint
+at the tip).
 usage: cursor.py <cursor.tex> <out.png> [variant] [comparison.png]"""
 import os, sys
 import numpy as np
@@ -141,33 +140,12 @@ def frame(p, cell, variant, S):
         rgb = rgb + (streak * 0.35 + rim * 0.25)[..., None]
     A0 = p[cell[1]:cell[1] + 21, cell[0]:cell[0] + 32, 3].max() / 255.0   # the game's opacity
     A = sil * A0
-    if variant == 'glass':
-        lum = rgb.mean(-1)
-        ridge = np.minimum(seg_dist(X, Y, NOTCH, TIP), np.minimum(np.minimum(seg_dist(X, Y, TAIL[0], TAIL[2]), seg_dist(X, Y, TAIL[1], TAIL[3])), 9))
-        ridge_l = np.exp(-0.5 * (ridge / 0.45) ** 2) * sil      # (soft: a fold catching the light, not a drawn line)
-        din = np.minimum(np.where(poly(S, 0, 0, W, H, HEAD) > 0.5, edge_dist(X, Y, HEAD), 9), np.where(poly(S, 0, 0, W, H, TAIL) > 0.5, edge_dist(X, Y, TAIL), 9))
-        rim = np.exp(-0.5 * ((din - 0.75) / 0.3) ** 2) * sil      # light caught just inside the edge
-        # the glint: where this frame's light is brightest on the head, a small hot spot
-        head = poly(S, 0, 0, W, H, HEAD)
-        hl = np.where(head > 0.5, lum, -1); iy, ix = np.unravel_index(np.argmax(hl), hl.shape)
-        gx, gy = X[iy, ix], Y[iy, ix]
-        glint = np.exp(-0.5 * (((X - gx) / 1.6) ** 2 + ((Y - gy) / 0.8) ** 2)) * head
-        boost = (lum - lum[sil > 0.5].mean()) * 0.25              # the facets' contrast, a little stronger
-        rgb = (rgb + boost[..., None] + (ridge_l * 0.05 + rim * 0.2 + glint * 0.5)[..., None]).clip(0, 1)
-        # the folds across the middle: the facets blended into each other there, so the fold is a turn of the light,
-        # not an edge
-        from PIL import ImageFilter
-        soft = np.stack([np.asarray(Image.fromarray((rgb[..., i] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9 * S)), np.float32) / 255 for i in range(3)], -1)
-        w = np.exp(-0.5 * (ridge / 0.9) ** 2)[..., None] * 0.85
-        rgb = rgb * (1 - w) + soft * w
-        A = sil * np.clip(A0 * (1.0 + 0.45 * np.exp(-0.5 * (din / 0.9) ** 2) + 0.5 * glint + 0.25 * ridge_l), 0, 1)
     if variant == 'crystal':
         rgb, A = crystal(p, cell, rgb, sil, body, X, Y, S)
         return np.dstack([rgb, A]).astype(np.float32)
     rgb = rgb.clip(0, 1)
     ec = edge_colour(p, cell) * 0.7
     col = rgb * body[..., None] + ec * (1 - body[..., None])
-    if variant == 'glass': A = np.maximum(A, (1 - body) * sil * min(1.0, A0 * 1.4))
     return np.dstack([col, A]).astype(np.float32)
 
 def alpha_fit(p, cell, pts):
@@ -236,18 +214,13 @@ def on_blue(rgba):
 if __name__ == '__main__':
     p, _ = load(sys.argv[1])
     variant = sys.argv[3] if len(sys.argv) > 3 else 'faithful'
-    sh = build(p, 'glass' if variant == 'grey' else variant)
-    if variant == 'grey':
-        lum = sh.a[..., :3].mean(-1)
-        ref = np.percentile(lum[sh.a[..., 3] > 0.3], 99) if (sh.a[..., 3] > 0.3).any() else 1.0
-        sh.a[..., :3] = np.clip(lum / max(ref, 1e-3), 0, 1)[..., None]
-        sh.a[..., 3] = np.clip(sh.a[..., 3] * 1.3, 0, 1)             # (as opaque as the cursor: the arrows' vertex alpha is lower)
+    sh = build(p, variant)
     sh.save(sys.argv[2])
     print('cursor (%s) ->' % variant, sys.argv[2])
     if len(sys.argv) > 4:                                       # every variant's six frames, beside the game's
         rows = []
         g = np.repeat(np.repeat(p.astype(np.float32) / 255, K, 0), K, 1)
-        sheets = [('the game\'s', g)] + [(v, build(p, v).a) for v in ('faithful', 'glass', 'crystal')]
+        sheets = [('the game\'s', g)] + [(v, build(p, v).a) for v in ('faithful', 'crystal')]
         for name, a in sheets:
             frames = [on_blue(a[c[1] * K:(c[1] + 21) * K, c[0] * K:(c[0] + 32) * K]) for c in CELLS]
             row = np.concatenate([np.pad(f, ((6, 6), (6, 6), (0, 0)), constant_values=1) for f in frames], 1)

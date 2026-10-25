@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- The network arrows are the glass arrows again, with the glint that runs along them as data is sent. It is the
+  menu-cursor style that is gone (0.9.0 removed the wrong one): its picture is no longer built, nor the cursor's
+  glass variant that made it.
+
 ## 0.9.0
 
 Settings
