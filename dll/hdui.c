@@ -698,6 +698,10 @@ static double g_hd_t, g_hstep = 50;              /* when it last moved, and how 
  * position, never more than a few pixels from it; the game's own steps are uneven (2, 2, 1 pixels a frame) */
 static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixels per ms) */
 static double g_hp_t;                            /* when the drawn position was last moved */
+static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
+static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
+static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
+#define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
 #define HHIST 16
 static struct { double t; float d; } g_hh[HHIST]; static int g_nhh;   /* the game's recent positions, when they changed */
 static float g_hstart = NAN, g_hend = NAN;       /* its position at the start and at the end of a scroll */
@@ -798,6 +802,7 @@ static void help_complete(void) {
         }
         memcpy(g_hs, tmp, m * sizeof *g_hs); g_nhs = m;
         g_hfull = 1;
+        HLOG("whole: help line %d, %d letters (seen %d from letter %d)", l, m, n, k);
         if (!isnan(g_hleft) && k > 0) g_hstart = g_hleft - g_hs[0].off;   /* (seen mid-scroll: where its start would be) */
         return;
     }
@@ -808,6 +813,7 @@ static void help_ends(void) {
     const hglyph_t *last = &g_hs[g_nhs - 1];
     float e = g_hgame_r - (last->off + last->w);
     g_hend = e < g_hstart ? e : g_hstart; g_hcycle = 1;
+    HLOG("scroll range: start %.1f end %.1f", g_hstart, g_hend);
 }
 /* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
 static void help_frame(void) {
@@ -819,6 +825,7 @@ static void help_frame(void) {
     float d = 0;
     if (g_nhs && help_align(&d) >= (g_nhf * 3 + 4) / 5) help_learn_at(d);
     else {                                       /* a new line: one learned before, or from scratch */
+        HLOG("new line (%d letters this frame; %d known before)", g_nhf, g_nhs);
         help_store();
         g_nhs = 0; g_hpos = g_hp = NAN; g_hstart = g_hend = NAN; g_hcycle = 0; g_nhh = 0;
         for (int i = 0; g_hcache && i < HCACHE; i++) {
@@ -840,26 +847,38 @@ static void help_frame(void) {
     if (isnan(g_hpos)) {
         g_hpos = g_hp = d; g_hv = 0; g_hd_t = g_hp_t = now; g_nhh = 0;
         if (isnan(g_hstart)) g_hstart = d;
+        HLOG("line at %.1f, %d letters known, start %.1f", d, g_nhs, g_hstart);
+    }
+    else if (d < g_hpos - 30 && ++g_hleftjump < 3) {
+        HLOG("left jump %.1f -> %.1f not yet believed", g_hpos, d);   /* (a frame lined up wrongly: wait and see) */
     }
     else if (fabsf(d - g_hpos) > 0.01f) {
+        g_hleftjump = 0;
         if (fabsf(d - g_hpos) > 30) {              /* a jump: back to the start, a whole scroll seen */
+            HLOG("jump %.1f -> %.1f (start %.1f)", g_hpos, d, g_hstart);
             if (d > g_hpos) { g_hend = g_hpos; g_hcycle = 1; help_store(); }
             g_hp = d; g_hv = 0; g_nhh = 0;
         } else {
             double dt = now - g_hd_t;
             if (dt > 1 && dt < 300) g_hstep = g_hstep * 0.8 + dt * 0.2;
-            /* the speed: from the oldest of its positions in the last 0.4 s (several steps, so their unevenness
-             * averages out) */
+            /* its recent positions (the last 0.6 s): a straight line through them is the even motion its uneven
+             * steps make */
             if (g_nhh == HHIST) { memmove(g_hh, g_hh + 1, (HHIST - 1) * sizeof *g_hh); g_nhh--; }
             g_hh[g_nhh].t = now; g_hh[g_nhh].d = d; g_nhh++;
             int k = 0;
-            while (k < g_nhh - 1 && now - g_hh[k].t > 400) k++;
-            if (k < g_nhh - 1 && now - g_hh[k].t > 1) g_hv = (float)((d - g_hh[k].d) / (now - g_hh[k].t));
-            else if (dt > 1 && dt < 300) g_hv = (float)((d - g_hpos) / dt);
+            while (k < g_nhh - 1 && now - g_hh[k].t > 600) k++;
+            if (k) { memmove(g_hh, g_hh + k, (g_nhh - k) * sizeof *g_hh); g_nhh -= k; }
+            if (g_nhh >= 3) {
+                double st = 0, sd = 0, stt = 0, std_ = 0, n = g_nhh;
+                for (int i = 0; i < g_nhh; i++) { double x = g_hh[i].t - now; st += x; sd += g_hh[i].d; stt += x * x; std_ += x * g_hh[i].d; }
+                double den = n * stt - st * st;
+                if (den > 1e-6) { g_hv = (float)((n * std_ - st * sd) / den); g_hfit_d = (float)((sd - g_hv * st) / n); g_hfit_t = now; }
+            } else if (dt > 1 && dt < 300) { g_hv = (float)((d - g_hpos) / dt); g_hfit_d = d; g_hfit_t = now; }
         }
         g_hpos = d; g_hd_t = now;
         if (d > g_hstart) g_hstart = d;
-    }
+        HLOG("d %.1f drawn %.2f speed %.4f", d, g_hp, g_hv);
+    } else g_hleftjump = 0;
     for (int j = 0; j < g_nhf; j++) if (g_hf[j].off + g_hf[j].w > g_hgame_r) g_hgame_r = g_hf[j].off + g_hf[j].w;
     /* a line shown from its start (the game holds it there a while): where lines start */
     if (g_nhs && fabsf(d - g_hstart) < 0.01f && (isnan(g_hleft) || fabsf(d + g_hs[0].off - g_hleft) < 8)) g_hleft = d + g_hs[0].off;
@@ -867,18 +886,20 @@ static void help_frame(void) {
     help_ends();
     g_nhf = 0;
 }
-/* the line's position to draw at, moved on to now: at the game's speed while it moves (it stops when the game's line
- * has not moved for a few of its steps), pulled toward the game's position (a fifth of the way each 30 ms), never more
- * than 3 pixels from it */
+/* the line's position to draw at, moved on to now. While the game's line moves: at the speed of the straight line
+ * through its recent positions, pulled gently toward that line (not toward its steps, so the speed stays even), never
+ * more than 3 pixels from the game's position. When it stops (no step for a few of its steps): eased onto it. */
 static float help_drawn_d(double now) {
     if (isnan(g_hpos)) return 0;
     if (isnan(g_hp)) { g_hp = g_hpos; g_hp_t = now; }
     double dt = now - g_hp_t;
     if (dt < 0 || dt > 250) dt = 0;
     g_hp_t = now;
+    float target = g_hpos;
     if (now - g_hd_t > fmax(3 * g_hstep, 120)) g_hv = 0;          /* the game's line has stopped */
+    else target = g_hfit_d + g_hv * (float)(now - g_hfit_t);
     g_hp += g_hv * (float)dt;
-    g_hp += (g_hpos - g_hp) * (float)fmin(1.0, dt / 150.0);
+    g_hp += (target - g_hp) * (float)fmin(1.0, dt / (g_hv != 0 ? 400.0 : 120.0));
     if (g_hp > g_hpos + 3) g_hp = g_hpos + 3;
     if (g_hp < g_hpos - 3) g_hp = g_hpos - 3;
     return g_hp;
@@ -1653,12 +1674,17 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     /* the line is known: draw all of it now, under the states the game set for its letters */
     double now = now_ms();
     float d = help_drawn_d(now);
-    float L = g_hstart - 4, R = b[2] - 2;              /* the widened window, inside its edges */
-    if (g_hcycle && !isnan(g_hend) && g_hstart > g_hend) {   /* a whole scroll seen: scroll only as far as needed */
+    /* the widened window, inside its edges: from where the line's first letter is at its start */
+    float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;
+    if (g_hcycle && !isnan(g_hend) && g_hstart > g_hend) {   /* the whole line known: scroll only as far as needed */
+        /* (how far the line must move for its end to reach the window's right edge; the game's own scroll goes
+         * further, so this is never faster than the game's, and it stops at the line's end even if the game goes on) */
         const hglyph_t *last = &g_hs[g_nhs - 1];
-        float need = fmaxf(0, last->off + last->w - 4 - (R - L) + 4), game = g_hstart - g_hend;
-        d = game > 0.5f ? g_hstart - (g_hstart - d) * need / game : g_hstart;
+        float need = fmaxf(0, g_hstart + last->off + last->w - 4 - R), game = g_hstart - g_hend;
+        float k = game > 0.5f ? fminf(1.0f, need / game) : 0;
+        d = g_hstart - (g_hstart - d) * k;
         if (d > g_hstart) d = g_hstart;
+        if (d < g_hstart - need) d = g_hstart - need;
     }
     /* the game clips its line to its own window with the viewport (x 136-874): widened to the window's new right
      * edge while the line is drawn */
@@ -1956,17 +1982,24 @@ game:
             return hr2;
         }
         /* a track: the whole height of the fill (rows 0-8) or of the MP bar (9-15, its middle), remembered */
-        int track = (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f);
+        /* (only the dim track, drawn at about 0x31: a selected slider has a highlight from the same rows over it, a
+         * pixel up and left, and the fill taken to that one now and the track the next shimmered) */
+        DWORD qa = q[0].c >> 24;
+        int track = qa >= 0x10 && qa < 0x60 &&
+                    ((fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f));
         if (track) {
             bar_track_t *k = &g_tracks[g_ntrack++ & (NTRACK - 1)];
             k->x0 = q[0].x; k->y0 = q[0].y; k->x1 = q[1].x; k->y1 = q[2].y; k->frame = g_frame; k->mp = v0 > 4;
         }
         if (main || mp) {
-            const bar_track_t *best = NULL;
+            const bar_track_t *best = NULL; float bd = 1e9f;   /* (the nearest: the same every frame) */
             for (int i = 0; i < NTRACK; i++) {
                 const bar_track_t *k = &g_tracks[i];
                 if (k->frame + 1 < g_frame || k->frame > g_frame || k->mp != mp) continue;
-                if (fabsf(k->x0 - q[0].x) <= 1.5f && q[0].y >= k->y0 - 0.5f && q[2].y <= k->y1 + 0.5f && q[1].x <= k->x1 + 1.5f) { best = k; break; }
+                if (fabsf(k->x0 - q[0].x) <= 1.5f && q[0].y >= k->y0 - 0.5f && q[2].y <= k->y1 + 0.5f && q[1].x <= k->x1 + 1.5f) {
+                    float dd = fabsf(k->x0 - q[0].x) + fabsf((k->y0 + k->y1) - (q[0].y + q[2].y)) * 0.5f;
+                    if (dd < bd) { bd = dd; best = k; }
+                }
             }
             if (best) {
                 vtx_t c[4]; memcpy(c, q, sizeof c);
@@ -2441,6 +2474,13 @@ EXPORT int hdui_capture(const char *path, int frames) {
     g_cap_frames = frames > 0 ? frames : 1;
     if (g_cap_next) fprintf(g_cap_next, "# hdui capture, back buffer %u wide\n", g_bb_w);
     return g_cap_next ? 0 : -1;
+}
+
+/* what the Help line does (new lines, completion, its position each time it moves) to a file, until called with NULL */
+EXPORT int hdui_helplog(const char *path) {
+    if (g_hlog) { fclose(g_hlog); g_hlog = NULL; }
+    if (path && path[0]) g_hlog = fopen(path, "w");
+    return path && path[0] && !g_hlog ? -1 : 0;
 }
 
 /* the game's help lines and the big font's advances (hdui_help.bin, tools\help_index.py): returns how many lines */

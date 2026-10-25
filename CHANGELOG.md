@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.33
+
+- The Help line's scroll: never faster than the game's, and it stops when the line's end reaches the window's right
+  edge (it could run on until nothing was left); how far it must scroll is measured from the line's first letter
+  wherever it is (it was taken as the first letter seen).
+- Smoother at any frame rate: the line moves along a straight line fitted through the game's recent positions (its
+  speed even), not pulled toward each of the game's uneven steps.
+- A sudden jump of the line to the left is believed only if it holds for three frames (one frame lined up wrongly
+  could throw it).
+- `/hdui helplog` (and `/hdui helplog off`): what the Help line does, to helplog.txt, for looking into a problem.
+- The bars: only the dim track is taken as a bar's track (a selected slider's highlight, drawn over it from the same
+  rows, could be taken for it).
+
 ## 0.8.32
 
 - The Help line (network window hidden) is whole from its first frames: hdui reads which letters the game draws (the
