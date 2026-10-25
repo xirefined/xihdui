@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.61
+
+- A "+" on its own is a hint's key ("+ : Sort") only with its colon just right of it: the sell menu's quantity
+  arrows (+ above the number, - below) keep their plain +.
+
 ## 0.8.60
 
 - "Secured" sits level with the security token (its capitals' middle on the token's; it sat low), and the token is a

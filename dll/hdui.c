@@ -1737,7 +1737,11 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * leaning; it, or the "+", centred on the colon's middle (the game's "+" sits low) */
         float dy0 = 0, dy1 = 0;                         /* (the key's own move up or down, and its colon's: the rest stay on the line) */
         int with_colon = n >= 2 && g_run[1].g >= 0 && g_gl[g_run[1].g].cp == ':';
-        if (g_canvas_pass && (n == 1 || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
+        /* (a "+" on its own is a hint's key only with its colon just right of it, on its line, noted last frame: not
+         * the quantity's + and - above and below a number in the sell menu, a plus and nothing more) */
+        int lone_hint = n == 1 && g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > g_run[0].v[0].x &&
+                        g_hint_colon_x - g_run[0].v[1].x < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3;
+        if (g_canvas_pass && (lone_hint || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
             (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
             int si = g_gl[g_run[0].g].set - SET_SMALL;
             /* (the controller's button; else the keyboard's key, Numpad +, as a keycap; else the game's "+") */
