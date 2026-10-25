@@ -223,7 +223,7 @@ core.settings = {
     { key = 'promptbutton', group = 'Menus', label = 'Controller button for the window options', default = 'auto', check = check_promptbutton,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return v == 'auto' and 'the one bound in the game\'s gamepad settings' or ('the ' .. v .. ' face button'); end },
-    { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'crystal', check = check_cursorstyle,
+    { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
       apply = function (lib, v) if (lib.hdui_cursorstyle ~= nil) then lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end end,
       words = function (v) return v == 'faithful' and 'faithful (the game\'s facets and opacity)' or 'a crystal (the game\'s colours and opacity, light on its ridges)'; end },
     { key = 'wordspace', group = 'Menus', label = 'Space between run-together words', default = 'on', check = check_onoff,

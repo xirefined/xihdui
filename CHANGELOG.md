@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.67
+
+- The menu cursor's default style is faithful (the game's facets, detail and opacity); crystal stays an option.
+
 ## 0.8.66
 
 - The menu cursor's animation is the game's: each facet carries the game's own detail (its frame enlarged smoothly,
