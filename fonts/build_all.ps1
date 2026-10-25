@@ -104,6 +104,16 @@ try {
         }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
+    # the game's help lines (ROM\165\75.DAT) and the big font's advances (measured from the captures, else from the
+    # font sheet a capture saved): for the Help line drawn whole across the widened window (tools\help_index.py)
+    $hdat = Join-Path (Split-Path (Split-Path $dat)) '165\75.DAT'
+    if (Test-Path $hdat) {
+        $caps = @(Get-ChildItem "$addon\captures\*\capture.txt", 'out\captures\*.txt' -ErrorAction SilentlyContinue | ForEach-Object FullName)
+        if ($caps -and -not (fresh @('out\bigfont_adv.json') (@('..\tools\bigfont_advances.py') + $caps))) { py ..\tools\bigfont_advances.py out\bigfont_adv.json @caps | Out-Null }
+        if (-not (fresh @('out\hdui_help.bin') @('..\tools\help_index.py', $hdat, 'out\bigfont_adv.json', 'out\ref\bigfont.tex'))) {
+            py ..\tools\help_index.py out\hdui_help.bin $hdat out\bigfont_adv.json out\ref\bigfont.tex
+        }
+    }
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
@@ -127,7 +137,7 @@ try {
     & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
-        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed hdui $Version to $addon (/addon reload hdui in game)"
     }

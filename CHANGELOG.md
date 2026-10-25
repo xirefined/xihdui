@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.32
+
+- The Help line (network window hidden) is whole from its first frames: hdui reads which letters the game draws (the
+  big font's cells are in character order), finds the line among the game's own help lines (ROM\165\75.DAT, read from
+  your install into hdui_help.bin, never shipped) and draws the rest of it, each letter where the font's advances put
+  it. Knowing the whole line, it scrolls only as far as the widened window needs, or not at all.
+- The game clips its line to its own window (a viewport): widened while hdui draws the line, so it reaches the
+  window's new right end.
+- The Help line glides at an even speed (the game's speed, measured over its last steps), instead of easing in and
+  out of each of the game's steps (which pulsed).
+- The gap in the top line the Help title sits in moves with the title.
+- tools\help_index.py, tools\bigfont_advances.py; replay_cap.exe help=<hdui_help.bin>.
+
 ## 0.8.31
 
 - The network window hidden: hdui draws the Help line itself, across the whole widened window. It learns the line as
