@@ -97,9 +97,7 @@ static int g_net_fade;                           /* the numbers and arrows only 
  * title; the arrows the small pieces there (the frame's pieces are at its edges, or larger). */
 static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
 static float g_nbox[4], g_nbox_cur[4];          /* the network window's box (its background): last frame and this one */
-static DWORD g_nbox_a;                           /* its background was drawn this frame */
-static float g_net_fa = 1;                       /* with netfade on: how much the contents show, 0-1 (see net_frame) */
-static DWORD g_net_fa_t;                         /* when that was last moved */
+static DWORD g_nbox_a;                           /* its background's alpha this frame (0: not drawn) */
 static float g_seen_box[4], g_abox[4];          /* the box the contents were seen in: this frame, and with the anchor */
 static float g_net_prev[4];                     /* where the contents were last frame (the game's places), or 0s */
 static int net_area(const void *v) {
@@ -129,9 +127,9 @@ static int net_inside(float x0, float y0, float x1, float y1, float top) {
     const float *p = g_net_prev;
     return p[2] > p[0] && x0 >= p[0] - 3.0f && x1 <= p[2] + 3.0f && y0 >= p[1] - 3.0f && y1 <= p[3] + 3.0f;
 }static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
-/* with netfade on, how opaque the contents are: they fade in while the window is on screen and out when it is not,
- * over a fifth of a second (the window's background is drawn at an alpha of 2 or so: too coarse to fade by) */
-static float net_alpha(void) { return !g_net_fade ? 1.0f : g_net_fa; }
+/* with netfade on, how opaque the contents are: as the window's background is this frame (drawn before them), against
+ * its alpha while shown (0x31), so they fade in and out with the window; 0 when it is not drawn */
+static float net_alpha(void) { return !g_net_fade ? 1.0f : fminf(1.0f, g_nbox_a / (float)0x31); }
 static void fade_c(DWORD *c, float f) { *c = (*c & 0xffffff) | (DWORD)((*c >> 24) * f + 0.5f) << 24; }
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
@@ -146,12 +144,6 @@ static void net_frame(void) {                    /* at Present: this frame's ext
      * the numbers in it, which would otherwise go back to their own size */
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
     else if (++g_nbox_age > 120) memset(g_nbox, 0, sizeof g_nbox);
-    {                                            /* the contents' fade, for the next frame */
-        DWORD now = GetTickCount();
-        float step = g_net_fa_t ? (float)(now - g_net_fa_t) / 200.0f : 1.0f;
-        g_net_fa_t = now;
-        g_net_fa = g_nbox_a ? fminf(g_net_fa + step, 1.0f) : fmaxf(g_net_fa - step, 0.0f);
-    }
     memset(g_nbox_cur, 0, sizeof g_nbox_cur); g_nbox_a = 0;
     if (g_net_r > 0) {
         g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox);
@@ -1665,13 +1657,20 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     /* the Help window's right edge: the network window's right edge when the Help window is widened into its place,
      * else its own (just left of the network window) */
     float wr = g_net_window ? b[0] - 2 : b[2];
-    float L = g_hstart + g_hs[0].off - 4, R = wr - 2;     /* the window, inside its edges */
-    /* its end: the last letter's ink (its advance less the font's 5-texel gap) as far in from the window's right edge
-     * as the line's first letter starts in from its left edge (the game's own margin, measured at 4K: 29 pixels to
-     * the first letter's ink; 8.6 here, with the ink of the last letter, as worked out, a pixel inside where it ends) */
+    /* the line shows where the game's would: from the left edge of the viewport the game clips it to (x 136 in a
+     * window from 129.5), to as far in from the window's (widened) right edge */
+    D3DVIEWPORT8 vp0, vp1;
+    g_own++;
+    int have_vp = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp0)) && vp0.Width > 100 && vp0.Width < 1000;
+    g_own--;
+    /* (the game's right edge is a pixel nearer its window's edge than its left: here the right mirrors the left, 6.5
+     * in, and half a pixel more for the first letter's ink sitting inside its cell: measured, 27 pixels a side at 4K) */
+    float L = have_vp ? (float)vp0.X : g_hstart + g_hs[0].off - 4, R = wr - 7.0f;
+    /* its end: the last letter's ink (its advance less the font's 5-texel gap) half a pixel inside the right edge, as
+     * the first letter's ink is inside the left edge */
     const hglyph_t *last = &g_hs[g_nhs - 1];
     float ink_r = last->off + help_adv(help_code(last), last->w) - 2.5f * last->w / 16;
-    float need = fmaxf(0, g_hstart + ink_r - (wr - 8.6f)), d = g_hstart, fade = 1;
+    float need = fmaxf(0, g_hstart + ink_r - (R - 0.5f)), d = g_hstart, fade = 1;
     if (need > 0) {
         const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
         double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
@@ -1679,13 +1678,12 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);                       /* fading out */
         else if (now - g_hline_t0 > cycle && tt < FADE) fade = (float)(tt / FADE);       /* back at the start, fading in */
     }
-    /* the game clips its line to its own window with the viewport (x 136-874): widened to the window's new right
-     * edge while the line is drawn */
-    D3DVIEWPORT8 vp0, vp1;
+    HLOG("draw at %.2f, fade %.2f (window %.1f-%.1f)", d, fade, L, R);
+    /* the game's viewport, widened to the window's new right edge while the line is drawn (clipped at R below) */
     int vp_set = 0;
     g_own++;
-    if (SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp0)) && vp0.X + vp0.Width < (DWORD)R + 2) {
-        vp1 = vp0; vp1.Width = (DWORD)ceilf(R) + 2 - vp0.X;
+    if (have_vp && vp0.X + vp0.Width < (DWORD)ceilf(R)) {
+        vp1 = vp0; vp1.Width = (DWORD)ceilf(R) + 1 - vp0.X;
         UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
         if (cw && vp1.X + vp1.Width > cw) vp1.Width = cw - vp1.X;
         vp_set = SUCCEEDED(IDirect3DDevice8_SetViewport(self, &vp1));
@@ -1797,7 +1795,7 @@ game:
         UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
         if (net_area(q) && q[0].y < ch * 0.05f && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
-            g_nbox_a = 1;
+            g_nbox_a = q[0].c >> 24;
         }
         if (g_help_scroll && help_letter(self, q)) return D3D_OK;   /* (the network window shown or hidden) */
         if (!g_net_window) {
@@ -2452,7 +2450,10 @@ EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
-EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
+EXPORT void hdui_netwindow(int on) {
+    if ((on ? 1 : 0) != g_net_window) g_hline_t0 = now_ms();   /* (the Help window's width changes: its line starts again) */
+    g_net_window = on ? 1 : 0;
+}
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
 EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
 

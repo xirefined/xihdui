@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.40
+
+- The Help line's right margin matches its left (27 pixels at 4K from the window's edge to the text, measured): the
+  line was shown, and clipped, 2 pixels from the window's right edge.
+- Showing or hiding the network window while the Help line scrolls starts its scroll again (its window's width
+  changes), instead of jumping.
+- netfade: the network numbers and arrows fade exactly as the window does (their opacity is the window background's,
+  drawn just before them), not on a timer of their own after it has gone.
+- `/hdui helplog` notes each frame where the Help line is drawn.
+
 ## 0.8.39
 
 - The Help line's own scroll (0.8.34) is used also with the network window shown (the Help window at its own width).
