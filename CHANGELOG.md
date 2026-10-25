@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.57
+
+- `/hdui wordspace on|off` (Menus, "Space between run-together words"; on by default): the space hdui puts before a
+  capital straight after a small letter in a label ("MasterLevels", "PortBastok") can be turned off.
+
 ## 0.8.56
 
 - The bottom line's end stops two pixels short of the bar's right padding (its last period was cut).

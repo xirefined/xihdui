@@ -21,6 +21,7 @@ local TIPS = {
     nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
     netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
     netarrows = 'The green arrows beside the connection numbers.',
+    wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nOff: as the game writes them.',
     netfade = 'On: the connection numbers and arrows show only while the Network window does, fading in and out with it.\nOff: as the game draws them (they stay when the window has gone).',
 };
 local SPACING_TIPS = {

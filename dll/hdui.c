@@ -720,6 +720,7 @@ static float g_hp = NAN, g_hv;                   /* drawn position; speed (pixel
 static double g_hp_t;                            /* when the drawn position was last moved */
 static float g_hfit_d; static double g_hfit_t;   /* the straight line through the game's recent positions: at this time */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
+static int g_wordspace = 1;                      /* labels: a space where a capital follows a small letter */
 static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
 static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: hdui's scroll runs from it) */
 static double help_since(void) { return (double)(now_ticks() - g_hline_q) * 1000.0 / (double)g_qpf.QuadPart; }   /* ms since then */
@@ -1334,8 +1335,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int st = small[i] ? STYLE_LABEL : STYLE_MENU;
         tpx[i] = g_sqex[st] || G->set == SET_TITLE ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
-         * letters only look apart. A capital after a small letter starts a word: give it a space. */
-        if (small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
+         * letters only look apart. A capital after a small letter starts a word: give it a space (unless turned
+         * off: /hdui wordspace off) */
+        if (g_wordspace && small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
             gap[i] = 0.3f * (g->ch - 2) * sx;
         /* a letter straight before a digit in the names' font ("S183" in the network window: the game's S cell has
          * room after it): a small space, so it reads as the game's "S 183" */
@@ -2823,6 +2825,8 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
+/* a space before a capital straight after a small letter in a label ("MasterLevels", "PortBastok"): 1 on */
+EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */
