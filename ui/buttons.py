@@ -70,6 +70,12 @@ def light(u, v):
     return np.stack([u ** i * v ** j * nz ** k for i in (0, 2, 3) for j in range(7) for k in range(2) if (i == 0 or j + k <= DEG)], -1)
 
 if __name__ == '__main__':
+    # --title <pill.tex> <out.png>: the title screen's buttons too (one capsule on its own texture, its top half;
+    # the game draws it in three pieces, stretching the middle, and its drop shadow itself, the same texture in
+    # black), drawn with the menu buttons' lighting at its size and brightness, so the two match
+    title = None
+    if '--title' in sys.argv:
+        i = sys.argv.index('--title'); title = sys.argv[i + 1:i + 3]; del sys.argv[i:i + 3]
     p, kind = load(sys.argv[1])
     H, W = p.shape[:2]
     a = (p[..., 3] > 127)
@@ -176,6 +182,31 @@ if __name__ == '__main__':
         Lhd = np.where((inb & (cov > 0))[..., None], lum, Lhd)
     out = np.dstack([Lhd * 255, A[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
     Image.fromarray(out, 'RGBA').save(sys.argv[2])
+    if title:
+        tp, _ = load(title[0])
+        TH, TW = tp.shape[:2]
+        ta = tp[..., 3] > 127
+        ys_, xs_ = np.nonzero(ta)
+        ttop, tbot, tl, tr = ys_.min(), ys_.max(), xs_.min(), xs_.max()
+        trad = (tbot + 1 - ttop) / 2; tyc = ttop + trad
+        txl, txr = tl + trad, tr + 1 - trad
+        TK = 4
+        yy, xx = np.mgrid[0:TH * TK, 0:TW * TK]
+        X, Y = (xx + 0.5) / TK, (yy + 0.5) / TK
+        d = capsule_sdf(X, Y, txl, txr, tyc, trad)
+        cov = np.clip(0.5 - d * TK, 0, 1)
+        v = np.clip((Y - tyc) / trad, -1, 1)
+        u = np.where(X < txl, np.clip((X - txl) / trad, -1, 0), np.where(X > txr, np.clip((X - txr) / trad, 0, 1), 0))
+        vr = np.clip((Y - ttop) / trad, 0, 2) * rad           # down the pill, in the menu buttons' texels
+        prof3 = np.stack([pchip(PX, PC[:, c], vr) for c in range(3)], -1)
+        ratio = g(u, v) / np.maximum(g(np.zeros_like(v), v), 1e-3)
+        # the menu buttons' own colours: the game tints both alike (#616180 blue) and adds them over what is
+        # behind, so on the same background they look the same (a menu button looks brighter only by its window
+        # showing through, and the window's colour is the player's choice: not made up for here)
+        body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)
+        tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
+        Image.fromarray(tout, 'RGBA').save(title[1])
+        print(f'title pill: rows {ttop}..{tbot}, cols {tl}..{tr}, radius {trad:.1f}, x{TK}')
     a_back = A.reshape(H, K, W, K).mean(axis=(1, 3))
     Lm = Lhd.mean(-1)
     L_back = (Lm * A).reshape(H, K, W, K).sum(axis=(1, 3)) / np.maximum(A.reshape(H, K, W, K).sum(axis=(1, 3)), 1e-6)

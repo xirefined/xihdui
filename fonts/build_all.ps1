@@ -74,8 +74,10 @@ try {
             $pairs += @('out\ref\georun.tex', 'out\ui\georun.png')
         }
         if (Test-Path out\ref\buttons.tex) {             # the menu buttons, the game's shading in HD
-            py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png | Select-String 'pieces'
+            $tb = @(); if (Test-Path out\ref\titlebutton.tex) { $tb = @('--title', 'out\ref\titlebutton.tex', 'out\ui\titlebutton.png') }   # (and the title screen's, lit and coloured the same)
+            py ..\ui\buttons.py out\ref\buttons.tex out\ui\buttons.png out\ui\buttons_preview.png @tb | Select-String 'pieces'
             $pairs += @('out\ref\buttons.tex', 'out\ui\buttons.png')   # (text100: would have hdui draw them whole; the game's pieces look truer)
+            if ($tb) { $pairs += @('out\ref\titlebutton.tex', 'out\ui\titlebutton.png') }
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }
         if ((Test-Path out\ref\compass.tex) -and (Test-Path $cors)) {   # the compass letters, from Monotype Corsiva

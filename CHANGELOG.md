@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.48
+
+- The title screen's buttons take the menu buttons' own colours (they had kept the old title pill's brightness), so
+  on the same background they look the same.
+
+## 0.8.47
+
+- The title screen's buttons (Select Character, Accept, ...) in HD, lit as the menu buttons (`ui\buttons.py --title`).
+
+## 0.8.46
+
+- The title screen's version (ver.30261006_0): its underscore in the names' font, so it no longer stands apart.
+
 ## 0.8.45
 
 - A menu hint's button and keycap are drawn larger (the button itself about 1.35 capitals tall, in line with the text),

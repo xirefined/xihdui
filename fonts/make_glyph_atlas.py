@@ -151,7 +151,7 @@ def ink_of(fill, radius_px):
     return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
 
 # natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
-NAME_PUNCT = ':%()-+\'\u2026\u2044'     # (U+2044: the slash of a count drawn as a fraction, 33/50: as bold as the digits)
+NAME_PUNCT = ':%()-+\'_\u2026\u2044'    # (_: the title screen's version, ver.30261006_0; U+2044: the slash of a count drawn as a fraction, 33/50: as bold as the digits)
 
 # the window titles' set also has these, drawn from the font with no cell of the game's (a title of your own)
 TITLE_EXTRA = '0123456789.,:;!?\'"-+&/()#%*@~_=<>[]'
