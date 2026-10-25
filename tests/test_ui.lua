@@ -110,6 +110,33 @@ t.case('each tab says what it covers; the Menus tab says when it cannot take eff
     t.ok(has(im, 'disabled', 'Menus at full resolution'), 'notice with the canvas off')
 end)
 
+t.case('every name mode has its button, and choosing one sets it', function ()
+    core.reset_values()
+    local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
+    ui.render(im, env(mocklib()))
+    local n = 0
+    for _, d in ipairs(im.drawn) do if (d[1] == 'radio' and d[2]:find('##namemode', 1, true)) then n = n + 1 end end
+    t.eq(n, #core.NAME_MODES, 'one button per mode')
+    im = fake_imgui(); im.open_tabs['*'] = true
+    im.clicks['No NPCs, nor mine##namemode'] = true
+    ui.render(im, env(mocklib()))
+    t.eq(core.values.namemode, 'hidenpcself')
+end)
+
+t.case('the tabs drawn on the menu canvas each say when they cannot take effect', function ()
+    core.reset_values(); core.set(nil, 'canvas', 'off')
+    local n = 0
+    for _, g in ipairs(core.groups) do
+        local im = fake_imgui(); im.open_tabs[g .. '##hdui_tab_' .. g] = true; ui.open[1] = true
+        ui.render(im, env(mocklib()))
+        local shown = has(im, 'disabled', 'Menus at full resolution')
+        t.eq(shown, core.canvas_groups[g] == true, g)
+        if (shown) then n = n + 1 end
+    end
+    t.eq(n, 3, 'Menus, Button hints and Network')
+    core.reset_values()
+end)
+
 t.case('a choice click sets that value', function ()
     core.reset_values()
     local e = env(mocklib()); ui.open[1] = true

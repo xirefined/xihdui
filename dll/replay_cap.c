@@ -3,14 +3,17 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netarrowstyle (glass|cursor), netfade (on|off),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
  * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
  * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second
- * settles what lasts a frame, the third is saved. */
+ * settles what lasts a frame, the third is saved.
+ * bench=<n>: the frame is then played n times more, timing the device calls (through hdui, or with nohdui=1 straight
+ * to Direct3D: the difference is hdui's cost), and a state block (one render state) is applied where the game applied
+ * one; prints the fastest and the median frame. Nothing is saved. */
 #define COBJMACROS
 #include <windows.h>
 #include <d3d8.h>
@@ -26,7 +29,31 @@
 static struct { char id[24]; IDirect3DTexture8 *t; } g_tex[MAXTEX];
 static int g_ntex;
 
-static char g_texdir[MAX_PATH];                 /* the capture's tex folder (textures it saved), or empty */
+static char g_texdir[MAX_PATH];
+static LONGLONG g_ticks;                        /* bench: time in device calls this pass */
+#define TM(x) do { LARGE_INTEGER a_, b_; QueryPerformanceCounter(&a_); x; QueryPerformanceCounter(&b_); g_ticks += b_.QuadPart - a_.QuadPart; } while (0)
+static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return x < y ? -1 : x > y; }
+/* bench with REPLAY_PROFILE=<file>: a thread samples this one's instruction pointer about every millisecond while the
+ * timed frames play, and the samples' addresses inside hdui's DLL (offsets from its base) are written to the file, one
+ * per line, for matching against an unstripped build's symbols (nm). Samples elsewhere are counted by module. */
+static HANDLE g_main; static volatile LONG g_prof_on, g_prof_stop; static DWORD g_prof_lo, g_prof_hi;
+static DWORD g_prof[200000]; static int g_nprof, g_prof_out;
+static DWORD WINAPI prof_main(LPVOID p) {
+    (void)p; timeBeginPeriod(1);
+    while (!g_prof_stop) {
+        Sleep(1);
+        if (!g_prof_on) continue;
+        CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_CONTROL;
+        if (SuspendThread(g_main) == (DWORD)-1) continue;
+        int ok = GetThreadContext(g_main, &c);
+        ResumeThread(g_main);
+        if (!ok) continue;
+        if (c.Eip >= g_prof_lo && c.Eip < g_prof_hi) { if (g_nprof < 200000) g_prof[g_nprof++] = c.Eip - g_prof_lo; }
+        else g_prof_out++;
+    }
+    timeEndPeriod(1);
+    return 0;
+}                 /* the capture's tex folder (textures it saved), or empty */
 
 /* the game's texture as the capture saved it (tex\<id>.tex), or NULL */
 static IDirect3DTexture8 *saved_tex(IDirect3DDevice8 *dev, const char *id) {
@@ -139,14 +166,19 @@ int main(int argc, char **argv) {
         ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = ((uint32_t)(((b[i >> 1] >> ((i & 1) * 4)) & 15) * 17) << 24) | 0xffffff;
     }
     IDirect3DTexture8_UnlockRect(font, 0);
-    if (install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
-    for (int a = 7; a < argc; a++) {                  /* settings */
+    int bench = 0, nohdui = 0;
+    for (int a = 7; a < argc; a++) { if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
+    if (bench > 1000) bench = 1000;
+    if (!nohdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
+    for (int a = 7; a < argc && !nohdui; a++) {       /* settings */
         char k[32], v[MAX_PATH];
         if (sscanf(argv[a], "%31[^=]=%259s", k, v) != 2) continue;
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
+        void (*canvas)(int) = (void *)GetProcAddress(m, "hdui_canvas");
+        if (canvas && !strcmp(k, "canvas")) canvas(atoi(v));
         void (*pills)(int) = (void *)GetProcAddress(m, "hdui_pills");
         if (pills && !strcmp(k, "pills")) pills(!strcmp(v, "even"));
         void (*smooth)(int) = (void *)GetProcAddress(m, "hdui_smooth");
@@ -164,8 +196,6 @@ int main(int argc, char **argv) {
         if (helptext && !strcmp(k, "help")) printf("%d help lines\n", helptext(v));
         int (*textlog)(const char *) = (void *)GetProcAddress(m, "hdui_textlog");
         if (textlog && !strcmp(k, "text")) textlog(v);
-        void (*arrows)(int) = (void *)GetProcAddress(m, "hdui_netarrowstyle");
-        if (arrows && !strcmp(k, "netarrowstyle")) arrows(!strcmp(v, "cursor"));
         void (*prompt)(int, int, int) = (void *)GetProcAddress(m, "hdui_prompt");
         if (prompt && !strcmp(k, "prompt")) { int pl = -1, st = 0, kc = 1; sscanf(v, "%d,%d,%d", &pl, &st, &kc); prompt(pl, st, kc); }
         void (*helpscroll)(int) = (void *)GetProcAddress(m, "hdui_helpscroll");
@@ -186,8 +216,23 @@ int main(int argc, char **argv) {
     int saved = 0, frames = 0, frame = 0;
     for (const char *s = text; s; s = strchr(s, '\n')) { if (*s == '\n') s++; if (*s == 'F') frames++; }
     int trace = getenv("REPLAY_TRACE") != NULL, shader = 0;   /* shader: the game's own vertex declaration is set */
-    for (int pass = 0; pass < 3 && !saved; pass++) {     /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
-        if (pass == 2 && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
+    DWORD sb = 0;                                    /* bench: the state block applied where the game applied one */
+    if (bench) { DWORD v = 0; IDirect3DDevice8_GetRenderState(dev, D3DRS_DITHERENABLE, &v); IDirect3DDevice8_BeginStateBlock(dev);
+                 IDirect3DDevice8_SetRenderState(dev, D3DRS_DITHERENABLE, v); IDirect3DDevice8_EndStateBlock(dev, &sb); }
+    double *ms = bench ? malloc(sizeof *ms * bench) : NULL; LARGE_INTEGER qf; QueryPerformanceFrequency(&qf);
+    if (bench) frames = 1;                           /* (a capture of several frames: each pass goes up to its first) */
+    const char *profpath = bench ? getenv("REPLAY_PROFILE") : NULL;
+    HANDLE prof = NULL;
+    if (profpath) {
+        IMAGE_DOS_HEADER *dh = (IMAGE_DOS_HEADER *)m; IMAGE_NT_HEADERS *nh = (IMAGE_NT_HEADERS *)((BYTE *)m + dh->e_lfanew);
+        g_prof_lo = (DWORD)(uintptr_t)m; g_prof_hi = g_prof_lo + nh->OptionalHeader.SizeOfImage;
+        DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_main, THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, 0);
+        prof = CreateThread(NULL, 0, prof_main, NULL, 0, NULL);
+    }
+    for (int pass = 0; pass < 3 + bench && !saved; pass++) {   /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
+        if (pass == 2 && !nohdui && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
+        g_ticks = 0;
+        g_prof_on = pass >= 3;
         IDirect3DDevice8_BeginScene(dev);
         char *p = text;
         while (*p) {
@@ -201,30 +246,30 @@ int main(int argc, char **argv) {
                     if (sheet) t = (IDirect3DBaseTexture8 *)font;
                     for (int r = 0; r < nrt && !t; r++) if (rts[r].w == tw && rts[r].h == th) t = (IDirect3DBaseTexture8 *)rts[r].t;
                     if (!t && strcmp(id, "00000000") && strcmp(id, "(nil)") && tw) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
-                    IDirect3DDevice8_SetTexture(dev, st, t);
+                    TM(IDirect3DDevice8_SetTexture(dev, st, t));
                 }
             } else if (c == 'R') {
-                int st; unsigned long v; if (sscanf(p + 2, "%d %lu", &st, &v) == 2) IDirect3DDevice8_SetRenderState(dev, st, v);
+                int st; unsigned long v; if (sscanf(p + 2, "%d %lu", &st, &v) == 2) TM(IDirect3DDevice8_SetRenderState(dev, st, v));
             } else if (c == 'S') {
-                unsigned long sg, v; int t; if (sscanf(p + 2, "%lu %d %lu", &sg, &t, &v) == 3) IDirect3DDevice8_SetTextureStageState(dev, sg, t, v);
+                unsigned long sg, v; int t; if (sscanf(p + 2, "%lu %d %lu", &sg, &t, &v) == 3) TM(IDirect3DDevice8_SetTextureStageState(dev, sg, t, v));
             } else if (c == 'V') {
-                unsigned long v; if (sscanf(p + 2, "%lu", &v) == 1) { shader = v & 1; if (!shader) IDirect3DDevice8_SetVertexShader(dev, v); }   /* odd: a declaration of the game's own */
+                unsigned long v; if (sscanf(p + 2, "%lu", &v) == 1) { shader = v & 1; if (!shader) TM(IDirect3DDevice8_SetVertexShader(dev, v)); }   /* odd: a declaration of the game's own */
             } else if (c == 'P') {
-                IDirect3DDevice8_SetPixelShader(dev, 0);
+                TM(IDirect3DDevice8_SetPixelShader(dev, 0));
             } else if (c == 'X') {
                 int t; float mm[16];
                 if (sscanf(p + 2, "%d %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f", &t, &mm[0], &mm[1], &mm[2], &mm[3], &mm[4], &mm[5], &mm[6], &mm[7],
                            &mm[8], &mm[9], &mm[10], &mm[11], &mm[12], &mm[13], &mm[14], &mm[15]) == 17)
-                    IDirect3DDevice8_SetTransform(dev, t, (const D3DMATRIX *)mm);
+                    TM(IDirect3DDevice8_SetTransform(dev, t, (const D3DMATRIX *)mm));
             } else if (c == 'W') {
-                D3DVIEWPORT8 vp; if (sscanf(p + 2, "%lu %lu %lu %lu %f %f", &vp.X, &vp.Y, &vp.Width, &vp.Height, &vp.MinZ, &vp.MaxZ) == 6) IDirect3DDevice8_SetViewport(dev, &vp);
+                D3DVIEWPORT8 vp; if (sscanf(p + 2, "%lu %lu %lu %lu %f %f", &vp.X, &vp.Y, &vp.Width, &vp.Height, &vp.MinZ, &vp.MaxZ) == 6) TM(IDirect3DDevice8_SetViewport(dev, &vp));
             } else if (c == 'C') {
                 unsigned long n, fl, col, sten; float z;
-                if (sscanf(p + 2, "%lu %lu %lx %f %lu", &n, &fl, &col, &z, &sten) == 5) IDirect3DDevice8_Clear(dev, 0, NULL, fl, col, z, sten);
+                if (sscanf(p + 2, "%lu %lu %lx %f %lu", &n, &fl, &col, &z, &sten) == 5) TM(IDirect3DDevice8_Clear(dev, 0, NULL, fl, col, z, sten));
             } else if (c == 'G') {
                 unsigned rw, rh; int z;
                 if (sscanf(p + 2, "%u %u %d", &rw, &rh, &z) == 3) {
-                    if (rw >= BW || rw == 0) IDirect3DDevice8_SetRenderTarget(dev, bb, zs);
+                    if (rw >= BW || rw == 0) TM(IDirect3DDevice8_SetRenderTarget(dev, bb, zs));
                     else {
                         int r = 0;
                         while (r < nrt && (rts[r].w != rw || rts[r].h != rh)) r++;
@@ -234,26 +279,29 @@ int main(int argc, char **argv) {
                             if (rts[r].t) IDirect3DTexture8_GetSurfaceLevel(rts[r].t, 0, &rts[r].s);
                             nrt++;
                         }
-                        if (r < nrt && rts[r].s) IDirect3DDevice8_SetRenderTarget(dev, rts[r].s, NULL);
+                        if (r < nrt && rts[r].s) TM(IDirect3DDevice8_SetRenderTarget(dev, rts[r].s, NULL));
                     }
                 }
+            } else if (c == 'B' && sb) {
+                TM(IDirect3DDevice8_ApplyStateBlock(dev, sb));
             } else if (c == 'D' || c == 'B') {
-                other();
+                if (!nohdui) TM(other());
             } else if (c == 'U') {
                 int pt; unsigned cnt, stride, nv; unsigned long fvf; int used = 0;
                 if (sscanf(p + 2, "%d %u %u %lu %u%n", &pt, &cnt, &stride, &fvf, &nv, &used) == 5 && (size_t)nv * stride <= sizeof vbuf) {
                     char *q = p + 2 + used;
                     DWORD *wds = (DWORD *)vbuf;
                     for (unsigned i = 0; i < nv * stride / 4; i++) wds[i] = strtoul(q, &q, 16);
-                    if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride);
-                    else other();
+                    if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) TM(IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride));
+                    else if (!nohdui) TM(other());
                 }
             } else if (c == 'E') {
-                IDirect3DDevice8_EndScene(dev);
+                TM(IDirect3DDevice8_EndScene(dev));
                 IDirect3DDevice8_BeginScene(dev);
             } else if (c == 'F') {
-                IDirect3DDevice8_EndScene(dev);
-                if (pass < 2) { IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL); }
+                TM(IDirect3DDevice8_EndScene(dev));
+                if (bench && pass >= 3) ms[pass - 3] = (double)g_ticks * 1000.0 / qf.QuadPart;
+                if (pass < 2 || bench) IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
                 else if (frames > 1 && frame < frames - 1) {   /* each frame of several saved, then on to the next */
                     char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
                     char *dot = strrchr(out, '.'); if (dot) *dot = 0;
@@ -271,6 +319,31 @@ int main(int argc, char **argv) {
             if (!e) break;
             *e = '\n'; p = e + 1;
         }
+    }
+    if (bench) {
+        if (prof) {
+            g_prof_stop = 1; WaitForSingleObject(prof, 2000);
+            FILE *pf = fopen(profpath, "w");
+            if (pf) { for (int i = 0; i < g_nprof; i++) fprintf(pf, "%lx\n", (unsigned long)g_prof[i]); fclose(pf); }
+            printf("bench profile: %d samples in hdui, %d elsewhere, to %s\n", g_nprof, g_prof_out, profpath);
+        }
+        qsort(ms, bench, sizeof *ms, cmp_d);
+        printf("bench %s: device calls per frame %.3f ms fastest, %.3f ms median (%d frames)\n", nohdui ? "without hdui" : "through hdui", ms[0], ms[bench / 2], bench);
+        {   /* what a few calls hdui makes on every draw cost here */
+            LARGE_INTEGER a, b; DWORD h = 0, v = 0; IDirect3DBaseTexture8 *tx = NULL;
+            QueryPerformanceCounter(&a); for (int i = 0; i < 100000; i++) IDirect3DDevice8_GetVertexShader(dev, &h); QueryPerformanceCounter(&b);
+            double vs = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
+            QueryPerformanceCounter(&a); for (int i = 0; i < 100000; i++) IDirect3DDevice8_GetRenderState(dev, D3DRS_ALPHAREF, &v); QueryPerformanceCounter(&b);
+            double rs = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
+            QueryPerformanceCounter(&a); for (int i = 0; i < 100000; i++) { IDirect3DDevice8_GetTexture(dev, 0, &tx); if (tx) IDirect3DBaseTexture8_Release(tx); } QueryPerformanceCounter(&b);
+            double gt = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
+            QueryPerformanceCounter(&a); for (int i = 0; i < 100000; i++) QueryPerformanceCounter(&b); QueryPerformanceCounter(&b);
+            double qp = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
+            printf("bench one call: GetVertexShader %.0f ns, GetRenderState %.0f ns, GetTexture+Release %.0f ns, QueryPerformanceCounter %.0f ns\n", vs, rs, gt, qp);
+        }
+        void (*perf)(double *) = nohdui ? NULL : (void *)GetProcAddress(m, "hdui_perf");
+        if (perf) { double o[4]; perf(o); printf("bench hdui's own: text %.3f ms (%.0f glyphs looked up), %.0f textures matched\n", o[0], o[1], o[2]); }
+        return 0;
     }
     void (*drepl)(double *) = (void *)GetProcAddress(m, "hdui_debug_repl");
     if (drepl) { double r[4]; drepl(r); printf("replacements bound %g, checked %g, last hash ..%08lx, drawn smoothly %g\n", r[0], r[1], (unsigned long)r[2], r[3]); }

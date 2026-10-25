@@ -56,6 +56,8 @@ Words used in the "made" column:
 | Menu labels and buttons (the small font) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Rockwell Bold Italic, widths fitted to the game's (`fonts\fit_small.py --width-only`) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
+| The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
+| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
 | Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
@@ -95,8 +97,7 @@ Words used in the "made" column:
 | Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/hdui cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window | drawn / enlarged | as the menu cursor's faithful style: crisp outlines, each face (the shaded one's upper and lower) a curved colour surface fitted to the game's texels plus the game's own texture there, a thin edge in the game's edge colour |
-| Network arrows (glass style) | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation |
-| Network arrows (cursor style) | drawn | the menu cursor's glass frames in greys, tinted by the game's green |
+| Network arrows | drawn | the menu cursor's glass frames in greys, tinted by the game's green, a frame further on each step of the game's animation (the glass arrow style was removed in 0.9.0; its arrow, from `ui\hud.py`, is drawn only if the cursor's frames are missing) |
 | HP/MP/TP bar fill (also the windows' title bar gradient, drawn from the same sheet) | drawn | a cylinder lit as the caps' balls are (from the upper left), in the texture's hue |
 | Bar end caps (gold, green) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
 | Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end) |
@@ -124,6 +125,8 @@ was made by a generative model or a learned upscaler.
 | Menu labels and buttons | ✓ | ✓ | | | Nimbus Sans L Bold Italic (URW) |
 | Window titles and their digits | ✓ | ✓ | | | Rockwell Bold Italic (Monotype) |
 | Character list information | ✓ | ✓ | | | MistralMN |
+| Race names (pictures) | ✓ | ✓ | | | MistralMN |
+| Female and male signs | ✓ | ✓ | | | Square Enix's signs, enlarged with smoothed edges |
 | Title screen button letters | ✓ | ✓ | | | Nimbus Sans L Bold (URW) |
 | Version underscore | ✓ | ✓ | | | Helvetica Condensed Oblique |
 | Ellipsis after a shortened name | | ✓ | | | |
@@ -146,7 +149,7 @@ was made by a generative model or a learned upscaler.
 | Menu cursor | ✓ | ✓ | | | Square Enix's frames: their fitted colours and their own detail, enlarged by ordinary resampling |
 | Submenu triangles | | ✓ | | | (fitted to Square Enix's) |
 | Target window's red flags | ✓ | ✓ | | | Square Enix's flags: their fitted colours and their own texture, enlarged by ordinary resampling |
-| Network arrows (both styles) | | ✓ | | | (fitted to Square Enix's) |
+| Network arrows | | ✓ | | | (fitted to Square Enix's) |
 | HP/MP/TP bars, end caps, scroll bars, title bar gradient | | ✓ | | | (fitted to Square Enix's) |
 | Red underline, target window's red corner | | ✓ | | | (fitted to Square Enix's) |
 | Compass ring | ✓ | ✓ | | | Square Enix's picture, enlarged and sharpened by ordinary filters |

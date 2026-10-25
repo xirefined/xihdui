@@ -20,7 +20,8 @@ local TIPS = {
     smooth = 'Window frames, the compass, icons and buttons drawn smoothly at full resolution, as they looked when the game stretched its small menus.\nOff: every texel shows sharply, and with it the game\'s dithered shading.',
     nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
     netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
-    netarrows = 'The green arrows beside the connection numbers.',
+    netarrows = 'The green arrows beside the connection numbers, drawn as the menu cursor; it moves on as data is sent.',
+    netwindow = 'Off: the Network window is hidden and the Help window widened into its place.',
     cursorstyle = 'Crystal: the game\'s colours and see-through facets, with light along its ridges and edges and a glint at the tip.\nFaithful: the game\'s facets and opacity, nothing added.',
     wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nOff: as the game writes them.',
     netfade = 'On: the connection numbers and arrows show only while the Network window does, fading in and out with it.\nOff: as the game draws them (they stay when the window has gone).',
@@ -67,13 +68,13 @@ local function draw_onoff(imgui, env, s)
     tooltip(imgui, TIPS[s.key] or (s.words(env.core.values[s.key]):gsub('^%l', string.upper)));
 end
 
--- a choice of two or three, drawn as radio buttons on one line: { { value, label, tip }, ... }
+-- a choice, drawn as radio buttons on a line: { { value, label, tip }, ... }; an entry with row = true starts a new line
 local function draw_choice(imgui, env, s, choices)
     local v = env.core.values[s.key];
     imgui.Text(s.label);
     imgui.Indent(16);
     for i, c in ipairs(choices) do
-        if (i > 1) then imgui.SameLine(); end
+        if (i > 1 and not c.row) then imgui.SameLine(); end
         if (imgui.RadioButton(c[2] .. '##' .. s.key, v == c[1])) then set(env, s.key, c[1]); end
         tooltip(imgui, c[3]);
     end
@@ -155,12 +156,6 @@ local function draw_pills(imgui, env, s)
     });
 end
 
-local function draw_arrowstyle(imgui, env, s)
-    draw_choice(imgui, env, s, {
-        { 'glass', 'Glass arrows', 'One-piece glass arrows; a glint runs along them as data is sent.' },
-        { 'cursor', 'Menu cursor', 'The menu cursor, in green; its glint moves as data is sent.' },
-    });
-end
 
 -- a height in pixels (the Nameplate plugin's): sent when the slider is let go, not on every step of a drag
 local function draw_px(imgui, env, s)
@@ -210,7 +205,7 @@ end
 local function draw_promptbutton(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'auto', 'As bound', 'The button bound to the window\'s options in the game\'s gamepad settings.' },
-        { 'bottom', 'Bottom', 'The bottom face button (A, cross).' },
+        { 'bottom', 'Bottom', 'The bottom face button (A, cross).', row = true },
         { 'right', 'Right', 'The right face button (B, circle).' },
         { 'left', 'Left', 'The left face button (X, square).' },
         { 'top', 'Top', 'The top face button (Y, triangle).' },
@@ -220,10 +215,12 @@ end
 local function draw_namemode(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'all', 'All', 'Every name.' },
-        { 'hideself', 'Not mine', 'Every name but your own.' },
-        { 'hidepc', 'No players', 'No players\' names (unless charmed).' },
-        { 'hidenpc', 'No NPCs', 'No NPCs\' or monsters\' names.' },
+        { 'hideself', 'All but mine', 'Every name but your own.' },
         { 'none', 'None', 'No names.' },
+        { 'hidepc', 'No players', 'No players\' names (unless charmed).', row = true },
+        { 'hidepcself', 'No players, nor mine', 'No players\' names (unless charmed), and never your own.' },
+        { 'hidenpc', 'No NPCs', 'No NPCs\' or monsters\' names.', row = true },
+        { 'hidenpcself', 'No NPCs, nor mine', 'No NPCs\' or monsters\' names, and never your own.' },
     });
 end
 
@@ -245,7 +242,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, arrowstyle = draw_arrowstyle, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
 
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)
@@ -257,7 +254,7 @@ function ui.render(imgui, env)
                 if (imgui.BeginTabItem(g .. '##hdui_tab_' .. g, nil)) then
                     local note = env.core.group_notes and env.core.group_notes[g];
                     if (note ~= nil) then imgui.TextWrapped(note); imgui.Spacing(); end
-                    if (g == 'Menus' and env.core.values.canvas ~= 'on') then
+                    if (env.core.canvas_groups and env.core.canvas_groups[g] and env.core.values.canvas ~= 'on') then
                         imgui.TextDisabled('These take effect with "Menus at full resolution" on (General).');
                         imgui.Spacing();
                     end
@@ -282,7 +279,7 @@ function ui.render(imgui, env)
         imgui.SameLine();
         if (imgui.Button('Defaults##hdui_defaults', { 0, 0 })) then
             env.core.reset_values();
-            env.core.apply_all(env.lib);
+            env.core.apply_all(env.lib, true);
             ui.last = 'Back to hdui\'s defaults.';
             ui.dirty = true;
         end

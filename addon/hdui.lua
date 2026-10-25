@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.8.68';
+addon.version   = '0.9.0';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -37,7 +37,6 @@ ffi.cdef[[
     int hdui_textures(const char* path);
     void hdui_smooth(int on);
     void hdui_netarrows(int show);
-    void hdui_netarrowstyle(int style);
     void hdui_netfade(int on);
     void hdui_wordspace(int on);
     void hdui_cursorstyle(int style);
@@ -46,7 +45,7 @@ ffi.cdef[[
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
     typedef void* HKEY;
-    long RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
+    long __stdcall RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
     void hdui_netwindow(int on);
     void hdui_nettitle(const char *s);
     void hdui_perf(double* out);
@@ -98,29 +97,26 @@ local function read_pad_binding()
 end
 
 -- automatic: the button while the controller is used, the + while the keyboard is
-local promptlog = nil;   -- prompt.log: each switch between keyboard and controller, and what caused it
-local function input_used(pad, why)
+local function input_used(pad)
     if (core.pad_in_use == pad) then return; end
     core.pad_in_use = pad;
-    if (promptlog == nil) then promptlog = io.open(dir .. '\\prompt.log', 'w'); end
-    if (promptlog ~= nil) then promptlog:write(os.date('%H:%M:%S '), pad and 'controller ' or 'keyboard ', why or '', '\n'); promptlog:flush(); end
     if (lib ~= nil and core.values.prompts == 'auto') then core.apply_prompt(lib); end
 end
 -- (a key pressed, not released: lParam's top bit clear; a controller's button pressed, its digital buttons only: the
 -- events also report the sticks and triggers, whose drift would keep it the controller's)
 ashita.events.register('key', 'prompt_key_cb', function (e)
     local lp = e.lparam;   -- (its top bit set, as an unsigned or a negative number: a key released)
-    if (lp == nil or (lp >= 0 and lp < 0x80000000)) then input_used(false, 'key ' .. tostring(e.wparam)); end
+    if (lp == nil or (lp >= 0 and lp < 0x80000000)) then input_used(false); end
 end);
 -- (the game reads the keyboard through DirectInput: its keys may never come as window messages)
 ashita.events.register('key_data', 'prompt_keydata_cb', function (e)
-    if (e.down) then input_used(false, 'key_data ' .. tostring(e.key)); end
+    if (e.down) then input_used(false); end
 end);
 ashita.events.register('xinput_button', 'prompt_xinput_cb', function (e)
-    if (e.button ~= nil and e.button >= 0 and e.button < 16 and (e.state or 0) ~= 0) then input_used(true, 'xinput ' .. e.button .. '=' .. tostring(e.state)); end
+    if (e.button ~= nil and e.button >= 0 and e.button < 16 and (e.state or 0) ~= 0) then input_used(true); end
 end);
 ashita.events.register('dinput_button', 'prompt_dinput_cb', function (e)
-    if (e.button ~= nil and e.button >= 0 and e.button < 32 and (e.state or 0) ~= 0) then input_used(true, 'dinput ' .. e.button .. '=' .. tostring(e.state)); end
+    if (e.button ~= nil and e.button >= 0 and e.button < 32 and (e.state or 0) ~= 0) then input_used(true); end
 end);
 
 -- boot.log: each step of starting up and the first frames, written as they happen, to see where a crash happens
@@ -241,10 +237,16 @@ ashita.events.register('load', 'load_cb', function ()
     lib = l;
     -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
     local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
-    if (tf ~= nil) then tf:close(); lib.hdui_textures(dir .. '\\hdui_textures.bin'); end
+    if (tf ~= nil) then
+        tf:close();
+        if (lib.hdui_textures(dir .. '\\hdui_textures.bin') < 0) then warn('hdui_textures.bin could not be read (rebuild it): the game\'s own pictures are used.'); end
+    end
     -- the game's help lines (optional: hdui_help.bin), for the Help line drawn whole when the network window is hidden
     local hf = io.open(dir .. '\\hdui_help.bin', 'rb');
-    if (hf ~= nil) then hf:close(); lib.hdui_helptext(dir .. '\\hdui_help.bin'); end
+    if (hf ~= nil) then
+        hf:close();
+        if (lib.hdui_helptext(dir .. '\\hdui_help.bin') < 0) then warn('hdui_help.bin could not be read (rebuild it): the Help line is the game\'s.'); end
+    end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     sync_nameplate(); step('Nameplate matched');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
@@ -252,6 +254,7 @@ ashita.events.register('load', 'load_cb', function ()
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
+    if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     if (lib == nil) then return; end
     if (lib.hdui_uninstall() == 1) then
         -- another addon hooked the game's graphics after hdui: unhooking would cut it out, so hdui stays in place,
@@ -283,7 +286,7 @@ local function run(args)
         say('Square Enix\'s look, in HD: their spacing everywhere, the game\'s sizes, names hidden by walls.');
     elseif (cmd == 'reset') then
         core.reset_values();
-        core.apply_all(lib);
+        core.apply_all(lib, true);
         save();
         say('Back to hdui\'s defaults.');
     elseif (cmd == 'log') then
@@ -291,7 +294,7 @@ local function run(args)
         if (lib.hdui_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
     elseif (cmd == 'perf') then
         local o = ffi.new('double[4]'); lib.hdui_perf(o);
-        say(('hdui per frame: text %.3f ms, finding glyphs %.3f ms, textures %.3f ms; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
+        say(('hdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
     elseif (cmd == 'capture') then
         local p = ('%s\\captures\\%s\\capture.txt'):fmt(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
         local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation

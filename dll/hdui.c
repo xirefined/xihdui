@@ -87,7 +87,6 @@ float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
-static int g_net_arrow_style;                    /* the arrows: 0 hdui's glass arrow, 1 the menu cursor in green */
 static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
@@ -295,9 +294,11 @@ static uint64_t tex_hash(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d) {
 static int g_repl_idx = -1;                /* the replacement replacement() last found, or -1 */
 /* --- performance: time hdui spends on its own work, per frame (QueryPerformanceCounter ticks) ---------------- */
 static LARGE_INTEGER g_qpf;
-static double g_t_layout, g_t_lookup, g_t_repl;      /* this frame: relaying out and drawing text; finding glyphs; textures */
-static double g_p_layout, g_p_lookup, g_p_repl, g_p_frame;   /* averaged over recent frames, in ms */
-static LARGE_INTEGER g_last_present;
+static double g_t_layout, g_t_lookup, g_t_repl;      /* this frame: ms relaying out and drawing text; glyphs looked up;
+                                                       * textures matched (counted, not timed: a timer costs as much
+                                                       * as a lookup) */
+static double g_p_layout, g_p_lookup, g_p_repl, g_p_frame;   /* averaged over recent frames */
+static double g_last_present = -1;                  /* now_ms() at the last Present */
 /* milliseconds since hdui first asked. (Direct3D 8 sets the FPU to single precision for the whole process unless the
  * game asks it not to: a double is rounded to 24 bits there, and milliseconds since the PC started, some hundreds of
  * millions, would only step in 32 ms; counted from hdui's start, and from an integer difference, they stay fine.) */
@@ -311,7 +312,7 @@ static double now_ms(void) {
 static int64_t now_ticks(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!g_qpf.QuadPart) { QueryPerformanceFrequency(&g_qpf); g_q0 = t; } return t.QuadPart; }
 
 static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b);
-static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) { double t = now_ms(); IDirect3DBaseTexture8 *r = replacement_impl(b); g_t_repl += now_ms() - t; return r; }
+static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) { g_t_repl++; return replacement_impl(b); }
 static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     g_repl_idx = -1;
     if (!g_nrepl || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
@@ -381,6 +382,8 @@ static void flush(IDirect3DDevice8 *d);
 /* what ended the run being drawn (written to the frame log and the capture) */
 static const char *g_why = "";
 static char g_whybuf[160];
+/* the reason, written out only while a log or capture can show it (formatting it costs more than the rest of a hook) */
+#define WHY(...) do { if (g_log || g_cap) snprintf(g_whybuf, sizeof g_whybuf, __VA_ARGS__); else strcpy(g_whybuf, "a change of state"); } while (0)
 #define HELD() (g_nrun || g_have_cand)
 #define FLUSH(d) do { if (HELD() && !g_in_flush) { g_why = __func__; sync(d); } } while (0)
 
@@ -470,7 +473,7 @@ static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
     if (!keep && (stage != 0 || tex != g_tex0) && HELD() && !g_in_flush) {
-        snprintf(g_whybuf, sizeof g_whybuf, "texture on stage %lu: %p -> %p", (unsigned long)stage, (void *)g_tex0, (void *)tex);
+        WHY("texture on stage %lu: %p -> %p", (unsigned long)stage, (void *)g_tex0, (void *)tex);
         g_why = g_whybuf; sync(self);
     }
     if (stage != 0) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
@@ -495,7 +498,8 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
         if (SUCCEEDED(ORIG(GetTex_t, V_GETTEX)(self, 0, &t))) {
             if (t) IDirect3DBaseTexture8_Release(t);
             int ours = t == (IDirect3DBaseTexture8 *)g_hd || (t && t == (IDirect3DBaseTexture8 *)g_atlas);
-            for (int i = 0; i < g_nrepl && !ours; i++) ours = t == (IDirect3DBaseTexture8 *)g_repl[i].hd;
+            for (int i = 0; i < g_nrepl && !ours; i++)
+                ours = t && (t == (IDirect3DBaseTexture8 *)g_repl[i].hd || t == (IDirect3DBaseTexture8 *)g_repl[i].faded || t == (IDirect3DBaseTexture8 *)g_repl[i].extra);
             if (!ours) set_tex0(t);
             bind0(self);
         }
@@ -899,7 +903,6 @@ static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 #define PROMPT_CP 0xF7A0
 static int16_t g_prompt_gl[2][9];                 /* (8: the Numpad + keycap) */
 #define PROMPT_KEY_CP 0xF7B0
-static int16_t g_colon_gl[2];                    /* each small-font set's colon (a hint's key is centred on it) */
 static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap for the "+", else the game's "+" */
 /* the colon of a menu hint (drawn after its key): where its ink starts, its baseline, and when (the key is drawn
  * against it, as the frame before) */
@@ -982,12 +985,11 @@ static void gmemo_put(gmemo_t *m, const int r[4], int mode, int gi) {
 /* small: also look for small-font glyphs (menus only) */
 static int find_glyph_impl(const int r[4], int small);
 static int find_glyph(const vtx_t *q, int small) {
-    double t = now_ms();
+    g_t_lookup++;
     int r[4]; rect_of(q, r);
     int mode = small ? 1 + g_natural : 0;
     gmemo_t *m = gmemo_slot(r, mode);
     if (!gmemo_hit(m, r, mode)) gmemo_put(m, r, mode, find_glyph_impl(r, small));
-    g_t_lookup += now_ms() - t;
     return m->gi;
 }
 static int find_glyph_impl(const int r[4], int small) {
@@ -1014,12 +1016,11 @@ static int find_glyph_impl(const int r[4], int small) {
  * leaves the outline out, and varies from window to window); the one it covers best. */
 static int find_title_impl(const int r[4], int set);
 static int find_title(const vtx_t *q, int set) {
-    double t = now_ms();
+    g_t_lookup++;
     int r[4]; rect_of(q, r);
     int mode = 8 + set;
     gmemo_t *m = gmemo_slot(r, mode);
     if (!gmemo_hit(m, r, mode)) gmemo_put(m, r, mode, find_title_impl(r, set));
-    g_t_lookup += now_ms() - t;
     return m->gi;
 }
 static int find_title_impl(const int r[4], int set) {
@@ -1136,12 +1137,10 @@ static void draw_batch(IDirect3DDevice8 *d, batch_t *b) {
     b->n = 0;
 }
 static void draw_quad(IDirect3DDevice8 *d, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, const vtx_t *src) {
-    batch_t *b = &g_batch; int keep = b->n; vtx_t save[6];
-    if (keep) memcpy(save, b->v, sizeof save);          /* (never called with a batch pending; kept safe anyway) */
+    batch_t *b = &g_batch;                              /* (never called with a batch pending) */
     b->n = 0;
     add_quad(b, x0, y0, x1, y1, u0, v0, u1, v1, src);
     draw_batch(d, b);
-    if (keep) { memcpy(b->v, save, sizeof save); b->n = keep; }
 }
 
 /* draw a quad of another texture with the alpha-test reference it was drawn with */
@@ -1190,6 +1189,7 @@ static int pend_note(char kind, DWORD a, DWORD b, DWORD old, DWORD v) {
 static int pend_settled(char *why, size_t n) {
     for (int i = 0; i < g_npend; i++)
         if (g_pend[i].old != g_pend[i].now) {
+            if (!(g_log || g_cap)) { snprintf(why, n, "a change of state"); return 0; }   /* (written out only to be shown) */
             snprintf(why, n, "%s %lu%s: %lu -> %lu (since the last glyph)", g_pend[i].kind == 'R' ? "render state" : g_pend[i].kind == 'S' ? "stage state" : "vertex format",
                      (unsigned long)(g_pend[i].kind == 'S' ? g_pend[i].b : g_pend[i].a), g_pend[i].kind == 'S' ? " (stage 0)" : "", (unsigned long)g_pend[i].old, (unsigned long)g_pend[i].now);
             return 0;
@@ -1812,7 +1812,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     const uint16_t *sl = layer ? g->fs : g->is;
                     float x0 = px[i] - g->ox * k * es[i] + sx0, y0 = base - g->oy * k * ey[i] + sy0 + (i == 0 ? dy0 : i == 1 ? dy1 : 0);
                     if (g_canvas_pass && g->cp == '+' && g->set == 0) {   /* a plus beside digits ("54 +4"): on their middle */
-                        int j = i + 1 < n && gd[i + 1] >= 0 && isdigit(g_gl[gd[i + 1]].cp) ? i + 1 : i && gd[i - 1] >= 0 && isdigit(g_gl[gd[i - 1]].cp) ? i - 1 : -1;
+                        int j = i + 1 < n && gd[i + 1] >= 0 && g_gl[gd[i + 1]].cp < 128 && isdigit(g_gl[gd[i + 1]].cp) ? i + 1 : i && gd[i - 1] >= 0 && g_gl[gd[i - 1]].cp < 128 && isdigit(g_gl[gd[i - 1]].cp) ? i - 1 : -1;
                         if (j >= 0) {
                             const glyph_t *D = &g_gl[gd[j]];
                             y0 += (D->is[3] * 0.5f - D->oy) * k * ey[j] - (g->is[3] * 0.5f - g->oy) * k * ey[i];
@@ -2108,6 +2108,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 c[i].x = cx + (c[i].x - cx + (r ? gx : -gx)) * RING_DOT; c[i].y = cy + (c[i].y - cy + (b ? gy : -gy)) * RING_DOT;
                 c[i].u += (r ? 1.0f : -1.0f) / 256; c[i].v += (b ? 1.0f : -1.0f) / 256;
             }
+            FLUSH(self);                                 /* (text held before the dot is drawn before it) */
             DWORD mip = tss(self, D3DTSS_MIPFILTER);
             g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR); g_own--;
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
@@ -2175,7 +2176,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             if (gi >= 0 || cont) {
                 if ((!cont || g_nrun == MAXRUN) && g_nrun) {
                     const elem_t *l = &g_run[g_nrun - 1];
-                    snprintf(g_whybuf, sizeof g_whybuf, "the next glyph (%s %d) at x %.1f y %.1f baseline %.1f is not next to the last (x %.1f..%.1f, baseline %.1f)",
+                    WHY("the next glyph (%s %d) at x %.1f y %.1f baseline %.1f is not next to the last (x %.1f..%.1f, baseline %.1f)",
                              gi >= 0 ? "cp" : "cell", gi >= 0 ? g_gl[gi].cp : -1, q[0].x, q[0].y, bl, l->v[0].x, l->v[1].x, l->bl);
                     g_why = g_nrun == MAXRUN ? "a full run" : g_whybuf;
                     sync(self);                     /* under the run's own states (a space may have come with others) */
@@ -2228,9 +2229,9 @@ game:
         }
     }
     /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
-     * moves). With the HD sheet bound, the head is drawn as hdui's whole arrow (rod and head, from the sheet's unused
-     * bottom rows) over both pieces' place and the shaft not at all; while the game's shaft moves, a soft light slides
-     * along the rod toward the head */
+     * moves). With the HD sheet bound, the head is drawn as the menu cursor (the pack's extra picture, in greys, tinted
+     * by the arrow's green) over both pieces' place, a frame further on each step of the game's shaft, and the shaft
+     * not at all. (Without that picture: the sheet's own whole arrow, from its unused bottom rows.) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&
         IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && is_quad((const vtx_t *)data) && net_area(data)) {
         const vtx_t *q = data;
@@ -2240,28 +2241,17 @@ game:
         int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
         if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_arrow_piece(q) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
-            /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
-             * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
-             * at the game's speed and stops when the game's does */
-            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2]; static unsigned steps[2];
-            DWORD now = (DWORD)now_ms();                 /* (to the millisecond: GetTickCount steps in 16 ms) */
+            static float last_v[2]; static unsigned steps[2];   /* each step of the game's shaft picture */
             if (shaft) {
                 float v = fminf(q[0].v, q[2].v) * 32;
-                if (fabsf(v - last_v[left]) > 0.1f) {
-                    float dt = (float)(now - moved[left]);
-                    if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
-                    last_v[left] = v; moved[left] = now; steps[left]++;
-                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: grooves at 6.5, 0.5, 2.5, 4.5 */
-                    static const float gc[4] = { 6.5f, 0.5f, 2.5f, 4.5f };
-                    groove[left] = gc[k];
-                }
+                if (fabsf(v - last_v[left]) > 0.1f) { last_v[left] = v; steps[left]++; }
                 return D3D_OK;
             }
             float fa = net_alpha();
             if (!g_net_show || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
-            float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
-            vtx_t c[8];
+            float Y0 = q[0].y, Y1 = q[2].y, H = Y1 - Y0;
+            vtx_t c[4];
             float u0 = 1.0f / 32, u1 = 14.1f / 32;
             for (int i = 0; i < 4; i++) {
                 c[i] = q[i];
@@ -2269,10 +2259,8 @@ game:
                 c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
             }
             int n = 4;
-            float since = (float)(now - moved[left]);
-            /* the cursor style: the menu cursor's glass picture (in greys, tinted by the arrow's green), a little
-             * taller than the game's arrow, its six frames (its glint moving) one per step of the game's animation */
-            IDirect3DTexture8 *cur = g_net_arrow_style == 1 ? g_repl[g_bound_repl].extra : NULL;
+            /* the menu cursor, a little taller than the game's arrow, its six frames one per step of the game's shaft */
+            IDirect3DTexture8 *cur = g_bound_repl < g_nrepl ? g_repl[g_bound_repl].extra : NULL;
             if (cur) {
                 static const float cell[6][2] = { { 0, 1 }, { 32, 1 }, { 0, 22 }, { 32, 22 }, { 0, 43 }, { 32, 43 } };
                 const float *fc = cell[steps[left] % 6];
@@ -2281,20 +2269,6 @@ game:
                     c[i].y = i & 2 ? cy + hh : cy - hh;
                     c[i].u = ((i & 1) ^ left ? fc[0] + 32 : fc[0]) / 64; c[i].v = (i & 2 ? fc[1] + 21 : fc[1]) / 64;
                 }
-            } else if (since < step_ms[left] * 2.5f + 50) {
-                float ph = fmodf(groove[left] + 2.0f * fminf(since / step_ms[left], 1.0f), 8.0f) / 8.0f;
-                float f = 0.04f + ph * 0.5f;                     /* along the rod, from its end to the head's notch */
-                float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
-                DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
-                DWORD r = (q[0].c >> 16) & 255, gg = (q[0].c >> 8) & 255, bl = q[0].c & 255;   /* paler than the arrow: a glint */
-                DWORD pale = (r + (255 - r) * 6 / 10) << 16 | (gg + (255 - gg) * 6 / 10) << 8 | (bl + (255 - bl) * 6 / 10);
-                for (int i = 0; i < 4; i++) {
-                    c[4 + i] = q[i];
-                    c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
-                    c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
-                    c[4 + i].c = pale | a << 24;
-                }
-                n = 8;
             }
             if (!g_net_show || net_moving()) {
                 float ax, ay, wx, wy;
@@ -2305,7 +2279,6 @@ game:
             if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
             if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)cur);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
             if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
             return hr;
         }
@@ -2577,7 +2550,7 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
     if (!keep && HELD() && !g_in_flush) {
         DWORD cur = rs(self, st);
         if (cur != v && !(g_nrun && pend_note('R', st, 0, cur, v))) {
-            snprintf(g_whybuf, sizeof g_whybuf, "render state %d: %lu -> %lu", (int)st, (unsigned long)cur, (unsigned long)v);
+            WHY("render state %d: %lu -> %lu", (int)st, (unsigned long)cur, (unsigned long)v);
             g_why = g_whybuf; sync(self);
         }
     }
@@ -2588,7 +2561,7 @@ static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD s
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
         if (cur != v && !(g_nrun && stage == 0 && pend_note('S', stage, t, cur, v))) {
-            snprintf(g_whybuf, sizeof g_whybuf, "stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self);
+            WHY("stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self);
         }
     }
     return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
@@ -2600,7 +2573,7 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
         if (cur != h && !(g_nrun && pend_note('V', 0, 0, cur, h))) {
-            snprintf(g_whybuf, sizeof g_whybuf, "vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self);
+            WHY("vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self);
         }
     }
     return ORIG(SetVS_t, V_SETVS)(self, h);
@@ -2613,8 +2586,8 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
         double t = now_ms(), a = 0.02;
-        if (g_last_present.QuadPart) { double f = t - g_last_present.QuadPart * 1000.0 / g_qpf.QuadPart; g_p_frame += a * (f - g_p_frame); }
-        QueryPerformanceCounter(&g_last_present);
+        if (g_last_present >= 0) g_p_frame += a * (t - g_last_present - g_p_frame);
+        g_last_present = t;
         g_p_layout += a * (g_t_layout - g_p_layout); g_p_lookup += a * (g_t_lookup - g_p_lookup); g_p_repl += a * (g_t_repl - g_p_repl);
         g_t_layout = g_t_lookup = g_t_repl = 0;
     }
@@ -2707,10 +2680,7 @@ static int load_glyphs(const char *path) {
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
     g_cp0_fslash = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2044) g_cp0_fslash = i;
-    memset(g_prompt_gl, 0xff, sizeof g_prompt_gl); memset(g_colon_gl, 0xff, sizeof g_colon_gl);
-    for (int i = 0; i < g_ngl; i++)
-        if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp == ':' && g_gl[i].kind == K_SMALL && g_colon_gl[g_gl[i].set - SET_SMALL] < 0)
-            g_colon_gl[g_gl[i].set - SET_SMALL] = (int16_t)i;
+    memset(g_prompt_gl, 0xff, sizeof g_prompt_gl);
     for (int i = 0; i < g_ngl; i++)
         if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp >= PROMPT_CP && g_gl[i].cp < PROMPT_CP + 8)
             g_prompt_gl[g_gl[i].set - SET_SMALL][g_gl[i].cp - PROMPT_CP] = (int16_t)i;
@@ -2734,10 +2704,20 @@ static int load_glyphs(const char *path) {
     return 0;
 }
 
+/* the texture pack's pictures let go, and nothing left pointing at them (stage 0 may still hold one: the device keeps
+ * its own reference to it until the next SetTexture) */
+static void free_repl(void) {
+    for (int i = 0; i < g_nrepl; i++) {
+        if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd);
+        if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded);
+        if (g_repl[i].extra) IDirect3DTexture8_Release(g_repl[i].extra);
+        g_repl[i].hd = g_repl[i].faded = g_repl[i].extra = NULL;
+    }
+    g_nrepl = 0; g_bound_repl = g_text_set = -1;
+}
 static void release_textures(void) {
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); if (g_repl[i].extra) IDirect3DTexture8_Release(g_repl[i].extra); }
-    g_nrepl = 0;
+    free_repl();
     if (g_hd) { IDirect3DTexture8_Release(g_hd); g_hd = NULL; }
     if (g_atlas) { IDirect3DTexture8_Release(g_atlas); g_atlas = NULL; }
     g_ngl = g_nkp = 0;
@@ -2768,8 +2748,10 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     }
     g_vtbl = *(void ***)g_dev;
     /* the 4x menu canvas first, so our hooks sit on top of its own and call through to them */
+    /* (its Reset hook lets hdui drop what it holds before a Reset: without it, a held DEFAULT-pool texture would make
+     * Reset fail and leave the device lost, so hdui does not run without it) */
     int ce = hdui_canvas_install(g_dev);
-    if (ce && ce != -1) g_canvas_on = 0;
+    if (ce && ce != -1) { release_textures(); g_dev = NULL; return -8; }
     hdui_canvas_enable(g_canvas_on);
     g_soft = 0;
     patch(V_GETTEX, hk_GetTexture); patch(V_APPLYSB, hk_ApplyStateBlock); patch(V_SETPS, hk_SetPixelShader);
@@ -2804,6 +2786,8 @@ EXPORT int hdui_uninstall(void) {
     if (g_log) { fclose(g_log); g_log = NULL; }
     if (g_cap) { fclose(g_cap); g_cap = NULL; }
     if (g_cap_next) { fclose(g_cap_next); g_cap_next = NULL; }
+    if (g_hlog) { fclose(g_hlog); g_hlog = NULL; }
+    if (g_textf) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; }
     g_dev = NULL; g_swapped = 0;
     return ours ? 0 : 1;
 }
@@ -2814,8 +2798,7 @@ EXPORT int hdui_uninstall(void) {
 EXPORT int hdui_textures(const char *path) {
     if (!g_dev) return -1;
     rcache_release();
-    for (int i = 0; i < g_nrepl; i++) { if (g_repl[i].hd) IDirect3DTexture8_Release(g_repl[i].hd); if (g_repl[i].faded) IDirect3DTexture8_Release(g_repl[i].faded); if (g_repl[i].extra) IDirect3DTexture8_Release(g_repl[i].extra); }
-    g_nrepl = 0;
+    free_repl();
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
     char magic[4]; uint32_t n;
@@ -2897,15 +2880,14 @@ EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
 /* buttons: 1 the shadow under the whole pill (even), 0 the game's (offset, the pill's top shows lighter through it) */
 EXPORT void hdui_pills(int under) { g_pill_under = under ? 1 : 0; }
 
-/* out[4]: ms per frame, averaged: hdui's text relayout and drawing, its glyph lookups, its texture matching, and the
- * whole frame */
+/* out[4], per frame, averaged: ms of hdui's text relayout and drawing (its glyph lookups included), glyphs looked up,
+ * textures matched, and ms of the whole frame */
 EXPORT void hdui_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; out[2] = g_p_repl; out[3] = g_p_frame; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
 EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_size = size; if (show >= 0) g_net_show = show; }
 /* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
-EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
 EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 /* a space before a capital straight after a small letter in a label ("MasterLevels", "PortBastok"): 1 on */
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
@@ -2966,12 +2948,16 @@ EXPORT int hdui_helptext(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
-    char *b = malloc(size > 0 ? size : 1);
-    if (!b || fread(b, 1, size, f) != (size_t)size || size < 108 || memcmp(b, "HDHL", 4)) { fclose(f); free(b); return -2; }
+    if (size < 108) { fclose(f); return -2; }
+    char *b = malloc(size);
+    if (!b || fread(b, 1, size, f) != (size_t)size || memcmp(b, "HDHL", 4)) { fclose(f); free(b); return -2; }
     fclose(f);
     uint32_t na, n; memcpy(&na, b + 4, 4);
     if (na != 96) { free(b); return -3; }
     memcpy(g_hadv, b + 8, 96); memcpy(&n, b + 104, 4);
+    if (n > (uint32_t)(size - 108) / 2) n = (uint32_t)(size - 108) / 2;   /* (each line takes 2 bytes at least) */
+    /* the line being learned or followed indexes the old lines: start over */
+    g_nhs = 0; g_hpos = g_hstart = NAN; g_hfull = 0; g_hline_idx = -1;
     const char **lines = malloc(n * sizeof *lines); uint16_t *lens = malloc(n * sizeof *lens);
     if (!lines || !lens) { free(b); free(lines); free(lens); return -4; }
     long at = 108; uint32_t k = 0;

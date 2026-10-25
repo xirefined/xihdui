@@ -108,8 +108,10 @@ try {
         if ($labels) {                                   # the title screen's letters: hdui draws them (set 5)
             py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
             $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')
-            if ($info) {                                 # the character list's information: hdui draws it (set 6)
-                py label_font.py --png out\ref\charinfo.tex out\ui\charinfo.png
+            if ($info) {                                 # the character list's information: hdui draws it (set 6);
+                # the race names in MistralMN and the female and male signs (the game's, smoothed), at 4x
+                py charinfo_art.py out\ref\charinfo.tex $infofont out\ui\charinfo.png | Out-Null
+                if ($LASTEXITCODE) { throw 'charinfo_art.py failed' }
                 $pairs += @('text6:out\ref\charinfo.tex', 'out\ui\charinfo.png')
             }
         }
@@ -165,6 +167,7 @@ try {
     if (Test-Path "$game\d3d8.dll") {
         $dx = Join-Path $dll 'dxvk'
         New-Item -ItemType Directory -Force $dx | Out-Null
+        Get-ChildItem $dx -Filter 'hdui-*.dll' | Where-Object Name -ne "hdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
         Copy-Item "$game\d3d8.dll", "$game\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "hdui-$Version.dll") $dx -Force
         $env:DXVK_LOG_LEVEL = 'none'
         & (Join-Path $dx 'test.exe') (Join-Path $dx "hdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }

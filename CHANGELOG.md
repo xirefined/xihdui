@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.9.0
+
+Settings
+- The settings window has two more tabs: **Button hints** (the controller button shown for a hint's "+") and
+  **Network** (the window at the top right), out of the long Menus tab. Settings are renamed to say what they do
+  ("Split run-together words", "Hint button", "Numbers and arrows fade with the window"...); hdui.cfg and the
+  /hdui commands keep their keys.
+- The network arrows' glass style is gone: the arrows are the menu cursor, in green (the `netarrowstyle` setting
+  and its export are removed).
+- Every Nameplate name mode has its button (two had none: "No players, nor mine" and "No NPCs, nor mine").
+- Defaults and `/hdui reset` set the Nameplate plugin's settings too (they only reset hdui's copy of them).
+
+Fixes
+- Windows' own d3d8 puts its setters back over hdui's hooks when the game records a state block (ApplyStateBlock,
+  SetTexture, SetRenderState, SetTextureStageState): they are put back after it, as after a Reset.
+- A hook installed under hdui's that draws through the vtable from inside its own hook is drawn (it was refused),
+  as a nested call with its own scratch buffers.
+- Loading a help file shorter than the last one could read past its lines (the Help line's index was kept); its
+  line count is checked against its size.
+- Reloading the texture pack left hdui pointing at the released pictures; the cursor's other style and the faded
+  pieces count as hdui's own when a state block brings them back.
+- hdui does not start without its Reset hook (a held texture would make Reset fail): it says so.
+- `/hdui perf`: the frame time was wrong (negative).
+- The title screen's ring dots draw held text first; a 16-bit character beside a digit is no longer passed to isdigit.
+- A texture pack or help file that cannot be read is reported. Logs are closed on unload; prompt.log is no longer
+  written.
+
+Faster (measured by replaying captured frames under DXVK: hdui's added time per frame in the busiest captures,
+1.67 to 1.08 ms and 1.60 to 0.96 ms, and about 0.1 ms less again with SSE2)
+- Glyph lookups and texture matches are counted, not timed (two timer reads each cost more than the lookup).
+- The reason a run of text ended is written out only while a log or capture is recording.
+- The DLL is built with SSE2 floats (the same pixels in every capture).
+
+Art
+- The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) in MistralMN, and the female and male
+  signs (the game's, their edges smoothed), on a 4x sheet (`fonts\charinfo_art.py`).
+
+Tools
+- `replay_cap.exe ... bench=<n> [nohdui=1] [canvas=0]`: device-call time per frame, through hdui or without it;
+  `REPLAY_PROFILE=<file>` samples where the time goes.
+- New canvas tests: recording a state block, a block captured with the shadow then Reset, the canvas made again
+  without Reset, a canvas after a ruled-out texture is freed, a re-entrant hook below. UI tests: every name mode
+  has its button; the canvas tabs say when they cannot take effect.
+
 ## 0.8.68
 
 - The target window's red flags are drawn as the game's, the way the faithful cursor is: crisp outlines, each face the
