@@ -55,6 +55,12 @@ local function check_arrowstyle(v)
     if (v == 'cursor' or v == 'menu') then return 'cursor'; end
     return nil, 'glass (hdui\'s one-piece glass arrow) or cursor (the menu cursor, in green)';
 end
+local CAPS = { vanilla = 0, xiui = 1, button = 2, ball = 3, game = 4 };
+local function check_caps(v)
+    v = tostring(v):lower();
+    if (CAPS[v] ~= nil) then return v; end
+    return nil, 'vanilla (the game\'s shading, smooth), xiui (XIUI\'s gradient), button (the menu buttons\' shading in gold), ball (a shaded ball) or game (the game\'s, enlarged)';
+end
 local function check_title(v)
     v = tostring(v or ''):match('^%s*(.-)%s*$');
     if (v == '' or v:lower() == 'game' or v == 'Network') then return 'game'; end
@@ -132,6 +138,12 @@ core.settings = {
     { key = 'netarrowstyle', group = 'Menus', label = 'Network arrows style', default = 'glass', check = check_arrowstyle,
       apply = function (lib, v) lib.hdui_netarrowstyle(v == 'cursor' and 1 or 0); end,
       words = function (v) return v == 'cursor' and 'the menu cursor, in green' or 'glass arrows'; end },
+    { key = 'netfade', group = 'Menus', label = 'Network contents with the window', default = 'off', check = check_onoff,
+      apply = function (lib, v) lib.hdui_netfade(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'only while the window shows, fading with it' or 'always (the game\'s)'; end },
+    { key = 'caps', group = 'Menus', label = 'Bar end caps', default = 'vanilla', check = check_caps,
+      apply = function (lib, v) lib.hdui_caps(CAPS[v] or 0); end,
+      words = function (v) return ({ vanilla = 'the game\'s shading, smooth', xiui = 'XIUI\'s gradient', button = 'the menu buttons\' shading, in gold', ball = 'a shaded ball', game = 'the game\'s, enlarged' })[v] or v; end },
     { key = 'netsize', group = 'Menus', label = 'Network numbers size', default = '1', check = check_size,
       apply = function (lib, v) lib.hdui_net(tonumber(v), -1); end, words = size_words },
     { key = 'netwindow', group = 'Menus', label = 'Network window', default = 'on', check = check_onoff,
@@ -148,7 +160,7 @@ core.settings = {
       end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_arrowstyle] = 'arrowstyle', [check_caps] = 'caps', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end

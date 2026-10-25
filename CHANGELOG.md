@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.21
+
+- The HP/MP/TP bars' fill is shaded as XIUI shades its bars: one straight gradient, light at the top to a fifth darker
+  at the bottom (no bands, no dither), still tinted by the game's colour for each bar.
+- The bars' gold end caps, five styles to compare (`/hdui caps <style>`, or the settings window), none with a dark
+  outline: vanilla (the default: the game's own, each end's colours row by row, smooth: greenish above, gold below,
+  the left end brighter, as the game lights them), xiui (XIUI's three-step gradient in the game's gold), button (the
+  menu buttons' shading in gold), ball (0.8.16's shaded ball) and game (the game's, enlarged).
+- `/hdui netfade on`: the network window's numbers and arrows show only while the window does, fading with it.
+
 ## 0.8.20
 
 - `/hdui capture <frames>` records up to 300 frames in a row (an animation: the Help window's scrolling, the network

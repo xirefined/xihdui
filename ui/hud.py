@@ -5,7 +5,7 @@ pixels, in the game's colours:
            triangle with the game's back stripe and dark edge
   parts    the red flags on either side of the target window: a flat one and a shaded cone
   netarrow the network window's arrows: their heads (two brightnesses) and the shaft pieces they scroll
-  bars     the HP/MP/TP bars' fill and back (a smooth gradient, no dither), the round gold caps at their ends (shaded
+  bars     the HP/MP/TP bars' fill and back (a smooth gradient, no dither), the round gold caps at their ends (XIUI's style: a three-step gradient, the game's colours; was shaded
            half spheres), the party MP bar and its ends (its two dark specks gone), and the target window's red
            corner (a glowing line, as window type 1's trim)
 usage: hud.py <kind> <ref.tex> <out.png> [preview.png]     kind: icons | parts | netarrow | bars"""
@@ -237,39 +237,17 @@ def smooth_cols(v, sigma):
 def bars(p, sh):
     S = sh.S; K = sh.K
     a = p.astype(np.float32) / 255
-    # the fill (rows 0-7): each row's colour, smoothed along the bar, then smoothly down it
+    # the fill (rows 0-7), shaded as XIUI shades its bars: one straight gradient, light at the top to a fifth darker at
+    # the bottom (theirs: #fb9494 to #e26c6c for HP), no bands, no dither; in the texture's own hue, so the game's
+    # colour for each bar (its vertex colour) tints it as before
     body = a[0:8, :, :3]
-    rows = body.mean(1)                                          # 8 x 3
-    dev = body.mean(2) - body.mean(2).mean(1, keepdims=True)     # left-right shading
-    devs = np.stack([smooth_cols(dev[r], 6) for r in range(8)])
+    hue = body.reshape(-1, 3).mean(0); hue = hue / max(hue.max(), 1e-3)
     X, Y = grid(S, 0, 0, 64, 8)
-    yy = np.clip(Y - 0.5, 0, 7)
-    img = np.stack([np.interp(yy, np.arange(8), rows[:, i]) for i in range(3)], -1)
-    xi = np.clip(X - 0.5, 0, 63)
-    d = np.zeros(X.shape, np.float32)
-    for r in range(8):
-        w = np.clip(1 - np.abs(yy - r), 0, 1)
-        d += w * np.interp(xi, np.arange(64), devs[r])
-    img = (img + d[..., None]).clip(0, 1)
+    v = np.clip(Y / 8.0, 0, 1)[..., None]
+    img = hue * (1.0 - 0.2 * v)
     sh.clear(0, 0, 64, 8)
-    sh.put(np.dstack([img, np.ones(X.shape, np.float32)]), 0, 0)
-    # the gold caps (rows 8-15): the two halves of a ball, lit from the upper left
-    ramp_px = a[8:16, 0:8][a[8:16, 0:8, 3] > 0.5][:, :3]
-    order = np.argsort(ramp_px.mean(1))
-    ramp = np.stack([ramp_px[order[int((len(order) - 1) * q)]] for q in (0.12, 0.3, 0.5, 0.75, 0.95)])
-    X, Y = grid(S, 0, 8, 8, 8)
-    cx, cy, r = 4.0, 12.0, 3.9
-    dx, dy = (X - cx) / r, (Y - cy) / r
-    rr = np.hypot(dx, dy)
-    disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
-    nz = np.sqrt(np.clip(1 - rr ** 2, 0, 1))
-    lit = np.clip(0.5 + 0.5 * (-0.45 * dx - 0.75 * dy + 0.5 * nz) / 0.98, 0, 1) ** 1.6   # lit from above left: its underside the ramp's browns
-    idx = np.clip(lit * (len(ramp) - 1), 0, len(ramp) - 1)
-    col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
-    spec = np.clip((lit - 0.88) * 8, 0, 1)[..., None] * 0.25
-    col = (col + spec).clip(0, 1)
-    edge = (np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1) - np.clip((1 - rr - 0.18) * r * S / SS * 0.7 + 0.5, 0, 1)).clip(0, 1)
-    ball = layers((disc, DARK), (np.clip((1 - rr - 0.07) * r * 3, 0, 1), col))
+    sh.put(np.dstack([img.clip(0, 1), np.ones(X.shape, np.float32)]), 0, 0)
+    ball = cap_vanilla(a, S)
     sh.clear(0, 8, 8, 16)
     sh.put(ball, 0, 8)
     # the party MP bar (rows 8-15, columns 8-63): its body as smooth rows (the two dark specks gone), its ends kept
@@ -403,8 +381,97 @@ def compassdot(p, sh):
     sh.put(np.dstack([col, disc * amax]), 0, 0)
     return ['the compass dot']
 
+# --- the bars' gold caps, in several styles (the bars sheet has XIUI's; the others go on a sheet of their own, for
+# the DLL's caps setting). Each is the 8x8-texel disc at texels (0, 8) of the bars sheet, at S per texel: its left half
+# ends a bar on the left, its right half on the right.
+def cap_colours(a):
+    def px(x, y): return a[8 + y, x, :3]
+    return (px(2, 0) + px(3, 0)) / 2, (px(1, 2) + px(2, 3)) / 2, (px(5, 6) + px(5, 7)) / 2   # mid tone, light, dark
+
+def cap_disc(S):
+    X, Y = grid(S, 0, 8, 8, 8)
+    cx, cy, r = 4.0, 12.0, 3.9
+    rr = np.hypot(X - cx, Y - cy) / r
+    return X, Y, cx, cy, r, rr, np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
+
+def cap_vanilla(a, S):
+    """the game's own cap in HD, as the menu buttons were made: each half (the left half ends a bar on the left, the right
+    half on the right, each with its own light: the left brighter, greenish above and gold below) shaded down its
+    height by the mean colour of each of the game's rows in it (the dark edge texels left out), joined smoothly, on a
+    disc with a soft edge in place of the game's dark outline"""
+    X, Y, cx, cy, r, rr, disc = cap_disc(S)
+    col = np.zeros(X.shape + (3,), np.float32)
+    for x0 in (0, 4):
+        rows, at = [], []
+        for y in range(8):
+            c = a[8 + y, x0:x0 + 4]
+            c = c[(c[:, 3] > 0.5) & (c[:, :3].mean(1) > 0.16)][:, :3]
+            if len(c): rows.append(c.mean(0)); at.append(8 + y + 0.5)
+        rows = np.array(rows)
+        h = (X >= x0) & (X < x0 + 4)
+        yy = np.clip(Y, at[0], at[-1])
+        half = np.stack([np.interp(yy, at, rows[:, i]) for i in range(3)], -1)
+        col = np.where(h[..., None], half, col)
+    return np.dstack([col.clip(0, 1), disc])
+
+def cap_xiui(a, S):
+    """as XIUI shades its bar ends: a smooth three-step gradient down the cap (the game's mid tone at the top, its light
+    a little above the middle, its dark brown at the bottom), no sphere lighting; a dark edge round it"""
+    top_c, mid_c, bot_c = cap_colours(a)
+    X, Y, cx, cy, r, rr, disc = cap_disc(S)
+    v = np.clip((Y - (cy - r)) / (2 * r), 0, 1)[..., None]
+    m = 0.38
+    col = np.where(v < m, top_c + (mid_c - top_c) * (v / m), mid_c + (bot_c - mid_c) * ((v - m) / (1 - m)))
+    return np.dstack([col.clip(0, 1), disc])
+
+def cap_ball(a, S):
+    """a shaded ball lit from the upper left, its colours a ramp of the game's cap (hdui 0.8.16 to 0.8.20)"""
+    ramp_px = a[8:16, 0:8][a[8:16, 0:8, 3] > 0.5][:, :3]
+    order = np.argsort(ramp_px.mean(1))
+    ramp = np.stack([ramp_px[order[int((len(order) - 1) * q)]] for q in (0.12, 0.3, 0.5, 0.75, 0.95)])
+    X, Y, cx, cy, r, rr, disc = cap_disc(S)
+    dx, dy = (X - cx) / r, (Y - cy) / r
+    nz = np.sqrt(np.clip(1 - rr ** 2, 0, 1))
+    lit = np.clip(0.5 + 0.5 * (-0.45 * dx - 0.75 * dy + 0.5 * nz) / 0.98, 0, 1) ** 1.6
+    idx = np.clip(lit * (len(ramp) - 1), 0, len(ramp) - 1)
+    col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
+    col = (col + np.clip((lit - 0.88) * 8, 0, 1)[..., None] * 0.25).clip(0, 1)
+    return np.dstack([col, disc])
+
+def cap_button(a, S):
+    """hdui's round menu button (the 14-texel disc at the top left of its button sheet, ui\\buttons.py), its shading
+    recoloured to the game's gold: its darkest the cap's dark brown, its middle the mid tone, its brightest the light"""
+    top_c, mid_c, bot_c = cap_colours(a)
+    src = os.path.join(here, '..', 'fonts', 'out', 'ui', 'buttons.png')
+    b = np.asarray(Image.open(src).convert('RGBA'), np.float32) / 255
+    k = b.shape[1] // 64
+    disc_b = b[0:14 * k, 0:14 * k]                                       # (its shadow, a texel down and right, left out)
+    rgba = np.asarray(Image.fromarray((disc_b * 255).astype(np.uint8)).resize((int(7.8 * S), int(7.8 * S)), Image.LANCZOS), np.float32) / 255
+    out = np.zeros((8 * S, 8 * S, 4), np.float32)
+    o = (8 * S - rgba.shape[0]) // 2
+    out[o:o + rgba.shape[0], o:o + rgba.shape[1]] = rgba
+    lum = out[..., :3].mean(-1); m = out[..., 3] > 0.5
+    lo, hi = (np.percentile(lum[m], 3), np.percentile(lum[m], 97)) if m.any() else (0, 1)
+    s = np.clip((lum - lo) / max(hi - lo, 1e-3), 0, 1)[..., None]
+    col = np.where(s < 0.5, bot_c + (top_c - bot_c) * (s / 0.5), top_c + (mid_c - top_c) * ((s - 0.5) / 0.5))
+    X, Y, cx, cy, r, rr, disc = cap_disc(S)
+    return np.dstack([col.clip(0, 1), disc * out[..., 3]])
+
+def barcaps(p, sh):
+    """the caps' other styles, on a sheet of their own the size of the bars sheet: at texels (8k, 8), k = 1 XIUI's,
+    2 the menu button's in gold, 3 the shaded ball, 4 the game's own (enlarged); k = 0 is the bars sheet's own
+    (cap_vanilla)"""
+    S = sh.S; K = sh.K
+    a = p.astype(np.float32) / 255
+    game = sh.a[8 * K:16 * K, 0:8 * K].copy()
+    sh.a[:] = 0
+    for k, fn in enumerate((cap_vanilla, cap_xiui, cap_button, cap_ball)):
+        sh.put(fn(a, S), 8 * k, 8)
+    sh.a[8 * K:16 * K, 32 * K:40 * K] = game
+    return ['the bars\' caps in five styles (vanilla, XIUI, button, ball, the game\'s)']
+
 KINDS = {'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'barcaps': (barcaps, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

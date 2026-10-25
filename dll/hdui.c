@@ -88,6 +88,10 @@ void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
 static int g_net_arrow_style;                    /* the arrows: 0 hdui's glass arrow, 1 the menu cursor in green */
+static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
+static int g_caps_style;                         /* the bars' gold caps: 0 the game's in HD (the bars sheet's), 1 XIUI's,
+                                                  * 2 the menu button's in gold, 3 a shaded ball, 4 the game's enlarged
+                                                  * (the bars' extra picture) */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
  * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
@@ -96,6 +100,7 @@ static int g_net_arrow_style;                    /* the arrows: 0 hdui's glass a
  * title; the arrows the small pieces there (the frame's pieces are at its edges, or larger). */
 static float g_net_l = 1e9f, g_net_r, g_net_t = 1e9f, g_net_b, g_net_ax, g_net_ay;
 static float g_nbox[4], g_nbox_cur[4];          /* the network window's box (its background): last frame and this one */
+static DWORD g_nbox_a, g_nbox_amax = 1;          /* its background's alpha this frame (0: not drawn), and the most seen */
 static float g_seen_box[4], g_abox[4];          /* the box the contents were seen in: this frame, and with the anchor */
 static float g_net_prev[4];                     /* where the contents were last frame (the game's places), or 0s */
 static int net_area(const void *v) {
@@ -125,6 +130,9 @@ static int net_inside(float x0, float y0, float x1, float y1, float top) {
     const float *p = g_net_prev;
     return p[2] > p[0] && x0 >= p[0] - 3.0f && x1 <= p[2] + 3.0f && y0 >= p[1] - 3.0f && y1 <= p[3] + 3.0f;
 }static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
+/* with netfade on, how opaque the contents are: as the window's background is this frame (0: not on screen) */
+static float net_alpha(void) { return !g_net_fade ? 1.0f : g_nbox_a ? fminf((float)g_nbox_a / (float)g_nbox_amax, 1.0f) : 0.0f; }
+static void fade_c(DWORD *c, float f) { *c = (*c & 0xffffff) | (DWORD)((*c >> 24) * f + 0.5f) << 24; }
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
 static int g_net_window = 1;                     /* 0: hidden */
@@ -136,7 +144,7 @@ static void net_frame(void) {                    /* at Present: this frame's ext
      * the numbers in it, which would otherwise go back to their own size */
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
     else if (++g_nbox_age > 120) memset(g_nbox, 0, sizeof g_nbox);
-    memset(g_nbox_cur, 0, sizeof g_nbox_cur);
+    memset(g_nbox_cur, 0, sizeof g_nbox_cur); g_nbox_a = 0;
     if (g_net_r > 0) {
         g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox);
         g_net_prev[0] = g_net_l; g_net_prev[1] = g_net_t; g_net_prev[2] = g_net_r; g_net_prev[3] = g_net_b;
@@ -1319,7 +1327,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
         for (int i = 0; i < n; i++) { nl = fminf(nl, g_run[i].v[0].x); nr = fmaxf(nr, g_run[i].v[1].x); nt = fminf(nt, g_run[i].v[0].y); nb = fmaxf(nb, g_run[i].v[2].y); }
         if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE && net_inside(nl, nt, nr, nb, 0.5f))   /* (its title is the title sheet's) */ {
             net_seen(nl, nr, nt, nb);
-            if (!g_net_show) goto done;
+            float fa = net_alpha();
+            if (!g_net_show || fa <= 0) goto done;
+            if (fa < 1) for (int i = 0; i < n; i++) for (int v = 0; v < 4; v++) fade_c(&g_run[i].v[v].c, fa);
             float ax, ay, wx, wy;
             if (net_moving() && net_place(&ax, &ay, &wx, &wy)) {
                 for (int i = 0; i < n; i++) { px[i] = wx + (px[i] - ax) * g_net_size; es[i] *= g_net_size; ey[i] *= g_net_size; }
@@ -1471,6 +1481,7 @@ game:
         UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
         if (net_area(q) && q[0].y < ch * 0.05f && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
+            g_nbox_a = q[0].c >> 24; if (g_nbox_a > g_nbox_amax) g_nbox_amax = g_nbox_a;
         }
         if (!g_net_window) {
             if (in_nbox(q, 4)) return D3D_OK;
@@ -1508,7 +1519,8 @@ game:
                 }
                 return D3D_OK;
             }
-            if (!g_net_show || !g_net_arrows) return D3D_OK;
+            float fa = net_alpha();
+            if (!g_net_show || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
             float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
             vtx_t c[8];
@@ -1552,6 +1564,7 @@ game:
                 if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
                 for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
             }
+            if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
             if (cur) ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)cur);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
             if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
@@ -1559,16 +1572,33 @@ game:
             return hr;
         }
     }
-    if (g_canvas_pass && (!g_net_show || net_moving()) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+    /* the bars' gold caps in another style: the bars sheet's extra picture holds them side by side, 8 texels apart */
+    if (g_canvas_pass && g_caps_style && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].extra && g_repl[g_bound_repl].w == 64 && g_repl[g_bound_repl].h == 64 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        int in = 1;
+        for (int i = 0; i < 4 && in; i++) in = q[i].u >= -0.001f && q[i].u <= 8.001f / 64 && q[i].v >= 7.999f / 64 && q[i].v <= 16.001f / 64;
+        if (in) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) c[i].u += 8.0f * g_caps_style / 64;
+            struct saved s2 = before_draw(self);
+            ORIG(SetTex_t, V_SETTEX)(self, 0, (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra);
+            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+            after_draw(self, s2);
+            return hr2;
+        }
+    }
+    if (g_canvas_pass && (!g_net_show || net_moving() || g_net_fade) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
         float ax, ay, wx, wy;
         if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) && net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
-            if (!g_net_show || !g_net_arrows) return D3D_OK;
+            if (!g_net_show || !g_net_arrows || net_alpha() <= 0) return D3D_OK;
             net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
-            if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = q[0].x; ay = wy = q[0].y; }
+            if (!net_moving() || !net_place(&ax, &ay, &wx, &wy)) { ax = wx = q[0].x; ay = wy = q[0].y; }   /* (at their own size: where the game put them) */
             vtx_t c[4];
             for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = wx + (q[i].x - ax) * g_net_size; c[i].y = wy + (q[i].y - ay) * g_net_size; }
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
@@ -1981,6 +2011,8 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 /* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void hdui_netarrowstyle(int style) { g_net_arrow_style = style == 1; }
+EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
+EXPORT void hdui_caps(int style) { g_caps_style = style >= 0 && style <= 4 ? style : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
