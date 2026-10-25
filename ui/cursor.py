@@ -28,11 +28,29 @@ NOTCH, TIP = (14.0, 9.6), (31.9, 9.6)
 TAIL_C = (5.6, 9.6)
 TAIL = [(0.0, 9.6), (5.0, 4.2), (12.8, 9.6), (5.0, 15.0)]
 
+# the head's back is bevelled: a narrow face along its concave back edge (the game's light chevron there in some
+# frames), BEVEL texels wide; each facet's colour a curved surface (QUAD: a + bx + cy + dx^2 + exy + fy^2, so a
+# light that moves across a facet from frame to frame moves on ours too), else a plane
+BEVEL = 2.2
+QUAD = True
+DETAIL = 0.8                                   # how much of the game's own detail rides on the fitted facets (0 none)
+
+def _meet(p0, p1, q0, q1):
+    """where line p0-p1 meets line q0-q1"""
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = p0, p1, q0, q1
+    d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    a, b = x1 * y2 - y1 * x2, x3 * y4 - y3 * x4
+    return ((a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d)
+
 def facets():
-    up = [HEAD[0], TIP, NOTCH]
-    lo = [NOTCH, TIP, HEAD[2]]
     t = TAIL
-    return [up, lo, [t[0], t[1], TAIL_C], [t[1], t[2], TAIL_C], [t[2], t[3], TAIL_C], [t[3], t[0], TAIL_C]]
+    tail = [[t[0], t[1], TAIL_C], [t[1], t[2], TAIL_C], [t[2], t[3], TAIL_C], [t[3], t[0], TAIL_C]]
+    if not BEVEL:
+        return [[HEAD[0], TIP, NOTCH], [NOTCH, TIP, HEAD[2]]] + tail
+    n1 = (NOTCH[0] + BEVEL, NOTCH[1])                         # the bevel's inner edge: the back edges moved in
+    a1 = _meet((HEAD[0][0] + BEVEL, HEAD[0][1]), n1, HEAD[0], TIP)
+    b1 = _meet((HEAD[2][0] + BEVEL, HEAD[2][1]), n1, HEAD[2], TIP)
+    return [[HEAD[0], a1, n1, NOTCH], [a1, TIP, n1], [n1, TIP, b1], [NOTCH, n1, b1, HEAD[2]]] + tail
 
 def seg_dist(X, Y, a, b):
     ax, ay = a; bx, by = b
@@ -56,9 +74,19 @@ def fit(p, cell, pts):
     if len(xs) < 3:
         ok = (cov > 0.5) & (a[..., 3] > 30); ys, xs = np.nonzero(ok)
     col = a[ys, xs, :3] / 255
-    M = np.stack([np.ones(len(xs)), xs + 0.5, ys + 0.5], 1)
-    coef, *_ = np.linalg.lstsq(M, col, rcond=None)
-    return coef                                                 # 3 x 3: rows a, b, c
+    return np.linalg.lstsq(terms(xs + 0.5, ys + 0.5, len(xs)), col, rcond=None)[0]   # rows: the terms' coefficients
+
+def terms(x, y, n=None):
+    """the colour surface's terms at x, y: a plane, or (QUAD, with pixels enough) a curved surface"""
+    x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+    if QUAD and (n is None or n >= 10):
+        return np.stack([np.ones_like(x), x, y, x * x * 0.05, x * y * 0.05, y * y * 0.05], -1)
+    return np.stack([np.ones_like(x), x, y], -1)
+
+def surface(coef, X, Y):
+    """a facet's colour at X, Y from its fit (plane or curved, by how many coefficients it has)"""
+    T = terms(X, Y) if len(coef) == 6 else np.stack([np.ones_like(X), X, Y], -1)
+    return T @ coef
 
 def edge_colour(p, cell):
     cx, cy = cell
@@ -83,9 +111,24 @@ def frame(p, cell, variant, S):
             from hud import grow as g2
             m = np.clip(m * 0.85 + g2(m, 0.5, S) * 0.15, 0, 1)
         coef = fit(p, cell, pts)
-        c = coef[0] + coef[1] * X[..., None] + coef[2] * Y[..., None]
+        c = surface(coef, X, Y)
         rgb += c.clip(0, 1) * m[..., None]; cover += m
     rgb = rgb / np.maximum(cover, 1e-6)[..., None]
+    if variant in ('faithful', 'crystal') and DETAIL:
+        # the game's own detail on each facet (its light, which moves from frame to frame across a facet, and the
+        # sparkle it animates with: about 30 levels from texel to texel, no smooth surface carries it): the game's
+        # frame enlarged smoothly, less its fitted surfaces enlarged the same way, added back, inside the facets'
+        # crisp edges
+        g = p[cell[1]:cell[1] + H, cell[0]:cell[0] + W].astype(np.float32) / 255
+        ga = g[..., 3:4]
+        prem = np.dstack([g[..., :3] * ga, ga])
+        def up(a): return np.stack([np.asarray(Image.fromarray(a[..., i]).resize((W * S, H * S), Image.BICUBIC), np.float32) for i in range(a.shape[-1])], -1)
+        U = up(prem); ua = np.maximum(U[..., 3:4], 1e-3)
+        gc = np.where(U[..., 3:4] > 0.02, U[..., :3] / ua, rgb)    # the game's colours, enlarged (un-premultiplied)
+        # (its fitted surfaces at the game's resolution, enlarged the same way: what is left is its detail)
+        fitlo = rgb.reshape(H, S, W, S, 3).mean((1, 3))
+        fl = np.stack([np.asarray(Image.fromarray(fitlo[..., i]).resize((W * S, H * S), Image.BICUBIC), np.float32) for i in range(3)], -1)
+        rgb = (rgb + (gc - fl) * DETAIL).clip(0, 1)
     if variant == 'polished':
         # a streak of light along the upper face, near its top edge, and a bright rim along that edge
         ax, ay = HEAD[0]; bx, by = TIP

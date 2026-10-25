@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.66
+
+- The menu cursor's animation is the game's: each facet carries the game's own detail (its frame enlarged smoothly,
+  less the fitted colour surface), so the light and sparkle that move across it from frame to frame move as they
+  did (the fitted facets alone changed only gently: the upper right face looked frozen). Its facets are curved colour
+  surfaces now, and the head has the narrow bevel along its back that the game's lights up in some frames.
+
 ## 0.8.65
 
 - `/hdui cursorstyle crystal|faithful` (Menus, "Menu cursor"): both cursors ship, to compare in game (faithful: the

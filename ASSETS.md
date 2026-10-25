@@ -92,7 +92,7 @@ Words used in the "made" column:
 |---|---|---|
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
-| Menu cursor (six frames) | drawn | a cut crystal: its head and tail as polygons, each facet a flat face in the colour gradient that best fits the game's pixels on it and as see-through as the game's (its opacity fitted the same way), light along the ridges and the upper edges, shade on the lower ones, a glint at the tip; the style after stock pictures of crystals the author showed (a style reference only: nothing taken from them). The faithful style (`/hdui cursorstyle faithful`): the same facets and opacity, nothing added |
+| Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges. Crystal style (the default) and as see-through as the game's (its opacity fitted the same way), light along the ridges and the upper edges, shade on the lower ones, a glint at the tip; the style after stock pictures of crystals the author showed (a style reference only: nothing taken from them). The faithful style (`/hdui cursorstyle faithful`): the same facets and opacity, nothing added |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window | drawn | triangles, the shaded one a cone with a crease; glass |
 | Network arrows (glass style) | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation |
@@ -143,7 +143,7 @@ was made by a generative model or a learned upscaler.
 | Window trim and corners | | ✓ | | | (fitted to Square Enix's) |
 | Menu buttons | | ✓ | | | (fitted to Square Enix's) |
 | Title screen buttons | | ✓ | | | (fitted to Square Enix's) |
-| Menu cursor | | ✓ | | | (fitted to Square Enix's) |
+| Menu cursor | ✓ | ✓ | | | Square Enix's frames: their fitted colours and their own detail, enlarged by ordinary resampling |
 | Submenu triangles | | ✓ | | | (fitted to Square Enix's) |
 | Target window's red flags | | ✓ | | | (fitted to Square Enix's) |
 | Network arrows (both styles) | | ✓ | | | (fitted to Square Enix's) |
