@@ -796,7 +796,10 @@ static int menu_next(const elem_t *last, const vtx_t *q, int gi, float bl) {
     if (family(gi) != family(last->g)) return 0;
     /* the same baseline, give or take the pixel the game's rectangles vary by (lines are a glyph height apart) */
     float h = fmaxf(q[2].y - q[0].y, last->v[2].y - last->v[0].y);
-    if (!isnan(bl) && !isnan(last->bl)) { if (fabsf(bl - last->bl) > 0.25f * h) return 0; }
+    /* (between two of the names' cells, which agree to half a pixel on a line, a smaller step is another field: the
+     * auction house's date, 2 pixels lower, and the seller's name straight after it) */
+    float tol = g_gl[gi].kind == K_CELL && g_gl[last->g].kind == K_CELL ? fminf(0.25f * h, 1.5f) : 0.25f * h;
+    if (!isnan(bl) && !isnan(last->bl)) { if (fabsf(bl - last->bl) > tol) return 0; }
     else if (q[0].y > last->v[2].y || q[2].y < last->v[0].y) return 0;   /* a space: on the same line at least */
     /* long button labels are squeezed: letters overlap by up to a third of their height */
     float lo = -0.4f * h, hi = 0.45f * h;

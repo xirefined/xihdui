@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.22
+
+- The auction house's sales list: the date and the seller's name are two pieces of text again (the game draws them
+  touching, the date two pixels lower), so the date no longer runs into the name at a wider spacing.
+
 ## 0.8.21
 
 - The HP/MP/TP bars' fill is shaded as XIUI shades its bars: one straight gradient, light at the top to a fifth darker
