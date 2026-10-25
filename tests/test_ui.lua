@@ -37,6 +37,12 @@ local function fake_imgui()
         return false
     end
     function im.Button(label, size) assert(type(label) == 'string'); record('button', label); return clicked(label) ~= nil end
+    function im.InputText(label, buf, size)
+        assert(type(label) == 'string' and type(buf) == 'table' and type(buf[1]) == 'string' and type(size) == 'number', 'InputText(label, {string}, size)')
+        record('input', label)
+        local c = clicked(label); if (c ~= nil) then buf[1] = c; return true end
+        return false
+    end
     function im.IsItemHovered() return true end
     function im.IsAnyItemActive() return im.active end
     function im.SetTooltip(s) assert(type(s) == 'string', 'SetTooltip(string), got ' .. type(s)) end
@@ -145,6 +151,17 @@ t.case('a slider being dragged is not saved until it is let go', function ()
     im = fake_imgui(); im.open_tabs['*'] = true
     ui.render(im, e)
     t.eq(core.values.size, '1.3'); t.eq(e.saves, 1, 'saved when let go')
+end)
+
+t.case('the network title: typed text is the title, empty is the game\'s', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['##nettitle'] = 'My LS: 12!'
+    ui.render(im, e)
+    t.eq(core.values.nettitle, 'My LS: 12!')
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['##nettitle'] = ''
+    ui.render(im, e)
+    t.eq(core.values.nettitle, 'game')
 end)
 
 t.case('the preset and defaults buttons', function ()

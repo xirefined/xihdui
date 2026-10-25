@@ -73,6 +73,12 @@ try {
                 if (Test-Path out\ref\$n.tex) { py ..\ui\window1.py out\ui faded:out\ref\$n.tex | Out-Null; $pairs += @("faded:out\ref\$n.tex", "out\ui\${n}_faded.png") }
             }
         }
+        foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'))) {   # HUD pieces (ui\hud.py)
+            if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
+        }
+        if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): glass
+            py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png glass | Out-Null; $pairs += @('out\ref\cursor.tex', 'out\ui\cursor.png')
+        }
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
     # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)

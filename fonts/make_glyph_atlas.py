@@ -28,7 +28,7 @@ for i, a in enumerate(sys.argv):
     if a == '--set': SETS.append(sys.argv[i + 1:i + 6])
     if a == '--small': SMALLS.append(sys.argv[i + 1:i + 5])       # <small_font.json> <51.DAT> <font> <game|natural>
     # --titles <title_font.json> <51.DAT> <font>: the window title letters, the set after the small font's
-    if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural'])
+    if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural', True])
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
 # small-font cells the game uses inside names (found in a frame log): period, comma, space
@@ -150,9 +150,12 @@ def ink_of(fill, radius_px):
     return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
 
 # natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
-NAME_PUNCT = ':%()-+\'\u2026'
+NAME_PUNCT = ':%()-+\'\u2026\u2044'     # (U+2044: the slash of a count drawn as a fraction, 33/50: as bold as the digits)
 
-def build_small(setno, sj, dat, fpath, mode):
+# the window titles' set also has these, drawn from the font with no cell of the game's (a title of your own)
+TITLE_EXTRA = '0123456789.,:;!?\'"-+&/()#%*@~_=<>[]'
+
+def build_small(setno, sj, dat, fpath, mode, titles=False):
     """The small font (menu labels and buttons), drawn as small_render.py says: 'game' keeps Square Enix's shapes
     where they are their own (the tall +), 'natural' is the font's throughout. Cells are the glyphs' ink boxes (fill
     and outline), matched by the rectangle the game draws containing the fill."""
@@ -187,6 +190,23 @@ def build_small(setno, sj, dat, fpath, mode):
         items.append(dict(ch=name, cp=cp, cell=(ix, iy, iw, ih), kind=3, set=setno, res=1, adv=adv, sq=float(sq),
                           base=float(g['baseline'] - iy), outl=OUTL,
                           slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
+    if titles:                                                 # (as an 'n' of the game's, but found by codepoint only)
+        have = {it['cp'] for it in items}
+        for ch in TITLE_EXTRA:
+            if ord(ch) in have: continue
+            S[ch] = dict(S['n'])
+            fill, ox, oy, sq, adv = font.glyph(ch, mode)
+            ys_, xs_ = np.nonzero(fill > 0.002)
+            if not len(ys_): continue
+            t0, l0 = max(0, ys_.min() - 2 * R), max(0, xs_.min() - 2 * R)
+            fill = fill[t0:ys_.max() + 2 * R + 1, l0:xs_.max() + 2 * R + 1]; ox -= l0; oy -= t0
+            ink = ink_of(fill, RADIUS)
+            ys_, xs_ = np.nonzero(ink > 0.002)
+            t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
+            fill, ink = fill[t:b, l:r], ink[t:b, l:r]
+            items.append(dict(ch='t' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=3, set=setno, res=2, adv=adv, sq=0.0,
+                              base=float(S['n']['baseline'] - S['n']['ink'][1]), outl=OUTL,
+                              slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
     print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {font.cap} texels, width {font.xs:.2f}, fill {FILL:.2f}, {len(items)} glyphs')
     return items
 
@@ -206,12 +226,21 @@ def build_punct(setno, fpath, caps, fitj):
         px0, py0 = 6 * R * SS, int(float(caps) * 1.6 * R * SS)
         im = Image.new('L', (W, H), 0)
         xs = XS
-        if ch == '\u2026':
-            # three periods, a little smaller than the font's, apart enough that their outlines only meet: the font's
-            # own ellipsis sits so tight that the outlines run together into one bold blot
+        if ch == '\u2044':
+            # a stroke as thick as the digits' stems (the 1's), leaning like the font's slash, three quarters of a cap high
+            f1 = Image.new('L', (W, H), 0); ImageDraw.Draw(f1).text((px0, py0), '1', font=fnt, fill=255, anchor='ls')
+            row = np.asarray(f1)[int(py0 - float(caps) * R * SS * 0.5)]
+            stem = max(1, (row > 127).sum()) * XS
+            hgt = float(caps) * R * SS * 0.78; lean = hgt * 0.62
+            y0s, y1s = py0 - float(caps) * R * SS * 0.04, py0 - float(caps) * R * SS * 0.04 - hgt
+            ImageDraw.Draw(im).polygon([(px0, y0s), (px0 + stem, y0s), (px0 + stem + lean, y1s), (px0 + lean, y1s)], fill=255)
+            ell_adv = (stem + lean + 0.5 * R * SS) / (R * SS)
+        elif ch == '\u2026':
+            # three periods, a little smaller than the font's, close enough that their outlines just overlap: the
+            # font's own ellipsis sits so tight that the outlines run together into one bold blot
             fdot = ImageFont.truetype(fpath, int(round(size * 0.88)))
             l0, t0, r0, b0 = fdot.getbbox('.', anchor='ls')
-            pitch = (r0 - l0) * XS + 1.5 * ol['radius_px'] * R * SS     # (outlines just meeting)
+            pitch = (r0 - l0) * XS + 1.0 * ol['radius_px'] * R * SS
             for i in range(3):
                 d = Image.new('L', (W, H), 0); ImageDraw.Draw(d).text((px0, py0), '.', font=fdot, fill=255, anchor='ls')
                 d = d.transform(d.size, Image.AFFINE, (1 / XS, 0, px0 - px0 / XS - i * pitch / XS, 0, 1, 0), resample=Image.BILINEAR)
@@ -226,7 +255,7 @@ def build_punct(setno, fpath, caps, fitj):
         ink = ink_of(f, ol['radius_px'] * R)
         ys_, xs_ = np.nonzero(ink > 0.002)
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
-        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=ell_adv if ch == '\u2026' else fnt.getlength(ch) / (R * SS) * xs,
+        items.append(dict(ch='p' + ch, cp=ord(ch), cell=(0, 0, 0, 0), kind=1, set=setno, res=2, adv=ell_adv if ch in '\u2026\u2044' else fnt.getlength(ch) / (R * SS) * xs,
                           sq=0.0, base=0.0, outl=ol['colour'],
                           slot=dict(fill=f[t:b, l:r], ink=ink[t:b, l:r], flum=np.full((b - t, r - l), ol['fill']), ox=px0 / SS - l, oy=py0 / SS - t)))
     return items

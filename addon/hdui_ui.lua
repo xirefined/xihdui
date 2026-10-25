@@ -152,15 +152,22 @@ local function draw_pills(imgui, env, s)
     });
 end
 
--- a title: the game's, a few words to pick from, or (by command) any word, shown as its own choice when set
+-- a title: the game's, or any text typed in
 local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
-    local choices = { { 'game', 'Network', 'The game\'s title.' }, { 'Distance', 'Distance' }, { 'Ping', 'Ping' }, { 'Connection', 'Connection' } };
-    local listed = false;
-    for _, c in ipairs(choices) do if (c[1] == v) then listed = true; end end
-    if (not listed) then choices[#choices + 1] = { v, v }; end
-    for _, c in ipairs(choices) do c[3] = c[3] or 'Any other word: /hdui nettitle <word>'; end
-    draw_choice(imgui, env, s, choices);
+    local c = cell(s.key, '');
+    if (not ui.title_editing) then c[1] = v == 'game' and '' or v; end
+    imgui.Text(s.label);
+    imgui.Indent(16);
+    if (imgui.RadioButton('The game\'s (Network)##' .. s.key, v == 'game')) then set(env, s.key, 'game'); c[1] = ''; end
+    imgui.SameLine();
+    if (imgui.InputText('##' .. s.key, c, 32)) then
+        ui.title_editing = true;
+        set(env, s.key, c[1] ~= '' and c[1] or 'game');
+    end
+    if (imgui.IsItemDeactivated ~= nil and imgui.IsItemDeactivated()) then ui.title_editing = false; end
+    tooltip(imgui, 'Any text of up to 31 letters, digits, punctuation and spaces (or /hdui nettitle <text>).');
+    imgui.Unindent(16);
 end
 
 local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title };

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.16
+
+(0.8.14 and 0.8.15 were test builds of the same work.)
+
+- HUD pieces drawn again (`ui\hud.py`, `ui\cursor.py`), each sheet enlarged smoothly with the pieces hdui knows drawn
+  over it from shapes fitted to the game's pixels:
+  - the menu cursor's six frames, as glass: the facets' own colours (so its glint moves as the game's does), a bright
+    rim inside the edge, soft folds and a hot glint; every frame where the game's starts (no hop as it animates)
+  - the red flags beside the target window, as glass, and the white submenu triangles (red beside "Locked")
+  - the network window's arrows: plain rods (no scrolling grooves) with glass heads
+  - the HP/MP/TP bars' fill (a smooth gradient, no dither), their gold caps (shaded balls), the party MP bar (its
+    two dark specks gone), the target window's red corner (a glowing line)
+  - the compass: the game's own picture, its noise smoothed and its detail sharpened; its dot a shaded ball
+- `tools\assetcheck.py`: each HD asset reduced to the game's size and scored against the game's (shape, alpha,
+  colour), with a picture of the difference; `tools\fit_asset.py` fits a drawing's parameters to that score.
+- The network window's title takes any text (letters, digits, punctuation, spaces; `/hdui nettitle My LS`, or a text
+  box in the window); the title font has digits and punctuation for it.
+- The network window's numbers keep their size while the window fades out (its box is kept a second after its
+  background stops being drawn).
+- 33/50: the slash is the numbers' font's own fraction slash, as bold as their digits.
+- The ellipsis after a shortened party name: three periods a little smaller than the font's, closer together.
 ## 0.8.13
 
 (0.8.12 was a test build of the same work.)

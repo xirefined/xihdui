@@ -120,10 +120,15 @@ static int net_inside(float x0, float y0, float x1, float y1, float top) {
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
 static int g_net_window = 1;                     /* 0: hidden */
-static char g_net_title[16];                     /* its title, or "" for the game's */
+static char g_net_title[32];                     /* its title, or "" for the game's */
 static int g_retitled; static float g_title_cx, g_title_extra;   /* (and the game's tightening of each gap) */  /* the run being drawn is the title retitled: centred here */
+static unsigned g_nbox_age;                      /* frames since the window's background was last drawn */
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
-    memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); memset(g_nbox_cur, 0, sizeof g_nbox_cur);
+    /* the window kept for a second after its background was last seen: fading out, the game stops drawing it before
+     * the numbers in it, which would otherwise go back to their own size */
+    if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
+    else if (++g_nbox_age > 120) memset(g_nbox, 0, sizeof g_nbox);
+    memset(g_nbox_cur, 0, sizeof g_nbox_cur);
     if (g_net_r > 0) { g_net_ax = (g_net_l + g_net_r) * 0.5f; g_net_ay = (g_net_t + g_net_b) * 0.5f; memcpy(g_abox, g_seen_box, sizeof g_abox); }
     else { g_net_ax = g_net_ay = 0; memset(g_abox, 0, sizeof g_abox); }
     g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
@@ -634,6 +639,7 @@ enum { SET_SMALL = 2, SET_TITLE = 4 };      /* (4: the window titles' letters, a
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
+static int g_cp0_fslash = -1;               /* and its fraction slash (as bold as its digits) */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
 static int g_apos[8];                       /* each small-font set's apostrophe, or -1 */
 static float g_flat_desc[8];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
@@ -1151,11 +1157,16 @@ static int net_retitle(int n) {
     vtx_t tm = f->v[0];
     release_run(n);
     int m = 0; float pen = 0;
+    int gn = -1;                                 /* the title's 'n': a space is half its width */
+    for (int i = 0; i < g_ngl && gn < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == 'n') gn = i;
+    float space = gn >= 0 ? g_gl[gn].cw * sx * 0.55f : 0;
     for (const char *c = g_net_title; *c && m < MAXRUN; c++) {
+        if (*c == ' ') { pen += space > 0 ? space : 3.0f; continue; }
         int gi = -1;
         for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == (unsigned char)*c) gi = i;
         if (gi < 0) continue;
         const glyph_t *G = &g_gl[gi];
+        if (G->cw <= 0 && gn >= 0) G = &g_gl[gn];   /* (no cell of the game's: placed as an 'n' would be) */
         elem_t *e = &g_run[m++];
         e->g = gi; e->tex = NULL; e->aref = 0; e->bl = bl;
         float x0 = pen, x1 = pen + G->cw * sx, y0 = bl - G->base * sy, y1 = y0 + G->ch * sy;
@@ -1211,8 +1222,18 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
         /* a slash on its own, between the numbers of a count the game draws as a fraction (33/50 in the item list's
-         * title, the 33 raised, the 50 lowered): in the font's own characters, slanted more, as a fraction's is */
-        g_skew = g_canvas_pass && g_natural && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '/' ? 0.16f : 0;
+         * title, the 33 raised, the 50 lowered): in the font's own characters, the numbers' font's slash (outlined as
+         * they are), at their size (the game's slash is as tall as their cells), centred on the game's, leaning more */
+        int fs = g_cp0_fslash >= 0 ? g_cp0_fslash : g_cp0['/'];
+        if (g_canvas_pass && g_natural && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '/' && fs >= 0) {
+            const vtx_t *q = g_run[0].v; const glyph_t *G = &g_gl[fs];
+            float kk = 1.0f / g_R, h = q[2].y - q[0].y, cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
+            gd[0] = fs;
+            es[0] = ey[0] = h / (G->ch > 0 ? G->ch : 23);
+            px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0];
+            base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
+            g_skew = 0;
+        }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
         float nl = 1e9f, nr = 0, nt = 1e9f, nb = -1e9f;
@@ -1594,7 +1615,7 @@ static int load_glyphs(const char *path) {
     int sane = h[0] && h[1] && h[0] <= 8192 && h[1] <= 8192 && h[2] && h[2] <= 14 && g_R > 0 && isfinite(g_R) && isfinite(g_space);
     for (int i = 0; i < g_ngl && sane; i++) {
         if (g_gl[i].kind == K_CELL && (g_gl[i].cw <= 0 || g_gl[i].ch <= 0)) sane = 0;
-        if (g_gl[i].kind == K_SMALL && (g_gl[i].cw <= 2 || g_gl[i].ch <= 2)) sane = 0;
+        if (g_gl[i].kind == K_SMALL && g_gl[i].res != 2 && (g_gl[i].cw <= 2 || g_gl[i].ch <= 2)) sane = 0;   /* (res 2: found by codepoint, no cell) */
     }
     if (!sane) { g_ngl = g_nkp = 0; fclose(f); return -13; }
     /* set 0 by codepoint: its own punctuation (no cell) first, then any of its glyphs */
@@ -1604,6 +1625,8 @@ static int load_glyphs(const char *path) {
             if (g_gl[i].set == 0 && g_gl[i].cp < 128 && g_cp0[g_gl[i].cp] < 0 && (pass || g_gl[i].res == 2)) g_cp0[g_gl[i].cp] = (int16_t)i;
     g_cp0_ellipsis = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
+    g_cp0_fslash = -1;
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2044) g_cp0_fslash = i;
     memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 8) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 8) g_apos[g_gl[i].set] = i;
@@ -1793,7 +1816,7 @@ EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size < 3) g_net_
 EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) { g_net_window = on ? 1 : 0; }
-/* its title: a word of letters (up to 15), or "" for the game's "Network" */
+/* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
 EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
 
 /* the small menu font drawn in: 0 the bold menu font, 1 the nameplate font (one font everywhere) */

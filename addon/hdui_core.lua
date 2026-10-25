@@ -50,10 +50,10 @@ local function check_pills(v)
     return nil, 'even (the shadow under the whole button) or game (the game\'s: its top shows lighter)';
 end
 local function check_title(v)
-    v = tostring(v);
-    if (v:lower() == 'game' or v == 'Network') then return 'game'; end
-    if (v:match('^%a+$') and #v <= 12) then return v; end
-    return nil, 'a word of letters (up to 12), or game for the game\'s "Network"';
+    v = tostring(v or ''):match('^%s*(.-)%s*$');
+    if (v == '' or v:lower() == 'game' or v == 'Network') then return 'game'; end
+    if (#v <= 31 and not v:find('[^%w%p ]')) then return v; end
+    return nil, 'any text of up to 31 letters, digits, punctuation and spaces, or game for the game\'s "Network"';
 end
 local function check_depth(v)
     v = tostring(v):lower();
@@ -183,7 +183,7 @@ function core.load(path)
     local f = io.open(path, 'r');
     if (f == nil) then return false; end
     for line in f:lines() do
-        local k, v = line:match('^%s*(%w+)%s*=%s*(%S+)');
+        local k, v = line:match('^%s*(%w+)%s*=%s*(.-)%s*$');   -- (the rest of the line: a title may have spaces)
         local s = k and core.by_key[k];
         if (s ~= nil) then
             local ok = s.check(v);
