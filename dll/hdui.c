@@ -808,14 +808,16 @@ static void help_frame(void) {
     /* a whole line: still the same while the letters the game draws are part of its text (where the game puts them
      * does not matter: hdui scrolls it itself; nothing more is learned) */
     if (g_hfull && g_hline_idx >= 0) {
-        char seen[HMAX + 1]; int n = 0;
+        /* (the game's line is a loop: past its end it runs on into its start, so the letters shown may be its end
+         * then its start: matched against the line written twice, spaces left out) */
+        char seen[HMAX + 1], line[2 * HMAX + 2]; int n = 0, m = 0;
         for (int j = 0; j < g_nhf && n < HMAX; j++) {   /* (the game draws them left to right) */
             int c = help_code(&g_hf[j]);
-            seen[n++] = c >= 32 && c < 127 ? (char)c : 1;
+            if (c != ' ') seen[n++] = c >= 32 && c < 127 ? (char)c : 1;
         }
-        seen[n] = 0;
         const char *L = g_hline[g_hline_idx]; int len = g_hlinelen[g_hline_idx], same = 0;
-        for (int k = 0; k + n <= len && !same; k++) same = !memcmp(L + k, seen, n);
+        for (int r = 0; r < 2; r++) for (int i = 0; i < len && m < 2 * HMAX; i++) if (L[i] != ' ') line[m++] = L[i];
+        for (int k = 0; k + n <= m && !same; k++) same = !memcmp(line + k, seen, n);
         if (same) { g_nhf = 0; return; }
         HLOG("the line's text changed");
     }
@@ -1639,14 +1641,14 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     if (!g_nhs || !g_hfull || isnan(g_hstart)) return 0;   /* (a line not whole yet: the game's, as it draws it) */
     /* The whole line is known: hdui draws all of it now, under the states the game set for its letters, and scrolls
      * it itself, by the clock (not following the game's own scroll, which is for its narrower window and moves in
-     * uneven steps): it holds at its start, glides left at an even speed until its end reaches the window's right
+     * uneven steps): it holds at its start, glides left at an even speed (55 pixels a second) until its end reaches the window's right
      * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
     double now = now_ms();
     float L = g_hstart + g_hs[0].off - 4, R = b[2] - 2;   /* the widened window, inside its edges */
     const hglyph_t *last = &g_hs[g_nhs - 1];
     float need = fmaxf(0, g_hstart + last->off + last->w - 4 - R), d = g_hstart, fade = 1;
     if (need > 0) {
-        const double HOLD = 2000, SPEED = 0.08, FADE = 300;   /* ms; canvas pixels a ms (80 a second); ms */
+        const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
         double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, now - g_hline_t0), cycle);
         d = g_hstart - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
         if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);                       /* fading out */

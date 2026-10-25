@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.36
+
+- The Help line keeps its own scroll through the game's loop: the game's line runs on past its end into its start,
+  and the letters it showed there (its end, then its start) were taken for a new line, so the game's clipped line
+  came back on the second scroll. Matched against the line written twice now, spaces left out.
+- The Help line glides a little slower: 55 pixels a second.
+
 ## 0.8.35
 
 - The Help line's own scroll runs uninterrupted: a whole line is now known by its text (the letters the game draws
