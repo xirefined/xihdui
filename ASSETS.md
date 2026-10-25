@@ -62,7 +62,7 @@ How to read the "made" column:
 | HP/MP/TP bar fill | drawn | a cylinder lit as the caps' balls are (from the upper left), in the texture's hue; drawn as tall as the caps |
 | Bar end caps (gold) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
 | Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end) |
-| Scroll bar track (and the thumb drawn from it) | drawn | a cylinder lit as the balls are, centred on the track |
+| Scroll bar track (and the thumb drawn from it) | drawn | a cylinder lit from the front, centred on the track |
 | Red underline (Config: the chosen setting) | drawn | a smooth red line with a soft glow, the game's red, fading at its ends |
 | Target window's red corner | drawn | a glowing line, its colour along each arm the game's |
 | Compass ring | enlarged | the game's picture, its noise smoothed, its detail sharpened |

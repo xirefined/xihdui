@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.28
+
+- The scroll bars' track (and the thumb drawn from it) is lit from the front, as the game's is: light across its
+  middle, its edges only a little darker (one side was dark, and tinted it showed as a brown line).
+- The submenu triangles darken toward the back in one smooth gradient along their whole length.
+
 ## 0.8.27
 
 - netfade: the network window's numbers and arrows are fully opaque while the window is on screen, and fade out

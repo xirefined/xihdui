@@ -125,9 +125,9 @@ def triangle(sh, p, back, top, bot, tip, edge=0.4):
     t = np.clip((Y - top) / (bot - top), 0, 1)[..., None]
     fill = fill_top * (1 - t) + fill_bot * t
     stripe_c = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
-    # the back: darker at its edge, blending smoothly into the fill over two and a half texels (the game's one darker
-    # column, enlarged, was a hard line)
-    w = (np.clip(1 - np.abs(X - back) / 2.5, 0, 1) ** 1.5)[..., None]
+    # darker toward the back, in one smooth gradient along the whole triangle, back to tip (the game's one darker
+    # column at the back, enlarged, was a hard line)
+    w = (np.clip(1 - np.abs(X - back) / abs(L), 0, 1) ** 2 * 0.9)[..., None]
     fill = fill * (1 - w) + stripe_c * w
     rgba = layers((out, DARK), (inner, fill))
     sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
@@ -343,14 +343,14 @@ def scroll(p, sh):
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
     # the track (texels 56-64, the whole height: the game repeats it down the bar), its middle six also the thumb
-    # (hdui draws the thumb from texels 57-63, under where the game draws it): a cylinder centred on the track, lit as
-    # the balls are (from the right: their light turned with them), the same all the way down (no seam as it repeats)
+    # (hdui draws the thumb from texels 57-63, under where the game draws it): a cylinder centred on the track, lit
+    # from the front as the game's is (its highlight a little left of the middle, the edges only a little darker, so
+    # neither side goes dark: tinted, a dark side shows as a brown line), the same all the way down (no seam)
     col = a[:, 56:64]
     hue = np.median(col[..., :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     X = (np.arange(8 * S) + 0.5) / S + 56
-    dx = np.clip((X - 60.0) / 4.0, -0.98, 0.98)
-    lit = ball_light(np.zeros_like(dx), -dx)
-    bright = 0.45 + 0.55 * lit + np.clip((lit - 0.88) * 8, 0, 1) * 0.25
+    dx = np.clip((X - 60.0) / 4.0, -1, 1)
+    bright = 0.74 + 0.2 * np.sqrt(1 - dx * dx) + 0.1 * np.exp(-0.5 * ((dx + 0.25) / 0.22) ** 2)
     img = np.clip(hue[None, None, :] * bright[None, :, None], 0, 1) * np.ones((64 * S, 1, 1), np.float32)
     sh.clear(56, 0, 64, 64)
     sh.put(np.dstack([img, np.ones((64 * S, 8 * S), np.float32)]).astype(np.float32), 56, 0)
