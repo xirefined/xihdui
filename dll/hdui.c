@@ -2084,9 +2084,16 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     return 1;
 }
 
+/* the big font's lines being laid out in the font's spacing (see hk_DPUP), one a row: the last letter's place, the
+ * game's (gx) and hdui's (nx), and its code (BIG_ICON: an auto-translate bracket's piece, drawn between letters) */
+#define BIG_ICON -1
+static struct { unsigned frame; float y0, w, gx, nx; int code; } g_bt[8]; static unsigned g_bti;
+static int g_bt_last = -1;                       /* the line the last draw was part of, for the next draw only */
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     g_big_q = NULL;
+    int bt_last = g_bt_last; g_bt_last = -1;
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
     /* The big font (the Help line, the title screen's bottom line) has one double quote, an opening one (“): one
      * closing a quotation (straight after a letter: its pen where that letter's advance ends, "We are Vana'diel")
@@ -2112,14 +2119,15 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
              * advance: a letter on the same row, straight after the last). */
             float shift = 0;
             if (big_font()) {
-                static struct { unsigned frame; float y0, w, gx, nx; int code; } t[8]; static unsigned ti;
                 int k = -1;
                 for (int i = 0; i < 8 && k < 0; i++)
-                    if (t[i].frame == g_frame && fabsf(t[i].y0 - q[0].y) < 0.5f && fabsf(t[i].w - w) < 0.01f &&
-                        q[0].x > t[i].gx && q[0].x - t[i].gx < 1.6f * w) k = i;
-                float nx = k < 0 ? q[0].x : t[k].nx + big_step(t[k].code, code, w);
-                if (k < 0) k = ti++ & 7;
-                t[k].frame = g_frame; t[k].y0 = q[0].y; t[k].w = w; t[k].gx = q[0].x; t[k].nx = nx; t[k].code = code;
+                    if (g_bt[i].frame == g_frame && fabsf(g_bt[i].y0 - q[0].y) < 0.5f && fabsf(g_bt[i].w - w) < 0.01f &&
+                        q[0].x > g_bt[i].gx && q[0].x - g_bt[i].gx < 1.6f * w) k = i;
+                /* (after a bracket: the game's gap from it, as it does not change) */
+                float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) : g_bt[k].nx + big_step(g_bt[k].code, code, w);
+                if (k < 0) k = g_bti++ & 7;
+                g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code;
+                g_bt_last = k;
                 shift = nx - q[0].x;
                 /* (the title screens' bottom line, when it fits: the game centres it, by its own widths; moved by
                  * half the difference, to be centred by the font's; every copy the game draws of it alike) */
@@ -2141,6 +2149,24 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 c[i].x += shift;
             }
             data = c;
+        } else if (bt_last >= 0 && w <= 16.5f && h <= 16.5f && fabsf(q[0].y - g_bt[bt_last].y0) < 0.5f && g_bt[bt_last].frame == g_frame &&
+                   q[0].x >= g_bt[bt_last].gx && q[0].x - g_bt[bt_last].gx < 1.6f * g_bt[bt_last].w && big_font()) {
+            /* An auto-translate bracket (green before a phrase, red after it): drawn between the letters, as two
+             * small pieces of its own picture (8x8 at the pen, a half pill 2 to its right; the next letter 8 on). In
+             * the font's spacing it moves with the line: to where the font's pen is after the letter before it, and
+             * the letters after it keep the game's gap from it. */
+            int k = bt_last;
+            if (g_bt[k].code != BIG_ICON) {
+                float pen = g_bt[k].nx + big_step(g_bt[k].code, ' ', g_bt[k].w);
+                g_bt[k].nx = pen; g_bt[k].gx = q[0].x; g_bt[k].code = BIG_ICON;
+            }
+            float shift = g_bt[k].nx - g_bt[k].gx;
+            g_bt_last = k;
+            if (shift != 0) {
+                static vtx_t c[4]; memcpy(c, q, sizeof c);
+                for (int i = 0; i < 4; i++) c[i].x += shift;
+                data = c;
+            }
         }
     }
     /* the title screen's security token (its sheet's top half, about 54 by 21 pixels): where, for "Secured" beside it */

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.4
+
+- Auto-translate phrases in the chat log (the green and red brackets around "M. Silverpiece") in the font's spacing:
+  the brackets stayed where the game put them while the letters moved, so they landed inside words or after the
+  line. They move with the line now, each where the font's pen is after the letter before it, the letters after it
+  keeping the game's gap from it.
+
 ## 0.10.3
 
 - The chat log's last rows could come out jumbled ("r[its settings."), with letters drawn on top of each other or
