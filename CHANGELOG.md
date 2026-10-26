@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.9
+
+- The big font's letters with tails (g, j, p, q, y) ended flat, their tails squeezed to fit inside their cells. Each
+  is now drawn higher in its HD cell, as far as its tail needs (about three texels), and hdui draws that cell as much
+  lower: the letter lands in its place with its whole tail (hdui_bigfont.bin gives each cell's lift: format HDB2).
+- The text cursor in the chat input line looked like two bars: the game's | is a solid bar, which 0.10.2 had drawn
+  as a broken one (¦). It is solid again.
+- In the font's spacing, a letter drawn on a row out of its line's order (the text cursor, drawn after its line)
+  stayed where the game put it while the letters around it moved, so it jumped as the cursor moved. It now goes by
+  where the letter left of it was placed.
+
 ## 0.10.8
 
 - The red flags (beside the macro book and command menus, the Target window's sides): their faces carried the game's

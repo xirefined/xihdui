@@ -8,12 +8,13 @@ Each named cell: the letter at 2x, white anti-aliased in the colour channels, al
 game's (its colour carries the letter's soft edge; its alpha only says where the letter is, at the game's opaque,
 which it doubles). Across, its ink is centred where the game's is. Up and down: a Latin, Greek or Cyrillic letter (or
 digit, or ASCII mark) sits on its block's baseline (where the game's letters without descenders sit, row 28 of 32 for
-ASCII), and a tail below the baseline (p, g, y, j) is shortened to end inside the cell, as the game's are; anything
+ASCII), raised in its cell as far as its tail (p, g, y, j) needs to end inside it (hdui draws that cell as much
+lower, so it lands in its place), a tail still too long shortened; anything
 else (kana, kanji, symbols) is centred on the game's ink. Cells the map does not name (the placeholders, and the few
 the fonts do not have) are the game's own, enlarged.
-Also writes the letters' metrics, for the font's own spacing (hdui_bigfont.bin): 'HDBF', u32 cells; per cell f32
-origin (where the letter's pen starts, texels from its cell's left; NAN for a cell without the font's letter), f32
-advance (texels); u32 pairs; per pair u16 cell, u16 next cell, f32 kerning (texels). Sorted by (cell, next).
+Also writes the letters' metrics (hdui_bigfont.bin): 'HDB2', u32 cells; per cell f32 origin (where the letter's pen
+starts, texels from its cell's left; NAN for a cell without the font's letter), f32 advance (texels), f32 lift (how far
+the letter is drawn above its place in its cell, texels: hdui draws the cell that much lower); u32 pairs; per pair u16 cell, u16 next cell, f32 kerning (texels). Sorted by (cell, next).
 usage: bigfont_hd.py <bigfont.tex> <bigfont_map.json> <Rodin DB> <out.png> <out_metrics.bin> [<Latin font>]"""
 import json, os, struct, sys, unicodedata
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
@@ -89,7 +90,7 @@ for cell, ch in names.items():
 base = {b: float(np.median(v)) for b, v in bases.items()}
 print('baselines (texels from a cell\'s top):', {b: round(v, 2) for b, v in base.items()})
 
-origin = np.full(NC, np.nan, np.float32); adv = np.zeros(NC, np.float32)
+origin = np.full(NC, np.nan, np.float32); adv = np.zeros(NC, np.float32); lift = np.zeros(NC, np.float32)
 done = {}
 for cell in range(NC):
     r, c = divmod(cell, W // 32)
@@ -107,10 +108,14 @@ for cell in range(NC):
             dx = int(round((gb[0] + gb[2]) / 2 * P - (hb[0] + hb[2]) / 2))
             bl = base.get(block(cell)) if on_baseline(ch) else None
             if bl is not None:
-                # the baseline on the block's; a tail past the cell's last half texel (p, g) drawn shorter below the
-                # baseline to end there, an accent past its first (É) shorter above it, as the game's are
-                b0, Cs = bl * P, C * SS                             # (the baseline: in the cell, in the drawing)
+                # the baseline on the block's, the letter raised in its cell as far as its tail (p, g) needs to end
+                # inside it, while its top stays in (hdui draws the cell that much lower: it lands where it would);
+                # what still does not fit drawn shorter: a tail below the baseline, an accent above it (É)
+                Cs = C * SS
                 ink = ink_box(m > 0.02)
+                need = (ink[3] - Cs) / P + bl - (32 - 0.5); room = bl - (Cs - ink[1]) / P - 0.5
+                lift[cell] = max(0.0, min(need, room))
+                b0 = (bl - lift[cell]) * P                          # (the baseline: in the cell, in the drawing)
                 fb = max(1.0, (ink[3] - Cs) / (Cs - P / 2 - b0)); ft = max(1.0, (Cs - ink[1]) / (b0 - P / 2))
                 y = np.arange(Cs) + 0.5
                 src = np.where(y >= b0, Cs + (y - b0) * fb, Cs - (b0 - y) * ft) - 0.5
@@ -149,8 +154,8 @@ for f in {id(latin): latin, id(cjk): cjk}.values():
     pairs += [(kc[x], kc[y], v * f.size / upm) for (x, y), v in kern.items() if v]
 pairs.sort()
 with open(mout, 'wb') as fo:
-    fo.write(b'HDBF' + struct.pack('<I', NC))
-    fo.write(np.stack([origin, adv], 1).astype('<f4').tobytes())
+    fo.write(b'HDB2' + struct.pack('<I', NC))
+    fo.write(np.stack([origin, adv, lift], 1).astype('<f4').tobytes())
     fo.write(struct.pack('<I', len(pairs)))
     for x, y, v in pairs: fo.write(struct.pack('<HHf', x, y, v))
 print('cells drawn:', ', '.join(f'{n} from {k}' for k, n in done.items()) + f'; the rest the game\'s, enlarged -> {out} '

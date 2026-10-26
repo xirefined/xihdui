@@ -977,6 +977,10 @@ static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
  * pairs (sorted by cell, then next cell). */
 #define BIGCELLS 8192
 static float *g_bfo, *g_bfa;                /* origins, advances (NULL: not loaded) */
+static float *g_bfl;                        /* lifts: how far each cell's letter is drawn above its place (texels), so a
+                                             * tail fits in its cell; its quad is drawn that much lower (NULL: none) */
+/* how far a big-font cell (code: its cell + 32) is drawn lower, in the quad's units (h: its height, 32 texels) */
+static float big_lift(int code, float h) { int c = code - 32; return g_bfl && c >= 0 && c < BIGCELLS ? g_bfl[c] * h / 32 : 0; }
 typedef struct { uint16_t a, b; float k; } bkern_t;
 static bkern_t *g_bfk; static uint32_t g_nbfk;
 static int big_font(void) { return g_bfo && !g_sqex[STYLE_BIG]; }
@@ -1976,7 +1980,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         float cx0 = fmaxf(x0, L), cx1 = fminf(x1, R), du = (g->u1 - g->u0) / g->w;
         for (int k = 0; k < 4; k++) {
             c[k] = q[k];
-            c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0; c[k].c = g->c;
+            c[k].x = k & 1 ? cx1 : cx0; c[k].y = (k & 2 ? g->y1 : g->y0) + big_lift(help_code(g), g->y1 - g->y0); c[k].c = g->c;
             if (fade < 1) {                               /* (the game adds the line onto what is behind: fainter is darker) */
                 DWORD cc = c[k].c;
                 c[k].c = (cc & 0xff000000) | (DWORD)(((cc >> 16) & 255) * fade) << 16 | (DWORD)(((cc >> 8) & 255) * fade) << 8 | (DWORD)((cc & 255) * fade);
@@ -2078,7 +2082,7 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         float cx0 = fmaxf(x0, L), cx1 = fminf(x1, R), du = (g->u1 - g->u0) / g->w;
         for (int k = 0; k < 4; k++) {
             c[k] = q[k];
-            c[k].x = k & 1 ? cx1 : cx0; c[k].y = k & 2 ? g->y1 : g->y0;
+            c[k].x = k & 1 ? cx1 : cx0; c[k].y = (k & 2 ? g->y1 : g->y0) + big_lift(help_code(g), g->y1 - g->y0);
             DWORD cc = g->c;
             if (fade < 1) cc = add ? (cc & 0xff000000) | (DWORD)(((cc >> 16) & 255) * fade) << 16 | (DWORD)(((cc >> 8) & 255) * fade) << 8 | (DWORD)((cc & 255) * fade)
                                    : (cc & 0xffffff) | (DWORD)((cc >> 24) * fade) << 24;
@@ -2096,6 +2100,21 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 #define BIG_ICON -1
 static struct { unsigned frame; float y0, w, gx, nx; int code; } g_bt[8]; static unsigned g_bti;
 static int g_bt_last = -1;                       /* the line the last draw was part of, for the next draw only */
+/* where the big font's letters were placed this frame (a ring): a letter drawn on a row out of its line's order (the
+ * text cursor, drawn after its line) goes by the letter left of it there */
+#define BIGPLACED 2048
+static struct { unsigned frame; float y0, gx, nx; } g_bp[BIGPLACED]; static unsigned g_bpi;
+static int big_placed(float y0, float gx, float *nx) {
+    int best = -1; float bx = -1e9f;
+    for (int i = 0; i < BIGPLACED; i++) {
+        unsigned f = g_bp[i].frame;
+        if (f != g_frame || fabsf(g_bp[i].y0 - y0) > 0.5f || g_bp[i].gx > gx + 0.01f) continue;
+        if (g_bp[i].gx > bx) { bx = g_bp[i].gx; best = i; }   /* (the nearest on its left, or at its place) */
+    }
+    if (best < 0 || gx - g_bp[best].gx > 64) return 0;
+    *nx = g_bp[best].nx + (gx - g_bp[best].gx);
+    return 1;
+}
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
@@ -2132,6 +2151,8 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                         q[0].x > g_bt[i].gx && q[0].x - g_bt[i].gx < 1.6f * w) k = i;
                 /* (after a bracket: the game's gap from it, as it does not change) */
                 float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) : g_bt[k].nx + big_step(g_bt[k].code, code, w);
+                if (k < 0) big_placed(q[0].y, q[0].x, &nx);   /* (not after the last on its row: by the letter left of it) */
+                g_bp[g_bpi % BIGPLACED].frame = g_frame; g_bp[g_bpi % BIGPLACED].y0 = q[0].y; g_bp[g_bpi % BIGPLACED].gx = q[0].x; g_bp[g_bpi % BIGPLACED].nx = nx; g_bpi++;
                 if (k < 0) k = g_bti++ & 7;
                 g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code;
                 g_bt_last = k;
@@ -2143,6 +2164,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                     shift += (g_bl_gw - g_bl_w) * 0.5f;
             }
             g_big_q = q;
+            float lift = big_lift(code, h);             /* (a letter raised in its HD cell for its tail: drawn lower) */
             /* (each letter sampled half an HD texel inside its cell: a letter whose ink reaches its cell's edge, the
              * g's bowl, does not show at the edge of its neighbour's quad, now that quads land anywhere) */
             static vtx_t c[4]; memcpy(c, q, sizeof c);
@@ -2153,7 +2175,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                     float u = c[i].u; c[i].u = 2 * cu - u; c[i].v = 2 * cv - c[i].v;
                     c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
                 }
-                c[i].x += shift;
+                c[i].x += shift; c[i].y += lift;
             }
             data = c;
         } else if (bt_last >= 0 && w <= 16.5f && h <= 16.5f && fabsf(q[0].y - g_bt[bt_last].y0) < 0.5f && g_bt[bt_last].frame == g_frame &&
@@ -3145,19 +3167,20 @@ EXPORT int hdui_helptext(const char *path) {
 /* the big font's letters' metrics (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing: returns the kerning
  * pairs read, or a negative error (then the game's spacing, whatever the setting) */
 EXPORT int hdui_bigfont(const char *path) {
-    free(g_bfo); free(g_bfa); free(g_bfk); g_bfo = g_bfa = NULL; g_bfk = NULL; g_nbfk = 0;
+    free(g_bfo); free(g_bfa); free(g_bfl); free(g_bfk); g_bfo = g_bfa = g_bfl = NULL; g_bfk = NULL; g_nbfk = 0;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     char magic[4]; uint32_t n, np;
-    float *of = malloc(BIGCELLS * sizeof *of), *af = malloc(BIGCELLS * sizeof *af);
-    int ok = of && af && fread(magic, 1, 4, f) == 4 && !memcmp(magic, "HDBF", 4) && fread(&n, 4, 1, f) == 1 && n == BIGCELLS;
-    for (uint32_t i = 0; ok && i < n; i++) ok = fread(&of[i], 4, 1, f) == 1 && fread(&af[i], 4, 1, f) == 1;
+    float *of = malloc(BIGCELLS * sizeof *of), *af = malloc(BIGCELLS * sizeof *af), *lf = calloc(BIGCELLS, sizeof *lf);
+    int ok = of && af && lf && fread(magic, 1, 4, f) == 4 && (!memcmp(magic, "HDBF", 4) || !memcmp(magic, "HDB2", 4)) && fread(&n, 4, 1, f) == 1 && n == BIGCELLS;
+    int v2 = ok && !memcmp(magic, "HDB2", 4);   /* (HDB2: each cell's lift too) */
+    for (uint32_t i = 0; ok && i < n; i++) ok = fread(&of[i], 4, 1, f) == 1 && fread(&af[i], 4, 1, f) == 1 && (!v2 || fread(&lf[i], 4, 1, f) == 1);
     ok = ok && fread(&np, 4, 1, f) == 1 && np < 1u << 20;
     bkern_t *k = ok ? malloc((np ? np : 1) * sizeof *k) : NULL;
     for (uint32_t i = 0; ok && k && i < np; i++) ok = fread(&k[i].a, 2, 1, f) == 1 && fread(&k[i].b, 2, 1, f) == 1 && fread(&k[i].k, 4, 1, f) == 1;
     fclose(f);
-    if (!ok || !k) { free(of); free(af); free(k); return -2; }
-    g_bfo = of; g_bfa = af; g_bfk = k; g_nbfk = np;
+    if (!ok || !k) { free(of); free(af); free(lf); free(k); return -2; }
+    g_bfo = of; g_bfa = af; g_bfl = lf; g_bfk = k; g_nbfk = np;
     return (int)np;
 }
 
