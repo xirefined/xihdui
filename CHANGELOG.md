@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.4
+
+- The shared state block's version is read once: 0.12.3 read it from the DLL's file name every frame, which takes
+  Windows' loader lock (a wait in the game's thread).
+
 ## 0.12.3
 
 - Other addons can read hdui's state: a shared-memory block `Local\hdui_state_<process id>` (abi 1; whether hdui is

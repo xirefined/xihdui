@@ -3009,9 +3009,14 @@ typedef struct {
     int32_t wfx_steps_per_tick;   /* WFX_M while wfx_hdui, else 0 */
     char version[16];        /* hdui's version, from its file name ("0.12.3") */
 } hdui_state_t;
-static hdui_state_t *g_st; static HANDLE g_st_map;
+static hdui_state_t *g_st; static HANDLE g_st_map; static char g_st_ver[16];
 static void state_write(int live) {
     if (!g_st) {
+        /* (the version from this DLL's file name, once: GetModuleFileName takes the loader lock) */
+        char path[MAX_PATH]; HMODULE self = NULL;
+        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)state_write, &self);
+        const char *v = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '-') : NULL;
+        if (v) { snprintf(g_st_ver, sizeof g_st_ver, "%s", v + 1); char *d = strstr(g_st_ver, ".dll"); if (d) *d = 0; }
         char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());
         g_st_map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, 4096, name);
         if (!g_st_map) return;
@@ -3023,14 +3028,7 @@ static void state_write(int live) {
     g_st->abi = 1; g_st->size = sizeof *g_st; g_st->live = live; g_st->frame = g_frame;
     g_st->winspeed = g_wfx_speed; g_st->wfx_hdui = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
     g_st->wfx_steps_per_tick = live && g_wfx_on ? WFX_M : 0;
-    if (!g_st->version[0] || live) {
-        char path[MAX_PATH]; HMODULE self = NULL;
-        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)state_write, &self);
-        const char *v = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '-') : NULL;
-        char ver[16] = { 0 };
-        if (v) { snprintf(ver, sizeof ver, "%s", v + 1); char *d = strstr(ver, ".dll"); if (d) *d = 0; }
-        memcpy(g_st->version, ver, sizeof ver);
-    }
+    if (live) memcpy(g_st->version, g_st_ver, sizeof g_st_ver);
     MemoryBarrier(); g_st->seq = q + 1;
 }
 
