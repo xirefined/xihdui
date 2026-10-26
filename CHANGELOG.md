@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.7
+
+- The macro book's button labels have the command menu labels' soft drop shadow (the game draws none under them;
+  under the command menu's it draws a faint copy two pixels right and down, which hdui softens): drawn the same.
+
 ## 0.10.6
 
 - The macro book's buttons are lettered in the menus' own font (Nimbus Sans L Bold Italic), as the other menu

@@ -1853,12 +1853,17 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * it), as it was when the whole menu was drawn small and stretched, so the label sits in its button. */
         DWORD a0 = g_run[0].v[0].c >> 24;
         int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
+        /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
+         * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label */
+        int shadowed = !soft && g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == SET_MACRO;
+        if (shadowed) passes = 10;
         /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
         g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;
         g_defer = g_nudge_extra > 0 && !foreign;   /* (drawn after the names: see defer_draw) */
         ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
         for (int p = 0; p < passes; p++) {
-            float sx0 = soft ? (p % 3 - 1) * 0.7f : 0, sy0 = soft ? (p / 3 - 1) * 0.7f : 0;
+            int sh = shadowed && p < 9;              /* (the macro book's shadow passes, then its label) */
+            float sx0 = soft || sh ? (p % 3 - 1) * 0.7f + (sh ? 2 : 0) : 0, sy0 = soft || sh ? (p / 3 - 1) * 0.7f + (sh ? 2 : 0) : 0;
             for (int layer = 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
                 for (int i = 0; i < n; i++) {
                     const elem_t *e = &g_run[i];
@@ -1880,9 +1885,10 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     }
                     vtx_t src = e->v[0];
                     if (soft) src.c = (src.c & 0xffffff) | ((a0 / 10) << 24);   /* together, lighter than the game's */
+                    if (sh) src.c = 0x00808080 | ((0x31 / 10) << 24);
                     add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
                              sl[0] / g_aw, sl[1] / g_ah, (sl[0] + sl[2]) / g_aw, (sl[1] + sl[3]) / g_ah, &src);
-                    if (layer && !p) g_stats_glyphs++;
+                    if (layer && p == passes - 1) g_stats_glyphs++;
                 }
                 draw_batch(d, &g_batch);
             }
