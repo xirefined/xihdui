@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.8
+
+- The red flags (beside the macro book and command menus, the Target window's sides): their faces carried the game's
+  texel speckle, which enlarged read as blotches. Each face is now a smooth surface fitted to the game's colours on
+  it; the shaded one has three (its lit upper face, the dark red crease, its lit lower face), meeting softly, where
+  the crease had come out as a hard black line.
+
 ## 0.10.7
 
 - The macro book's button labels have the command menu labels' soft drop shadow (the game draws none under them;

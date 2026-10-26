@@ -180,24 +180,34 @@ def icons(p, sh):
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------
+def soften(rgb, sigma):
+    """a gentle blur (sigma in pixels), so faces fitted apart meet softly"""
+    r = max(1, int(sigma * 3)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    pad = np.pad(rgb, ((r, r), (r, r), (0, 0)), mode='edge')
+    h = sum(k[i] * pad[:, i:i + rgb.shape[1]] for i in range(2 * r + 1))
+    return sum(k[i] * h[i:i + rgb.shape[0]] for i in range(2 * r + 1))
+
 def parts(p, sh):
-    """the red flags on either side of the target window, as the game's (faithful_face): crisp outlines, each face the
-    game's colours and texture, a thin edge in the game's own edge colour"""
+    """the red flags on either side of the target window (and the menus' sides), as the game's: crisp outlines, each
+    face a smooth surface fitted to the game's colours on it (none of its texel speckle: enlarged, it read as blotches),
+    a thin edge in the game's own edge colour"""
     S = sh.S
     # the flat one
     x0, y0, W, H = 39, 35, 21, 12
     out = poly(S, x0, y0, W, H, [(40, 36), (58.4, 40.7), (40, 46)])
     inner = poly(S, x0, y0, W, H, [(40.5, 36.8), (57.3, 40.7), (40.5, 45.2)])
-    face = faithful_face(p, S, x0, y0, W, H, [[(40, 36), (58.4, 40.7), (40, 46)]])
+    face = faithful_face(p, S, x0, y0, W, H, [[(40, 36), (58.4, 40.7), (40, 46)]], detail=0)
     sh.clear(39.5, 35.5, 59.5, 46.5)
     sh.put(layers((out, edge_rgb(p, 39, 35, 60, 47)), (inner, face)), x0, y0)
-    # the shaded one (jutting from the target window): its upper and lower faces, the crease between them the game's
-    # (the game's two-texel stub at its back is left out: drawn crisp, it reads as a stem)
+    # the shaded one (jutting from the target window): a lit upper face, the dark red crease (the game's rows 55-56),
+    # a lit lower face, each fitted to the game's colours on it, meeting softly (the game's two-texel stub at its back
+    # is left out: drawn crisp, it reads as a stem)
     x0, y0, W, H = 35, 49, 27, 13
-    tip, axis = (60.4, 55.7), 55.7
+    tip, c0, c1 = (60.4, 55.7), 55.0, 56.9
     out = poly(S, x0, y0, W, H, [(40, 50), tip, (40, 61.2)])
     inner = poly(S, x0, y0, W, H, [(40.5, 50.8), (59.2, 55.7), (40.5, 60.4)])
-    face = faithful_face(p, S, x0, y0, W, H, [[(40, 50), tip, (40, axis)], [(40, axis), tip, (40, 61.2)]])
+    face = faithful_face(p, S, x0, y0, W, H, [[(40, 50), tip, (40, c0)], [(40, c0), tip, (40, c1)], [(40, c1), tip, (40, 61.2)]], detail=0)
+    face = soften(face, 0.35 * S)
     sh.clear(35.5, 49.5, 61.5, 61.5)
     sh.put(layers((out, edge_rgb(p, 39, 49, 62, 62)), (inner, face)), x0, y0)
     return ['the target window\'s flags']
