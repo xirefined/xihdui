@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.4
+
+- A chat row wholly above the window's clip is skipped too: the game's clip hides it, but hdui draws a letter with a
+  tail a little lower, so its tails could show at the window's top.
+
 ## 0.11.3
 
 - The chat log's top visible line was hidden: 0.11.1 hid any row the window's clip touched at its top, and the top

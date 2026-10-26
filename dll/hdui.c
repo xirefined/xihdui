@@ -2231,7 +2231,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             if (g_big_hd) {
                 D3DVIEWPORT8 vp;
                 g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
-                if (ok && (float)vp.Y - q[0].y > 0.4f * h && q[2].y > (float)vp.Y) return D3D_OK;
+                if (ok && (float)vp.Y - q[0].y > 0.4f * h) return D3D_OK;   /* (also one wholly above: drawn lower, its tails would show) */
             }
             static vtx_t c[4]; memcpy(c, q, sizeof c);
             float cu = (q[0].u + q[1].u) * 0.5f, cv = (q[0].v + q[2].v) * 0.5f;
@@ -2255,7 +2255,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             if (g_big_hd) {                             /* (in a row cut at its top, as the row's letters: not drawn) */
                 D3DVIEWPORT8 vp;
                 g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
-                if (ok && (float)vp.Y - g_bt[k].y0 > 0.4f * g_bt[k].w && g_bt[k].y0 + g_bt[k].w > (float)vp.Y) { g_bt_last = k; return D3D_OK; }
+                if (ok && (float)vp.Y - g_bt[k].y0 > 0.4f * g_bt[k].w) { g_bt_last = k; return D3D_OK; }
             }
             if (g_bt[k].code != BIG_ICON) {
                 float pen = g_bt[k].nx + big_step(g_bt[k].code, ' ', g_bt[k].w);
