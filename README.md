@@ -49,6 +49,6 @@ every test (two native harnesses on Windows' own Direct3D 8, a DXVK pass, and th
 
 ## Commands
 
-`/hdui` opens the settings. `/hdui status`, `/hdui help`, `/hdui sqex`, `/hdui reset`, `/hdui on|off`, and
+`/hdui` opens the settings. `/hdui status`, `/hdui help`, `/hdui sqex`, `/hdui reset`, `/hdui on|off` (hdui as a whole), and
 `/hdui <setting> <value>` for each setting (`/hdui help` lists them). `/hdui capture [frames]` records what the game
 draws, for looking into a problem. Settings are kept in `hdui.cfg`.

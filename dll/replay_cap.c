@@ -2,7 +2,7 @@
  * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
- * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
@@ -192,6 +192,10 @@ int main(int argc, char **argv) {
         void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
+        void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
+        if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));
+        void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");
+        if (active && !strcmp(k, "active")) active(atoi(v));
         int (*bigfont)(const char *) = (void *)GetProcAddress(m, "hdui_bigfont");
         if (bigfont && !strcmp(k, "bigfont")) printf("%d big-font kerning pairs\n", bigfont(v));
         if (!strcmp(k, "chatspacing")) { if (!strcmp(v, "sqex")) style(4, 1, -1000, -1); else style(4, 0, (float)atof(v), -1); }

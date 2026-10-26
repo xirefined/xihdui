@@ -12,12 +12,10 @@ local DEPTH_MAX = 10.0
 
 -- what each setting does, shown when the pointer rests on it
 local TIPS = {
-    enabled = 'Off: the game\'s own text, as if hdui were not loaded.',
-    layout = 'Letters drawn again from HD fonts (the fonts Square Enix\'s text was made from).\nOff: the game\'s own letters and layout, only sharper.',
-    canvas = 'Menus, the chat log, the party list and the map drawn at your screen\'s resolution instead of small and stretched.\nThe Menus tab needs this on.',
+    active = 'Off: hdui does nothing at all, as if it were not loaded (for comparing with the game).',
+    hdart = 'Off: none of hdui\'s art: the game\'s own textures, fonts and letter places. What is not art stays: the Help line\'s scroll, the network window\'s options, the button hints.',
     size = 'Relative to the game\'s size. Text grows upward from its baseline.',
     dmgsize = 'Relative to the game\'s size. Numbers grow upward from their baseline.',
-    smooth = 'Window frames, the compass, icons and buttons drawn smoothly at full resolution, as they looked when the game stretched its small menus.\nOff: every texel shows sharply, and with it the game\'s dithered shading.',
     nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
     netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
     netarrows = 'The green glass arrows beside the connection numbers; a glint runs along them as data is sent.',
@@ -255,10 +253,6 @@ function ui.render(imgui, env)
                 if (imgui.BeginTabItem(g .. '##hdui_tab_' .. g, nil)) then
                     local note = env.core.group_notes and env.core.group_notes[g];
                     if (note ~= nil) then imgui.TextWrapped(note); imgui.Spacing(); end
-                    if (env.core.canvas_groups and env.core.canvas_groups[g] and env.core.values.canvas ~= 'on') then
-                        imgui.TextDisabled('These take effect with "Menus at full resolution" on (General).');
-                        imgui.Spacing();
-                    end
                     for _, s in ipairs(env.core.settings) do
                         if (s.group == g and draw[s.kind] ~= nil) then
                             draw[s.kind](imgui, env, s);

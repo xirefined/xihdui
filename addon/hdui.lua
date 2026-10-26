@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.10.10';
+addon.version   = '0.11.0';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -32,6 +32,8 @@ ffi.cdef[[
     void hdui_layout(int on, int sqex, float tracking);
     void hdui_style(int set, int sqex, float tracking, float size);
     void hdui_canvas(int on);
+    void hdui_active(int on);
+    void hdui_hdart(int on);
     void hdui_glyphs(int natural);
     void hdui_net(float size, int show);
     int hdui_textures(const char* path);
@@ -155,8 +157,8 @@ local function status()
     else
         lines[#lines + 1] = 'The game\'s font sheet has not been drawn yet; it will be once a name is on screen.';
     end
-    if (core.values.canvas ~= 'on') then
-        lines[#lines + 1] = 'Menus are drawn the game\'s way (small, then stretched).';
+    if (core.values.active ~= 'on') then
+        lines[#lines + 1] = 'hdui is off: the game is drawn as if hdui were not loaded.';
     elseif (c[2] == 1 and c[5] > 0) then
         lines[#lines + 1] = ('Menus are drawn at %dx%d instead of %dx%d.'):fmt(c[5], c[6], c[3], c[4]);
     else
@@ -212,7 +214,7 @@ end
 
 local function help()
     say('Type /hdui to open the settings window. Commands:');
-    say('/hdui status, /hdui on | off, /hdui sqex (Square Enix\'s look in HD), /hdui reset (hdui\'s defaults)');
+    say('/hdui status, /hdui on | off (hdui as a whole), /hdui sqex (Square Enix\'s look in HD), /hdui reset (hdui\'s defaults)');
     say('/hdui capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text hdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
         say(('/hdui %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
@@ -286,7 +288,7 @@ local function run(args)
     elseif (cmd == 'help') then
         help();
     elseif (cmd == 'on' or cmd == 'off') then
-        say((core.set(lib, 'enabled', cmd)));
+        say((core.set(lib, 'active', cmd)));
         save();
     elseif (cmd == 'sqex') then
         for k, v in pairs(core.preset_sqex) do core.set(lib, k, v); end

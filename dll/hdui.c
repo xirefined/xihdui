@@ -153,6 +153,11 @@ static void net_frame(void) {                    /* at Present: this frame's ext
 }
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
+/* g_active 0: hdui does nothing (every hook straight through to the game's device, the canvas off): the game as if
+ * hdui were not loaded. g_hdart 0: none of hdui's art (no replacement textures, no HD letters: the game's own text,
+ * where the game puts it, its big font untouched); what is not art stays (the menu canvas, the Help line's scroll,
+ * the network window's options and numbers, the hint buttons) */
+static int g_active = 1, g_hdart = 1;
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
 static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
 static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
@@ -363,9 +368,9 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
     int want = g_on_swap && g_hd && g_rt_full && g_tex0 && recognise(g_tex0);
     g_swapped = want;
     if (want) g_stats_swaps++;
-    IDirect3DBaseTexture8 *t = want ? (IDirect3DBaseTexture8 *)g_hd : g_tex0;
+    IDirect3DBaseTexture8 *t = want && g_hdart ? (IDirect3DBaseTexture8 *)g_hd : g_tex0;   /* (no art: the game's sheet) */
     g_text_set = -1; g_bound_repl = -1;
-    if (!want && g_on_swap && g_canvas_pass && g_tex0) {   /* every replacement is menu art: only the canvas is looked at */
+    if (!want && g_on_swap && g_hdart && g_canvas_pass && g_tex0) {   /* every replacement is menu art: only the canvas is looked at */
         IDirect3DBaseTexture8 *r = replacement(g_tex0);
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
         if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].bars == 3 && g_cursor_style && g_repl[g_repl_idx].extra)   /* (the cursor's other style) */
@@ -494,6 +499,7 @@ static void set_tex0(IDirect3DBaseTexture8 *t) {
 }
 
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
+    if (!g_active) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
@@ -508,6 +514,7 @@ static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
 
 /* the game gets back what it bound, not our HD sheet (code that saves and restores stage 0 would rebind ours) */
 static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 **out) {
+    if (!g_active) return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
     if (stage == 0 && out && g_tex0 && g_bound0 != g_tex0) { *out = g_tex0; IDirect3DBaseTexture8_AddRef(g_tex0); return D3D_OK; }
     return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
 }
@@ -515,6 +522,7 @@ static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
 /* a state block sets states and textures without going through the setters: draw what is held first, then see what
  * stage 0 holds now (a block recorded while swapped holds our sheet: the game's is still the one it meant) */
 static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token) {
+    if (!g_active) return ORIG(ApplySB_t, V_APPLYSB)(self, token);
     cap("B %lu\n", (unsigned long)token);
     FLUSH(self);
     HRESULT hr = ORIG(ApplySB_t, V_APPLYSB)(self, token);
@@ -533,6 +541,7 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
 }
 
 static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSurface8 *rt, IDirect3DSurface8 *z) {
+    if (!g_active) return ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
     defer_draw(self);                              /* the scene's damage numbers, before it is left */
@@ -658,6 +667,7 @@ static void after_draw(IDirect3DDevice8 *d, struct saved s) {
 }
 
 static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT start, UINT count) {
+    if (!g_active) return ORIG(DP_t, V_DP)(self, pt, start, count);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DP", pt, count, NULL, 0, start, 0);
@@ -667,6 +677,7 @@ static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT
     return hr;
 }
 static HRESULT __stdcall hk_DIP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIndex, UINT numV, UINT startIndex, UINT count) {
+    if (!g_active) return ORIG(DIP_t, V_DIP)(self, pt, minIndex, numV, startIndex, count);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DIP", pt, count, NULL, 0, minIndex, numV);
@@ -980,10 +991,10 @@ static float *g_bfo, *g_bfa;                /* origins, advances (NULL: not load
 static float *g_bfl;                        /* lifts: how far each cell's letter is drawn above its place (texels), so a
                                              * tail fits in its cell; its quad is drawn that much lower (NULL: none) */
 /* how far a big-font cell (code: its cell + 32) is drawn lower, in the quad's units (h: its height, 32 texels) */
-static float big_lift(int code, float h) { int c = code - 32; return g_bfl && c >= 0 && c < BIGCELLS ? g_bfl[c] * h / 32 : 0; }
+static float big_lift(int code, float h) { int c = code - 32; return g_hdart && g_bfl && c >= 0 && c < BIGCELLS ? g_bfl[c] * h / 32 : 0; }
 typedef struct { uint16_t a, b; float k; } bkern_t;
 static bkern_t *g_bfk; static uint32_t g_nbfk;
-static int big_font(void) { return g_bfo && !g_sqex[STYLE_BIG]; }
+static int big_font(void) { return g_hdart && g_bfo && !g_sqex[STYLE_BIG]; }
 static float big_kern(int a, int b) {
     uint32_t lo = 0, hi = g_nbfk, key = (uint32_t)a << 16 | (uint32_t)b;
     while (lo < hi) {
@@ -1712,13 +1723,16 @@ static void flush_impl(IDirect3DDevice8 *d) {
         for (int i = 0; i < n; i++) {
             const vtx_t *q = g_run[i].v;
             if (g_run[i].tex) { draw_icon(d, g_run[i].tex, g_run[i].aref, q, 0, 1); continue; }
-            ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_hd);
+            ORIG(SetTex_t, V_SETTEX)(d, 0, g_hdart || !g_font ? (IDirect3DBaseTexture8 *)g_hd : g_font);
             draw_quad(d, q[0].x, q[0].y, q[1].x, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q);
         }
     } else {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        /* (without the art: the game's letters where the game put them, but for the network window's (its options:
+         * hidden, renamed, scaled, which hdui draws) and a hint's button, below) */
+        int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
         /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
          * sits left of it, and a little high) */
         if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
@@ -1833,6 +1847,16 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 if (with_colon && gd[1] >= 0) { const glyph_t *C = &g_gl[gd[1]]; dy1 = ((C->oy - C->is[3] * 0.5f) * k - hm) * ey[1]; }
             }
             g_hint_key_x = g_run[0].v[1].x; g_hint_key_bl = g_run[0].bl; g_hint_key_frame = g_frame;
+            if (pg >= 0) art_run = 1;
+        }
+        if (!art_run) {
+            for (int i = 0; i < n; i++) {
+                const vtx_t *q = g_run[i].v;
+                if (g_run[i].tex) { draw_icon(d, g_run[i].tex, g_run[i].aref, q, 0, 1); continue; }
+                ORIG(SetTex_t, V_SETTEX)(d, 0, g_font ? g_font : g_tex0);   /* (the game's font sheet) */
+                draw_quad(d, q[0].x, q[0].y, q[1].x, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q);
+            }
+            goto done;
         }
         /* the network panel's numbers (S, R, the %): the only menu text the game draws at alpha 0x90, in the top
          * right of the canvas. They can be made smaller (toward their right edge, on their baseline) or hidden. */
@@ -2098,7 +2122,9 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 /* the big font's lines being laid out in the font's spacing (see hk_DPUP), one a row: the last letter's place, the
  * game's (gx) and hdui's (nx), and its code (BIG_ICON: an auto-translate bracket's piece, drawn between letters) */
 #define BIG_ICON -1
-static struct { unsigned frame; float y0, w, gx, nx; int code; } g_bt[8]; static unsigned g_bti;
+static struct { unsigned frame; float y0, w, gx, nx; int code; float pnx; int pcode; } g_bt[8]; static unsigned g_bti;
+/* (pnx, pcode: the letter before the last: a letter the game draws where the last was, the text cursor's next (the
+ * cursor takes no room), goes from it) */
 static int g_bt_last = -1;                       /* the line the last draw was part of, for the next draw only */
 /* where the big font's letters were placed this frame (a ring): a letter drawn on a row out of its line's order (the
  * text cursor, drawn after its line) goes by the letter left of it there */
@@ -2117,6 +2143,7 @@ static int big_placed(float y0, float gx, float *nx) {
 }
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    if (!g_active) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     cap_up(pt, count, data, stride, nverts(pt, count));
     g_big_q = NULL;
     int bt_last = g_bt_last; g_bt_last = -1;
@@ -2145,15 +2172,19 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
              * advance: a letter on the same row, straight after the last). */
             float shift = 0;
             if (big_font()) {
-                int k = -1;
+                int k = -1, same = 0;
                 for (int i = 0; i < 8 && k < 0; i++)
                     if (g_bt[i].frame == g_frame && fabsf(g_bt[i].y0 - q[0].y) < 0.5f && fabsf(g_bt[i].w - w) < 0.01f &&
-                        q[0].x > g_bt[i].gx && q[0].x - g_bt[i].gx < 1.6f * w) k = i;
-                /* (after a bracket: the game's gap from it, as it does not change) */
-                float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) : g_bt[k].nx + big_step(g_bt[k].code, code, w);
+                        q[0].x > g_bt[i].gx - 0.01f && q[0].x - g_bt[i].gx < 1.6f * w) { k = i; same = q[0].x - g_bt[i].gx < 0.01f; }
+                /* (after a bracket: the game's gap from it, as it does not change; where the last letter was, the text
+                 * cursor's next: from the letter before the cursor, as the cursor takes no room) */
+                float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) :
+                           same ? (g_bt[k].pcode > 0 ? g_bt[k].pnx + big_step(g_bt[k].pcode, code, w) : g_bt[k].nx) :
+                           g_bt[k].nx + big_step(g_bt[k].code, code, w);
                 if (k < 0) big_placed(q[0].y, q[0].x, &nx);   /* (not after the last on its row: by the letter left of it) */
                 g_bp[g_bpi % BIGPLACED].frame = g_frame; g_bp[g_bpi % BIGPLACED].y0 = q[0].y; g_bp[g_bpi % BIGPLACED].gx = q[0].x; g_bp[g_bpi % BIGPLACED].nx = nx; g_bpi++;
-                if (k < 0) k = g_bti++ & 7;
+                if (k < 0) { k = g_bti++ & 7; g_bt[k].pcode = 0; }
+                else if (!same) { g_bt[k].pnx = g_bt[k].nx; g_bt[k].pcode = g_bt[k].code; }
                 g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code;
                 g_bt_last = k;
                 shift = nx - q[0].x;
@@ -2165,8 +2196,14 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             }
             g_big_q = q;
             float lift = big_lift(code, h);             /* (a letter raised in its HD cell for its tail: drawn lower) */
+            /* The text cursor (a |, drawn where the next letter starts, taking no room): centred on the gap between
+             * the two letters, not over the next one's edge (its pen there: half its advance left, in either spacing;
+             * the pen chain is not moved, so nothing after it moves as it blinks) */
+            if (g_hdart && g_bfo && code == '|' && !isnan(g_bfo['|' - 32]))
+                shift -= ((big_font() ? 0 : g_bfo['|' - 32]) + g_bfa['|' - 32] * 0.5f + 2.0f) * w / 32;   /* (2: clear of the next letter's ink, which starts a texel or so past its pen) */
             /* (each letter sampled half an HD texel inside its cell: a letter whose ink reaches its cell's edge, the
              * g's bowl, does not show at the edge of its neighbour's quad, now that quads land anywhere) */
+            if (!g_hdart) goto big_done;              /* (no art: the game's letter, as it is) */
             static vtx_t c[4]; memcpy(c, q, sizeof c);
             float cu = (q[0].u + q[1].u) * 0.5f, cv = (q[0].v + q[2].v) * 0.5f;
             for (int i = 0; i < 4; i++) {
@@ -2178,6 +2215,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 c[i].x += shift; c[i].y += lift;
             }
             data = c;
+        big_done:;
         } else if (bt_last >= 0 && w <= 16.5f && h <= 16.5f && fabsf(q[0].y - g_bt[bt_last].y0) < 0.5f && g_bt[bt_last].frame == g_frame &&
                    q[0].x >= g_bt[bt_last].gx && q[0].x - g_bt[bt_last].gx < 1.6f * g_bt[bt_last].w && big_font()) {
             /* An auto-translate bracket (green before a phrase, red after it): drawn between the letters, as two
@@ -2707,6 +2745,7 @@ game:
     return hr;
 }
 static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIdx, UINT numV, UINT count, const void *idx, D3DFORMAT ifmt, const void *data, UINT stride) {
+    if (!g_active) return ORIG(DIPUP_t, V_DIPUP)(self, pt, minIdx, numV, count, idx, ifmt, data, stride);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DIPUP", pt, count, data ? (const uint8_t *)data + (size_t)minIdx * stride : NULL, stride, minIdx, numV);
@@ -2716,20 +2755,27 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
     return hr;
 }
 
-static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) { cap("E\n"); FLUSH(self); defer_draw(self); return ORIG(Scene_t, V_ENDSCENE)(self); }
+static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) {
+    if (!g_active) return ORIG(Scene_t, V_ENDSCENE)(self);
+    cap("E\n"); FLUSH(self); defer_draw(self); return ORIG(Scene_t, V_ENDSCENE)(self);
+}
 static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
+    if (!g_active) return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
     cap("C %lu %lu %08lx %g %lu\n", (unsigned long)n, (unsigned long)f, (unsigned long)c, z, (unsigned long)st);
     FLUSH(self); return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
 }
 static HRESULT __stdcall hk_SetTransform(IDirect3DDevice8 *self, D3DTRANSFORMSTATETYPE t, const D3DMATRIX *m) {
+    if (!g_active) return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
     if (g_cap && m) { cap("X %d", (int)t); for (int i = 0; i < 16; i++) cap(" %g", ((const float *)m)[i]); cap("\n"); }
     FLUSH(self); return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
 }
 static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) {
+    if (!g_active) return ORIG(SetVP_t, V_SETVP)(self, vp);
     if (vp) cap("W %lu %lu %lu %lu %g %g\n", vp->X, vp->Y, vp->Width, vp->Height, vp->MinZ, vp->MaxZ);
     FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
 /* state changes draw the collected name first, unless they set what is already set */
 static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTATETYPE st, DWORD v) {
+    if (!g_active) return ORIG(SetRS_t, V_SETRS)(self, st, v);
     cap("R %d %lu\n", (int)st, (unsigned long)v);
     /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
     int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
@@ -2743,6 +2789,7 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
     return ORIG(SetRS_t, V_SETRS)(self, st, v);
 }
 static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD stage, D3DTEXTURESTAGESTATETYPE t, DWORD v) {
+    if (!g_active) return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
     cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
@@ -2753,8 +2800,12 @@ static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD s
     return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
 }
 typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
-static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) { cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h); }
+static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) {
+    if (!g_active) return ORIG(SetPS_t, V_SETPS)(self, h);
+    cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h);
+}
 static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
+    if (!g_active) return ORIG(SetVS_t, V_SETVS)(self, h);
     cap("V %lu\n", (unsigned long)h);
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
@@ -2766,6 +2817,7 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
 }
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    if (!g_active) return ORIG(Present_t, V_PRESENT)(self, a, b, w, r);
     FLUSH(self);
     g_ndg = g_ndv = 0;                           /* (drawn at EndScene; none is drawn outside a scene) */
     cap("F\n");
@@ -3035,7 +3087,26 @@ EXPORT void *hdui_debug_bound(DWORD stage) {
 }
 
 /* the menu canvas at 4x on / off (takes effect at the next Present) */
-EXPORT void hdui_canvas(int on) { g_canvas_on = on ? 1 : 0; hdui_canvas_enable(g_canvas_on); }
+EXPORT void hdui_canvas(int on) { g_canvas_on = on ? 1 : 0; if (g_active) hdui_canvas_enable(g_canvas_on); }
+
+/* hdui on (1) or doing nothing (0: every hook straight through, the canvas off, the game's own texture back on stage
+ * 0: the game as if hdui were not loaded). Called between frames (from the addon). */
+EXPORT void hdui_active(int on) {
+    on = on ? 1 : 0;
+    if (on == g_active) return;
+    if (!on) {
+        if (g_dev && g_nrun && !g_in_flush) { g_why = "hdui turned off"; sync(g_dev); }
+        if (g_dev && g_tex0 && g_bound0 != g_tex0) ORIG(SetTex_t, V_SETTEX)(g_dev, 0, g_tex0);
+        g_bound0 = g_tex0; g_swapped = 0; g_text_set = -1; g_bound_repl = -1;
+        hdui_canvas_enable(0);
+        g_active = 0;
+    } else {
+        g_active = 1;
+        hdui_canvas_enable(g_canvas_on);
+    }
+}
+/* hdui's art (1), or none of it (0): see g_hdart */
+EXPORT void hdui_hdart(int on) { g_hdart = on ? 1 : 0; rcache_release(); }
 
 /* swap: use the HD sheet; top: 0 normal depth test, 1 nudge names `nudge` world units toward the camera, 2 always
  * on top; mips: trilinear filtering of the HD sheet. -1 (or a negative nudge) = unchanged */

@@ -144,18 +144,12 @@ end
 -- the command (/hdui <key> <value>); old keys from earlier versions keep working.
 core.settings = {
     -- General
-    { key = 'enabled', group = 'General', label = 'HD text', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_config(v == 'on' and 1 or 0, -1, -1, -1); end,
-      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own text)'; end },
-    { key = 'layout', group = 'General', label = 'Letters from HD fonts', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_layout(v == 'on' and 1 or 0, -1, -1000); end,
-      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own letters, only sharper)'; end },
-    { key = 'canvas', group = 'General', label = 'Menus at full resolution', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_canvas(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on' or 'off (drawn the game\'s way: small, then stretched)'; end },
-    { key = 'smooth', group = 'General', label = 'Smooth window art', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_smooth(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on (smoothed, as the game\'s own stretch did)' or 'off (every texel shows, dithering too)'; end },
+    { key = 'active', group = 'General', label = 'hdui', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'on' or 'off (the game as if hdui were not loaded: nothing it does, until turned on again)'; end },
+    { key = 'hdart', group = 'General', label = 'HD art and fonts', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_hdart(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own textures and letters, where the game puts them; the Help scroll, the network window\'s options and the button hints still work)'; end },
     -- Names
     { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
       apply = function (lib, v) nameplate('mode ' .. v); end,
@@ -196,7 +190,7 @@ core.settings = {
       apply = apply_spacing(LABELS), words = spacing_words },
     { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = 'sqex', extra = 0, check = check_spacing,
       apply = apply_spacing(BIG), words = spacing_words },
-    { key = 'wordspace', group = 'Menus', label = 'Split run-together words (experimental)', default = 'on', check = check_onoff,
+    { key = 'wordspace', group = 'Menus', label = 'Split run-together words (experimental)', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (a space before a capital after a small letter: "Master Levels", "Port Bastok")' or 'off (as the game writes them: "MasterLevels")'; end },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
@@ -255,11 +249,9 @@ for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.ch
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
 core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
--- the tabs drawn on the menu canvas: they take effect only with "Menus at full resolution" on
-core.canvas_groups = { Menus = true, ['Button hints'] = true, Network = true };
 -- what each group covers, at the top of its tab
 core.group_notes = {
-    General = 'hdui draws the game\'s text again in HD. Every change here takes effect at once and is remembered.',
+    General = 'hdui as a whole, and its art. Every change here takes effect at once and is remembered.',
     Names = 'The names over players, NPCs and monsters.',
     ['Damage numbers'] = 'The numbers that pop up in battle.',
     Menus = 'Menus, the party list, the status windows, the clock and the map.',

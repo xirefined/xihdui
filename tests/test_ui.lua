@@ -88,7 +88,8 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     ui.render(im, env(mocklib()))
     t.eq(im.begun, 1); t.eq(im.ended, 1); t.eq(im.depth, 0, 'Indent/Unindent balanced')
     for _, g in ipairs(core.groups) do t.ok(has(im, 'tab', g), 'tab ' .. g) end
-    t.ok(has(im, 'checkbox', 'Menus at full resolution'), 'canvas checkbox')
+    t.ok(has(im, 'checkbox', 'hdui##active'), 'the master switch')
+    t.ok(has(im, 'checkbox', 'HD art and fonts##hdart'), 'the art switch')
     t.ok(has(im, 'radio', 'Square Enix\'s spacing##spacing'), 'name spacing radio')
     t.ok(has(im, 'slider', 'Extra space##spacing'), 'name spacing slider (font spacing is the default)')
     t.ok(not has(im, 'slider', 'Extra space##menuspacing'), 'no menu slider while menus use Square Enix spacing')
@@ -96,18 +97,12 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     t.ok(has(im, 'disabled', 'status line'), 'status shown')
 end)
 
-t.case('each tab says what it covers; the Menus tab says when it cannot take effect', function ()
+t.case('each tab says what it covers', function ()
     core.reset_values()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     ui.render(im, env(mocklib()))
     for _, g in ipairs(core.groups) do t.ok(has(im, 'wrapped', core.group_notes[g]), 'note for ' .. g) end
-    t.ok(not has(im, 'disabled', 'Menus at full resolution'), 'no notice while the canvas is on')
-    t.ok(has(im, 'checkbox', 'HD fonts##layout'), 'HD fonts is a general setting')
     t.ok(has(im, 'radio', 'The font\'s own##glyphs'), 'symbol choices')
-    core.set(nil, 'canvas', 'off')
-    im = fake_imgui(); im.open_tabs['*'] = true
-    ui.render(im, env(mocklib()))
-    t.ok(has(im, 'disabled', 'Menus at full resolution'), 'notice with the canvas off')
 end)
 
 t.case('every name mode has its button, and choosing one sets it', function ()
@@ -121,20 +116,6 @@ t.case('every name mode has its button, and choosing one sets it', function ()
     im.clicks['No NPCs, nor mine##namemode'] = true
     ui.render(im, env(mocklib()))
     t.eq(core.values.namemode, 'hidenpcself')
-end)
-
-t.case('the tabs drawn on the menu canvas each say when they cannot take effect', function ()
-    core.reset_values(); core.set(nil, 'canvas', 'off')
-    local n = 0
-    for _, g in ipairs(core.groups) do
-        local im = fake_imgui(); im.open_tabs[g .. '##hdui_tab_' .. g] = true; ui.open[1] = true
-        ui.render(im, env(mocklib()))
-        local shown = has(im, 'disabled', 'Menus at full resolution')
-        t.eq(shown, core.canvas_groups[g] == true, g)
-        if (shown) then n = n + 1 end
-    end
-    t.eq(n, 3, 'Menus, Button hints and Network')
-    core.reset_values()
 end)
 
 t.case('a choice click sets that value', function ()
@@ -152,10 +133,10 @@ t.case('clicks change settings, reach the DLL and save', function ()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     im.clicks['Square Enix\'s spacing##spacing'] = true
     im.clicks['Name size##size'] = 1.33
-    im.clicks['Menus at full resolution##canvas'] = false
+    im.clicks['HD art and fonts##hdart'] = false
     ui.render(im, e)
     t.eq(core.values.spacing, 'sqex'); t.eq(core.values.size, '1.35', 'size snaps to 0.05 steps')
-    t.eq(core.values.canvas, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
+    t.eq(core.values.hdart, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
     t.ok(#lib.calls == 3, 'three DLL calls')
 end)
 

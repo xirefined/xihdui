@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+- General has two switches in place of its four ("HD text", "Letters from HD fonts", "Menus at full resolution",
+  "Smooth window art", which no longer added up: with all four off the chat log was still hdui's):
+  - **hdui**: off, hdui does nothing at all, the game drawn as if it were not loaded (`/hdui off`, `/hdui on`).
+  - **HD art and fonts**: off, none of hdui's art: the game's own textures, its own letters where the game puts
+    them, its big font untouched. What is not art stays: the menu canvas, the Help line's scroll, the network
+    window's options (hidden, renamed, its numbers' size) and the button hints.
+  The menu canvas and smooth window art are always on now. Settings saved under the old names are dropped.
+- "Split run-together words" is off by default.
+- The chat input line's text cursor: the game draws it where the next letter starts, taking no room, over that
+  letter's edge. It is drawn centred on the gap between the letters instead, in either spacing, and the text after it
+  no longer jumps as it blinks in the font's spacing (that letter went by the cursor when it was drawn, by the letter
+  before it when it was not).
+
 ## 0.10.10
 
 - "Split run-together words" (Menus) is marked experimental: it goes by capitals alone, so it can split in odd places
