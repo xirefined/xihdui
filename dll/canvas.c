@@ -401,9 +401,16 @@ static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT
     return ORIG(Clear_t, Clear, self, n, s, f, c, z, st);
 }
 
+/* A state block must never hold a texture of hdui's: DXVK's d3d8 state blocks keep plain pointers (no reference),
+ * and the shadow is let go of whenever no stage needs it (canvas_tidy), so a block applied later would bind freed
+ * memory (a crash at login, 2026-10-26). While the game records one, its SetTexture calls go to the recorder as the
+ * game made them (the canvas, not the shadow: ApplyStateBlock substitutes after); a capture of the device's state
+ * (CaptureStateBlock, CreateStateBlock) sees the game's textures, ours put back after. */
+static int g_sb_rec;
+int hdui_canvas_recording(void) { return g_sb_rec; }
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
     PASS(SetTex_t, SetTexture, self, stage, tex);
-    if (!g_active || stage >= NSTAGE) return ORIG(SetTex_t, SetTexture, self, stage, tex);
+    if (!g_active || stage >= NSTAGE || g_sb_rec) return ORIG(SetTex_t, SetTexture, self, stage, tex);
     g_game_tex[stage] = tex;
     if (tex && tex == (IDirect3DBaseTexture8 *)g_canvas_tex && g_on && g_ready && g_shadow_tex) {
         g_subst[stage] = 1;
@@ -662,10 +669,13 @@ static int g_sb_snapped;
 static HRESULT __stdcall hk_BeginStateBlock(IDirect3DDevice8 *self) {
     PASS(BeginSB_t, BeginStateBlock, self);
     if (g_active) { memcpy(g_sb_snap, g_vtbl, sizeof g_sb_snap); g_sb_snapped = 1; }
-    return ORIG(BeginSB_t, BeginStateBlock, self);
+    HRESULT hr = ORIG(BeginSB_t, BeginStateBlock, self);
+    if (SUCCEEDED(hr)) g_sb_rec = 1;
+    return hr;
 }
 static HRESULT __stdcall hk_EndStateBlock(IDirect3DDevice8 *self, DWORD *tok) {
     PASS(EndSB_t, EndStateBlock, self, tok);
+    g_sb_rec = 0;
     HRESULT hr = ORIG(EndSB_t, EndStateBlock, self, tok);
     if (g_active && g_sb_snapped) {
         int rewritten = 0;
@@ -673,6 +683,32 @@ static HRESULT __stdcall hk_EndStateBlock(IDirect3DDevice8 *self, DWORD *tok) {
         if (rewritten) LOG("f%u EndStateBlock rewrote %d vtable slots: restored\n", g_frame, rewritten);
     }
     g_sb_snapped = 0;
+    return hr;
+}
+
+/* a capture of the device's state: the game's own textures where the shadow stands in, for the capture only */
+typedef HRESULT(__stdcall *CaptureSB_t)(IDirect3DDevice8 *, DWORD);
+typedef HRESULT(__stdcall *CreateSB_t)(IDirect3DDevice8 *, D3DSTATEBLOCKTYPE, DWORD *);
+static int unswap_all(IDirect3DDevice8 *self) {
+    int n = 0;
+    for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) { ORIG(SetTex_t, SetTexture, self, s, g_game_tex[s]); n |= 1 << s; }
+    return n;
+}
+static void reswap(IDirect3DDevice8 *self, int n) {
+    for (DWORD s = 0; s < NSTAGE; s++) if (n & 1 << s) ORIG(SetTex_t, SetTexture, self, s, (IDirect3DBaseTexture8 *)g_shadow_tex);
+}
+static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok) {
+    PASS(CaptureSB_t, CaptureStateBlock, self, tok);
+    int n = g_active ? unswap_all(self) : 0;
+    HRESULT hr = ORIG(CaptureSB_t, CaptureStateBlock, self, tok);
+    reswap(self, n);
+    return hr;
+}
+static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLOCKTYPE type, DWORD *tok) {
+    PASS(CreateSB_t, CreateStateBlock, self, type, tok);
+    int n = g_active ? unswap_all(self) : 0;
+    HRESULT hr = ORIG(CreateSB_t, CreateStateBlock, self, type, tok);
+    reswap(self, n);
     return hr;
 }
 
@@ -708,6 +744,7 @@ static void set_hooks(void) {
     H(GetTexture, hk_GetTexture); H(SetTexture, hk_SetTexture); H(DrawPrimitive, hk_DP); H(DrawIndexedPrimitive, hk_DIP);
     H(DrawPrimitiveUP, hk_DPUP); H(DrawIndexedPrimitiveUP, hk_DIPUP);
     H(BeginStateBlock, hk_BeginStateBlock); H(EndStateBlock, hk_EndStateBlock);
+    H(CaptureStateBlock, hk_CaptureStateBlock); H(CreateStateBlock, hk_CreateStateBlock);
 #undef H
 }
 

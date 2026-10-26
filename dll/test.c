@@ -534,6 +534,30 @@ int main(int argc, char **argv) {
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
+    /* state blocks never hold hdui's textures: created and recorded while our sheet is bound, then hdui uninstalled
+     * (its sheet freed), they must bring back the game's (DXVK's d3d8 blocks keep plain pointers: ours would crash) */
+    {
+        CHECK(install(dev, argv[2], argv[3]) == 0, "install for the state blocks");
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        IDirect3DBaseTexture8 *hdnow = bound(dev);
+        DWORD sb_all = 0, sb_rec = 0;
+        HRESULT h1 = IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &sb_all);
+        IDirect3DDevice8_BeginStateBlock(dev);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        HRESULT h2 = IDirect3DDevice8_EndStateBlock(dev, &sb_rec);
+        CHECK(SUCCEEDED(h1) && SUCCEEDED(h2) && hdnow && hdnow != (IDirect3DBaseTexture8 *)font && bound(dev) == hdnow,
+              "state blocks made while the HD sheet is bound (it still is)");
+        CHECK(uninstall() == 0, "uninstall (the HD sheet let go of)");
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
+        IDirect3DDevice8_ApplyStateBlock(dev, sb_all);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "a created block brings back the game's sheet, not ours (%p)", (void *)bound(dev));
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
+        IDirect3DDevice8_ApplyStateBlock(dev, sb_rec);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "a recorded block brings back the game's sheet, not ours (%p)", (void *)bound(dev));
+        IDirect3DDevice8_DeleteStateBlock(dev, sb_all); IDirect3DDevice8_DeleteStateBlock(dev, sb_rec);
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+    }
+
     /* the shared state other addons read: live while installed and on, not when off or uninstalled */
     {
         char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());

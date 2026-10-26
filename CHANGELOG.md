@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.5
+
+- Fixed a crash at login. DXVK's d3d8 state blocks keep plain pointers to the textures they hold (no reference), and
+  a block the game made while hdui had one of its own textures bound (the HD sheet, a replacement, the menu canvas's
+  shadow) kept it; once hdui let go of it (the shadow is let go of whenever no stage needs it), the game applying
+  that block bound freed memory. State blocks now only ever get the game's textures: while the game records one, its
+  SetTexture calls go through unswapped, and a capture (CaptureStateBlock, CreateStateBlock) sees the game's textures,
+  hdui's put back after. Applying a block swaps in hdui's again, as before.
+
 ## 0.12.4
 
 - The shared state block's version is read once: 0.12.3 read it from the DLL's file name every frame, which takes

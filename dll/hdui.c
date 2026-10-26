@@ -36,7 +36,7 @@
 
 /* IDirect3DDevice8 vtable slots (IUnknown first) */
 enum { V_PRESENT = 15, V_SETRT = 31, V_ENDSCENE = 35, V_CLEAR = 36, V_SETXFORM = 37, V_SETVP = 40, V_SETRS = 50,
-       V_APPLYSB = 54, V_GETTEX = 60, V_SETTEX = 61, V_SETTSS = 63, V_DP = 70, V_DIP = 71, V_DPUP = 72, V_DIPUP = 73,
+       V_APPLYSB = 54, V_CAPTURESB = 55, V_CREATESB = 57, V_GETTEX = 60, V_SETTEX = 61, V_SETTSS = 63, V_DP = 70, V_DIP = 71, V_DPUP = 72, V_DIPUP = 73,
        V_SETVS = 76, V_SETPS = 88, V_COUNT = 89 };
 #define SLOTOF(m) (offsetof(IDirect3DDevice8Vtbl, m) / sizeof(void *))
 _Static_assert(SLOTOF(Present) == V_PRESENT && SLOTOF(SetRenderTarget) == V_SETRT && SLOTOF(EndScene) == V_ENDSCENE &&
@@ -45,7 +45,7 @@ _Static_assert(SLOTOF(Present) == V_PRESENT && SLOTOF(SetRenderTarget) == V_SETR
                SLOTOF(SetTexture) == V_SETTEX && SLOTOF(SetTextureStageState) == V_SETTSS && SLOTOF(DrawPrimitive) == V_DP &&
                SLOTOF(DrawIndexedPrimitive) == V_DIP && SLOTOF(DrawPrimitiveUP) == V_DPUP &&
                SLOTOF(DrawIndexedPrimitiveUP) == V_DIPUP && SLOTOF(SetVertexShader) == V_SETVS &&
-               SLOTOF(SetPixelShader) == V_SETPS, "IDirect3DDevice8 vtable slots");
+               SLOTOF(SetPixelShader) == V_SETPS && SLOTOF(CaptureStateBlock) == V_CAPTURESB && SLOTOF(CreateStateBlock) == V_CREATESB, "IDirect3DDevice8 vtable slots");
 
 typedef HRESULT(__stdcall *Present_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
 typedef HRESULT(__stdcall *SetRT_t)(IDirect3DDevice8 *, IDirect3DSurface8 *, IDirect3DSurface8 *);
@@ -506,8 +506,10 @@ static void set_tex0(IDirect3DBaseTexture8 *t) {
     g_tex0 = t;
 }
 
+int hdui_canvas_recording(void);                    /* canvas.c: the game is recording a state block */
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
-    if (!g_active || g_soft) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
+    /* (recording a state block: the game's texture as it is, never our sheet; see canvas.c's hk_SetTexture) */
+    if (!g_active || g_soft || hdui_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
@@ -525,6 +527,27 @@ static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
     if (!g_active || g_soft) return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
     if (stage == 0 && out && g_tex0 && g_bound0 != g_tex0) { *out = g_tex0; IDirect3DBaseTexture8_AddRef(g_tex0); return D3D_OK; }
     return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
+}
+
+/* a capture of the device's state into a state block: the game's own texture on stage 0, not our sheet, for the
+ * capture only (DXVK's d3d8 blocks hold no reference: one holding ours would bind freed memory once we let it go) */
+typedef HRESULT(__stdcall *CaptureSB_t)(IDirect3DDevice8 *, DWORD);
+typedef HRESULT(__stdcall *CreateSB_t)(IDirect3DDevice8 *, D3DSTATEBLOCKTYPE, DWORD *);
+static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok) {
+    if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
+    FLUSH(self);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
+    HRESULT hr = ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    return hr;
+}
+static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLOCKTYPE type, DWORD *tok) {
+    if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
+    FLUSH(self);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
+    HRESULT hr = ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    return hr;
 }
 
 /* a state block sets states and textures without going through the setters: draw what is held first, then see what
@@ -3245,7 +3268,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     if (ce && ce != -1) { release_textures(); g_dev = NULL; return -8; }
     hdui_canvas_enable(g_active && g_canvas_on);   /* (hdui off across a reload: the canvas stays off) */
     g_soft = 0;
-    patch(V_GETTEX, hk_GetTexture); patch(V_APPLYSB, hk_ApplyStateBlock); patch(V_SETPS, hk_SetPixelShader);
+    patch(V_GETTEX, hk_GetTexture); patch(V_APPLYSB, hk_ApplyStateBlock); patch(V_CAPTURESB, hk_CaptureStateBlock); patch(V_CREATESB, hk_CreateStateBlock); patch(V_SETPS, hk_SetPixelShader);
     patch(V_PRESENT, hk_Present); patch(V_SETRT, hk_SetRenderTarget); patch(V_SETTEX, hk_SetTexture);
     patch(V_DP, hk_DP); patch(V_DIP, hk_DIP); patch(V_DPUP, hk_DPUP); patch(V_DIPUP, hk_DIPUP);
     patch(V_ENDSCENE, hk_EndScene); patch(V_CLEAR, hk_Clear); patch(V_SETXFORM, hk_SetTransform); patch(V_SETVP, hk_SetViewport);
