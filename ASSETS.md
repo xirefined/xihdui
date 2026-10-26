@@ -83,7 +83,8 @@ Words used in the "made" column:
 
 | What | Made | How |
 |---|---|---|
-| Background stripes (both formats; also the title screens' faint overlay) | exact | the game's stripes at 4x |
+| Background stripes (both formats; also the title screens' faint overlay; window type 3's, its stripes in another order) | exact | the game's stripes at 4x |
+| Window type 3's frame | | the same pieces as type 1's (identical texels), so the same HD pieces |
 | Silver trim along the top, through the titles, along the bottom | drawn | a bright core as wide as the game's bright row, a soft glow over its dim rows |
 | Corner pieces | drawn | as the trim; a second copy without the upright edges for the corners the game fades |
 | Side pieces (the faint line down the sides) | drawn | left transparent |

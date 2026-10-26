@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2
+
+- Brackets in labels ("Window Settings (Shared)"): the game tilts the small font's brackets to go with its italic
+  letters, so hdui did not take them for letters; the "(" was left under "Shared" and the ")" at the game's place,
+  far to the right. A tilted quad of a glyph is read as the upright one it is tilted about.
+- Window type 3 in HD: its frame is type 1's (the same pieces), its background its own stripes, at 4x.
+- Captures note which game code made each draw ("# from" lines: return addresses into FFXiMain.dll), for finding
+  the game's own text routines. Only while capturing; nothing drawn changes.
+
 ## 0.9.1
 
 - The network arrows are the glass arrows again, with the glint that runs along them as data is sent. It is the

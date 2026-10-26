@@ -121,7 +121,8 @@ try {
             $pairs += @('out\ref\compass.tex', 'out\ui\compass.png')
         }
         $w1 = @{ win1bg = 'background'; hline = 'line'; hcorner = 'line'; win1side = 'clear'      # window type 1, recreated:
-                background = 'background'; hframe = 'line'; corner = 'line'; vframe = 'clear' }   # (its pieces come in two formats)
+                background = 'background'; hframe = 'line'; corner = 'line'; vframe = 'clear'     # (its pieces come in two formats)
+                win3bg = 'background' }   # window type 3: type 1's frame pieces, its own stripes
         $w1args = @($w1.Keys | Where-Object { Test-Path out\ref\$_.tex } | ForEach-Object { "$($w1[$_]):out\ref\$_.tex" })
         if ($w1args) {
             py ..\ui\window1.py out\ui @w1args | Out-Null

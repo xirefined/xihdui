@@ -450,6 +450,30 @@ static void cap_tex(DWORD stage, IDirect3DBaseTexture8 *t) {
     }
     fprintf(g_cap, "T %lu %p %u %u %lu %d\n", (unsigned long)stage, (void *)t, w, h, (unsigned long)fmt, t ? recognise(t) : 0);
 }
+/* "# from" after a draw: the game's code that made it, as offsets into FFXiMain.dll: values on the stack above
+ * this call that point just past a call instruction there (return addresses, the nearest first). For finding the
+ * game's own routines (which one draws a string): it does not change what is drawn, and only runs in a capture. */
+static void cap_callers(void) {
+    static uintptr_t lo, hi;
+    if (!lo) {
+        HMODULE m = GetModuleHandleA("FFXiMain.dll");
+        if (!m) return;
+        const IMAGE_NT_HEADERS *nh = (const IMAGE_NT_HEADERS *)((const uint8_t *)m + ((const IMAGE_DOS_HEADER *)m)->e_lfanew);
+        lo = (uintptr_t)m; hi = lo + nh->OptionalHeader.SizeOfImage;
+    }
+    const uint32_t *sp = (const uint32_t *)__builtin_frame_address(0);
+    int n = 0;
+    fputs("# from", g_cap);
+    for (int i = 0; i < 1024 && n < 10; i++) {           /* (2 KB up the stack: the callers' frames, all in use) */
+        uintptr_t v = sp[i];
+        if (v < lo + 0x1000 + 7 || v >= hi) continue;
+        const uint8_t *c = (const uint8_t *)v;
+        int call = c[-5] == 0xE8 || (c[-6] == 0xFF && (c[-5] & 0x38) == 0x10) || (c[-3] == 0xFF && (c[-2] & 0x38) == 0x10) ||
+                   (c[-2] == 0xFF && (c[-1] & 0x38) == 0x10) || (c[-7] == 0xFF && (c[-6] & 0x38) == 0x10);
+        if (call) { fprintf(g_cap, " %lx", (unsigned long)(v - lo)); n++; }
+    }
+    fputc('\n', g_cap);
+}
 static void cap_up(D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride, UINT nv) {
     if (!g_cap) return;
     DWORD fvf = 0; IDirect3DDevice8_GetVertexShader(g_dev, &fvf);
@@ -457,6 +481,7 @@ static void cap_up(D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT strid
     const DWORD *w = data;
     for (UINT i = 0; data && i < nv * stride / 4; i++) fprintf(g_cap, " %lx", (unsigned long)w[i]);
     fputc('\n', g_cap);
+    cap_callers();
 }
 
 /* What the game bound on stage 0 is held (AddRef) while it is: the device would hold it, but where hdui binds
@@ -2129,6 +2154,18 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             memcpy(qs, q, sizeof qs);
             for (int i = 0; i < 4; i++) { qs[i].u *= ks; qs[i].v *= g_repl[g_bound_repl].h / 256.0f; }
             q = qs;
+        }
+        /* (the small font's brackets: upright on the sheet, the game tilts them to go with the italic letters, the top
+         * a pixel right of the bottom and the right side a pixel lower: read as the upright quad they are tilted
+         * about; the HD font's own brackets lean already. As a glyph only: anything else so drawn stays the game's.) */
+        if (g_swapped && q == data && !is_quad(q) && q[1].x > q[0].x && q[2].y > q[0].y &&
+            fabsf((q[1].x - q[0].x) - (q[3].x - q[2].x)) < 0.01f && fabsf((q[1].y - q[0].y) - (q[3].y - q[2].y)) < 0.01f &&
+            fabsf(q[0].x - q[2].x) <= 3 && fabsf(q[0].y - q[1].y) <= 3 &&
+            q[0].u == q[2].u && q[1].u == q[3].u && q[0].v == q[1].v && q[2].v == q[3].v) {
+            memcpy(qs, q, sizeof qs);
+            float x0 = (q[0].x + q[2].x) * 0.5f, x1 = (q[1].x + q[3].x) * 0.5f, y0 = (q[0].y + q[1].y) * 0.5f, y1 = (q[2].y + q[3].y) * 0.5f;
+            qs[0].x = qs[2].x = x0; qs[1].x = qs[3].x = x1; qs[0].y = qs[1].y = y0; qs[2].y = qs[3].y = y1;
+            if (find_glyph(qs, g_canvas_pass) >= 0) q = qs;
         }
         if (is_quad(q) && (g_swapped || titles)) {
             int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
