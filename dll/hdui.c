@@ -918,9 +918,10 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
 /* the small font's sets: SET_SMALL + shapes (0 Square Enix's where they are their own, like the tall +; 1 the font's
  * throughout) */
-enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6 };   /* (4: the window titles' letters, after the two small-font
+enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6, SET_MACRO = 7 };   /* (4: the window titles' letters, after the two small-font
                                                           * sets; 5: the title screen's button letters; 6: the character list's information) */
-#define OWN_SHEET(set) ((set) == SET_LABELS || (set) == SET_INFO)   /* (5, 6: a sheet of their own) */
+#define OWN_SHEET(set) ((set) == SET_LABELS || (set) == SET_INFO || (set) == SET_MACRO)   /* (5, 6, 7: a sheet of their own) */
+/* (7: the macro book's buttons, on the labels' sheet at half size, in the menus' own font) */
 #define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
@@ -2245,12 +2246,12 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
         /* (a sheet of letters wider than 256 texels, the title screen's 512: its quad read in its own texels, as
          * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further. The
-         * labels' letters are measured on the title screen's 512 sheet; the macro book's 256 one, the same sheet at half
-         * size, is read in the 512's texels too.) */
+         * labels' letters are measured on the title screen's 512 sheet; the macro book's 256 one (set 7), the same
+         * sheet at half size, is read in the 512's texels too.) */
         vtx_t qs[4];
         float ks = 1, kv = 1;
         if (titles && g_bound_repl >= 0) {
-            if (g_text_set == SET_LABELS) ks = kv = 2;
+            if (g_text_set == SET_LABELS || g_text_set == SET_MACRO) ks = kv = 2;
             else { ks = g_repl[g_bound_repl].w / 256.0f; kv = g_repl[g_bound_repl].h / 256.0f; }
         }
         if (ks > 1 && is_quad(q)) {

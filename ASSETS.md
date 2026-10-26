@@ -53,12 +53,12 @@ Words used in the "made" column:
 |---|---|---|
 | Names over characters, party names | font | Helvetica Condensed Oblique, each letter's width, height and place fitted to the game's cell (`fonts\fit_glyphs.py`; one stroke weight for the whole font) |
 | Damage numbers | font | Helvetica Condensed Bold Oblique |
-| Menu labels and buttons (the small font) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
+| Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Rockwell Bold Italic, widths fitted to the game's (`fonts\fit_small.py --width-only`) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
-| Title screen button letters ("Select Character", "Accept"), and the macro book's buttons ("Book01": the same sheet at half size) | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
+| Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |

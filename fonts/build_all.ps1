@@ -71,7 +71,8 @@ try {
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
         @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" }) `
         @(if ($labels) { '--titles', 'out\label_font.json', $dat, "$labfont@fit=0@fill=0.94" }) `
-        @(if ($info) { '--titles', 'out\charinfo_font.json', $dat, "$infofont@fit=0@fill=0.9@radius=0.6@outline=0.0" })
+        @(if ($info) { '--titles', 'out\charinfo_font.json', $dat, "$infofont@fit=0@fill=0.9@radius=0.6@outline=0.0" }) `
+        @(if ($labels -and $info) { '--titles', 'out\label_font.json', $dat, "$small@weight=0.1667@fit=0@fill=0.97" })   # (7: the macro book's buttons, the labels' letters in the menu font)
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     }
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
@@ -109,8 +110,9 @@ try {
             py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
             $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')
             # the same sheet at half size (256), the text-input sheet the macro book's buttons are lettered from
-            # ("Book01"): its letters the same set's, its HD picture the same
-            if (Test-Path out\ref\wordtool.tex) { $pairs += @('text5:out\ref\wordtool.tex', 'out\ui\titlelabels.png') }
+            # ("Book01"): its letters set 7's (the labels' boxes, in the menu font, as the other buttons), its HD
+            # picture the same
+            if ($info -and (Test-Path out\ref\wordtool.tex)) { $pairs += @('text7:out\ref\wordtool.tex', 'out\ui\titlelabels.png') }
             if ($info) {                                 # the character list's information: hdui draws it (set 6);
                 # the race names in MistralMN and the female and male signs (the game's, smoothed), at 4x
                 py charinfo_art.py out\ref\charinfo.tex $infofont out\ui\charinfo.png | Out-Null

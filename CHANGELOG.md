@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.6
+
+- The macro book's buttons are lettered in the menus' own font (Nimbus Sans L Bold Italic), as the other menu
+  buttons' labels: a glyph set of its own (7), the labels' letter boxes in the menu font.
+
 ## 0.10.5
 
 - The macro book's buttons ("Book01" to "Book20") in HD: they are lettered from the game's text-input sheet, the
