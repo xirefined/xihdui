@@ -2991,6 +2991,49 @@ static void wfx_apply(int on) {
     }
     if (!on && g_wfx_n && *g_wfx_n != 0 && *g_wfx_n != 25) *g_wfx_n = 25;
 }
+/* --- what other addons may read: hdui's state, in shared memory -----------------------------------------------
+ * A named block, "Local\hdui_state_<process id>" (4096 bytes, hdui_state_t at its start), written by the hdui copy
+ * that is installed and on, at every frame and whenever that changes; a copy turned off, uninstalled or switched off
+ * by a newer one writes live 0. Read it as a seqlock: seq is odd while it is being written; read seq, the fields,
+ * seq again, and use them when both are the same even number. Fields are only ever added at the end (size grows);
+ * abi changes only if one changes meaning. */
+typedef struct {
+    uint32_t abi;            /* 1 */
+    uint32_t size;           /* sizeof this struct, as written */
+    volatile uint32_t seq;   /* odd while being written */
+    uint32_t live;           /* 1: hdui installed and on (its hooks drawing); 0 otherwise */
+    uint32_t frame;          /* hdui's frame count (moves while live) */
+    float winspeed;          /* the Window animation speed setting: 1 the game's, 0.5 to 4 */
+    int32_t wfx_hdui;        /* 1: the Window Effect advanced by hdui (real time, WFX_M steps per 60 Hz tick) */
+    int32_t wfx_n;           /* the Window Effect's length in steps as hdui keeps it (0: the option off; -1: not found) */
+    int32_t wfx_steps_per_tick;   /* WFX_M while wfx_hdui, else 0 */
+    char version[16];        /* hdui's version, from its file name ("0.12.3") */
+} hdui_state_t;
+static hdui_state_t *g_st; static HANDLE g_st_map;
+static void state_write(int live) {
+    if (!g_st) {
+        char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());
+        g_st_map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, 4096, name);
+        if (!g_st_map) return;
+        g_st = MapViewOfFile(g_st_map, FILE_MAP_ALL_ACCESS, 0, 0, 4096);
+        if (!g_st) { CloseHandle(g_st_map); g_st_map = NULL; return; }
+    }
+    uint32_t q = g_st->seq | 1;
+    g_st->seq = q; MemoryBarrier();
+    g_st->abi = 1; g_st->size = sizeof *g_st; g_st->live = live; g_st->frame = g_frame;
+    g_st->winspeed = g_wfx_speed; g_st->wfx_hdui = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
+    g_st->wfx_steps_per_tick = live && g_wfx_on ? WFX_M : 0;
+    if (!g_st->version[0] || live) {
+        char path[MAX_PATH]; HMODULE self = NULL;
+        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)state_write, &self);
+        const char *v = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '-') : NULL;
+        char ver[16] = { 0 };
+        if (v) { snprintf(ver, sizeof ver, "%s", v + 1); char *d = strstr(ver, ".dll"); if (d) *d = 0; }
+        memcpy(g_st->version, ver, sizeof ver);
+    }
+    MemoryBarrier(); g_st->seq = q + 1;
+}
+
 /* each frame: N at what the speed (and the finer steps) want; 0 (the option off) left alone */
 static void wfx_frame(void) {
     if (!g_wfx_n || *g_wfx_n == 0) return;
@@ -3008,6 +3051,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     FLUSH(self);
     g_ndg = g_ndv = 0;                           /* (drawn at EndScene; none is drawn outside a scene) */
     wfx_frame();
+    state_write(1);
     cap("F\n");
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
@@ -3217,6 +3261,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
 EXPORT int hdui_uninstall(void) {
     if (!g_dev) return -1;
     wfx_apply(0);                                  /* (the game's Window Effect as it was) */
+    state_write(0);
     int rebind = g_bound0 != g_tex0, ours = 1;
     for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_vtbl[i] != g_hookfn[i]) ours = 0;
     if (ours) {
@@ -3315,6 +3360,7 @@ EXPORT void hdui_active(int on) {
         hdui_canvas_enable(0);
         wfx_apply(0);
         g_active = 0;
+        if (g_dev) state_write(0);
     } else {
         g_nhf = 0; g_nbf[0] = g_nbf[1] = 0; g_bf_frame = ~0u;   /* (the Help line's and the bottom line's letters) */
         for (int i = 0; i < 8; i++) g_bt[i].frame = 0;

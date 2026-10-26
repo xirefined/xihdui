@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.3
+
+- Other addons can read hdui's state: a shared-memory block `Local\hdui_state_<process id>` (abi 1; whether hdui is
+  live, the Window animation speed, whether hdui advances the Window Effect and its length, hdui's version), written
+  by the copy that is installed and on, every frame; read as a seqlock. See `hdui_state_t` in dll\hdui.c.
+
 ## 0.12.2
 
 - The chat log's bottom line keeps its g, p, q and y tails: drawn lower for their tails, they reached below the

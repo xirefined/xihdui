@@ -534,6 +534,30 @@ int main(int argc, char **argv) {
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
+    /* the shared state other addons read: live while installed and on, not when off or uninstalled */
+    {
+        char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());
+        void (*active1)(int) = (void *)GetProcAddress(m, "hdui_active");
+        void (*speed)(float) = (void *)GetProcAddress(m, "hdui_winspeed");
+        CHECK(install(dev, argv[2], argv[3]) == 0, "install for the shared state");
+        speed(1.5f);
+        IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+        HANDLE h = OpenFileMappingA(FILE_MAP_READ, FALSE, name);
+        const uint32_t *st = h ? MapViewOfFile(h, FILE_MAP_READ, 0, 0, 4096) : NULL;
+        CHECK(st && st[0] == 1 && st[1] >= 52 && (st[2] & 1) == 0 && st[3] == 1 && *(const float *)&st[5] == 1.5f,
+              "shared state: abi 1, live, speed 1.5 (abi %u size %u seq %u live %u)", st ? st[0] : 0, st ? st[1] : 0, st ? st[2] : 0, st ? st[3] : 0);
+        CHECK(st && strncmp((const char *)&st[9], "", 1) != 0, "shared state: version \"%.15s\"", st ? (const char *)&st[9] : "");
+        active1(0);
+        CHECK(st && st[3] == 0, "shared state: not live with hdui off");
+        active1(1);
+        IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+        CHECK(st && st[3] == 1, "shared state: live again");
+        speed(1);
+        CHECK(uninstall() == 0 && st && st[3] == 0, "shared state: not live once uninstalled");
+        if (st) UnmapViewOfFile(st);
+        if (h) CloseHandle(h);
+    }
+
     /* an addon reload to a new version: the old DLL stays loaded (still hooked here); the new one switches it off,
      * so only the new one draws */
     {
