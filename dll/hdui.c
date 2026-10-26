@@ -2980,9 +2980,7 @@ static void wfx_frame(void) {
 /* the Window Effect's speed (1 the game's) */
 EXPORT void hdui_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
 
-void prof_note_thread(void);                       /* (prof.c: /hdui profile samples the thread that presents) */
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
-    prof_note_thread();
     /* (off, frames still counted: nothing noted "this frame" before hdui was turned off looks current when it is
      * turned on again) */
     if (!g_active || g_soft) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }

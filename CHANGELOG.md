@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- `/hdui profile` moved to fastdxt (`/fastdxt profile`): performance tools and fixes that are not about the UI live
+  there. (0.12.0, never released, had put a light-glare fix in hdui; it is fastdxt 1.8's now.)
+
 ## 0.11.9
 
 - `/hdui profile [seconds]`: where the game's frame time goes, sampled from inside the game (an outside profiler
