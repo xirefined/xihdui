@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.3
+
+- The chat log's last rows could come out jumbled ("r[its settings."), with letters drawn on top of each other or
+  outside the window. With the network window not drawn, hdui took them for the title screens' bottom line and
+  redrew them as its ticker. That line is told apart by its colour now (grey at half alpha, as the game draws it).
+- Checked with Japanese chat: the kana and kanji are the game's size and sit where the game's do.
+
 ## 0.10.2
 
 - The big font is two fonts, as the game's sheet is: its Latin letters (ASCII, Latin-1, Windows-1252) are a condensed

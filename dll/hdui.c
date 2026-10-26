@@ -2001,6 +2001,9 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
     if (!cw || !ch || w < 8 || w > 24 || fabsf(w - h) > 0.5f || q[0].y < ch * 0.85f || q[2].y > ch * 0.95f) return 0;
+    /* (its letters are grey at half alpha, 80808080, as the menus' titles; the chat log's, whose last rows reach this
+     * band too, are at 7f: without this, with the network window not drawn, a chat row was taken for the line) */
+    if (q[0].c != 0x80808080) return 0;
     if (g_nbox[2] > g_nbox[0] || !g_tex0 || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;   /* (no network window: not in the game) */
     D3DSURFACE_DESC td;
     if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) || td.Width != 2048 || td.Height != 4096) return 0;
@@ -2121,7 +2124,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 /* (the title screens' bottom line, when it fits: the game centres it, by its own widths; moved by
                  * half the difference, to be centred by the font's; every copy the game draws of it alike) */
                 UINT cw = 0, chh = 0; hdui_canvas_size(&cw, &chh);
-                if (g_nbl && cw && g_bl_w <= cw - 2 * BAR_PAD && fabsf(q[0].y - g_bl[0].y0) < 0.5f && q[0].y > chh * 0.85f)
+                if (g_nbl && cw && q[0].c == 0x80808080 && g_bl_w <= cw - 2 * BAR_PAD && fabsf(q[0].y - g_bl[0].y0) < 0.5f && q[0].y > chh * 0.85f)
                     shift += (g_bl_gw - g_bl_w) * 0.5f;
             }
             g_big_q = q;
