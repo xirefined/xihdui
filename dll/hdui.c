@@ -2162,8 +2162,17 @@ static int big_placed(float y0, float gx, float *nx) {
     return 1;
 }
 
+/* a big-font letter's tail below its window's clip (the bottom row): the viewport opened down while it is drawn,
+ * put back after (g_tail_vp_set) */
+static D3DVIEWPORT8 g_tail_vp; static int g_tail_vp_set;
+static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride);
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    HRESULT hr = dpup(self, pt, count, data, stride);
+    if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
+    return hr;
+}
+static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
     g_big_q = NULL;
     int bt_last = g_bt_last; g_bt_last = -1;
@@ -2229,10 +2238,22 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             /* a row the window's clip cuts into at its top (more than the empty texels above its capitals: the chat log as
              * its window shrinks): not drawn at all, so its letters' tails, lower in the HD sheet, do not reach into the
              * row below; a row with only its empty top clipped is the top visible line, and stays */
+            D3DVIEWPORT8 vp; int have_vp = 0;
             if (g_big_hd) {
-                D3DVIEWPORT8 vp;
-                g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
-                if (ok && (float)vp.Y - q[0].y > 0.4f * h) return D3D_OK;   /* (also one wholly above: drawn lower, its tails would show) */
+                g_own++; have_vp = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
+                if (have_vp && (float)vp.Y - q[0].y > 0.4f * h) return D3D_OK;   /* (also one wholly above: drawn lower, its tails would show) */
+            }
+            /* a row inside the window's clip whose letter, drawn lower for its tail, reaches below it (the bottom row's
+             * g, p, q): the clip opened down to the tail while it is drawn (a row the clip cuts into at its bottom
+             * stays cut, as the game's) */
+            if (have_vp && lift > 0 && q[2].y <= (float)(vp.Y + vp.Height) + 0.5f && q[2].y + lift > (float)(vp.Y + vp.Height)) {
+                D3DVIEWPORT8 v2 = vp;
+                UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+                v2.Height = (DWORD)ceilf(q[2].y + lift) - vp.Y;
+                if (ch && v2.Y + v2.Height > ch) v2.Height = ch - v2.Y;
+                g_own++;
+                if (v2.Height > vp.Height && SUCCEEDED(IDirect3DDevice8_SetViewport(self, &v2))) { g_tail_vp = vp; g_tail_vp_set = 1; }
+                g_own--;
             }
             static vtx_t c[4]; memcpy(c, q, sizeof c);
             float cu = (q[0].u + q[1].u) * 0.5f, cv = (q[0].v + q[2].v) * 0.5f;

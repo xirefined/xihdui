@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2
+
+- The chat log's bottom line keeps its g, p, q and y tails: drawn lower for their tails, they reached below the
+  window's clip. For a row inside the clip, the clip is opened down to the tail while that letter is drawn (a row the
+  clip cuts into at its bottom stays cut, as the game's).
+
 ## 0.12.1
 
 - `/hdui profile` moved to fastdxt (`/fastdxt profile`): performance tools and fixes that are not about the UI live
