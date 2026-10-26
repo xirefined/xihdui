@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.7
+
+(0.9.4 to 0.9.6 were research builds.)
+- `/hdui fontdump` writes the game's font tables (each letter's shape, its box, its parts' place on the sheet) to
+  fontdump.txt, for research. It changes nothing.
+- A prototype that wrote HD widths into the game's menu font (0.9.6, `/hdui gamewidths`) is removed: the menus'
+  labels are stored ready-made, so it moved nothing in them. The findings are in xi-interp's
+  research_notes\hdui\text_routines.md.
+
 ## 0.9.3
 
 - The security token and the character list's MistralMN text were the game's again after a restart: fastdxt's

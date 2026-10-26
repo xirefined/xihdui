@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.9.3';
+addon.version   = '0.9.7';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -55,6 +55,7 @@ ffi.cdef[[
     int hdui_canvas_log(const char* path, int frames);
     void hdui_canvas_stats(double* out);
     int hdui_capture(const char* path, int frames);
+    int hdui_fontdump(const char* path);
 ]]
 
 local lib = nil;
@@ -307,6 +308,10 @@ local function run(args)
             local p = dir .. '\\helplog.txt';
             if (lib.hdui_helplog(p) == 0) then say(('Logging what the Help line does to %s (/hdui helplog off to stop).'):fmt(p)); else warn('Could not open helplog.txt.'); end
         end
+    elseif (cmd == 'fontdump') then             -- (research) the game's fonts as they are in memory, to fontdump.txt
+        local p = dir .. '\\fontdump.txt';
+        local n = lib.hdui_fontdump(p);
+        if (n >= 0) then say(('%d glyph shapes written to %s.'):fmt(n, p)); else warn('Could not write fontdump.txt.'); end
     elseif (cmd == 'canvaslog') then
         local p = dir .. '\\canvas.log';
         if (lib.hdui_canvas_log(p, 2) == 0) then say(('Recording the menu canvas for two frames to %s.'):fmt(p)); else warn('Could not open canvas.log.'); end

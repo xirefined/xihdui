@@ -3024,6 +3024,46 @@ EXPORT int hdui_helptext(const char *path) {
 }
 
 /* the text hdui reads, run by run, to a file (see g_textf), until called again with NULL */
+/* (research, for the game's own text layout) the game's fonts as they are in memory, to a file: FFXiMain 2026-10-05
+ * keeps 18 font pointers at 0x10662e50 (0x101c8c30 returns one); a font's first word points to its shapes, one per
+ * character from 0x20 (140, two-byte specials in 95 and 96); a shape's box is four shorts at +0x20 (x0 x1 y0 y1)
+ * and its parts a list at +0x4 (node: next, ..., part at +0x10, skip flag at +0x14). For each shape: its box, and
+ * its first part's bytes from +0x40 to +0xd0. Read with ReadProcessMemory, so a wrong guess fails, not crashes.
+ * Returns the shapes written, or -1. Changes nothing. */
+static int rd(uintptr_t at, void *out, size_t n) { SIZE_T got = 0; return at && ReadProcessMemory(GetCurrentProcess(), (LPCVOID)at, out, n, &got) && got == n; }
+EXPORT int hdui_fontdump(const char *path) {
+    HMODULE m = GetModuleHandleA("FFXiMain.dll");
+    FILE *f = m ? fopen(path, "w") : NULL;
+    if (!f) return -1;
+    uintptr_t base = (uintptr_t)m, fonts = base + (0x10662e50 - 0x10000000);
+    fprintf(f, "# FFXiMain at %p, fonts at %p\n", (void *)base, (void *)fonts);
+    int n = 0;
+    for (int fi = 0; fi < 18; fi++) {
+        uint32_t font = 0, arr = 0;
+        if (!rd(fonts + fi * 4, &font, 4) || !font || !rd(font, &arr, 4) || !arr) { fprintf(f, "font %d none\n", fi); continue; }
+        fprintf(f, "font %d at %08lx shapes %08lx\n", fi, (unsigned long)font, (unsigned long)arr);
+        for (int i = 0; i < 140; i++) {
+            uint32_t s = 0; int16_t box[4]; uint32_t head = 0, cnt = 0;
+            if (!rd(arr + i * 4, &s, 4) || !s || !rd(s + 0x20, box, 8)) continue;
+            rd(s + 0x14, &cnt, 4); rd(s + 0x4, &head, 4);
+            fprintf(f, "  c %02x shape %08lx box %d %d %d %d parts %lu", 0x20 + i, (unsigned long)s, box[0], box[1], box[2], box[3], (unsigned long)cnt);
+            uint32_t node = head, part = 0; uint8_t skip = 0, pb[0x90]; char name[17] = { 0 };
+            for (int pi = 0; pi < 4 && node; pi++) {           /* (the list's node: next at +0, the part at +0x10) */
+                if (!rd(node + 0x10, &part, 4) || !rd(node + 0x14, &skip, 1) || !part || !rd(part + 0x40, pb, sizeof pb)) break;
+                rd(part + 0x32, name, 16);
+                for (int k = 0; k < 16; k++) if (name[k] && (name[k] < 32 || name[k] > 126)) name[k] = '.';
+                const float *v = (const float *)(pb + 0x10);   /* (+0x50: four vertices of 7 floats; u, v at 5 and 6) */
+                fprintf(f, " | part %08lx skip %d tex \"%s\" uv %.4f %.4f %.4f %.4f offs %d %d %d %d", (unsigned long)part, skip, name,
+                        v[5], v[6], v[3 * 7 + 5], v[3 * 7 + 6], ((const int16_t *)(pb + 0x80))[0], ((const int16_t *)(pb + 0x80))[1],
+                        ((const int16_t *)(pb + 0x80))[2], ((const int16_t *)(pb + 0x80))[3]);
+                if (!rd(node, &node, 4)) break;
+            }
+            fputc('\n', f); n++;
+        }
+    }
+    fclose(f);
+    return n;
+}
 EXPORT int hdui_textlog(const char *path) {
     if (g_textf) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; }
     if (path && path[0]) g_textf = fopen(path, "w");
