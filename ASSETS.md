@@ -70,7 +70,7 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Title letters (when hdui does not draw them itself) | font | Rockwell Bold Italic |
-| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Rockwell Bold |
+| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Rockwell Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) and the italic digits | font | Nimbus Sans L Bold, Regular and Bold Italic |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |

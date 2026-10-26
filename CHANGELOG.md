@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.8
+
+- The job lists ("[SAM99/DRG58]Elv", the linkshell and search lists): the levels sat a pixel low, and a race ran into
+  the "]" before it ("]Hum"). The game places these pieces by where their ink sits in their cells: its digits are a
+  texel taller than its letters, their tops level, and a race's ink starts just clear of the "]". The HD pieces now
+  do the same.
+
 ## 0.9.7
 
 (0.9.4 to 0.9.6 were research builds.)

@@ -62,9 +62,9 @@ def text_mask(font_path, text, px):
     ys, xs = np.nonzero(m > 0.05)
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
-def fit_text(font_path, text, box, outline=0.9, squeeze=True, stretch=False):
-    """the text's ink (outline included) fitted to box = (x0, y0, x1, y1) in texels: its height, centred, narrowed if
-    wider. Returns (RGBA float at S per texel, x0, y0) in texels"""
+def fit_text(font_path, text, box, outline=0.9, squeeze=True, stretch=False, xscale=1.0):
+    """the text's ink (outline included) fitted to box = (x0, y0, x1, y1) in texels: its height, centred, widened
+    xscale times, narrowed if wider. Returns (RGBA float at S per texel, x0, y0) in texels"""
     x0, y0, x1, y1 = box
     hh = (y1 - y0 - 2 * outline) * S
     m = text_mask(font_path, text, 200)
@@ -72,6 +72,8 @@ def fit_text(font_path, text, box, outline=0.9, squeeze=True, stretch=False):
     m = text_mask(font_path, text, px)
     if m.shape[0] != round(hh):
         m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, m.shape[1]), max(1, int(round(hh)))), Image.LANCZOS), np.float32) / 255
+    if xscale != 1.0:
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, round(m.shape[1] * xscale)), m.shape[0]), Image.LANCZOS), np.float32) / 255
     room = (x1 - x0 - 2 * outline) * S
     if (squeeze and m.shape[1] > room) or (stretch and m.shape[1] < room):   # to the box's width
         m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, int(room)), m.shape[0]), Image.LANCZOS), np.float32) / 255
@@ -140,23 +142,25 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 6.6, 8.0
 
-def abbrev(text, w, h, outline=0.9, xscale=1.0):
+def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
+    """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
+    CAPH = CAP if cap is None else cap
     probe = ImageFont.truetype(ROCKB, 200)
-    cap = probe.getbbox('H')[3] - probe.getbbox('H')[1]
-    font = ImageFont.truetype(ROCKB, max(4, round(200 * CAP * S / cap)))
+    capp = probe.getbbox('H')[3] - probe.getbbox('H')[1]
+    font = ImageFont.truetype(ROCKB, max(4, round(200 * CAPH * S / capp)))
     asc = font.getbbox('H')[1]
     l, t, r, b = font.getbbox(text)
     big = Image.new('L', (r - l + 4 * S, h * S), 0)
-    ImageDraw.Draw(big).text((2 * S - l, (BASE - CAP) * S - asc), text, font=font, fill=255)
+    ImageDraw.Draw(big).text((2 * S - l, (BASE - CAPH) * S - asc), text, font=font, fill=255)
     m = np.asarray(big, np.float32) / 255
-    room, ink = (w - 2 * outline - 0.4) * S, r - l
+    room, ink = (w - 2 * outline - 0.4 - inset) * S, r - l
     if xscale != 1.0:                                      # (digits: widened to the game's)
         m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, round(big.width * xscale)), h * S), Image.LANCZOS), np.float32) / 255
         ink *= xscale
     if ink > room:
         m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, round(big.width * room / ink)), h * S), Image.LANCZOS), np.float32) / 255
     out = np.zeros((h * S, w * S), np.float32)
-    x0 = (w * S - m.shape[1]) // 2
+    x0 = round(inset * S) + (w * S - round(inset * S) - m.shape[1]) // 2
     sx0, dx0 = max(0, -x0), max(0, x0)
     n = min(m.shape[1] - sx0, w * S - dx0)
     out[:, dx0:dx0 + n] = m[:, sx0:sx0 + n]
@@ -200,11 +204,20 @@ elif __name__ == '__main__':
         dx = digit_xscale(A)
         for t, x, y, w, h in ABBREVS: sh.clear(max(0, x - 1), y, min(256, x + w + 1), y + h)
         for t, x, y, w, h in ABBREVS:
+            gx0, gy0, gx1, gy1 = ink_box(A, y, y + h, x, x + w, thr=60)
             if t in '/[]':                                 # marks: as tall as the game's, where its ink is
-                rgba, px, py = fit_text(ROCKB, t, ink_box(A, y, y + h, x, x + w, thr=60), 0.9, squeeze=True)
+                rgba, px, py = fit_text(ROCKB, t, (gx0, gy0, gx1, gy1), 0.9, squeeze=True)
                 sh.put(rgba, px, py)
-            else:                                          # words and digits: on the letters' baseline
-                sh.put(abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0), x, y)
+                continue
+            # words and digits on the letters' baseline. The game's digits are a texel taller than its letters (it
+            # draws their cells a texel lower, tops level with the letters'): ours too. A race, drawn straight after
+            # the "]", starts no further left than the game's does, which clears it.
+            rgba = abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0, cap=CAP + 1 if t.isdigit() else CAP)
+            if y == 204:
+                cols = np.nonzero(rgba[..., 3].max(0) > 0.1)[0]
+                if len(cols) and cols[0] < (gx0 - x - 0.25) * S:
+                    rgba = abbrev(t, w, h, inset=gx0 - x - 0.9)   # (the outline's width: the game's box holds it)
+            sh.put(rgba, x, y)
         done.append('%d abbreviations, digits and marks (Rockwell Bold)' % len(ABBREVS))
     # the rank letters (J E F G D ?) bold and thin, and the italic digits
     for (y0, y1, x0, x1), chars, font, outline in (((91, 100, 145, 196), 'JEFGD?', NIMB, 0.9), ((91, 100, 196, 243), 'JEFGD?', NIMR, 0.75),
