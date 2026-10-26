@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0
+
+- The big font (the chat log, the Help line, the title screens' bottom line, and every other line the game writes in
+  it) is drawn again at twice the game's resolution from FOT-Rodin Pro DB, the font the game's sheet was made from
+  (its letters' height and weight match the game's at its size). The whole sheet is replaced, Japanese included: the
+  Latin and European letters, the symbols, the kana, the NEC special characters and the 6,355 kanji of JIS levels 1
+  and 2, each letter centred where the game's ink is, so spacing and line height are unchanged. The few cells the
+  font does not have (the game's placeholders, and some it draws too differently to be sure of) stay the game's.
+  The font must be installed (Rodin is commercial; it is not shipped); without it the build leaves the sheet the
+  game's.
+- The texture pack can hold a picture as DXT5 (the big font's sheet, 4096x8192, is 32 MB that way), and pictures up
+  to 8192 texels a side.
+
 ## 0.9.10
 
 - The round buttons are as they were before 0.9.9 (the config pages looked right with them). minimapnative's zoom

@@ -2845,7 +2845,8 @@ EXPORT int hdui_uninstall(void) {
 }
 
 /* hdui_textures.bin (tools\build_textures.py): 'HDR1', u32 count; each: u32 width, height, format, u64 hash (of
- * the game's texture, see tex_hash), u32 HD width, height, levels, then each level's BGRA rows. Returns the number
+ * the game's texture, see tex_hash), u32 HD width, height, levels, then each level's BGRA rows (or,
+ * with levels' 0x100 set, one level of DXT5 blocks). Returns the number
  * loaded, or a negative error. Optional: without it nothing else is replaced. */
 EXPORT int hdui_textures(const char *path) {
     if (!g_dev) return -1;
@@ -2858,16 +2859,22 @@ EXPORT int hdui_textures(const char *path) {
     int v2 = !memcmp(magic, "HDR2", 4);
     for (uint32_t i = 0; i < n; i++) {
         uint32_t a[3], b[3]; uint64_t h; int32_t text = -1;
-        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || (v2 && fread(&text, 4, 1, f) != 1) || fread(b, 4, 3, f) != 3 || !b[0] || !b[1] || b[0] > 4096 || b[1] > 4096 || !b[2] || b[2] > 13) { fclose(f); return -3; }
+        /* (levels with 0x100 set: one level of DXT5 blocks, a large picture that would not fit uncompressed, the big
+         * font's sheet at 2x) */
+        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || (v2 && fread(&text, 4, 1, f) != 1) || fread(b, 4, 3, f) != 3) { fclose(f); return -3; }
+        int dxt = (b[2] & 0x100) != 0;
+        if (dxt) b[2] = 1;
+        if (!b[0] || !b[1] || b[0] > 8192 || b[1] > 8192 || !b[2] || b[2] > 14 || (dxt && ((b[0] | b[1]) & 3))) { fclose(f); return -3; }
         IDirect3DTexture8 *t = NULL;
-        if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, b[0], b[1], b[2], 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t))) { fclose(f); return -4; }
+        if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, b[0], b[1], b[2], 0, dxt ? D3DFMT_DXT5 : D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t))) { fclose(f); return -4; }
         for (uint32_t l = 0; l < b[2]; l++) {
             uint32_t lw = b[0] >> l ? b[0] >> l : 1, lh = b[1] >> l ? b[1] >> l : 1;
-            D3DLOCKED_RECT lr; size_t got = 0;
+            D3DLOCKED_RECT lr; size_t got = 0, want = dxt ? (size_t)(lw / 4) * (lh / 4) : (size_t)lw * lh;
             if (FAILED(IDirect3DTexture8_LockRect(t, l, &lr, NULL, 0))) { IDirect3DTexture8_Release(t); fclose(f); return -5; }
-            for (uint32_t y = 0; y < lh; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 4, lw, f);
+            if (dxt) for (uint32_t y = 0; y < lh / 4; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 16, lw / 4, f);   /* (rows of blocks) */
+            else for (uint32_t y = 0; y < lh; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 4, lw, f);
             IDirect3DTexture8_UnlockRect(t, l);
-            if (got != (size_t)lw * lh) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
+            if (got != want) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
         }
         if (text == TEXT_FADED || text == TEXT_EXTRA) {   /* the faded copy (or other picture) of the entry with the same key before it */
             int j = g_nrepl - 1;

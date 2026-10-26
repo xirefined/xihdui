@@ -63,7 +63,8 @@ Words used in the "made" column:
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
 | Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle). Drawn as glyphs of the menu font (its colour and outline) |
-| The Help line and the title screens' bottom line (the big font) | game's | the game's own high-resolution font, drawn by hdui on its own clock (scrolling evenly, holding, fading); a closing quote is the game's opening one turned half round. The chat log and other big-font text are the game's, untouched |
+| The Help line and the title screens' bottom line (the big font) | game's | drawn by hdui on its own clock (scrolling evenly, holding, fading), in the letters below; a closing quote is the opening one turned half round |
+| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | FOT-Rodin Pro DB (Fontworks), the font the game's sheet was made from (identified by its letters' height and weight at the game's size), at 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter centred on the game's ink. Cells it cannot name (placeholders, a few odd symbols) are the game's own, enlarged. The font is the user's installed copy and is not shipped |
 
 ### Window title sheet (menu2fon, `ui\titles.py`, `ui\menu2fon_extras.py`)
 
@@ -133,7 +134,8 @@ was made by a generative model or a learned upscaler.
 | Ellipsis after a shortened name | | ✓ | | | |
 | Fraction slash | | ✓ | | | |
 | Controller buttons and Numpad + keycap | ✓ | ✓ | | | Kenney's Input Prompts (CC0); the keycap made square by code |
-| Big-font lines (the Help line, the title screens' bottom line) | ✓ | ✓ | | | Square Enix's font; the scrolling and the turned quote by code |
+| Big-font lines (the Help line, the title screens' bottom line) | ✓ | ✓ | | | the letters below; the scrolling and the turned quote by code |
+| Big-font letters (chat log and all big-font text) | ✓ | ✓ | | | FOT-Rodin Pro DB (Fontworks); unnamed cells Square Enix's, enlarged |
 | Title letters on the title sheet | ✓ | ✓ | | | Rockwell Bold Italic (Monotype) |
 | Job and race abbreviations | ✓ | ✓ | | | Rockwell Bold (Monotype) |
 | Rank letters and italic digits | ✓ | ✓ | | | Nimbus Sans L (URW) |
