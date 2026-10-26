@@ -2244,12 +2244,18 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
         const vtx_t *q = data;
         int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
         /* (a sheet of letters wider than 256 texels, the title screen's 512: its quad read in its own texels, as
-         * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further) */
+         * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further. The
+         * labels' letters are measured on the title screen's 512 sheet; the macro book's 256 one, the same sheet at half
+         * size, is read in the 512's texels too.) */
         vtx_t qs[4];
-        if (titles && g_bound_repl >= 0 && g_repl[g_bound_repl].w > 256 && is_quad(q)) {
-            float ks = g_repl[g_bound_repl].w / 256.0f;
+        float ks = 1, kv = 1;
+        if (titles && g_bound_repl >= 0) {
+            if (g_text_set == SET_LABELS) ks = kv = 2;
+            else { ks = g_repl[g_bound_repl].w / 256.0f; kv = g_repl[g_bound_repl].h / 256.0f; }
+        }
+        if (ks > 1 && is_quad(q)) {
             memcpy(qs, q, sizeof qs);
-            for (int i = 0; i < 4; i++) { qs[i].u *= ks; qs[i].v *= g_repl[g_bound_repl].h / 256.0f; }
+            for (int i = 0; i < 4; i++) { qs[i].u *= ks; qs[i].v *= kv; }
             q = qs;
         }
         /* (the small font's brackets: upright on the sheet, the game tilts them to go with the italic letters, the top

@@ -108,6 +108,9 @@ try {
         if ($labels) {                                   # the title screen's letters: hdui draws them (set 5)
             py label_font.py --png out\ref\titlelabels.tex out\ui\titlelabels.png
             $pairs += @('text5:out\ref\titlelabels.tex', 'out\ui\titlelabels.png')
+            # the same sheet at half size (256), the text-input sheet the macro book's buttons are lettered from
+            # ("Book01"): its letters the same set's, its HD picture the same
+            if (Test-Path out\ref\wordtool.tex) { $pairs += @('text5:out\ref\wordtool.tex', 'out\ui\titlelabels.png') }
             if ($info) {                                 # the character list's information: hdui draws it (set 6);
                 # the race names in MistralMN and the female and male signs (the game's, smoothed), at 4x
                 py charinfo_art.py out\ref\charinfo.tex $infofont out\ui\charinfo.png | Out-Null

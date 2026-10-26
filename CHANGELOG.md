@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.5
+
+- The macro book's buttons ("Book01" to "Book20") in HD: they are lettered from the game's text-input sheet, the
+  title screen's letter sheet at half size (the same letters in the same places), which hdui had not mapped. They
+  are now drawn as the title screen's buttons are, in Nimbus Sans L Bold.
+
 ## 0.10.4
 
 - Auto-translate phrases in the chat log (the green and red brackets around "M. Silverpiece") in the font's spacing:

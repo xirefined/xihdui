@@ -58,7 +58,7 @@ Words used in the "made" column:
 | Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
-| Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
+| Title screen button letters ("Select Character", "Accept"), and the macro book's buttons ("Book01": the same sheet at half size) | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
