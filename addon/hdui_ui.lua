@@ -13,7 +13,6 @@ local DEPTH_MAX = 10.0
 -- what each setting does, shown when the pointer rests on it
 local TIPS = {
     active = 'Off: the game exactly as it is without hdui.',
-    hdart = 'Off: the game\'s own art and letters.',
     size = '1 is the game\'s size.',
     dmgsize = '1 is the game\'s size.',
     nettext = 'The % and S/R numbers in the Network window.',
@@ -269,13 +268,11 @@ function ui.render(imgui, env)
                     local why;
                     if (g ~= 'General' and env.core.values.active ~= 'on') then why = 'hdui is off (General).';
                     else
-                        local art, plug = false, false;
+                        local plug = false;
                         for _, s in ipairs(env.core.settings) do
-                            if (s.group == g and env.core.needs_art[s.key]) then art = true; end
                             if (s.group == g and env.core.needs_nameplate[s.key]) then plug = true; end
                         end
-                        if (art and env.core.values.hdart ~= 'on') then why = 'Greyed out: they need HD art and fonts (General).';
-                        elseif (plug and not np) then why = 'Nameplate settings need the Nameplate plugin.'; end
+                        if (plug and not np) then why = 'Nameplate settings need the Nameplate plugin.'; end
                     end
                     if (why ~= nil) then imgui.TextDisabled(why); imgui.Spacing(); end
                     for _, s in ipairs(ordered(env.core, g)) do

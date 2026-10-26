@@ -144,12 +144,9 @@ end
 -- the command (/hdui <key> <value>). Keys no longer used (enabled, layout, canvas, smooth before 0.11.0) are ignored.
 core.settings = {
     -- General
-    { key = 'active', group = 'General', label = 'hdui', default = 'on', check = check_onoff,
+    { key = 'active', group = 'General', label = 'hdui enabled', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on' or 'off'; end },
-    { key = 'hdart', group = 'General', label = 'HD art and fonts', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_hdart(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own art and letters)'; end },
     -- Names
     { key = 'namemode', group = 'Names', label = 'Names shown (Nameplate)', default = 'all', check = check_namemode,
       apply = function (lib, v) nameplate('mode ' .. v); end,
@@ -256,10 +253,8 @@ core.order = {
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
     Menus = { 'helpscroll', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
--- what a setting needs to have any effect (the window greys it out without it): hdui's art, the Nameplate plugin, or
+-- what a setting needs to have any effect (the window greys it out without it): hdui on, the Nameplate plugin, or
 -- another setting's value
-local NEEDS_ART = { size = true, spacing = true, top = true, dmgsize = true, dmgspacing = true, menuspacing = true, labelspacing = true,
-    chatspacing = true, wordspace = true, glyphs = true, pills = true, cursorstyle = true };
 local NEEDS_NAMEPLATE = { namemode = true, namepx = true, stars = true, dmgpx = true };
 local NEEDS = {
     promptstyle = function (v) return v.prompts ~= 'keyboard'; end,
@@ -272,15 +267,14 @@ local NEEDS = {
 function core.usable(key, nameplate)
     local v = core.values;
     if (key ~= 'active' and v.active ~= 'on') then return false; end
-    if (NEEDS_ART[key] and v.hdart ~= 'on') then return false; end
     if (NEEDS_NAMEPLATE[key] and nameplate == false) then return false; end
     if (NEEDS[key] ~= nil and not NEEDS[key](v)) then return false; end
     return true;
 end
-core.needs_art = NEEDS_ART; core.needs_nameplate = NEEDS_NAMEPLATE;
+core.needs_nameplate = NEEDS_NAMEPLATE;
 -- what each group covers, at the top of its tab
 core.group_notes = {
-    General = 'hdui as a whole. Changes apply at once and are saved.',
+    General = 'Changes apply at once and are saved.',
     Names = 'The names over players, NPCs and monsters.',
     ['Damage numbers'] = 'The numbers that pop up in battle.',
     Menus = 'Menus, party list, status windows, clock, map.',

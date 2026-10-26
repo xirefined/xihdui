@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.2
+
+- General has one switch, "hdui enabled": off, the game exactly as it is without hdui (`/hdui on|off`). The separate
+  "HD art and fonts" switch is gone (a saved setting for it is ignored).
+
 ## 0.11.1
 
 From a review of the whole code (notes in xi-interp's research_notes\hdui\review_*.md):

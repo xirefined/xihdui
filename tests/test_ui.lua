@@ -88,8 +88,7 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     ui.render(im, env(mocklib()))
     t.eq(im.begun, 1); t.eq(im.ended, 1); t.eq(im.depth, 0, 'Indent/Unindent balanced')
     for _, g in ipairs(core.groups) do t.ok(has(im, 'tab', g), 'tab ' .. g) end
-    t.ok(has(im, 'checkbox', 'hdui##active'), 'the master switch')
-    t.ok(has(im, 'checkbox', 'HD art and fonts##hdart'), 'the art switch')
+    t.ok(has(im, 'checkbox', 'hdui enabled##active'), 'the on/off switch')
     t.ok(has(im, 'radio', 'Square Enix\'s spacing##spacing'), 'name spacing radio')
     t.ok(has(im, 'slider', 'Extra space##spacing'), 'name spacing slider (font spacing is the default)')
     t.ok(not has(im, 'slider', 'Extra space##menuspacing'), 'no menu slider while menus use Square Enix spacing')
@@ -133,10 +132,10 @@ t.case('clicks change settings, reach the DLL and save', function ()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     im.clicks['Square Enix\'s spacing##spacing'] = true
     im.clicks['Name size##size'] = 1.33
-    im.clicks['HD art and fonts##hdart'] = false
+    im.clicks['hdui enabled##active'] = false
     ui.render(im, e)
     t.eq(core.values.spacing, 'sqex'); t.eq(core.values.size, '1.35', 'size snaps to 0.05 steps')
-    t.eq(core.values.hdart, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
+    t.eq(core.values.active, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
     t.ok(#lib.calls == 3, 'three DLL calls')
 end)
 

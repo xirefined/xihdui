@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.11.1';
+addon.version   = '0.11.2';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -31,7 +31,6 @@ ffi.cdef[[
     void hdui_config(int swap, int top, int mips, float nudge);
     void hdui_style(int set, int sqex, float tracking, float size);
     void hdui_active(int on);
-    void hdui_hdart(int on);
     void hdui_glyphs(int natural);
     void hdui_net(float size, int show);
     int hdui_textures(const char* path);
