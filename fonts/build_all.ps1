@@ -33,7 +33,7 @@ try {
         foreach ($i in $ins) { if ((Test-Path $i) -and (Get-Item $i).LastWriteTimeUtc -gt $made) { return $false } }
         return $true
     }
-    $lib = @('measure.py', 'small_font.py', 'small_render.py', 'ffxitex.py', 'otkern.py')   # (shared by the steps)
+    $lib = @('measure.py', 'small_font.py', 'small_render.py', 'ffxitex.py', 'otkern.py', '..\tools\textures.py')   # (shared by the steps)
     # 1. the game's glyphs: nameplate cells (measure.py) and the big damage digits (dmg_glyphs.py)
     if (-not (fresh @('out\glyphs.json') (@($dat) + $lib))) { py measure.py $dat out | Out-Null }
     if (-not (fresh @('out\dmg\glyphs.json') (@($dat, 'dmg_glyphs.py') + $lib))) { py dmg_glyphs.py $dat out\dmg | Out-Null }
@@ -51,6 +51,8 @@ try {
     py build_hd_sheet.py $dat out\hd4_cells.npz out\glyphs.json unused out\atlas_preview.png --atlas out\hdui_sheet.bin `
         --extra out\hd4_cells_dmg.npz out\dmg\glyphs.json
     }
+    # the window titles' letters (menu2fon): their sheet's map, read by the label and atlas steps below (set 4)
+    if ((Test-Path out\ref\menu2fon.tex) -and -not (fresh @('out\title_font.json') (@('title_font.py', 'out\ref\menu2fon.tex') + $lib))) { py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null }
     # the title screen's button letters (Select Character, Accept): their sheet's map, for a glyph set of their own
     # (set 5, after the window titles': upright Nimbus Sans L Bold, the menu font not leaning)
     $labfont = "$fonts\NimbusSanL-Bold.ttf"
@@ -64,7 +66,7 @@ try {
     if ($info -and -not (fresh @('out\charinfo_font.json') @('charinfo_font.py', 'out\ref\charinfo.tex'))) {
         py charinfo_font.py out\ref\charinfo.tex out\charinfo_font.json out\charinfo_font.png | Select-String 'rows|skipped'
     }
-    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', 'out\charinfo_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF") + $lib
+    $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', 'out\charinfo_font.json', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF", 'build_all.ps1') + @($labfont, $infofont | Where-Object { $_ }) + $lib
     if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
@@ -78,7 +80,6 @@ try {
     # HD replacements for other game textures (the window title letters), from textures a capture saved into
     # out\ref (menu2fon.tex: the game's own sheet, read from memory): skipped when out\ref has none
     if (Test-Path out\ref\menu2fon.tex) {
-        if (-not (fresh @('out\title_font.json') (@('title_font.py', 'out\ref\menu2fon.tex') + $lib))) { py title_font.py out\ref\menu2fon.tex out\title_font.json out\title_font.png | Out-Null }
         $rock = "$env:WINDIR\Fonts\ROCKBI.TTF@upright=6"
         if (-not (Test-Path out\title_fit.json) -or (-not $SkipFits -and -not (fresh @('out\title_fit.json') (@('fit_small.py', 'out\title_font.json') + $lib)))) { py fit_small.py out\title_font.json $rock out\title_fit.json out\title_fit.png --width-only | Select-String 'mean' }
         if (Test-Path out\captures) { py title_rects.py out\title_font.json out\title_rects.json (Get-ChildItem out\captures\*.txt).FullName | Out-Null }
@@ -127,7 +128,7 @@ try {
         if ((Test-Path out\ref\bigfont.tex) -and (Test-Path $rodin)) {
             if (-not (fresh @('out\bigfont_map.json') @('bigfont_map.py', 'out\ref\bigfont.tex', $rodin))) { py bigfont_map.py out\ref\bigfont.tex $rodin out\bigfont_map.json | Out-Null }
             $bl = @(); if (Test-Path $bigl) { $bl = @($bigl) }
-            if (-not (fresh @('out\ui\bigfont.png', 'out\hdui_bigfont.bin') (@('bigfont_hd.py', 'out\bigfont_map.json', $rodin) + $bl))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png out\hdui_bigfont.bin @bl | Out-Null }
+            if (-not (fresh @('out\ui\bigfont.png', 'out\hdui_bigfont.bin') (@('bigfont_hd.py', 'out\bigfont_map.json', 'out\ref\bigfont.tex', '..\tools\textures.py', 'otkern.py', $rodin) + $bl))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png out\hdui_bigfont.bin @bl | Out-Null }
             $pairs += @('dxt5:out\ref\bigfont.tex', 'out\ui\bigfont.png')
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }

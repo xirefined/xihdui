@@ -141,20 +141,20 @@ local function apply_size(style)
 end
 
 -- The settings, in the order the window and the status message show them. `key` is the name in hdui.cfg and in
--- the command (/hdui <key> <value>); old keys from earlier versions keep working.
+-- the command (/hdui <key> <value>). Keys no longer used (enabled, layout, canvas, smooth before 0.11.0) are ignored.
 core.settings = {
     -- General
     { key = 'active', group = 'General', label = 'hdui', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on' or 'off (the game as if hdui were not loaded: nothing it does, until turned on again)'; end },
+      words = function (v) return v == 'on' and 'on' or 'off'; end },
     { key = 'hdart', group = 'General', label = 'HD art and fonts', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_hdart(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own textures and letters, where the game puts them; the Help scroll, the network window\'s options and the button hints still work)'; end },
+      words = function (v) return v == 'on' and 'on' or 'off (the game\'s own art and letters)'; end },
     -- Names
-    { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
+    { key = 'namemode', group = 'Names', label = 'Names shown (Nameplate)', default = 'all', check = check_namemode,
       apply = function (lib, v) nameplate('mode ' .. v); end,
       words = function (v) return MODE_WORDS[v] or v; end },
-    { key = 'namepx', group = 'Names', label = 'Name height', default = '72', check = check_px,
+    { key = 'namepx', group = 'Names', label = 'Name height (Nameplate)', default = '72', check = check_px,
       apply = function (lib, v) nameplate('fontsize ' .. v); end,
       words = function (v) return v .. ' pixels'; end },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
@@ -172,11 +172,11 @@ core.settings = {
           if (v == 'all') then return 'drawn over everything'; end
           return ('readable up to %g yalms inside a wall'):format(tonumber(v));
       end },
-    { key = 'stars', group = 'Names', label = 'Job Mastery stars', default = 'on', check = check_onoff,
+    { key = 'stars', group = 'Names', label = 'Job Mastery stars (Nameplate)', default = 'on', check = check_onoff,
       apply = function (lib, v) nameplate(v == 'on' and 'showstars' or 'hidestars'); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
     -- Damage numbers
-    { key = 'dmgpx', group = 'Damage numbers', label = 'Damage number height', default = '72', check = check_px,
+    { key = 'dmgpx', group = 'Damage numbers', label = 'Damage number height (Nameplate)', default = '72', check = check_px,
       apply = function (lib, v) nameplate('damagefontsize ' .. v); end,
       words = function (v) return v .. ' pixels'; end },
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
@@ -192,26 +192,26 @@ core.settings = {
       apply = apply_spacing(BIG), words = spacing_words },
     { key = 'wordspace', group = 'Menus', label = 'Split run-together words (experimental)', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on (a space before a capital after a small letter: "Master Levels", "Port Bastok")' or 'off (as the game writes them: "MasterLevels")'; end },
+      words = function (v) return v == 'on' and 'on ("Master Levels")' or 'off'; end },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
       apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
       words = function (v)
-          if (v == 'natural') then return 'the font\'s own (a square +; colons and brackets by numbers in the numbers\' font)'; end
+          if (v == 'natural') then return 'the font\'s own (a square +)'; end
           return 'Square Enix\'s (a tall +, a flat /, a long dash)';
       end },
     { key = 'pills', group = 'Menus', label = 'Button shading', default = 'even', check = check_pills,
       apply = function (lib, v) lib.hdui_pills(v == 'even' and 1 or 0); end,
-      words = function (v) return v == 'even' and 'even (the shadow under the whole button)' or 'the game\'s (a lighter band along the top, where the shadow is not under it)'; end },
+      words = function (v) return v == 'even' and 'even' or 'the game\'s (a lighter top band)'; end },
     { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
       apply = function (lib, v) lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end,
-      words = function (v) return v == 'faithful' and 'faithful (the game\'s facets and opacity)' or 'a crystal (the game\'s colours and opacity, light on its ridges)'; end },
+      words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
-      words = function (v) return v == 'revamped' and 'hdui\'s own: smooth, as far as the window needs, fading as it starts again' or 'the game\'s'; end },
+      words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
     -- Button hints: the button shown for a menu hint's "+" ("+ : Sort")
     { key = 'prompts', group = 'Button hints', label = 'Hint button', default = 'auto', check = check_prompts,
       apply = function (lib, v) core.apply_prompt(lib); end,
-      words = function (v) return ({ auto = 'the controller\'s button while you use a controller, the + while you use the keyboard', controller = 'always the controller\'s button', keyboard = 'always the + (the game\'s)' })[v] or v; end },
+      words = function (v) return ({ auto = 'follows your last input', controller = 'the controller\'s', keyboard = 'the game\'s +' })[v] or v; end },
     { key = 'promptstyle', group = 'Button hints', label = 'Controller style', default = 'xbox', check = check_promptstyle,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return ({ xbox = 'Xbox', playstation = 'PlayStation', switch = 'Nintendo Switch' })[v] or v; end },
@@ -247,16 +247,45 @@ core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
+-- the order the window shows a group's settings in, where it differs from the table's: hdui's own first, the
+-- Nameplate plugin's last; in Menus, behaviour, then the look, then spacing
+core.order = {
+    Names = { 'size', 'spacing', 'top', 'namemode', 'namepx', 'stars' },
+    ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
+    Menus = { 'helpscroll', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+};
+-- what a setting needs to have any effect (the window greys it out without it): hdui's art, the Nameplate plugin, or
+-- another setting's value
+local NEEDS_ART = { size = true, spacing = true, top = true, dmgsize = true, dmgspacing = true, menuspacing = true, labelspacing = true,
+    chatspacing = true, wordspace = true, glyphs = true, pills = true, cursorstyle = true };
+local NEEDS_NAMEPLATE = { namemode = true, namepx = true, stars = true, dmgpx = true };
+local NEEDS = {
+    promptstyle = function (v) return v.prompts ~= 'keyboard'; end,
+    promptbutton = function (v) return v.prompts ~= 'keyboard'; end,
+    promptkey = function (v) return v.prompts ~= 'controller'; end,
+    nettitle = function (v) return v.netwindow == 'on'; end,
+    netsize = function (v) return v.nettext == 'on' or v.netarrows == 'on'; end,
+};
+-- whether a setting has an effect now (nameplate: whether the Nameplate plugin is loaded)
+function core.usable(key, nameplate)
+    local v = core.values;
+    if (key ~= 'active' and v.active ~= 'on') then return false; end
+    if (NEEDS_ART[key] and v.hdart ~= 'on') then return false; end
+    if (NEEDS_NAMEPLATE[key] and nameplate == false) then return false; end
+    if (NEEDS[key] ~= nil and not NEEDS[key](v)) then return false; end
+    return true;
+end
+core.needs_art = NEEDS_ART; core.needs_nameplate = NEEDS_NAMEPLATE;
 -- what each group covers, at the top of its tab
 core.group_notes = {
-    General = 'hdui as a whole, and its art. Every change here takes effect at once and is remembered.',
+    General = 'hdui as a whole. Changes apply at once and are saved.',
     Names = 'The names over players, NPCs and monsters.',
     ['Damage numbers'] = 'The numbers that pop up in battle.',
-    Menus = 'Menus, the party list, the status windows, the clock and the map.',
-    ['Button hints'] = 'The button a menu hint shows for its "+" ("+ : Sort"): the controller\'s, or the keyboard\'s.',
-    Network = 'The Network window at the top right, its numbers and its arrows.',
+    Menus = 'Menus, party list, status windows, clock, map.',
+    ['Button hints'] = 'The button shown for a hint\'s "+" ("+ : Sort").',
+    Network = 'The Network window at the top right.',
 };
 
 -- current values

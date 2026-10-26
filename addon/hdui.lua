@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.11.0';
+addon.version   = '0.11.1';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -29,15 +29,12 @@ ffi.cdef[[
     int hdui_install(void* dev, const char* atlas, const char* glyphs);
     int hdui_uninstall(void);
     void hdui_config(int swap, int top, int mips, float nudge);
-    void hdui_layout(int on, int sqex, float tracking);
     void hdui_style(int set, int sqex, float tracking, float size);
-    void hdui_canvas(int on);
     void hdui_active(int on);
     void hdui_hdart(int on);
     void hdui_glyphs(int natural);
     void hdui_net(float size, int show);
     int hdui_textures(const char* path);
-    void hdui_smooth(int on);
     void hdui_netarrows(int show);
     void hdui_netfade(int on);
     void hdui_wordspace(int on);
@@ -384,7 +381,7 @@ local function remote()
     if (out) then out:close(); end
 end
 
-local ui_env = { core = core, save = save, status = status, version = addon.version };   -- made once, not every frame
+local ui_env = { core = core, save = save, status = status, version = addon.version, nameplate = nameplate_loaded };   -- made once, not every frame
 ashita.events.register('d3d_present', 'present_cb', function ()
     if (lib ~= nil) then
         ui_env.lib = lib;

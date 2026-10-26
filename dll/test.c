@@ -480,6 +480,30 @@ int main(int argc, char **argv) {
         CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 100, "100 glyphs in a row: 2 runs, 100 glyphs (runs %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
     }
 
+    /* the two switches: no art (the game's sheet bound), hdui off (the game's sheet, nothing collected), and back */
+    {
+        void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");
+        void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
+        CHECK(active && hdart, "the switches are exported");
+        if (active && hdart) {
+            hdart(0); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "HD art off: the game's sheet bound");
+            hdart(1); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "HD art on again: the HD sheet bound");
+            active(0); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "hdui off: the game's sheet bound");
+            double s0[24]; stats(s0); double runs0 = s0[9];
+            IDirect3DDevice8_BeginScene(dev);
+            IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[1], sizeof gq[1][0]);
+            IDirect3DDevice8_EndScene(dev);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            stats(s0);
+            CHECK(s0[9] == runs0, "hdui off: nothing laid out (runs %g)", s0[9] - runs0);
+            active(1); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "hdui on again: the HD sheet bound");
+        }
+    }
+
     /* another hook installed after hdui: uninstall leaves it in place, and installing again must not loop */
     dummy_install(dev);
     int r = uninstall();

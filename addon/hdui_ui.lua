@@ -12,28 +12,27 @@ local DEPTH_MAX = 10.0
 
 -- what each setting does, shown when the pointer rests on it
 local TIPS = {
-    active = 'Off: hdui does nothing at all, as if it were not loaded (for comparing with the game).',
-    hdart = 'Off: none of hdui\'s art: the game\'s own textures, fonts and letter places. What is not art stays: the Help line\'s scroll, the network window\'s options, the button hints.',
-    size = 'Relative to the game\'s size. Text grows upward from its baseline.',
-    dmgsize = 'Relative to the game\'s size. Numbers grow upward from their baseline.',
-    nettext = 'The connection numbers in the Network window (top right): the percentage and the S and R counts.',
-    netsize = 'Smaller keeps them inside the Network window and clear of its title. Numbers and arrows shrink together, centred in the window.',
-    netarrows = 'The green glass arrows beside the connection numbers; a glint runs along them as data is sent.',
-    netwindow = 'Off: the Network window is hidden and the Help window widened into its place.',
-    cursorstyle = 'Crystal: the game\'s colours and see-through facets, with light along its ridges and edges and a glint at the tip.\nFaithful: the game\'s facets and opacity, nothing added.',
-    wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nExperimental: it goes by capitals alone, so it can split in odd places or miss a word ("CopytoClipboard" comes out "Copyto Clipboard").\nOff: as the game writes them.',
-    netfade = 'On: the connection numbers and arrows show only while the Network window does, fading in and out with it.\nOff: as the game draws them (they stay when the window has gone).',
+    active = 'Off: the game exactly as it is without hdui.',
+    hdart = 'Off: the game\'s own art and letters.',
+    size = '1 is the game\'s size.',
+    dmgsize = '1 is the game\'s size.',
+    nettext = 'The % and S/R numbers in the Network window.',
+    netsize = 'Numbers and arrows shrink together.',
+    netarrows = 'The green arrows beside the numbers.',
+    netwindow = 'Off: hidden; the Help window takes its place.',
+    wordspace = '"MasterLevels" becomes "Master Levels". Can misfire.',
+    netfade = 'Hide the numbers while the window is hidden.',
 };
 local SPACING_TIPS = {
-    sqex = 'Each letter where the game puts it, drawn in HD.',
-    font = 'The font\'s own letter widths and kerning, plus the extra space below.',
-    extra = 'Space added between letters, in steps of a quarter. 0 is the font\'s own spacing; negative is tighter.',
+    sqex = 'Letters where the game puts them.',
+    font = 'The font\'s own widths and kerning.',
+    extra = 'Space between letters; 0 is the font\'s own.',
 };
 -- what a spacing setting applies to, under its name
 local SPACING_NOTES = {
-    menuspacing = 'Names in the party list, numbers, the clock: text in the nameplate font.',
-    labelspacing = 'STR, Blue Mage, button labels: text in the menu font. Labels stay in their buttons.',
-    chatspacing = 'The chat log, the Help line, item lists and descriptions: text in the big font. With the font\'s spacing a line starts where the game starts it.',
+    menuspacing = 'Party names, numbers, the clock.',
+    labelspacing = 'Labels and buttons (STR, Blue Mage).',
+    chatspacing = 'Chat log, Help line, item text.',
 };
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
@@ -64,7 +63,7 @@ local function draw_onoff(imgui, env, s)
     local c = cell(s.key, false);
     c[1] = env.core.values[s.key] == 'on';
     if (imgui.Checkbox(s.label .. '##' .. s.key, c)) then set(env, s.key, c[1] and 'on' or 'off'); end
-    tooltip(imgui, TIPS[s.key] or (s.words(env.core.values[s.key]):gsub('^%l', string.upper)));
+    tooltip(imgui, TIPS[s.key]);
 end
 
 -- a choice, drawn as radio buttons on a line: { { value, label, tip }, ... }; an entry with row = true starts a new line
@@ -125,10 +124,10 @@ local function draw_depth(imgui, env, s)
     if (imgui.RadioButton('Readable near walls##' .. s.key, nudge)) then
         if (not nudge) then set(env, s.key, tostring(state[s.key .. '#n'] and state[s.key .. '#n'][1] or 2)); end
     end
-    tooltip(imgui, 'A name that sits just inside a wall still shows; a building or a character in front still hides it.\nDamage numbers stay in front of names.');
+    tooltip(imgui, 'Shows names just inside a wall.');
     imgui.SameLine();
     if (imgui.RadioButton('Over everything##' .. s.key, v == 'all')) then set(env, s.key, 'all'); end
-    tooltip(imgui, 'Names are never hidden, even through buildings.');
+    tooltip(imgui, 'Never hidden, even by buildings.');
     if (nudge) then
         local c = cell(s.key .. '#n', 2.0);
         c[1] = tonumber(v) or c[1];
@@ -136,22 +135,22 @@ local function draw_depth(imgui, env, s)
             c[1] = math.floor(c[1] * 10 + 0.5) / 10;
             set(env, s.key, tostring(c[1]));
         end
-        tooltip(imgui, 'How far inside a wall a name may be and still show.');
+        tooltip(imgui, 'How deep in a wall a name still shows.');
     end
     imgui.Unindent(16);
 end
 
 local function draw_glyphs(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'game', 'Square Enix\'s', 'The game\'s own +, / and dash (tall, flat and long), redrawn in HD.' },
-        { 'natural', 'The font\'s own', 'The font\'s +, / and dash (a square +). Colons, brackets and dashes beside numbers are drawn in the numbers\' font.' },
+        { 'game', 'Square Enix\'s', 'Tall +, flat /, long dash.' },
+        { 'natural', 'The font\'s own', 'The font\'s own symbols, like a square +.' },
     });
 end
 
 local function draw_pills(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'even', 'Even', 'The button sits evenly on its shadow.' },
-        { 'game', 'The game\'s', 'As the game draws it: the button is see-through, and its top 2 pixels, with no shadow under them, show as a lighter band.' },
+        { 'game', 'The game\'s', 'A lighter band along the top, as in the game.' },
     });
 end
 
@@ -165,61 +164,61 @@ local function draw_px(imgui, env, s)
         if (changed) then ui.px_editing = s.key; end
         if (imgui.IsItemDeactivatedAfterEdit()) then ui.px_editing = nil; set(env, s.key, tostring(c[1])); end
     elseif (changed) then set(env, s.key, tostring(c[1])); end
-    tooltip(imgui, TIPS[s.key] or 'The height in pixels the Nameplate plugin draws these at (it keeps them from stretching at 16:9).');
+    tooltip(imgui, TIPS[s.key] or 'Set by the Nameplate plugin (needs it loaded).');
 end
 
 local function draw_helpscroll(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'revamped', 'Revamped', 'hdui scrolls the Help line itself: smoothly at any frame rate, only as far as its window needs (not at all if it fits), fading as it starts again. With the network window hidden, across the widened window.' },
-        { 'classic', 'Classic', 'The game\'s own scroll, as the game draws it.' },
+        { 'revamped', 'Revamped', 'Smooth, and only as far as the line needs.' },
+        { 'classic', 'Classic' },
     });
 end
 
 local function draw_prompts(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'auto', 'Automatic', 'The controller button while you use a controller, the + while you use the keyboard: it changes as you switch.' },
-        { 'controller', 'Controller', 'Always the controller button.' },
-        { 'keyboard', 'Keyboard', 'Always the + (the game\'s).' },
+        { 'auto', 'Automatic', 'Follows whichever you used last.' },
+        { 'controller', 'Controller' },
+        { 'keyboard', 'Keyboard' },
     });
 end
 local function draw_promptstyle(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'xbox', 'Xbox', 'A, B, X, Y.' },
         { 'playstation', 'PlayStation', 'Cross, circle, square, triangle.' },
-        { 'switch', 'Switch', 'B, A, Y, X (where they are on a Nintendo pad).' },
+        { 'switch', 'Switch', 'B, A, Y, X.' },
     });
 end
 local function draw_promptkey(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'keycap', 'Keycap', 'The keyboard\'s key for it, Numpad +, drawn as a key.' },
-        { 'plain', 'Plain +', 'The game\'s +.' },
+        { 'keycap', 'Keycap', 'Numpad +, drawn as a key.' },
+        { 'plain', 'Plain +' },
     });
 end
 local function draw_cursorstyle(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'crystal', 'Crystal', 'The game\'s colours and see-through facets, light along its ridges and edges, a glint at the tip.' },
-        { 'faithful', 'Faithful', 'The game\'s facets and opacity, nothing added.' },
+        { 'crystal', 'Crystal', 'Light on its ridges, a glint at the tip.' },
+        { 'faithful', 'Faithful', 'The game\'s cursor, nothing added.' },
     });
 end
 local function draw_promptbutton(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'auto', 'As bound', 'The button bound to the window\'s options in the game\'s gamepad settings.' },
-        { 'bottom', 'Bottom', 'The bottom face button (A, cross).', row = true },
-        { 'right', 'Right', 'The right face button (B, circle).' },
-        { 'left', 'Left', 'The left face button (X, square).' },
-        { 'top', 'Top', 'The top face button (Y, triangle).' },
+        { 'auto', 'As bound', 'The button bound in the game\'s pad settings.' },
+        { 'bottom', 'Bottom', 'A / Cross.', row = true },
+        { 'right', 'Right', 'B / Circle.' },
+        { 'left', 'Left', 'X / Square.' },
+        { 'top', 'Top', 'Y / Triangle.' },
     });
 end
 
 local function draw_namemode(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'all', 'All', 'Every name.' },
-        { 'hideself', 'All but mine', 'Every name but your own.' },
-        { 'none', 'None', 'No names.' },
-        { 'hidepc', 'No players', 'No players\' names (unless charmed).', row = true },
-        { 'hidepcself', 'No players, nor mine', 'No players\' names (unless charmed), and never your own.' },
-        { 'hidenpc', 'No NPCs', 'No NPCs\' or monsters\' names.', row = true },
-        { 'hidenpcself', 'No NPCs, nor mine', 'No NPCs\' or monsters\' names, and never your own.' },
+        { 'all', 'All' },
+        { 'hideself', 'All but mine' },
+        { 'none', 'None' },
+        { 'hidepc', 'No players', 'Charmed players still show.', row = true },
+        { 'hidepcself', 'No players, nor mine', 'Charmed players still show.' },
+        { 'hidenpc', 'No NPCs', row = true },
+        { 'hidenpcself', 'No NPCs, nor mine' },
     });
 end
 
@@ -237,13 +236,25 @@ local function draw_title(imgui, env, s)
         set(env, s.key, c[1] ~= '' and c[1] or 'game');
     end
     if (imgui.IsItemDeactivated ~= nil and imgui.IsItemDeactivated()) then ui.title_editing = false; end
-    tooltip(imgui, 'Any text of up to 31 letters, digits, punctuation and spaces (or /hdui nettitle <text>).');
+    tooltip(imgui, 'Up to 31 characters.');
     imgui.Unindent(16);
 end
 
 local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
 
--- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
+-- a group's settings in the order the window shows them (core.order, else the table's)
+local function ordered(core, g)
+    local out = {};
+    if (core.order ~= nil and core.order[g] ~= nil) then
+        for _, k in ipairs(core.order[g]) do if (core.by_key[k] ~= nil) then out[#out + 1] = core.by_key[k]; end end
+    else
+        for _, s in ipairs(core.settings) do if (s.group == g) then out[#out + 1] = s; end end
+    end
+    return out;
+end
+
+-- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
+-- nameplate = function: whether the Nameplate plugin is loaded (nil: taken as loaded) }
 function ui.render(imgui, env)
     if (not ui.open[1]) then return; end
     imgui.SetNextWindowSize({ 540, 0 }, ImGuiCond_FirstUseEver or 4);
@@ -253,9 +264,26 @@ function ui.render(imgui, env)
                 if (imgui.BeginTabItem(g .. '##hdui_tab_' .. g, nil)) then
                     local note = env.core.group_notes and env.core.group_notes[g];
                     if (note ~= nil) then imgui.TextWrapped(note); imgui.Spacing(); end
-                    for _, s in ipairs(env.core.settings) do
-                        if (s.group == g and draw[s.kind] ~= nil) then
+                    -- why some settings are greyed out, in one line
+                    local np = env.nameplate == nil or env.nameplate();
+                    local why;
+                    if (g ~= 'General' and env.core.values.active ~= 'on') then why = 'hdui is off (General).';
+                    else
+                        local art, plug = false, false;
+                        for _, s in ipairs(env.core.settings) do
+                            if (s.group == g and env.core.needs_art[s.key]) then art = true; end
+                            if (s.group == g and env.core.needs_nameplate[s.key]) then plug = true; end
+                        end
+                        if (art and env.core.values.hdart ~= 'on') then why = 'Greyed out: they need HD art and fonts (General).';
+                        elseif (plug and not np) then why = 'Nameplate settings need the Nameplate plugin.'; end
+                    end
+                    if (why ~= nil) then imgui.TextDisabled(why); imgui.Spacing(); end
+                    for _, s in ipairs(ordered(env.core, g)) do
+                        if (draw[s.kind] ~= nil) then
+                            local off = not env.core.usable(s.key, np);
+                            if (off and imgui.BeginDisabled ~= nil) then imgui.BeginDisabled(true); end
                             draw[s.kind](imgui, env, s);
+                            if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
                             imgui.Spacing();
                         end
                     end
@@ -270,7 +298,7 @@ function ui.render(imgui, env)
             ui.last = 'Square Enix\'s look, in HD.';
             ui.dirty = true;
         end
-        tooltip(imgui, 'The original look, in HD: Square Enix\'s spacing and symbols everywhere, the game\'s sizes,\nnames hidden by walls.');
+        tooltip(imgui, 'The game\'s spacing, symbols and sizes, in HD.');
         imgui.SameLine();
         if (imgui.Button('Defaults##hdui_defaults', { 0, 0 })) then
             env.core.reset_values();
@@ -278,7 +306,7 @@ function ui.render(imgui, env)
             ui.last = 'Back to hdui\'s defaults.';
             ui.dirty = true;
         end
-        tooltip(imgui, 'hdui\'s own look: the font\'s spacing for names and damage numbers, Square Enix\'s for menus,\nnames readable near walls.');
+        tooltip(imgui, 'Reset every setting to hdui\'s default.');
         if (ui.last ~= nil) then imgui.TextWrapped(ui.last); end
         if (env.status ~= nil) then
             for _, line in ipairs(env.status()) do imgui.TextDisabled(line); end

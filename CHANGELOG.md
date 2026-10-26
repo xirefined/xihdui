@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.11.1
+
+From a review of the whole code (notes in xi-interp's research_notes\hdui\review_*.md):
+- Every `/addon reload hdui` made with another addon hooked after hdui left the old hdui hooked underneath, and its
+  hooks kept working: all of them drew, each over the last. With the new switches off, the old copies still drew
+  the chat log in the font's spacing. A copy left under another hook now passes everything straight through. (Copies
+  already loaded stay until the game restarts.)
+- The switches:
+  - turning hdui on again reads the device's stage 0 afresh, drops the Help and bottom lines' letters noted before,
+    and frames are counted while it is off (nothing from before reads as this frame's);
+  - turning it off draws what it held and drops deferred damage numbers;
+  - a reload while it is off leaves the canvas off;
+  - switching the art binds the right texture at once, without re-hashing the pack.
+- Without the art, the game draws its own menu letters (hdui collected them and drew them at once, without the
+  state changes the game makes around each), the canvas's art is point-sampled as the game's is, and the network
+  window's title and the Help window's moved title still work (the titles' sheet is still read).
+- The big font: its spacing, tails, inset and cursor only where its HD sheet is drawn. A letter without the font's
+  metrics (the ideographic space) keeps the game's gap, rather than 14 texels that pulled the rest of a Japanese line
+  over it. A line start is no longer moved by another line on its row (a second column or window).
+- A chat row the window's clip cuts at its top (the window shrinking) is not drawn: its letters' tails, lower in the
+  HD sheet since 0.10.9, reached into the row below.
+- The settings window:
+  - every tooltip is one short line, or none where the label says it;
+  - settings that can have no effect are greyed out, with one line saying why: everything while hdui is off; the
+    sizes, spacings, symbols, cursor and the rest of the art's while the art is off; the Nameplate plugin's (now
+    labelled so, last in their tabs) without that plugin; the controller style without controller hints, the
+    network title with the window hidden;
+  - Menus: behaviour, then look, then spacing;
+  - "Square Enix's look" also sets the faithful cursor and word splitting off;
+  - network numbers size 3 works (the DLL refused 3).
+- The build: the window titles' map is built before the steps that read it; more inputs are watched (helpers,
+  fonts, the script itself). The DLL tests cover the two switches.
+
 ## 0.11.0
 
 - General has two switches in place of its four ("HD text", "Letters from HD fonts", "Menus at full resolution",
