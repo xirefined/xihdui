@@ -140,6 +140,15 @@ try {
             # (and the faithful style, the game's facets without the crystal's light: /hdui cursorstyle faithful)
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor_faithful.png faithful | Out-Null; $pairs += @('extra:out\ref\cursor.tex', 'out\ui\cursor_faithful.png')
         }
+        # A texture the game made uncompressed (fastdxt's no-compression switch, on before the game loaded it) has other
+        # bytes than its compressed copy: its saved copy out\ref\<name>_u.tex gets the same HD picture
+        $more = @()
+        for ($i = 0; $i -lt $pairs.Count; $i += 2) {
+            $m = [regex]::Match($pairs[$i], '^([a-z0-9]+:)?(.+)\.tex$')
+            $u = "$($m.Groups[2].Value)_u.tex"
+            if ($m.Success -and (Test-Path $u)) { $more += @("$($m.Groups[1].Value)$u", $pairs[$i + 1]) }
+        }
+        $pairs += $more
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
     }
     # the game's help lines (ROM\165\75.DAT) and the big font's advances (measured from the captures, else from the

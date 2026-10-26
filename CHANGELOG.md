@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3
+
+- The security token and the character list's MistralMN text were the game's again after a restart: fastdxt's
+  no-compression switch had come on before the game loaded them, so they were made uncompressed, and the texture
+  pack (which knows a texture by its bytes) did not know them. The pack now holds both copies of these: a texture's
+  uncompressed copy (`fonts\out\ref\<name>_u.tex`, from a capture) gets the same HD picture.
+
 ## 0.9.2
 
 - Brackets in labels ("Window Settings (Shared)"): the game tilts the small font's brackets to go with its italic
