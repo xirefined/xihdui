@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.5
+
+- The chat log's auto-translate brackets in HD: the green and the red ball (half of each is drawn) are the bars' cap
+  ball in their own colours, as see-through as the game's (the red one had looked blotchy beside the green). Each half
+  is drawn from just above the capitals to just below the baseline, as tall as the words it brackets, not the whole
+  row's height.
+
 ## 0.11.4
 
 - A chat row wholly above the window's clip is skipped too: the game's clip hides it, but hdui draws a letter with a

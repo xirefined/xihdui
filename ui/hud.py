@@ -4,11 +4,12 @@ pixels, in the game's colours:
   icons    the white triangles in menu buttons that open a submenu (and, tinted red, beside "Locked"): a clean
            triangle with the game's back stripe and dark edge
   parts    the red flags on either side of the target window: a flat one and a shaded cone
+  bracket  the chat log's auto-translate brackets (a green and a red ball, half of each drawn): the bars' cap ball
   netarrow the network window's arrows: their heads (two brightnesses) and the shaft pieces they scroll
   bars     the HP/MP/TP bars' fill and back (a smooth gradient, no dither), the round gold caps at their ends (XIUI's style: a three-step gradient, the game's colours; was shaded
            half spheres), the party MP bar and its ends (its two dark specks gone), and the target window's red
            corner (a glowing line, as window type 1's trim)
-usage: hud.py <kind> <ref.tex> <out.png> [preview.png]     kind: icons | parts | netarrow | bars"""
+usage: hud.py <kind> <ref.tex> <out.png> [preview.png]     kind: icons | parts | netarrow | bars | bracket"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -495,7 +496,19 @@ def compassdot(p, sh):
     sh.put(np.dstack([col, disc * amax]), 0, 0)
     return ['the compass dot']
 
-KINDS = {'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
+# --- the chat log's auto-translate brackets ----------------------------------------------------------------------
+def bracket(p, sh):
+    """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
+    one, each stretched to 4x16): the bars' cap ball, in this ball's own colours"""
+    a = p.astype(np.float32) / 255
+    ramp = ball_ramp(a[a[..., 3] > 0.5][:, :3])
+    b = ball(ramp, sh.S, 8)
+    b[..., 3] *= float(np.median(a[..., 3][a[..., 3] > 0.3]))   # (the game's is half see-through: as opaque as its)
+    sh.clear(0, 0, 8, 8)
+    sh.put(b, 0, 0)
+    return ["the auto-translate bracket's ball"]
+
+KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
          'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8)}
 
 if __name__ == '__main__':

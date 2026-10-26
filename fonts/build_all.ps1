@@ -147,7 +147,7 @@ try {
                 if (Test-Path out\ref\$n.tex) { py ..\ui\window1.py out\ui faded:out\ref\$n.tex | Out-Null; $pairs += @("faded:out\ref\$n.tex", "out\ui\${n}_faded.png") }
             }
         }
-        foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'), @('scroll', 'scroll'))) {   # HUD pieces (ui\hud.py)
+        foreach ($hk in @(@('icons', 'icons256'), @('parts', 'parts'), @('netarrow', 'netarrow'), @('bars', 'bars'), @('compassring', 'compassring'), @('compassdot', 'compassdot'), @('scroll', 'scroll'), @('bracket', 'at_open'), @('bracket', 'at_close'))) {   # HUD pieces (ui\hud.py; at_*: the chat's auto-translate brackets)
             $mark = if ($hk[0] -eq 'bars') { 'bars:' } elseif ($hk[0] -eq 'scroll') { 'scroll:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
             if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("${mark}out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
         }

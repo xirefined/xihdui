@@ -99,6 +99,7 @@ Words used in the "made" column:
 | Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/hdui cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window and the menus | drawn | crisp outlines, each face (the shaded one's upper face, crease and lower face) a smooth colour surface fitted to the game's texels, meeting softly, a thin edge in the game's edge colour |
+| The chat log's auto-translate brackets (a green and a red ball, half of each drawn) | drawn | the bars' cap ball (ui\hud.py ball), its colour ramp from each ball's own texels, as see-through as the game's |
 | Network arrows | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation (`ui\hud.py`; the menu-cursor style was removed in 0.9.1) |
 | HP/MP/TP bar fill (also the windows' title bar gradient, drawn from the same sheet) | drawn | a cylinder lit as the caps' balls are (from the upper left), in the texture's hue |
 | Bar end caps (gold, green) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
@@ -152,6 +153,7 @@ was made by a generative model or a learned upscaler.
 | Menu cursor | ✓ | ✓ | | | Square Enix's frames: their fitted colours and their own detail, enlarged by ordinary resampling |
 | Submenu triangles | | ✓ | | | (fitted to Square Enix's) |
 | Target window's red flags | ✓ | ✓ | | | Square Enix's flags: their colours, fitted |
+| Auto-translate brackets | ✓ | ✓ | | | Square Enix's balls: their colours |
 | Network arrows | | ✓ | | | (fitted to Square Enix's) |
 | HP/MP/TP bars, end caps, scroll bars, title bar gradient | | ✓ | | | (fitted to Square Enix's) |
 | Red underline, target window's red corner | | ✓ | | | (fitted to Square Enix's) |

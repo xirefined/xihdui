@@ -2269,6 +2269,18 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 data = c;
             }
         }
+        /* an auto-translate bracket's half ball (an 8x8 ball, half of it drawn 4x16 from the top of its row): drawn
+         * from just above the capitals to just below the baseline (rows 5-30 of the row's 32 texels), not the whole
+         * row: as tall as the words it brackets */
+        q = data;
+        if (g_hdart && g_canvas_pass && is_quad(q) && fabsf(q[2].y - q[0].y - 16) < 0.6f && q[1].x - q[0].x < 6 &&
+            fabsf(fabsf(q[1].u - q[0].u) - 0.5f) < 0.01f && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+            td.Width == 8 && td.Height == 8) {
+            static vtx_t c2[4]; memcpy(c2, q, sizeof c2);
+            float top = q[0].y, s = (q[2].y - q[0].y) / 32;
+            for (int i = 0; i < 4; i++) c2[i].y = top + (i & 2 ? 30 : 5) * s;
+            data = c2;
+        }
     }
     /* the title screen's security token (its sheet's top half, about 54 by 21 pixels): where, for "Secured" beside it */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
