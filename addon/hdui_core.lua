@@ -61,6 +61,13 @@ local function check_helpscroll(v)
     if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
     return nil, 'revamped (hdui\'s own smooth scroll) or classic (the game\'s)';
 end
+-- how fast the game's Window Effect (windows growing open, shrinking closed) runs: 1 the game's (25 steps), up to 4
+core.WINSPEEDS = { '1', '1.5', '2', '3', '4' };
+local function check_winspeed(v)
+    v = tostring(v):lower():gsub('x$', '');
+    for _, w in ipairs(core.WINSPEEDS) do if (tonumber(v) == tonumber(w)) then return w; end end
+    return nil, '1, 1.5, 2, 3 or 4 (times the game\'s speed)';
+end
 -- the controller button for a menu hint's "+" ("+ : Sort"): when, which glyph set, which button
 local function check_prompts(v)
     v = tostring(v):lower();
@@ -202,6 +209,9 @@ core.settings = {
     { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
       apply = function (lib, v) lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end,
       words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
+    { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
+      apply = function (lib, v) core.winspeed = tonumber(v); end,
+      words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
@@ -238,7 +248,7 @@ core.settings = {
       words = function (v) return v == 'on' and 'on (shown only while the window is, fading with it)' or 'off (always shown, as in the game)'; end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
@@ -251,7 +261,7 @@ core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', '
 core.order = {
     Names = { 'size', 'spacing', 'top', 'namemode', 'namepx', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
-    Menus = { 'helpscroll', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): hdui on, the Nameplate plugin, or
 -- another setting's value

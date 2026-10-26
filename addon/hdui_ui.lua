@@ -166,6 +166,13 @@ local function draw_px(imgui, env, s)
     tooltip(imgui, TIPS[s.key] or 'Set by the Nameplate plugin (needs it loaded).');
 end
 
+local function draw_winspeed(imgui, env, s)
+    local choices = {};
+    for _, w in ipairs(env.core.WINSPEEDS) do choices[#choices + 1] = { w, w .. 'x' }; end
+    choices[1][3] = 'The game\'s speed.';
+    draw_choice(imgui, env, s, choices);
+end
+
 local function draw_helpscroll(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'revamped', 'Revamped', 'Smooth, and only as far as the line needs.' },
@@ -239,7 +246,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, winspeed = draw_winspeed, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
 
 -- a group's settings in the order the window shows them (core.order, else the table's)
 local function ordered(core, g)

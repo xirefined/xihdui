@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.6
+
+- "Window animation speed" (Menus): the game's Window Effect (windows growing open, shrinking closed) at 1x (the
+  game's), 1.5x, 2x, 3x or 4x. Its length is one number in FFXiMain (25 steps with the effect on, 0 off), which
+  every window's opening and closing is measured against; hdui keeps it at 25 / the speed (found by the code that
+  sets it from the option; xi-interp research_notes\hdui\window_effect.md), and puts 25 back when off or unloaded.
+  The Window Effect option itself (Config) still turns it on and off.
+
 ## 0.11.5
 
 - The chat log's auto-translate brackets in HD: the green and the red ball (half of each is drawn) are the bars' cap
