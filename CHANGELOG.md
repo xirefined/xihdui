@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10
+
+- The round buttons are as they were before 0.9.9 (the config pages looked right with them). minimapnative's zoom
+  buttons, which showed the old picture's offset, are fixed in minimapnative instead.
+
 ## 0.9.9
 
 - The round buttons (the config pages' window types 1 to 8, the title music numbers, minimapnative's zoom buttons)

@@ -9,9 +9,6 @@ Each piece is measured from the game's texels and drawn again at K times, from a
            surface (a polynomial in the position within the end) fitted to all the left ends' texels, and one to the
            right ends', as a factor on the gradient (the highlight on the left, the darker right); the shadow: its
            mean shade.
-  balls    a square piece on its own (the config pages' round button, 15x15 at the sheet's top left) is a ball, not a
-           pill: one disc, centred in its square, with no shadow (the game's has none); its shading a smooth surface
-           fitted to its texels (lit from the top left, as the game's).
 The game tints the texture per state (blue, orange, grey); the tint is applied when drawn, as before.
 Checked by reducing the result back to the game's size and comparing with its texels (printed).
 usage: buttons.py <buttons.tex> <out.png> [preview.png]"""
@@ -84,12 +81,9 @@ if __name__ == '__main__':
     a = (p[..., 3] > 127)
     RGB = p[..., :3].astype(np.float32) / 255           # the texture is a cool grey whose hue shifts down the pill
     L = RGB.mean(-1)
-    pieces, balls = [], []
+    pieces = []
     for (t, l, b, r) in components(a):
         if b - t < 6: continue
-        ball = abs((b - t) - (r - l)) <= 1 and not (a[t, 0] and l == 0) and not (a[t, W - 1] and r == W) and b - t >= 9
-        if ball: balls.append((t, l, b, r))   # a ball (see above): drawn on its own below; still measured with the
-                                              # pills, as before (their shading unchanged)
         top, bot = t, b - 2                    # capsule rows top..bot; the last row is the shadow's
         rad = (bot + 1 - top) / 2              # in texels, edges on texel boundaries
         yc = top + rad
@@ -97,7 +91,7 @@ if __name__ == '__main__':
         right_open = a[top, W - 1] and r == W
         xl = None if left_open else l + rad
         xr = None if right_open else (r - 1) - rad   # the last column is the shadow's
-        pieces.append(dict(box=(t, l, b, r), top=top, bot=bot, rad=rad, yc=yc, xl=xl, xr=xr, ball=ball))
+        pieces.append(dict(box=(t, l, b, r), top=top, bot=bot, rad=rad, yc=yc, xl=xl, xr=xr))
     rad = pieces[0]['rad']
     yy, xx = np.mgrid[0:H, 0:W]
     Xc, Yc = xx + 0.5, yy + 0.5               # texel centres
@@ -161,7 +155,6 @@ if __name__ == '__main__':
     X, Y = (xx + 0.5) / K, (yy + 0.5) / K
     A = np.zeros((H * K, W * K), np.float32); Lhd = np.zeros((H * K, W * K, 3), np.float32)
     for pc in pieces:
-        if pc['ball']: continue
         t, l, b, r = pc['box']
         inb = (Y >= t) & (Y < b) & (X >= l) & (X < r)
         d0 = capsule_sdf(X, Y, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
@@ -187,21 +180,6 @@ if __name__ == '__main__':
         lum = np.where(C0 > 0, (body * C0 + S * C1 * (1 - C0)) / np.maximum(CV, 1e-6), S)   # the capsule over its shadow
         A = np.where(inb, np.maximum(A, cov), A)
         Lhd = np.where((inb & (cov > 0))[..., None], lum, Lhd)
-    for (t, l, b, r) in balls:                 # each a disc, centred, its shading fitted to its texels
-        cx, cy, rr = (l + r) / 2, (t + b) / 2, min(r - l, b - t) / 2
-        ys_, xs_ = np.nonzero(a[t:b, l:r]); ys_, xs_ = ys_ + t, xs_ + l
-        u, v = (xs_ + 0.5 - cx) / rr, (ys_ + 0.5 - cy) / rr
-        inside = np.hypot(u, v) < 0.92         # (the rim texels are part covered: left out of the fit)
-        def terms(u, v): return np.stack([u ** i * v ** j for i in range(4) for j in range(4) if i + j <= 3], -1)
-        coef = np.linalg.lstsq(terms(u[inside], v[inside]), RGB[ys_[inside], xs_[inside]], rcond=None)[0]
-        inb = (Y >= t) & (Y < b) & (X >= l) & (X < r)
-        U, V = (X - cx) / rr, (Y - cy) / rr
-        d = (np.hypot(U, V) - 1) * rr          # texels from the disc's edge
-        cov = np.clip(0.5 - d * K, 0, 1)
-        col = (terms(np.clip(U, -1, 1), np.clip(V, -1, 1)) @ coef).clip(0, 1).astype(np.float32)
-        A = np.where(inb, cov, A)
-        Lhd = np.where((inb & (cov > 0))[..., None], col, Lhd)
-        print('  ball rows %d..%d cols %d..%d: centre %.1f,%.1f radius %.1f' % (t, b - 1, l, r - 1, cx, cy, rr))
     out = np.dstack([Lhd * 255, A[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
     Image.fromarray(out, 'RGBA').save(sys.argv[2])
     if title:

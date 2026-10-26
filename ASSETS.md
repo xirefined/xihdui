@@ -94,7 +94,6 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles |
-| Round buttons (the config pages' 1 to 8, the title music numbers; the same sheet) | drawn | one disc, centred, no shadow, as the game's; its shading a smooth surface fitted to the game's texels |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
 | Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/hdui cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
