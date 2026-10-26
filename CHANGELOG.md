@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.9
+
+- The round buttons (the config pages' window types 1 to 8, the title music numbers, minimapnative's zoom buttons)
+  were drawn as a pill end with its drop shadow: the ball a texel up and left, a shadow down and right, so the
+  number or sign on it sat off the ball. The game's is a disc centred in its square with no shadow; so is hdui's
+  now, its shading fitted to the game's texels. The pills are unchanged.
+
 ## 0.9.8
 
 - The job lists ("[SAM99/DRG58]Elv", the linkshell and search lists): the levels sat a pixel low, and a race ran into
