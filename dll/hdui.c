@@ -30,6 +30,7 @@
 #include <stddef.h>
 #include <ctype.h>
 #include <stdarg.h>
+#include <tlhelp32.h>
 
 #define EXPORT __declspec(dllexport)
 
@@ -2930,7 +2931,7 @@ static uint8_t *wfx_find(const char *pat) {
     return NULL;
 }
 static void wfx_find_all(void) {
-    if (g_wfx_n) return;
+    if (g_wfx_site[0]) return;                     /* (found; N alone found: the sites looked for again) */
     uint8_t *g = wfx_find("F7 D8 1B C0 24 E7 83 C0 19 A3");
     uint8_t *o = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 26 66 39 6E 26 7D 04");
     uint8_t *c = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 64 EB");
@@ -3126,6 +3127,28 @@ static void release_textures(void) {
     g_ngl = g_nkp = 0;
 }
 
+/* Other hdui copies in the game: an addon reload that loads a new version leaves the old DLL loaded (pinned: a vtable
+ * may still point into it). Each is switched off (hdui_active(0), from 0.11.0 on: everything passes straight through,
+ * the Window Effect's code given back), so only this copy draws and a reload is as good as a restart. g_old_stuck:
+ * how many could not be (from before 0.11.0). */
+static int g_old_stuck;
+static void retire_others(void) {
+    HMODULE self = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)retire_others, &self);
+    g_old_stuck = 0;
+    HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    if (sn == INVALID_HANDLE_VALUE) return;
+    MODULEENTRY32 me = { .dwSize = sizeof me };
+    for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
+        if (me.hModule == self || !GetProcAddress(me.hModule, "hdui_install")) continue;
+        void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(me.hModule, "hdui_active");
+        if (act) act(0); else g_old_stuck++;
+    }
+    CloseHandle(sn);
+}
+/* how many older hdui copies are still drawing (from before 0.11.0: only a restart stops them) */
+EXPORT int hdui_old_copies(void) { return g_old_stuck; }
+
 /* dev: the game's IDirect3DDevice8; atlas: hdui_sheet.bin; glyphs: hdui_glyphs.bin (NULL: no relayout).
  * Returns 0, or a negative error. */
 EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
@@ -3133,6 +3156,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)hdui_install, &self);
+    retire_others();
     g_dev = dev;
     int e = load_atlas(atlas);
     if (!e && glyphs) e = load_glyphs(glyphs);

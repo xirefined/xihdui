@@ -534,6 +534,34 @@ int main(int argc, char **argv) {
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
+    /* an addon reload to a new version: the old DLL stays loaded (still hooked here); the new one switches it off,
+     * so only the new one draws */
+    {
+        char tmp[MAX_PATH], two[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
+        snprintf(two, sizeof two, "%shdui-test-new.dll", tmp);
+        CHECK(install(dev, argv[2], argv[3]) == 0, "the old copy installed");
+        HMODULE m2 = CopyFileA(argv[1], two, FALSE) ? LoadLibraryA(two) : NULL;   /* (loaded after: as a reload) */
+        CHECK(m2 && m2 != m, "a second copy loaded");
+        if (m2 && m2 != m) {
+            int (*install2)(void *, const char *, const char *) = (void *)GetProcAddress(m2, "hdui_install");
+            int (*uninstall2)(void) = (void *)GetProcAddress(m2, "hdui_uninstall");
+            int (*old2)(void) = (void *)GetProcAddress(m2, "hdui_old_copies");
+            void (*active1)(int) = (void *)GetProcAddress(m, "hdui_active");
+            CHECK(install2(dev, argv[2], argv[3]) == 0 && old2() == 0, "the new copy installed over it, the old one switched off");
+            double a0[24], a1[24]; stats(a0);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            stats(a1);
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "the new copy swaps the sheet");
+            CHECK(a1[1] == a0[1] && a1[3] == a0[3], "the old copy does nothing (swaps %g, checked %g)", a1[1] - a0[1], a1[3] - a0[3]);
+            CHECK(uninstall2() == 0 && uninstall() == 0, "both uninstall");
+            CHECK(vt[61] == setTex && vt[15] == present, "vtable restored");
+            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "the game's sheet bound");
+            active1(1);
+        }
+    }
+
+
     /* broken files are refused, and a good install still works after */
     {
         char tmp[MAX_PATH], bad[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);

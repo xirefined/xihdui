@@ -167,10 +167,12 @@ local function draw_px(imgui, env, s)
 end
 
 local function draw_winspeed(imgui, env, s)
-    local choices = {};
-    for _, w in ipairs(env.core.WINSPEEDS) do choices[#choices + 1] = { w, w .. 'x' }; end
-    choices[1][3] = 'The game\'s speed.';
-    draw_choice(imgui, env, s, choices);
+    local c = cell(s.key, 1.0);
+    c[1] = tonumber(env.core.values[s.key]) or 1.0;
+    if (imgui.SliderFloat(s.label .. '##' .. s.key, c, env.core.WINSPEED_MIN, env.core.WINSPEED_MAX, '%.1fx')) then
+        set(env, s.key, tostring(c[1]));
+    end
+    tooltip(imgui, TIPS[s.key] or '1x is the game\'s speed. Ctrl+click to type one.');
 end
 
 local function draw_helpscroll(imgui, env, s)

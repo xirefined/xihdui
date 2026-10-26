@@ -8,13 +8,13 @@
 *   /hdui sqex | reset       Square Enix's look in HD | hdui's defaults
 *   /hdui on | off           HD text on or off
 *
-* Files in this folder: hdui-<version>.dll (versioned: a running game keeps an old one loaded), hdui_sheet.bin and
+* Files in this folder: hdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off), hdui_sheet.bin and
 * hdui_glyphs.bin (built by the repo's fonts\build_all.ps1), hdui_core.lua (settings), hdui_ui.lua (window).
 --]]
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.11.7';
+addon.version   = '0.11.8';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -41,6 +41,7 @@ ffi.cdef[[
     int hdui_helptext(const char* path);
     int hdui_bigfont(const char* path);
     void hdui_winspeed(float k);
+    int hdui_old_copies(void);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
@@ -236,6 +237,9 @@ ashita.events.register('load', 'load_cb', function ()
     end
     step(('installed: %d'):fmt(r));
     lib = l;
+    -- (older hdui copies still loaded from a reload are switched off by the install; only ones from before 0.11.0
+    -- cannot be)
+    if (lib.hdui_old_copies() > 0) then warn('An hdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
     -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
     local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
     if (tf ~= nil) then

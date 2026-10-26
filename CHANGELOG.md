@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.8
+
+- An addon reload is as good as a restart: a reload to a new version leaves the old DLL loaded (it cannot be freed
+  safely), and the new one now switches every other hdui copy in the game off when it starts (everything passed
+  straight through, the Window Effect's code given back), so only one draws. A copy from before 0.11.0 cannot be
+  switched off; hdui says so, and only then is a restart needed.
+- "Window animation speed" is a slider: 0.5x to 4x in tenths (1x the game's; Ctrl+click to type one).
+
 ## 0.11.7
 
 - The Window Effect is smooth at any frame rate. The game takes one step a frame (at least), so above 60 fps it ran

@@ -61,12 +61,15 @@ local function check_helpscroll(v)
     if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
     return nil, 'revamped (hdui\'s own smooth scroll) or classic (the game\'s)';
 end
--- how fast the game's Window Effect (windows growing open, shrinking closed) runs: 1 the game's (25 steps), up to 4
-core.WINSPEEDS = { '1', '1.5', '2', '3', '4' };
+-- how fast the game's Window Effect (windows growing open, shrinking closed) runs: 1 the game's, 0.5 to 4, in tenths
+core.WINSPEED_MIN, core.WINSPEED_MAX = 0.5, 4;
 local function check_winspeed(v)
-    v = tostring(v):lower():gsub('x$', '');
-    for _, w in ipairs(core.WINSPEEDS) do if (tonumber(v) == tonumber(w)) then return w; end end
-    return nil, '1, 1.5, 2, 3 or 4 (times the game\'s speed)';
+    local n = tonumber((tostring(v):lower():gsub('x$', '')));
+    if (n ~= nil and n >= core.WINSPEED_MIN and n <= core.WINSPEED_MAX) then
+        n = math.floor(n * 10 + 0.5) / 10;
+        return (n == math.floor(n)) and tostring(math.floor(n)) or tostring(n);
+    end
+    return nil, 'a number from 0.5 to 4 (times the game\'s speed; 1 is the game\'s)';
 end
 -- the controller button for a menu hint's "+" ("+ : Sort"): when, which glyph set, which button
 local function check_prompts(v)
