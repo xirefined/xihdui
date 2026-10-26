@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.3
+
+- The chat log's top visible line was hidden: 0.11.1 hid any row the window's clip touched at its top, and the top
+  line's empty texels above its capitals always are. A row is hidden now only when the clip cuts into its letters
+  (more than four tenths of its height above it).
+
 ## 0.11.2
 
 - General has one switch, "hdui enabled": off, the game exactly as it is without hdui (`/hdui on|off`). The separate
