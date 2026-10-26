@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.11.6';
+addon.version   = '0.11.7';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -40,6 +40,7 @@ ffi.cdef[[
     void hdui_cursorstyle(int style);
     int hdui_helptext(const char* path);
     int hdui_bigfont(const char* path);
+    void hdui_winspeed(float k);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
@@ -260,7 +261,6 @@ ashita.events.register('load', 'load_cb', function ()
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
-    if (core.window_speed_reset ~= nil) then core.window_speed_reset(); end   -- (the game's own speed back)
     if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     if (lib == nil) then return; end
     if (lib.hdui_uninstall() == 1) then
@@ -381,27 +381,8 @@ local function remote()
     if (out) then out:close(); end
 end
 
--- The game's Window Effect speed: its length in steps is one int in FFXiMain (25 with the effect on, 0 off; every
--- window's opening and closing is measured against it), found by the code that sets it from the option (config
--- 164). Kept at 25 / the speed each frame (left alone at 0); put back to 25 when hdui is off or unloaded.
-local we_addr = nil;
-pcall(function ()
-    local p = ashita.memory.find(0, 0, 'F7D81BC024E783C019A3', 10, 0);
-    if (p ~= nil and p ~= 0) then we_addr = ashita.memory.read_uint32(p); end
-end);
-local function window_speed(k)
-    if (we_addr == nil or we_addr == 0) then return; end
-    local ok, v = pcall(ashita.memory.read_int32, we_addr);
-    if (not ok or v == nil or v == 0) then return; end
-    local want = math.max(1, math.floor(25 / (k or 1) + 0.5));
-    if (v ~= want) then pcall(ashita.memory.write_int32, we_addr, want); end
-end
-core.window_speed_found = function () return we_addr ~= nil and we_addr ~= 0; end
-core.window_speed_reset = function () window_speed(1); end
-
 local ui_env = { core = core, save = save, status = status, version = addon.version, nameplate = nameplate_loaded };   -- made once, not every frame
 ashita.events.register('d3d_present', 'present_cb', function ()
-    window_speed(core.values.active == 'on' and core.winspeed or 1);
     if (lib ~= nil) then
         ui_env.lib = lib;
         ui.render(imgui, ui_env);

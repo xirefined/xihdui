@@ -210,7 +210,7 @@ core.settings = {
       apply = function (lib, v) lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end,
       words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
-      apply = function (lib, v) core.winspeed = tonumber(v); end,
+      apply = function (lib, v) lib.hdui_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,

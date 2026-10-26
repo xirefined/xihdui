@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.7
+
+- The Window Effect is smooth at any frame rate. The game takes one step a frame (at least), so above 60 fps it ran
+  fast and in 25 coarse steps. hdui now calls its own step function at the game's two places that advance it
+  (opening, closing): the frame's real time, at 4 steps per 60th of a second, its fraction carried over; and the
+  length is 100 steps at 1x (100 / the speed). So a window opens in the game's time at any frame rate, in fine steps.
+  The speed setting moved into the DLL. Off or unloaded: the game's code and 25 steps back.
+
 ## 0.11.6
 
 - "Window animation speed" (Menus): the game's Window Effect (windows growing open, shrinking closed) at 1x (the

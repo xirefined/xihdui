@@ -2877,12 +2877,115 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
     return ORIG(SetVS_t, V_SETVS)(self, h);
 }
 
+/* --- the game's Window Effect: its speed, and smooth at any frame rate --------------------------------------------
+ * (xi-interp research_notes\hdui\window_effect.md) The game opens and closes a window over N steps, N one int in
+ * FFXiMain (25 with the option on, 0 off), every window's opening and closing measured against it (p = steps done /
+ * N). Each update takes away max(1, the frame's time in 60 Hz ticks, truncated): at more than 60 frames a second one
+ * step a frame, so it runs faster than meant and in 25 coarse steps. hdui calls its own function at the two places
+ * that take steps away (opening, closing), in place of the game's time call there: the frame's own time, in ticks,
+ * times WFX_M, its fraction carried to the next frame (the same for every window in a frame); and N kept at
+ * 25 x WFX_M / the speed. So a window opens in the game's time (at 1x) at any frame rate, in many fine steps. The
+ * game's time call is left alone everywhere else. Off (hdui off, uninstalled): the game's bytes and N = 25 back. */
+#define WFX_M 4
+static int *g_wfx_n;                                /* the game's N (NULL: not found) */
+static uint8_t *g_wfx_site[2];                      /* the two calls of its time function (opening, closing) */
+static uint8_t g_wfx_orig[2][5]; static int g_wfx_on;
+static const float *const *g_wfx_time;              /* where its frame time lives: [*this + 0x28], in 60 Hz ticks */
+static float g_wfx_speed = 1, g_wfx_acc, g_wfx_d; static unsigned g_wfx_frame = ~0u;
+__attribute__((used)) static float __cdecl wfx_steps(void) {
+    if (g_wfx_frame != g_frame) {                   /* (once a frame: every window opening this frame the same) */
+        g_wfx_frame = g_frame;
+        float t = 1;
+        if (g_wfx_time && *g_wfx_time) t = *(const float *)((const uint8_t *)*g_wfx_time + 0x28);
+        if (!(t > 0) || t > 60) t = 1;
+        g_wfx_acc += t * WFX_M; g_wfx_d = floorf(g_wfx_acc); g_wfx_acc -= g_wfx_d;
+    }
+    return g_wfx_d;
+}
+/* what the game's code calls: wfx_steps, edx kept (the game's own time function touches only eax, ecx and the FPU;
+ * a compiled function may use edx too) */
+__attribute__((naked)) static void wfx_stub(void) {
+    __asm__ volatile ("push %%edx\n\tcall %P0\n\tpop %%edx\n\tret" :: "i"(wfx_steps));
+}
+/* a byte pattern ("8B 0D ?? ..") in FFXiMain's image, or NULL */
+static uint8_t *wfx_find(const char *pat) {
+    HMODULE m = GetModuleHandleA("FFXiMain.dll");
+    if (!m) return NULL;
+    const IMAGE_DOS_HEADER *dh = (const IMAGE_DOS_HEADER *)m;
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)((const uint8_t *)m + dh->e_lfanew);
+    size_t size = nt->OptionalHeader.SizeOfImage;
+    int16_t pv[64]; int n = 0;
+    for (const char *c = pat; *c && n < 64; ) {
+        while (*c == ' ') c++;
+        if (!*c) break;
+        if (c[0] == '?') pv[n++] = -1; else { unsigned v; sscanf(c, "%2x", &v); pv[n++] = (int16_t)v; }
+        c += 2;
+    }
+    const uint8_t *b = (const uint8_t *)m;
+    for (size_t i = 0x1000; i + n < size; i++) {
+        int k = 0;
+        while (k < n && (pv[k] < 0 || b[i + k] == pv[k])) k++;
+        if (k == n) return (uint8_t *)b + i;
+    }
+    return NULL;
+}
+static void wfx_find_all(void) {
+    if (g_wfx_n) return;
+    uint8_t *g = wfx_find("F7 D8 1B C0 24 E7 83 C0 19 A3");
+    uint8_t *o = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 26 66 39 6E 26 7D 04");
+    uint8_t *c = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 64 EB");
+    if (!g) return;
+    g_wfx_n = *(int **)(g + 10);
+    if (o && c) {
+        /* (the time function both call: "mov ecx, [its object]; fld [ecx+0x28] ...") */
+        const uint8_t *f = o + 5 + *(const int32_t *)(o + 1);
+        if (f == c + 5 + *(const int32_t *)(c + 1) && f[0] == 0x8B && f[1] == 0x0D && f[6] == 0xD9 && f[7] == 0x41 && f[8] == 0x28) {
+            g_wfx_time = *(const float *const **)(f + 2);
+            g_wfx_site[0] = o; g_wfx_site[1] = c;
+            memcpy(g_wfx_orig[0], o, 5); memcpy(g_wfx_orig[1], c, 5);
+        }
+    }
+}
+static void wfx_write(uint8_t *at, const uint8_t *bytes) {
+    DWORD old;
+    if (VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &old)) {
+        memcpy(at, bytes, 5);
+        VirtualProtect(at, 5, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), at, 5);
+    }
+}
+/* on: hdui's step function at both places; off: the game's bytes back, and N 25 again (unless the option is off) */
+static void wfx_apply(int on) {
+    wfx_find_all();
+    on = on && g_wfx_site[0];
+    if (on != g_wfx_on) {
+        for (int i = 0; i < 2 && g_wfx_site[i]; i++) {
+            uint8_t call[5] = { 0xE8 };
+            int32_t rel = (int32_t)((uintptr_t)wfx_stub - ((uintptr_t)g_wfx_site[i] + 5));
+            memcpy(call + 1, &rel, 4);
+            wfx_write(g_wfx_site[i], on ? call : g_wfx_orig[i]);
+        }
+        g_wfx_on = on; g_wfx_acc = 0;
+    }
+    if (!on && g_wfx_n && *g_wfx_n != 0 && *g_wfx_n != 25) *g_wfx_n = 25;
+}
+/* each frame: N at what the speed (and the finer steps) want; 0 (the option off) left alone */
+static void wfx_frame(void) {
+    if (!g_wfx_n || *g_wfx_n == 0) return;
+    int want = (int)floorf(25.0f * (g_wfx_on ? WFX_M : 1) / g_wfx_speed + 0.5f);
+    if (want < 1) want = 1;
+    if (*g_wfx_n != want) *g_wfx_n = want;
+}
+/* the Window Effect's speed (1 the game's) */
+EXPORT void hdui_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
+
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     /* (off, frames still counted: nothing noted "this frame" before hdui was turned off looks current when it is
      * turned on again) */
     if (!g_active || g_soft) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
     FLUSH(self);
     g_ndg = g_ndv = 0;                           /* (drawn at EndScene; none is drawn outside a scene) */
+    wfx_frame();
     cap("F\n");
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
@@ -3044,6 +3147,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     if (g_soft && *(void ***)g_dev == g_vtbl) {
         g_soft = 0;
         hdui_canvas_enable(g_active && g_canvas_on);   /* (hdui off across a reload: the canvas stays off) */
+        wfx_apply(g_active);
         return 0;
     }
     g_vtbl = *(void ***)g_dev;
@@ -3059,6 +3163,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     patch(V_DP, hk_DP); patch(V_DIP, hk_DIP); patch(V_DPUP, hk_DPUP); patch(V_DIPUP, hk_DIPUP);
     patch(V_ENDSCENE, hk_EndScene); patch(V_CLEAR, hk_Clear); patch(V_SETXFORM, hk_SetTransform); patch(V_SETVP, hk_SetViewport);
     patch(V_SETRS, hk_SetRenderState); patch(V_SETTSS, hk_SetTextureStageState); patch(V_SETVS, hk_SetVertexShader);
+    wfx_apply(g_active);
     return 0;
 }
 
@@ -3066,6 +3171,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
  * out); our hooks and the canvas just pass everything through until the next install. */
 EXPORT int hdui_uninstall(void) {
     if (!g_dev) return -1;
+    wfx_apply(0);                                  /* (the game's Window Effect as it was) */
     int rebind = g_bound0 != g_tex0, ours = 1;
     for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_vtbl[i] != g_hookfn[i]) ours = 0;
     if (ours) {
@@ -3162,6 +3268,7 @@ EXPORT void hdui_active(int on) {
         if (g_dev && g_tex0 && g_bound0 != g_tex0) ORIG(SetTex_t, V_SETTEX)(g_dev, 0, g_tex0);
         g_bound0 = g_tex0; g_swapped = 0; g_text_set = -1; g_bound_repl = -1;
         hdui_canvas_enable(0);
+        wfx_apply(0);
         g_active = 0;
     } else {
         g_nhf = 0; g_nbf[0] = g_nbf[1] = 0; g_bf_frame = ~0u;   /* (the Help line's and the bottom line's letters) */
@@ -3175,6 +3282,7 @@ EXPORT void hdui_active(int on) {
         }
         g_active = 1;
         hdui_canvas_enable(g_canvas_on);
+        wfx_apply(1);
     }
 }
 /* hdui's art (1), or none of it (0): see g_hdart */
