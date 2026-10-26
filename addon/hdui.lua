@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.11.8';
+addon.version   = '0.11.9';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -42,6 +42,7 @@ ffi.cdef[[
     int hdui_bigfont(const char* path);
     void hdui_winspeed(float k);
     int hdui_old_copies(void);
+    int hdui_profile(const char* path, int ms);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
@@ -306,6 +307,12 @@ local function run(args)
     elseif (cmd == 'perf') then
         local o = ffi.new('double[4]'); lib.hdui_perf(o);
         say(('hdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
+    elseif (cmd == 'profile') then             -- where the game's frame time goes, sampled for some seconds
+        local p = ('%s\\captures\\profile_%s.txt'):fmt(dir, os.date('%Y%m%d_%H%M%S'));
+        local secs = math.max(1, math.min(60, tonumber(value or '') or 5));
+        local r = lib.hdui_profile(p, secs * 1000);
+        if (r == 0) then say(('Profiling the game for %d seconds, to %s.'):fmt(secs, p));
+        else warn(r == -1 and 'A profile is already running.' or 'No frame drawn yet.'); end
     elseif (cmd == 'capture') then
         local p = ('%s\\captures\\%s\\capture.txt'):fmt(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
         local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation

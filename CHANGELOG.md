@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.9
+
+- `/hdui profile [seconds]`: where the game's frame time goes, sampled from inside the game (an outside profiler
+  cannot open a game run as administrator). The thread that presents frames is paused for a moment about once a
+  millisecond to read where it is; the report (CPU per thread, time by module, the busiest addresses and the game's
+  code under them) goes to captures\profile_<time>.txt.
+
 ## 0.11.8
 
 - An addon reload is as good as a restart: a reload to a new version leaves the old DLL loaded (it cannot be freed
