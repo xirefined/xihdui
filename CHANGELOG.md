@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.2
+
+- The big font is two fonts, as the game's sheet is: its Latin letters (ASCII, Latin-1, Windows-1252) are a condensed
+  Helvetica (the R's straight leg, the G's spur, the flat-cut t), now drawn from Nimbus Sans L Condensed Bold at the
+  game's cap height; its kana, kanji and symbols stay Rodin DB, now at the game's size (an em of 31.5 texels, where
+  their ink spans the game's: 28.5 drew them a tenth small). The findings: xi-interp's
+  research_notes\hdui\bigfont_identity.md.
+- The chat log's spacing is Square Enix's by default (the condensed letters spaced as the game spaces them); the
+  font's own stays a choice, with no extra space to start.
+- The game's | is a broken bar (¦), drawn as one.
+
 ## 0.10.1
 
 - The big font in the font's own spacing: Rodin's letter widths and kerning, a line starting where the game starts

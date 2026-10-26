@@ -59,8 +59,9 @@ def place(chars, lo, hi, name):
 
 names = {}
 for i in range(96): names[i] = chr(32 + i)
-# (the game's quotes are typographic: its " an opening double quote, its ' a closing single one, its ` an opening one)
-names[0x22 - 32], names[0x27 - 32], names[0x60 - 32] = '“', '’', '‘'
+# (the game's quotes are typographic: its " an opening double quote, its ' a closing single one, its ` an opening one;
+# its | a broken bar)
+names[0x22 - 32], names[0x27 - 32], names[0x60 - 32], names[0x7c - 32] = '“', '’', '‘', '¦'
 blocks = [
     ('JIS symbols, letters, kana', [c for c in sjis(0x8140, 0x84be, 'shift_jis')], 90, 100),
     ('Latin-1 letters (0xC0-0xFF)', [chr(c) for c in range(0xc0, 0x100)], 600, 660),

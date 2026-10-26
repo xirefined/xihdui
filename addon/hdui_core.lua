@@ -194,7 +194,7 @@ core.settings = {
       apply = apply_spacing(MENUS), words = spacing_words },
     { key = 'labelspacing', group = 'Menus', label = 'Spacing of labels and buttons', default = 'sqex', check = check_spacing,
       apply = apply_spacing(LABELS), words = spacing_words },
-    { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = '0', check = check_spacing,
+    { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = 'sqex', extra = 0, check = check_spacing,
       apply = apply_spacing(BIG), words = spacing_words },
     { key = 'wordspace', group = 'Menus', label = 'Split run-together words', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,

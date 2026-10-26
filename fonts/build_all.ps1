@@ -115,10 +115,14 @@ try {
                 $pairs += @('text6:out\ref\charinfo.tex', 'out\ui\charinfo.png')
             }
         }
-        $rodin = "$fonts\FOT-Rodin Pro DB.otf"          # the big font (the chat log, the Help line): its whole sheet,
-        if ((Test-Path out\ref\bigfont.tex) -and (Test-Path $rodin)) {   # Japanese too, drawn again at 2x from Rodin DB
+        # the big font (the chat log, the Help line): its whole sheet, Japanese too, drawn again at 2x: its kana and
+        # kanji from Rodin DB, its Latin from Nimbus Sans L Condensed Bold (Helvetica Condensed's design, the game's)
+        $rodin = "$fonts\FOT-Rodin Pro DB.otf"
+        $bigl = "$fonts\NimbusSanL-BoldCond.ttf"; if (-not (Test-Path $bigl)) { $bigl = 'out\extfonts\NimbusSanL-BoldCond.ttf' }
+        if ((Test-Path out\ref\bigfont.tex) -and (Test-Path $rodin)) {
             if (-not (fresh @('out\bigfont_map.json') @('bigfont_map.py', 'out\ref\bigfont.tex', $rodin))) { py bigfont_map.py out\ref\bigfont.tex $rodin out\bigfont_map.json | Out-Null }
-            if (-not (fresh @('out\ui\bigfont.png', 'out\hdui_bigfont.bin') @('bigfont_hd.py', 'out\bigfont_map.json', $rodin))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png out\hdui_bigfont.bin | Out-Null }
+            $bl = @(); if (Test-Path $bigl) { $bl = @($bigl) }
+            if (-not (fresh @('out\ui\bigfont.png', 'out\hdui_bigfont.bin') (@('bigfont_hd.py', 'out\bigfont_map.json', $rodin) + $bl))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png out\hdui_bigfont.bin @bl | Out-Null }
             $pairs += @('dxt5:out\ref\bigfont.tex', 'out\ui\bigfont.png')
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }

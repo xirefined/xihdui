@@ -968,7 +968,7 @@ static int g_on_layout = 1;
 #define STYLE_MENU 2                        /* 4: the big font (the chat log, the Help line: only spacing) */
 #define STYLE_LABEL 3
 #define STYLE_BIG 4
-static int g_sqex[NSETS] = { 0, 0, 1, 1, 0 };
+static int g_sqex[NSETS] = { 0, 0, 1, 1, 1 };
 static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f, 1.0f, 0.0f };
 static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
 /* The big font's letters as the HD sheet draws them (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing:

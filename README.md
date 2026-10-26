@@ -11,8 +11,8 @@ No game files are changed; everything happens at draw time.
 - Spacing: the font's own (advance widths and kerning, plus adjustable extra space) or Square Enix's original
 - Menus drawn on a 4x canvas at full resolution: labels, window titles, buttons, the cursor, bars, scroll bars, the
   compass and the HUD's art in HD
-- The big font (the chat log, the Help line, Japanese included) redrawn at 2x from Rodin DB, the game's own
-  font, in its own spacing or Square Enix's (needs FOT-Rodin Pro DB installed to build)
+- The big font (the chat log, the Help line, Japanese included) redrawn at 2x from the game's own fonts
+  (Latin from Nimbus Sans L Condensed Bold, Japanese from Rodin DB: FOT-Rodin Pro DB must be installed to build)
 - The Help line (and the title screens' bottom line) scrolled smoothly by hdui's own clock, with a fade
   (`helpscroll revamped`), or the game's own scroll (`classic`)
 - Menu hints ("+ : Sort") show the controller button bound to them (Xbox, PlayStation or Switch letters), or a
