@@ -23,7 +23,7 @@ local TIPS = {
     netarrows = 'The green glass arrows beside the connection numbers; a glint runs along them as data is sent.',
     netwindow = 'Off: the Network window is hidden and the Help window widened into its place.',
     cursorstyle = 'Crystal: the game\'s colours and see-through facets, with light along its ridges and edges and a glint at the tip.\nFaithful: the game\'s facets and opacity, nothing added.',
-    wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nOff: as the game writes them.',
+    wordspace = 'On: where the game runs two words together (a long button label squeezed to fit, "MasterLevels"; an area, "PortBastok"), a space before the capital that starts the second.\nExperimental: it goes by capitals alone, so it can split in odd places or miss a word ("CopytoClipboard" comes out "Copyto Clipboard").\nOff: as the game writes them.',
     netfade = 'On: the connection numbers and arrows show only while the Network window does, fading in and out with it.\nOff: as the game draws them (they stay when the window has gone).',
 };
 local SPACING_TIPS = {

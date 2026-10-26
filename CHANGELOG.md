@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.10
+
+- "Split run-together words" (Menus) is marked experimental: it goes by capitals alone, so it can split in odd places
+  or miss a word ("CopytoClipboard" comes out "Copyto Clipboard"). Its tooltip says so.
+
 ## 0.10.9
 
 - The big font's letters with tails (g, j, p, q, y) ended flat, their tails squeezed to fit inside their cells. Each

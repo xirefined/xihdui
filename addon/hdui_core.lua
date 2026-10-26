@@ -196,7 +196,7 @@ core.settings = {
       apply = apply_spacing(LABELS), words = spacing_words },
     { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = 'sqex', extra = 0, check = check_spacing,
       apply = apply_spacing(BIG), words = spacing_words },
-    { key = 'wordspace', group = 'Menus', label = 'Split run-together words', default = 'on', check = check_onoff,
+    { key = 'wordspace', group = 'Menus', label = 'Split run-together words (experimental)', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (a space before a capital after a small letter: "Master Levels", "Port Bastok")' or 'off (as the game writes them: "MasterLevels")'; end },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
