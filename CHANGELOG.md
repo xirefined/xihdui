@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.1
+
+- The big font in the font's own spacing: Rodin's letter widths and kerning, a line starting where the game starts
+  it (the chat log, item lists and descriptions, the Help line; the title screens' bottom line stays centred). A new
+  setting, "Spacing of the chat log and Help line" (Menus), switches between the font's spacing (the default, with
+  extra space as for the other fonts) and Square Enix's.
+- Letters with tails (p, g, y, j, q) sat high: each letter was centred on the game's ink, and the game's tails are
+  shorter. Latin, Greek and Cyrillic letters now sit on the game's baseline, a tail shortened below it to end inside
+  its cell as the game's do, a tall accented capital (É, Å) shortened above it.
+- The quotes are the game's typographic ones again (“ ’ ‘, not straight), with a proportional width.
+- The few cells left as the game's because they matched the font poorly (［, ⊆, ぴ, Greek and Cyrillic capitals, º,
+  冏) are Rodin's too; ƒ, ˆ and ˜, which Rodin lacks, stay the game's.
+- A letter whose ink reaches its cell's edge (the g's bowl) no longer shows a sliver at the edge of the letter drawn
+  before it: big-font letters are sampled half an HD texel inside their cells.
+
 ## 0.10.0
 
 - The big font (the chat log, the Help line, the title screens' bottom line, and every other line the game writes in

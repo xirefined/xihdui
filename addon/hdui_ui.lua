@@ -35,6 +35,7 @@ local SPACING_TIPS = {
 local SPACING_NOTES = {
     menuspacing = 'Names in the party list, numbers, the clock: text in the nameplate font.',
     labelspacing = 'STR, Blue Mage, button labels: text in the menu font. Labels stay in their buttons.',
+    chatspacing = 'The chat log, the Help line and other text in the big font (Rodin). A line starts where the game starts it.',
 };
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
@@ -90,11 +91,11 @@ local function draw_spacing(imgui, env, s)
     tooltip(imgui, SPACING_TIPS.sqex);
     imgui.SameLine();
     if (imgui.RadioButton('The font\'s spacing##' .. s.key, v ~= 'sqex')) then
-        if (v == 'sqex') then set(env, s.key, tostring(state[s.key .. '#n'] and state[s.key .. '#n'][1] or 1.5)); end
+        if (v == 'sqex') then set(env, s.key, tostring(state[s.key .. '#n'] and state[s.key .. '#n'][1] or tonumber(s.default) or 1.5)); end
     end
     tooltip(imgui, SPACING_TIPS.font);
     if (env.core.values[s.key] ~= 'sqex') then
-        local c = cell(s.key .. '#n', 1.5);
+        local c = cell(s.key .. '#n', tonumber(s.default) or 1.5);
         c[1] = tonumber(env.core.values[s.key]) or c[1];
         if (imgui.SliderFloat('Extra space##' .. s.key, c, SPACING_MIN, SPACING_MAX, '%.2f')) then
             c[1] = math.floor(c[1] * 4 + 0.5) / 4;      -- quarter steps

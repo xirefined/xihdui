@@ -742,6 +742,9 @@ static int help_widen(vtx_t *q, int nv) {
  *   at its start, gliding at an even speed until its end reaches the window's right edge, held, faded out and in
  *   again; a line that fits does not move. */
 #define HMAX 256
+/* a big-font letter's corner sampled half an HD texel (of 64 a cell) inside its cell: no neighbour shows at its edge */
+#define BIG_INSET(vx, g) do { float cu_ = ((g)->u0 + (g)->u1) * 0.5f, cv_ = ((g)->v0 + (g)->v1) * 0.5f; \
+    (vx).u = cu_ + ((vx).u - cu_) * (31.5f / 32); (vx).v = cv_ + ((vx).v - cv_) * (31.5f / 32); } while (0)
 typedef struct { float off, w, y0, y1, u0, v0, u1, v1; DWORD c; } hglyph_t;
 static hglyph_t g_hs[HMAX]; static int g_nhs;   /* the line as learned, by place in it */
 static hglyph_t g_hf[HMAX]; static int g_nhf;   /* the letters the game drew this frame (off: their x) */
@@ -803,6 +806,7 @@ static void help_glyph_for(hglyph_t *g, int code, const hglyph_t *like, float of
     g->v0 = (cell / 64) * 32 / 4096.0f; g->v1 = g->v0 + 32 / 4096.0f;
 }
 static float help_adv(int code, float w) { int a = code >= 32 && code < 128 ? g_hadv[code - 32] : 0; return (a ? a : 14) * w / 32; }
+static float big_step(int code, int next, float w);   /* (below: the big font's spacing, the game's or the font's) */
 /* the line made whole, from the letters the game draws this frame: read (the big font's cells are in character
  * order), found in one of the game's help lines (as a loop, spaces left out: the game's line runs on past its end
  * into its start, so it may show its end and then its start), and that line laid out whole from its first letter,
@@ -841,7 +845,7 @@ static void help_complete(void) {
                 float sy = (g->y1 - g->y0) / 32;
                 g->off -= 17 * g->w / 32; g->y0 -= 12 * sy; g->y1 -= 12 * sy;
             }
-            off += help_adv((unsigned char)L[i], like->w);
+            off += big_step((unsigned char)L[i], i + 1 < len ? (unsigned char)L[i + 1] : ' ', like->w);
         }
         g_nhs = len; g_hfull = 1; g_hline_idx = l;
         g_hstart = !isnan(g_hleft) ? g_hleft : 135.5f;   /* (where the game starts its lines: 135.5 in its Help window) */
@@ -960,12 +964,38 @@ static float g_aw, g_ah, g_R, g_space;      /* atlas size, atlas px per sheet te
 static int g_on_layout = 1;
 /* per glyph set (0 names, 1 damage numbers): spacing 0 the font's (advances, kerning, tracking) or 1 Square Enix's
  * cells; tracking: extra space after every glyph, in sheet texels; size: scale around the baseline */
-#define NSETS 4                             /* 2: nameplate text on the menu canvas (party list...), 3: its labels */
-#define STYLE_MENU 2
+#define NSETS 5                             /* 2: nameplate text on the menu canvas (party list...), 3: its labels, */
+#define STYLE_MENU 2                        /* 4: the big font (the chat log, the Help line: only spacing) */
 #define STYLE_LABEL 3
-static int g_sqex[NSETS] = { 0, 0, 1, 1 };
-static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f, 1.0f };
-static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f, 1.0f };
+#define STYLE_BIG 4
+static int g_sqex[NSETS] = { 0, 0, 1, 1, 0 };
+static float g_tracking[NSETS] = { 1.5f, 1.0f, 1.0f, 1.0f, 0.0f };
+static float g_size[NSETS] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+/* The big font's letters as the HD sheet draws them (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing:
+ * each cell's pen origin (texels from the cell's left; NAN: not the font's letter) and advance, and its kerning
+ * pairs (sorted by cell, then next cell). */
+#define BIGCELLS 8192
+static float *g_bfo, *g_bfa;                /* origins, advances (NULL: not loaded) */
+typedef struct { uint16_t a, b; float k; } bkern_t;
+static bkern_t *g_bfk; static uint32_t g_nbfk;
+static int big_font(void) { return g_bfo && !g_sqex[STYLE_BIG]; }
+static float big_kern(int a, int b) {
+    uint32_t lo = 0, hi = g_nbfk, key = (uint32_t)a << 16 | (uint32_t)b;
+    while (lo < hi) {
+        uint32_t m = (lo + hi) / 2, k = (uint32_t)g_bfk[m].a << 16 | g_bfk[m].b;
+        if (k == key) return g_bfk[m].k;
+        if (k < key) lo = m + 1; else hi = m;
+    }
+    return 0;
+}
+/* from a big-font letter's quad (code: its cell + 32, as help_code) to the next one's, w the quad's width (32
+ * texels): the game's advance, or the font's (from the first's pen to the next's, kerning and the extra space
+ * included); the game's where either is not the font's letter */
+static float big_step(int code, int next, float w) {
+    int a = code - 32, b = next - 32;
+    if (!big_font() || a < 0 || b < 0 || a >= BIGCELLS || b >= BIGCELLS || isnan(g_bfo[a]) || isnan(g_bfo[b])) return help_adv(code, w);
+    return (g_bfo[a] + g_bfa[a] + big_kern(a, b) + g_tracking[STYLE_BIG] - g_bfo[b]) * w / 32;
+}
 #define SQEX_PUNCT 2.0f                     /* in Square Enix's spacing: room on each side of a period or comma, texels */
 static double g_stats_runs, g_stats_glyphs;
 
@@ -1911,7 +1941,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     /* its end: the last letter's ink (to the right of its last column: its advance less 4 texels) a pixel inside the
      * right edge, so it is not clipped */
     const hglyph_t *last = &g_hs[g_nhs - 1];
-    float ink_r = last->off + help_adv(help_code(last), last->w) - 4.0f * last->w / 32;
+    float ink_r = last->off + big_step(help_code(last), ' ', last->w) - 4.0f * last->w / 32;
     float need = fmaxf(0, g_hstart + ink_r - (R - 1.0f)), d = g_hstart, fade = 1;
     if (need > 0) {
         const double HOLD = 2000, SPEED = 0.055, FADE = 300;  /* ms; canvas pixels a ms (55 a second); ms */
@@ -1945,6 +1975,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
                 c[k].c = (cc & 0xff000000) | (DWORD)(((cc >> 16) & 255) * fade) << 16 | (DWORD)(((cc >> 8) & 255) * fade) << 8 | (DWORD)((cc & 255) * fade);
             }
             c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
+            BIG_INSET(c[k], g);                       /* (half an HD texel inside its cell, as in hk_DPUP) */
         }
         ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));
     }
@@ -1963,7 +1994,9 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 #define BAR_PAD 24.0f                                   /* canvas pixels in from the bar's ends, either side */
 static hglyph_t g_bf[2][BAR_MAX]; static int g_nbf[2]; static unsigned g_bf_frame = ~0u; static int g_bfi;
 static hglyph_t g_bl[BAR_MAX]; static int g_nbl; static char g_bl_text[BAR_MAX + 1]; static float g_bl_w;
+static float g_bl_x0, g_bl_gw;                   /* the line's first letter and its width, as the game laid it out */
 static int64_t g_bl_q; static unsigned g_bl_drawn = ~0u;
+static const vtx_t *g_big_q;                    /* the big-font letter being drawn, as the game gave it (or NULL) */
 static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
@@ -2001,7 +2034,10 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
                 hglyph_t g = m < n ? s[st + i] : s[(st + i) % m]; g.off -= x0;
                 g_bl[g_nbl++] = g;
             }
-            g_bl_w = g_nbl ? g_bl[g_nbl - 1].off + help_adv(help_code(&g_bl[g_nbl - 1]), g_bl[g_nbl - 1].w) : 0;
+            g_bl_x0 = x0; g_bl_gw = g_nbl ? g_bl[g_nbl - 1].off + help_adv(help_code(&g_bl[g_nbl - 1]), g_bl[g_nbl - 1].w) : 0;
+            if (big_font())                             /* (the font's spacing: each from the one before) */
+                for (int i = 1; i < g_nbl; i++) g_bl[i].off = g_bl[i - 1].off + big_step(help_code(&g_bl[i - 1]), help_code(&g_bl[i]), g_bl[i - 1].w);
+            g_bl_w = g_nbl ? g_bl[g_nbl - 1].off + big_step(help_code(&g_bl[g_nbl - 1]), ' ', g_bl[g_nbl - 1].w) : 0;
         } else g_nbl = 0;
     }
     if (g_nbf[g_bfi] < BAR_MAX) {
@@ -2009,16 +2045,20 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
     }
     float L = BAR_PAD, R = cw - BAR_PAD, room = R - L;
-    if (!g_nbl || g_bl_w <= room) return 0;              /* (a line that fits: the game's, centred) */
+    /* (a line that fits: the game's, centred; in the font's spacing, moved to the game's centre in hk_DPUP) */
+    if (!g_nbl || g_bl_w <= room) return 0;
     if (g_bl_drawn == g_frame) return 1;
     g_bl_drawn = g_frame;
-    float need = g_bl_w - (room - 2.0f), d = L, fade = 1;   /* (its last letter's ink a little inside the right end, not cut) */
-    const double HOLD = 2000, SPEED = 0.055, FADE = 300;   /* as the Help line's */
-    double since = (double)(now_ticks() - g_bl_q) * 1000.0 / (double)g_qpf.QuadPart;
-    double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, since), cycle);
-    d = L - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
-    if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);
-    else if (since > cycle && tt < FADE) fade = (float)(tt / FADE);
+    float d = L, fade = 1;
+    {
+        float need = g_bl_w - (room - 2.0f);             /* (its last letter's ink a little inside the right end, not cut) */
+        const double HOLD = 2000, SPEED = 0.055, FADE = 300;   /* as the Help line's */
+        double since = (double)(now_ticks() - g_bl_q) * 1000.0 / (double)g_qpf.QuadPart;
+        double run = need / SPEED, cycle = HOLD + run + HOLD + FADE, tt = fmod(fmax(0, since), cycle);
+        d = L - (float)fmin(need, fmax(0, tt - HOLD) * SPEED);
+        if (tt > cycle - FADE) fade = (float)((cycle - tt) / FADE);
+        else if (since > cycle && tt < FADE) fade = (float)(tt / FADE);
+    }
     int add = rs(self, D3DRS_SRCBLEND) == D3DBLEND_ONE;  /* (added: fainter is darker; else by its alpha) */
     vtx_t c[4];
     for (int i = 0; i < g_nbl; i++) {
@@ -2034,6 +2074,7 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
                                    : (cc & 0xffffff) | (DWORD)((cc >> 24) * fade) << 24;
             c[k].c = cc;
             c[k].u = g->u0 + ((k & 1 ? cx1 : cx0) - x0) * du; c[k].v = k & 2 ? g->v1 : g->v0;
+            BIG_INSET(c[k], g);                       /* (half an HD texel inside its cell, as in hk_DPUP) */
         }
         ORIG(DPUP_t, V_DPUP)(self, D3DPT_TRIANGLESTRIP, 2, c, sizeof(vtx_t));
     }
@@ -2042,6 +2083,7 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     cap_up(pt, count, data, stride, nverts(pt, count));
+    g_big_q = NULL;
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
     /* The big font (the Help line, the title screen's bottom line) has one double quote, an opening one (“): one
      * closing a quotation (straight after a letter: its pen where that letter's advance ends, "We are Vana'diel")
@@ -2062,14 +2104,40 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
             int closing = code == '"' && prev_frame == g_frame && fabsf(prev.y0 - q[0].y) < 0.5f && prev.c == q[0].c &&
                           prev_code != ' ' && fabsf(q[0].x - (prev.off + help_adv(prev_code, prev.w))) < 0.3f * w;
             prev = cur; prev_code = code; prev_frame = g_frame;
-            if (closing) {
-                static vtx_t c[4]; memcpy(c, q, sizeof c);
-                for (int i = 0; i < 4; i++) {
-                    c[i].u = (i & 1) ? q[0].u : q[1].u; c[i].v = (i & 2) ? q[0].v : q[2].v;
+            /* The font's spacing: a line's first letter where the game put it, each after it the font's step from
+             * the one before (the game draws a line's letters, spaces too, left to right, each at the one before's
+             * advance: a letter on the same row, straight after the last). */
+            float shift = 0;
+            if (big_font()) {
+                static struct { unsigned frame; float y0, w, gx, nx; int code; } t[8]; static unsigned ti;
+                int k = -1;
+                for (int i = 0; i < 8 && k < 0; i++)
+                    if (t[i].frame == g_frame && fabsf(t[i].y0 - q[0].y) < 0.5f && fabsf(t[i].w - w) < 0.01f &&
+                        q[0].x > t[i].gx && q[0].x - t[i].gx < 1.6f * w) k = i;
+                float nx = k < 0 ? q[0].x : t[k].nx + big_step(t[k].code, code, w);
+                if (k < 0) k = ti++ & 7;
+                t[k].frame = g_frame; t[k].y0 = q[0].y; t[k].w = w; t[k].gx = q[0].x; t[k].nx = nx; t[k].code = code;
+                shift = nx - q[0].x;
+                /* (the title screens' bottom line, when it fits: the game centres it, by its own widths; moved by
+                 * half the difference, to be centred by the font's; every copy the game draws of it alike) */
+                UINT cw = 0, chh = 0; hdui_canvas_size(&cw, &chh);
+                if (g_nbl && cw && g_bl_w <= cw - 2 * BAR_PAD && fabsf(q[0].y - g_bl[0].y0) < 0.5f && q[0].y > chh * 0.85f)
+                    shift += (g_bl_gw - g_bl_w) * 0.5f;
+            }
+            g_big_q = q;
+            /* (each letter sampled half an HD texel inside its cell: a letter whose ink reaches its cell's edge, the
+             * g's bowl, does not show at the edge of its neighbour's quad, now that quads land anywhere) */
+            static vtx_t c[4]; memcpy(c, q, sizeof c);
+            float cu = (q[0].u + q[1].u) * 0.5f, cv = (q[0].v + q[2].v) * 0.5f;
+            for (int i = 0; i < 4; i++) {
+                c[i].u += c[i].u < cu ? 0.5f / 4096 : -0.5f / 4096; c[i].v += c[i].v < cv ? 0.5f / 8192 : -0.5f / 8192;
+                if (closing) {
+                    float u = c[i].u; c[i].u = 2 * cu - u; c[i].v = 2 * cv - c[i].v;
                     c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
                 }
-                data = c;
+                c[i].x += shift;
             }
+            data = c;
         }
     }
     /* the title screen's security token (its sheet's top half, about 54 by 21 pixels): where, for "Secured" beside it */
@@ -2245,8 +2313,10 @@ game:
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
             g_nbox_a = q[0].c >> 24;
         }
-        if (g_help_scroll && help_letter(self, q)) return D3D_OK;   /* (the network window shown or hidden) */
-        if (g_help_scroll && bar_letter(self, q)) return D3D_OK;    /* (the title screens' bottom line) */
+        /* (the Help line and the bottom line learn the game's places, and lay themselves out) */
+        const vtx_t *lq = g_big_q ? g_big_q : q;
+        if (g_help_scroll && help_letter(self, lq)) return D3D_OK;   /* (the network window shown or hidden) */
+        if (g_help_scroll && bar_letter(self, lq)) return D3D_OK;    /* (the title screens' bottom line) */
         if (!g_net_window) {
             if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
             vtx_t w[4]; memcpy(w, q, sizeof w);
@@ -3028,6 +3098,25 @@ EXPORT int hdui_helptext(const char *path) {
     free(g_hblob); free((void *)g_hline); free(g_hlinelen);
     g_hblob = b; g_hline = lines; g_hlinelen = lens; g_nhline = (int)k;
     return g_nhline;
+}
+
+/* the big font's letters' metrics (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing: returns the kerning
+ * pairs read, or a negative error (then the game's spacing, whatever the setting) */
+EXPORT int hdui_bigfont(const char *path) {
+    free(g_bfo); free(g_bfa); free(g_bfk); g_bfo = g_bfa = NULL; g_bfk = NULL; g_nbfk = 0;
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    char magic[4]; uint32_t n, np;
+    float *of = malloc(BIGCELLS * sizeof *of), *af = malloc(BIGCELLS * sizeof *af);
+    int ok = of && af && fread(magic, 1, 4, f) == 4 && !memcmp(magic, "HDBF", 4) && fread(&n, 4, 1, f) == 1 && n == BIGCELLS;
+    for (uint32_t i = 0; ok && i < n; i++) ok = fread(&of[i], 4, 1, f) == 1 && fread(&af[i], 4, 1, f) == 1;
+    ok = ok && fread(&np, 4, 1, f) == 1 && np < 1u << 20;
+    bkern_t *k = ok ? malloc((np ? np : 1) * sizeof *k) : NULL;
+    for (uint32_t i = 0; ok && k && i < np; i++) ok = fread(&k[i].a, 2, 1, f) == 1 && fread(&k[i].b, 2, 1, f) == 1 && fread(&k[i].k, 4, 1, f) == 1;
+    fclose(f);
+    if (!ok || !k) { free(of); free(af); free(k); return -2; }
+    g_bfo = of; g_bfa = af; g_bfk = k; g_nbfk = np;
+    return (int)np;
 }
 
 /* the text hdui reads, run by run, to a file (see g_textf), until called again with NULL */

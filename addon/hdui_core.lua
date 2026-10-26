@@ -128,7 +128,7 @@ local function check_namemode(v)
 end
 
 -- glyph sets / styles in the DLL
-local NAMES, DAMAGE, MENUS, LABELS = 0, 1, 2, 3
+local NAMES, DAMAGE, MENUS, LABELS, BIG = 0, 1, 2, 3, 4
 
 local function apply_spacing(style)
     return function (lib, v)
@@ -194,6 +194,8 @@ core.settings = {
       apply = apply_spacing(MENUS), words = spacing_words },
     { key = 'labelspacing', group = 'Menus', label = 'Spacing of labels and buttons', default = 'sqex', check = check_spacing,
       apply = apply_spacing(LABELS), words = spacing_words },
+    { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = '0', check = check_spacing,
+      apply = apply_spacing(BIG), words = spacing_words },
     { key = 'wordspace', group = 'Menus', label = 'Split run-together words', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (a space before a capital after a small letter: "Master Levels", "Port Bastok")' or 'off (as the game writes them: "MasterLevels")'; end },
@@ -251,7 +253,7 @@ core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', glyphs = 'game', pills = 'game', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
 -- the tabs drawn on the menu canvas: they take effect only with "Menus at full resolution" on
 core.canvas_groups = { Menus = true, ['Button hints'] = true, Network = true };

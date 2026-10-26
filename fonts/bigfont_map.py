@@ -5,7 +5,7 @@ cell's character. The sheet is the game's own character table, block after block
   special characters (circled numbers, Roman numerals, squared units); placeholders (diamonds: left the game's); and
   the kanji of JIS X 0208 levels 1 and 2 in Shift-JIS order (from cell 1024).
 Where each block sits is found by matching the font's letters against the game's cells (the offset with the best
-correlation, block by block), so a cell is named only where the font's letter matches the game's.
+correlation, block by block), so a cell in a block is that block's character.
 Writes JSON: {"cells": {cell: character}, "unmatched": [cells with ink not named]} and prints each block's place.
 usage: bigfont_map.py <bigfont.tex> <font> <out.json>"""
 import json, os, sys
@@ -59,6 +59,8 @@ def place(chars, lo, hi, name):
 
 names = {}
 for i in range(96): names[i] = chr(32 + i)
+# (the game's quotes are typographic: its " an opening double quote, its ' a closing single one, its ` an opening one)
+names[0x22 - 32], names[0x27 - 32], names[0x60 - 32] = '“', '’', '‘'
 blocks = [
     ('JIS symbols, letters, kana', [c for c in sjis(0x8140, 0x84be, 'shift_jis')], 90, 100),
     ('Latin-1 letters (0xC0-0xFF)', [chr(c) for c in range(0xc0, 0x100)], 600, 660),
@@ -67,12 +69,16 @@ blocks = [
     ('NEC special characters', sjis(0x8740, 0x879c), 900, 960),
     ('kanji, levels 1 and 2', sjis(0x889f, 0x9ffc, 'shift_jis') + sjis(0xe040, 0xeaa4, 'shift_jis'), 1020, 1028),
 ]
+low = []
 for name, chars, lo, hi in blocks:
     s, R = place(chars, lo, hi, name)
     for k, ch in enumerate(chars):
         if s + k >= len(cells) or not ink[s + k] or ch == '�': continue
-        # named only where this letter is the game's (each cell's own match, against a floor)
-        if float(C[s + k] @ R[k]) > 0.15: names.setdefault(s + k, ch)
+        # (where the block sits is certain: each cell in it is its character; one that matches poorly, a thin or
+        # wide letter the game drew narrower, is listed)
+        if float(C[s + k] @ R[k]) <= 0.15 and s + k not in names: low.append('%d U+%04X' % (s + k, ord(ch)))
+        names.setdefault(s + k, ch)
+print('named though they match poorly:', ', '.join(low))
 unmatched = [int(i) for i in np.nonzero(ink)[0] if int(i) not in names]
 json.dump({'cells': {str(k): v for k, v in sorted(names.items())}, 'unmatched': unmatched}, open(out, 'w', encoding='utf-8'), ensure_ascii=False)
 print(len(names), 'cells named;', len(unmatched), 'cells with ink left the game\'s:', unmatched[:40], '...' if len(unmatched) > 40 else '')

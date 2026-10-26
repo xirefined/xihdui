@@ -117,8 +117,8 @@ try {
         }
         $rodin = "$fonts\FOT-Rodin Pro DB.otf"          # the big font (the chat log, the Help line): its whole sheet,
         if ((Test-Path out\ref\bigfont.tex) -and (Test-Path $rodin)) {   # Japanese too, drawn again at 2x from Rodin DB
-            if (-not (fresh @('out\bigfont_map.json') @('bigfont_map.py', 'out\ref\bigfont.tex'))) { py bigfont_map.py out\ref\bigfont.tex $rodin out\bigfont_map.json | Out-Null }
-            if (-not (fresh @('out\ui\bigfont.png') @('bigfont_hd.py', 'out\bigfont_map.json', $rodin))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png | Out-Null }
+            if (-not (fresh @('out\bigfont_map.json') @('bigfont_map.py', 'out\ref\bigfont.tex', $rodin))) { py bigfont_map.py out\ref\bigfont.tex $rodin out\bigfont_map.json | Out-Null }
+            if (-not (fresh @('out\ui\bigfont.png', 'out\hdui_bigfont.bin') @('bigfont_hd.py', 'out\bigfont_map.json', $rodin))) { py bigfont_hd.py out\ref\bigfont.tex out\bigfont_map.json $rodin out\ui\bigfont.png out\hdui_bigfont.bin | Out-Null }
             $pairs += @('dxt5:out\ref\bigfont.tex', 'out\ui\bigfont.png')
         }
         $cors = "$fonts\Monotype Corsiva Regular.ttf"; if (-not (Test-Path $cors)) { $cors = 'out\extfonts\Monotype Corsiva Regular.ttf' }
@@ -191,7 +191,7 @@ try {
     & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
-        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed hdui $Version to $addon (/addon reload hdui in game)"
     }

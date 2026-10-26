@@ -14,7 +14,7 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.10.0';
+addon.version   = '0.10.1';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
@@ -41,6 +41,7 @@ ffi.cdef[[
     void hdui_wordspace(int on);
     void hdui_cursorstyle(int style);
     int hdui_helptext(const char* path);
+    int hdui_bigfont(const char* path);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
@@ -247,6 +248,12 @@ ashita.events.register('load', 'load_cb', function ()
     if (hf ~= nil) then
         hf:close();
         if (lib.hdui_helptext(dir .. '\\hdui_help.bin') < 0) then warn('hdui_help.bin could not be read (rebuild it): the Help line is the game\'s.'); end
+    end
+    -- the big font's letters (optional: hdui_bigfont.bin), for its own spacing (the chat log, the Help line)
+    local bf = io.open(dir .. '\\hdui_bigfont.bin', 'rb');
+    if (bf ~= nil) then
+        bf:close();
+        if (lib.hdui_bigfont(dir .. '\\hdui_bigfont.bin') < 0) then warn('hdui_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     sync_nameplate(); step('Nameplate matched');
