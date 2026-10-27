@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.35
+
+- hdui no longer leans on the Nameplate plugin. Its Nameplate settings ran `/nameplate` commands (and read and wrote
+  Nameplate's settings file), which did nothing with the plugin not loaded. Now:
+  - **Names shown** (all, none, all but yours, no players, no NPCs, each with or without yours) is hdui's own: the
+    addon reads the game's entity list twice a second and the DLL draws neither the game's name nor its own for the
+    names it hides (and their icon). Charmed players are hidden with the other players.
+  - **Letter shape** (Names > Shape, `/hdui shape true|game`): the game draws names and damage numbers about 6%
+    narrow at 16:9 (what the plugin corrected); "true" draws each letter in its own proportions. The default stays
+    the game's.
+  - The name and damage number heights in pixels are gone: hdui's own size settings do that.
+  - Hiding Job Mastery stars is gone for now: it needs a capture of how the game draws them.
+  - The "Nameplate plugin" section and the greying-out for it are gone from the settings window.
+
 ## 0.12.34
 
 - Damage numbers are no longer hidden under names. The game draws them before the names and without writing depth;

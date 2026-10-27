@@ -51,4 +51,5 @@ glow: those come next, made the same way as the buttons (measured, modelled, ren
 
 - The EXP-up status icon looks cut off on the menu canvas: a capture with it showing will say which texture and
   quad draw it (tools\textures.py) and whether the canvas clips it.
-- Status icons (paused), absorbing what the Nameplate plugin still does.
+- Status icons (paused).
+- Job Mastery stars: hiding them (the Nameplate plugin's hidestars) needs a capture showing how the game draws them.

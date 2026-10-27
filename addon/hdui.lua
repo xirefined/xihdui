@@ -14,13 +14,14 @@
 
 addon.name      = 'hdui';
 addon.author    = 'petreman';
-addon.version   = '0.12.34';
+addon.version   = '0.12.35';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = '';
 
 require 'common';
 local chat  = require 'chat';
 local ffi   = require 'ffi';
+local bit   = require 'bit';
 local imgui = require 'imgui';
 local core  = require 'hdui_core';
 local ui    = require 'hdui_ui';
@@ -39,6 +40,8 @@ ffi.cdef[[
     void hdui_wordspace(int on);
     void hdui_cursorstyle(int style);
     void hdui_barstyle(int style);
+    void hdui_shape(int on);
+    void hdui_hidenames(int all, const char* list);
     int hdui_helptext(const char* path);
     int hdui_bigfont(const char* path);
     void hdui_winspeed(float k);
@@ -170,46 +173,45 @@ local function status()
     return lines;
 end
 
--- The Nameplate plugin (names and damage numbers kept from stretching at 16:9, their height in pixels, stars, which
--- names show): hdui's settings for it run its commands, and save its settings file, while it is loaded.
-local function nameplate_loaded()
-    local ok, r = pcall(function () return AshitaCore:GetPluginManager():IsLoaded('Nameplate'); end);
-    return ok and r == true;
-end
-core.nameplate = function (cmd)
-    if (not nameplate_loaded()) then return; end
-    local cm = AshitaCore:GetChatManager();
-    cm:QueueCommand(-1, '/nameplate ' .. cmd);
-    cm:QueueCommand(-1, '/nameplate save');
-end
--- at load: hdui's settings for Nameplate and Nameplate's own file agree. A setting hdui.cfg does not have yet takes
--- Nameplate's value (nothing changes when hdui first takes these over); one that differs is sent to Nameplate.
-local function sync_nameplate()
-    if (not nameplate_loaded()) then return; end
-    local f = io.open(AshitaCore:GetInstallPath() .. '\\config\\nameplate\\defaults.ini', 'r');
-    if (f == nil) then return; end
-    local ini = {};
-    for line in f:lines() do
-        local k, v = line:match('^%s*(%w+)%s*=%s*(%-?%d+)');
-        if (k ~= nil) then ini[k] = tonumber(v); end
+-- Names shown: the names of the entities the setting hides, sent to the DLL (which then draws neither the game's
+-- name nor its own) when they change, checked twice a second. Players have spawn flag 0x01; anyone else (NPCs,
+-- monsters) is a non-player. "none" needs no list (the DLL hides every name).
+local function hidden_names()
+    local mode = core.values.namemode;
+    if (mode == 'all' or mode == 'none') then return ''; end
+    local ent = AshitaCore:GetMemoryManager():GetEntity();
+    local party = AshitaCore:GetMemoryManager():GetParty();
+    local self_i = party:GetMemberTargetIndex(0);
+    local names = {};
+    local self_too = mode == 'hideself' or mode == 'hidepcself' or mode == 'hidenpcself';
+    if (self_too) then
+        local me = party:GetMemberName(0);
+        if (me ~= nil and me ~= '') then names[#names + 1] = me; end
     end
-    f:close();
-    local theirs = {
-        namepx = ini.FontSizeInPx and tostring(ini.FontSizeInPx),
-        dmgpx = ini.DamageFontSizeInPx and tostring(ini.DamageFontSizeInPx),
-        stars = ini.HideStars and (ini.HideStars ~= 0 and 'off' or 'on'),
-        namemode = ini.NameMode and core.NAME_MODES[ini.NameMode + 1],
-    };
-    local adopted = false;
-    for _, key in ipairs({ 'namepx', 'dmgpx', 'stars', 'namemode' }) do
-        local v = theirs[key];
-        if (v ~= nil and not core.loaded[key]) then
-            if (core.by_key[key].check(v) ~= nil) then core.values[key] = core.by_key[key].check(v); adopted = true; end
-        elseif (v ~= core.values[key]) then
-            core.by_key[key].apply(lib, core.values[key]);
+    if (mode ~= 'hideself') then
+        local pc = mode == 'hidepc' or mode == 'hidepcself';
+        for i = 0, 2303 do
+            if (i ~= self_i) then
+                local name = ent:GetName(i);
+                if (name ~= nil and name ~= '') then
+                    local is_pc = bit.band(ent:GetSpawnFlags(i) or 0, 0x01) ~= 0;
+                    if (is_pc == pc) then names[#names + 1] = name; end
+                end
+            end
         end
     end
-    if (adopted) then save(); end
+    table.sort(names);
+    return table.concat(names, '\n');
+end
+local names_tick = 0;
+local function update_names()
+    names_tick = names_tick + 1;
+    if (names_tick < 30) then return; end
+    names_tick = 0;
+    local mode = core.values.namemode;
+    if (mode == 'all' or mode == 'none') then return; end
+    local ok, list = pcall(hidden_names);
+    if (ok and list ~= core.names_sent) then core.names_sent = list; lib.hdui_hidenames(0, list); end
 end
 
 local function help()
@@ -261,7 +263,6 @@ ashita.events.register('load', 'load_cb', function ()
         if (lib.hdui_bigfont(dir .. '\\hdui_bigfont.bin') < 0) then warn('hdui_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
-    sync_nameplate(); step('Nameplate matched');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
     say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));
 end);
@@ -299,7 +300,7 @@ local function run(args)
         say('Square Enix\'s look, in HD: their spacing everywhere, the game\'s sizes, names hidden by walls.');
     elseif (cmd == 'reset') then
         core.reset_values();
-        core.apply_all(lib, true);
+        core.apply_all(lib);
         save();
         say('Back to hdui\'s defaults.');
     elseif (cmd == 'log') then
@@ -387,11 +388,12 @@ local function remote()
     if (out) then out:close(); end
 end
 
-local ui_env = { core = core, save = save, status = status, version = addon.version, nameplate = nameplate_loaded };   -- made once, not every frame
+local ui_env = { core = core, save = save, status = status, version = addon.version };   -- made once, not every frame
 ashita.events.register('d3d_present', 'present_cb', function ()
     if (lib ~= nil) then
         ui_env.lib = lib;
         ui.render(imgui, ui_env);
+        update_names();
     end
     if (boot_frames < 600) then
         boot_frames = boot_frames + 1;

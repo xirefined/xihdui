@@ -1,6 +1,6 @@
 --[[
 * hdui_ui - the settings window (/hdui opens it), in tabs: General (on or off, presets), Names (names, near walls,
-* damage numbers, the Nameplate plugin's), Text (letter spacing, symbols, words), Menus (look, motion), Button hints,
+* damage numbers), Text (letter spacing, symbols, words), Menus (look, motion), Button hints,
 * Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
 * tooltip, a sentence a line. Changes apply at once and are saved. Drawn with Ashita's imgui binding; `imgui` is
 * passed in so the window can be tested with a stand-in (tests\test_ui.lua). Laid out and worded as
@@ -59,9 +59,7 @@ local TIPS = {
     size = '1: the game\'s size.',
     dmgsize = '1: the game\'s size.',
     netsize = 'The numbers and the arrows together. 1: the game\'s size.',
-    namepx = 'In pixels, sent when you let go of the slider.',
-    dmgpx = 'In pixels, sent when you let go of the slider.',
-    stars = 'The stars by a name for job mastery.',
+    namemode = 'A hidden name is not drawn at all.',
     wordspace = 'A space where the game ran two words together, such as MasterLevels. It can also split words that should stay whole.',
     winspeed = 'How fast windows grow open and shrink closed, with the game\'s Window Effect on (Config). 1x: the game\'s speed. Ctrl+click to type one.',
     netwindow = 'Off: hidden, and the Help window widens into its place.',
@@ -182,20 +180,6 @@ local function draw_pills(imgui, env, s)
     });
 end
 
--- a height in pixels (the Nameplate plugin's): sent when the slider is let go, not on every step of a drag
-local function draw_px(imgui, env, s)
-    local c = cell(s.key, 72);
-    if (not ui.px_editing or ui.px_editing ~= s.key) then c[1] = tonumber(env.core.values[s.key]) or 72; end
-    imgui.PushItemWidth(W);
-    local changed = imgui.SliderInt(s.label .. '##' .. s.key, c, 8, 200, '%d px');
-    imgui.PopItemWidth();
-    if (imgui.IsItemDeactivatedAfterEdit ~= nil) then
-        if (changed) then ui.px_editing = s.key; end
-        if (imgui.IsItemDeactivatedAfterEdit()) then ui.px_editing = nil; set(env, s.key, tostring(c[1])); end
-    elseif (changed) then set(env, s.key, tostring(c[1])); end
-    tip(imgui, TIPS[s.key]);
-end
-
 local function draw_winspeed(imgui, env, s)
     local c = cell(s.key, 1.0);
     c[1] = tonumber(env.core.values[s.key]) or 1.0;
@@ -259,10 +243,17 @@ local function draw_namemode(imgui, env, s)
         { 'all', 'All' },
         { 'hideself', 'All but mine' },
         { 'none', 'None' },
-        { 'hidepc', 'No players', 'Charmed players still show.', row = true },
-        { 'hidepcself', 'No players, nor mine', 'Charmed players still show.' },
+        { 'hidepc', 'No players', row = true },
+        { 'hidepcself', 'No players, nor mine' },
         { 'hidenpc', 'No NPCs', row = true },
         { 'hidenpcself', 'No NPCs, nor mine' },
+    });
+end
+
+local function draw_shape(imgui, env, s)
+    draw_choice(imgui, env, s, {
+        { 'game', 'The game\'s', 'A little narrow, as the game draws them.' },
+        { 'true', 'True', 'Each letter its own proportions.' },
     });
 end
 
@@ -287,22 +278,21 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, px = draw_px, namemode = draw_namemode, helpscroll = draw_helpscroll, winspeed = draw_winspeed, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle, barstyle = draw_barstyle };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, namemode = draw_namemode, shape = draw_shape, helpscroll = draw_helpscroll, winspeed = draw_winspeed, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle, barstyle = draw_barstyle };
 
 -- The window's tabs, each with a line on what it covers and its sections; a section lists its settings as
--- { key, label } (the label as the window shows it there; the core's, fuller, is for the chat log). `nameplate`:
--- the section's settings are the Nameplate plugin's.
+-- { key, label } (the label as the window shows it there; the core's, fuller, is for the chat log).
 ui.TABS = {
     { name = 'General', note = 'Changes apply at once and are saved.', sections = {
         { title = 'hdui', keys = { { 'active', 'hdui on' } } },
         { title = 'Presets', presets = true },
     } },
     { name = 'Names', note = 'The names over characters, and the numbers that pop up in battle.', sections = {
+        { title = 'Which names', keys = { { 'namemode', 'Names shown' } } },
         { title = 'Names', keys = { { 'size', 'Size' }, { 'spacing', 'Letter spacing' } } },
         { title = 'Near walls', keys = { { 'top', 'Near walls' } } },
         { title = 'Damage numbers', keys = { { 'dmgsize', 'Size' }, { 'dmgspacing', 'Letter spacing' } } },
-        { title = 'Nameplate plugin', nameplate = true, note = 'The Nameplate plugin\'s own settings, set from here.',
-          keys = { { 'namemode', 'Names shown' }, { 'namepx', 'Name height' }, { 'dmgpx', 'Damage number height' }, { 'stars', 'Job mastery stars' } } },
+        { title = 'Shape', keys = { { 'shape', 'Letter shape' } } },
     } },
     { name = 'Text', note = 'The letters in menus, the chat log and the Help line.', sections = {
         { title = 'Letter spacing', keys = { { 'menuspacing', 'Names and numbers' }, { 'labelspacing', 'Labels and buttons' },
@@ -341,7 +331,7 @@ local function draw_presets(imgui, env)
     imgui.SameLine();
     if (imgui.Button('hdui\'s defaults##hdui_defaults', { 0, 0 })) then
         env.core.reset_values();
-        env.core.apply_all(env.lib, true);
+        env.core.apply_all(env.lib);
         ui.last = 'Back to hdui\'s defaults.';
         ui.dirty = true;
     end
@@ -351,7 +341,6 @@ end
 local function draw_tab(imgui, env, tb)
     note(imgui, tb.note);
     local core = env.core;
-    local np = env.nameplate == nil or env.nameplate();
     if (tb.name ~= 'General' and not tb.status and core.values.active ~= 'on') then note(imgui, 'hdui is off (General): these wait until it is on.'); end
     if (tb.status) then
         head(imgui, 'Now');
@@ -364,12 +353,11 @@ local function draw_tab(imgui, env, tb)
         head(imgui, sec.title);
         if (sec.presets) then draw_presets(imgui, env);
         else
-            if (sec.nameplate and not np) then note(imgui, 'Needs the Nameplate plugin (/load nameplate).');
-            elseif (sec.note) then note(imgui, sec.note); end
+            if (sec.note) then note(imgui, sec.note); end
             for _, k in ipairs(sec.keys) do
                 local s = core.by_key[k[1]];
                 if (s ~= nil and draw[s.kind] ~= nil) then
-                    local off = not core.usable(s.key, np);
+                    local off = not core.usable(s.key);
                     if (off and imgui.BeginDisabled ~= nil) then imgui.BeginDisabled(true); end
                     draw[s.kind](imgui, env, labelled(s, k[2]));
                     if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
@@ -379,8 +367,7 @@ local function draw_tab(imgui, env, tb)
     end
 end
 
--- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
--- nameplate = function: whether the Nameplate plugin is loaded (nil: taken as loaded) }
+-- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
 function ui.render(imgui, env)
     if (not ui.open[1]) then return; end
     imgui.SetNextWindowSize({ 470, 560 }, ImGuiCond_FirstUseEver or 4);

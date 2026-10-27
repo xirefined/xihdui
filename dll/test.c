@@ -350,6 +350,24 @@ int main(int argc, char **argv) {
             IDirect3DDevice8_EndScene(dev);
             stats(s);
             CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 3, "a name glyph and a damage number side by side: 2 runs (names %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
+            /* Names shown: a name the list hides is not drawn (no run laid out), one it does not is; "all" hides any */
+            void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "hdui_hidenames");
+            CHECK(hidenames != NULL, "hdui_hidenames exported");
+            if (hidenames) {
+                const char *lists[3] = { "Shantotto\nZ", "Shantotto", "" };
+                int all[3] = { 0, 0, 1 }, want[3] = { 0, 1, 0 };
+                for (int k = 0; k < 3; k++) {
+                    hidenames(all[k], lists[k]);
+                    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+                    IDirect3DDevice8_BeginScene(dev);
+                    stats(s); double r0 = s[9];
+                    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, dq[0], sizeof dq[0][0]);
+                    IDirect3DDevice8_EndScene(dev);
+                    stats(s);
+                    CHECK(s[9] == r0 + want[k], "names shown, list %d: the name \"Z\" %s (runs %g)", k, want[k] ? "drawn" : "hidden", s[9] - r0);
+                }
+                hidenames(0, "");
+            }
         }
     }
 

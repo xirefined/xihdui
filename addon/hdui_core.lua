@@ -120,23 +120,16 @@ local function check_depth(v)
     return nil, 'how many yalms a name may sit inside a wall and still show (0 to 10), off, or all';
 end
 
--- The Nameplate plugin's settings (Velyn/Shirk's, GPL-3: its own /nameplate commands, run for hdui's settings): the
--- names' and damage numbers' height in pixels (it keeps them from stretching at 16:9), the Job Mastery stars and which
--- names show. hdui.lua sets core.nameplate to a function that runs one of its commands (and saves its settings file);
--- while every setting is applied at once (core.apply_all) they are left alone: hdui.lua matches them to Nameplate's
--- own settings file then, sending only what differs.
-core.nameplate = nil;
-local function nameplate(cmd)
-    if (core.nameplate ~= nil and not core.bulk) then core.nameplate(cmd); end
-end
-local function check_px(v)
-    local n = tonumber(v);
-    if (n ~= nil and n >= 8 and n <= 200) then return tostring(math.floor(n + 0.5)); end
-    return nil, 'a height in pixels from 8 to 200';
-end
+-- which names show in the scene (hdui.lua sends the DLL the names to hide, hdui_hidenames)
 core.NAME_MODES = { 'all', 'none', 'hideself', 'hidepc', 'hidepcself', 'hidenpc', 'hidenpcself' };
-local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but your own', hidepc = 'no players\' (unless charmed)',
-    hidepcself = 'no players\' (unless charmed), never your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', never your own' };
+local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but your own', hidepc = 'no players\'',
+    hidepcself = 'no players\', nor your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', nor your own' };
+local function check_shape(v)
+    v = tostring(v):lower();
+    if (v == 'true' or v == 'own' or v == 'font') then return 'true'; end
+    if (v == 'game' or v == 'sqex') then return 'game'; end
+    return nil, 'true (the letters\' own proportions) or game (a little narrow, as the game draws them)';
+end
 local function check_namemode(v)
     v = tostring(v):lower();
     if (MODE_WORDS[v] ~= nil) then return v; end
@@ -164,12 +157,12 @@ core.settings = {
       apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on' or 'off'; end },
     -- Names
-    { key = 'namemode', group = 'Names', label = 'Names shown (Nameplate)', default = 'all', check = check_namemode,
-      apply = function (lib, v) nameplate('mode ' .. v); end,
+    { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
+      apply = function (lib, v)
+          core.names_sent = nil;                 -- (hdui.lua sends the names to hide again, for this mode)
+          if (lib ~= nil) then lib.hdui_hidenames(v == 'none' and 1 or 0, ''); end
+      end,
       words = function (v) return MODE_WORDS[v] or v; end },
-    { key = 'namepx', group = 'Names', label = 'Name height (Nameplate)', default = '72', check = check_px,
-      apply = function (lib, v) nameplate('fontsize ' .. v); end,
-      words = function (v) return v .. ' pixels'; end },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
       apply = apply_size(NAMES), words = size_words },
     { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
@@ -185,13 +178,10 @@ core.settings = {
           if (v == 'all') then return 'drawn over everything'; end
           return ('readable up to %g yalms inside a wall'):format(tonumber(v));
       end },
-    { key = 'stars', group = 'Names', label = 'Job Mastery stars (Nameplate)', default = 'on', check = check_onoff,
-      apply = function (lib, v) nameplate(v == 'on' and 'showstars' or 'hidestars'); end,
-      words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
+    { key = 'shape', group = 'Names', label = 'Letter shape of names and damage numbers', default = 'game', check = check_shape,
+      apply = function (lib, v) lib.hdui_shape(v == 'true' and 1 or 0); end,
+      words = function (v) return v == 'true' and 'the letters\' own' or 'the game\'s (a little narrow)'; end },
     -- Damage numbers
-    { key = 'dmgpx', group = 'Damage numbers', label = 'Damage number height (Nameplate)', default = '72', check = check_px,
-      apply = function (lib, v) nameplate('damagefontsize ' .. v); end,
-      words = function (v) return v .. ' pixels'; end },
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
       apply = apply_size(DAMAGE), words = size_words },
     { key = 'dmgspacing', group = 'Damage numbers', label = 'Damage number spacing', default = '2', check = check_spacing,
@@ -263,24 +253,22 @@ core.settings = {
       words = function (v) return v == 'on' and 'on (shown only while the window is, fading with it)' or 'off (always shown, as in the game)'; end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_barstyle] = 'barstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_namemode] = 'namemode', [check_shape] = 'shape', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_barstyle] = 'barstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', barstyle = 'glass', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', barstyle = 'glass', shape = 'game', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
--- the order the window shows a group's settings in, where it differs from the table's: hdui's own first, the
--- Nameplate plugin's last; in Menus, behaviour, then the look, then spacing
+-- the order the window shows a group's settings in, where it differs from the table's: in Menus, behaviour, then the
+-- look, then spacing
 core.order = {
-    Names = { 'size', 'spacing', 'top', 'namemode', 'namepx', 'stars' },
-    ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
+    Names = { 'namemode', 'size', 'spacing', 'shape', 'top' },
+    ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
     Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'barstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
--- what a setting needs to have any effect (the window greys it out without it): hdui on, the Nameplate plugin, or
--- another setting's value
-local NEEDS_NAMEPLATE = { namemode = true, namepx = true, stars = true, dmgpx = true };
+-- what a setting needs to have any effect (the window greys it out without it): hdui on, or another setting's value
 local NEEDS = {
     promptstyle = function (v) return v.prompts ~= 'keyboard'; end,
     promptbutton = function (v) return v.prompts ~= 'keyboard'; end,
@@ -288,15 +276,13 @@ local NEEDS = {
     nettitle = function (v) return v.netwindow == 'on'; end,
     netsize = function (v) return v.nettext == 'on' or v.netarrows == 'on'; end,
 };
--- whether a setting has an effect now (nameplate: whether the Nameplate plugin is loaded)
-function core.usable(key, nameplate)
+-- whether a setting has an effect now
+function core.usable(key)
     local v = core.values;
     if (key ~= 'active' and v.active ~= 'on') then return false; end
-    if (NEEDS_NAMEPLATE[key] and nameplate == false) then return false; end
     if (NEEDS[key] ~= nil and not NEEDS[key](v)) then return false; end
     return true;
 end
-core.needs_nameplate = NEEDS_NAMEPLATE;
 -- what each group covers, at the top of its tab
 core.group_notes = {
     General = 'Changes apply at once and are saved.',
@@ -343,11 +329,8 @@ function core.apply_prompt(lib)
     end
 end
 
--- nameplate: also send the Nameplate plugin's settings (a reset; at load, hdui.lua matches them itself)
-function core.apply_all(lib, nameplate)
-    core.bulk = not nameplate;
+function core.apply_all(lib)
     for _, s in ipairs(core.settings) do s.apply(lib, core.values[s.key]); end
-    core.bulk = false;
 end
 
 -- hdui.cfg: one key=value per line. Unknown keys and bad values are ignored (the default stays).

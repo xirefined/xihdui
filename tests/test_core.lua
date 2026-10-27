@@ -111,19 +111,15 @@ t.case('every DLL error has an explanation', function ()
     end
 end)
 
-t.case('the Nameplate plugin settings run its commands, but not while all are applied at once', function ()
-    local sent = {}
-    core.nameplate = function (cmd) sent[#sent + 1] = cmd end
+t.case('names shown and letter shape go to the DLL', function ()
     local lib = mocklib()
-    core.set(lib, 'namepx', '64');         t.eq(sent[#sent], 'fontsize 64')
-    core.set(lib, 'dmgpx', '80.4');        t.eq(sent[#sent], 'damagefontsize 80')
-    core.set(lib, 'stars', 'off');         t.eq(sent[#sent], 'hidestars')
-    core.set(lib, 'namemode', 'hidepc');   t.eq(sent[#sent], 'mode hidepc')
-    local n = #sent
-    core.apply_all(lib);                   t.eq(#sent, n, 'apply_all sends nothing to Nameplate')
-    t.eq(core.set(lib, 'namepx', '3'), nil, 'a height under 8 is refused')
+    core.set(lib, 'namemode', 'none');     t.same(last(lib), { 'hdui_hidenames', 1, '' })
+    core.set(lib, 'namemode', 'hidepc');   t.same(last(lib), { 'hdui_hidenames', 0, '' })
+    t.eq(core.names_sent, nil, 'a new mode has its list sent again')
     t.eq(core.set(lib, 'namemode', 'some'), nil, 'an unknown mode is refused')
-    core.nameplate = nil
+    core.set(lib, 'shape', 'true');        t.same(last(lib), { 'hdui_shape', 1 })
+    core.set(lib, 'shape', 'game');        t.same(last(lib), { 'hdui_shape', 0 })
+    t.eq(core.by_key.namepx, nil, 'no Nameplate settings left')
     core.reset_values()
 end)
 
@@ -133,7 +129,6 @@ t.case('settings greyed out when they cannot take effect', function ()
     core.set(nil, 'active', 'off')
     t.ok(not core.usable('netwindow', true), 'nothing while hdui is off'); t.ok(core.usable('active', true), 'but the switch')
     core.reset_values()
-    t.ok(not core.usable('namepx', false), 'Nameplate settings need the plugin')
     core.set(nil, 'prompts', 'keyboard')
     t.ok(not core.usable('promptstyle', true) and core.usable('promptkey', true), 'keyboard hints: no controller style')
     core.set(nil, 'netwindow', 'off')

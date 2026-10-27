@@ -249,6 +249,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
 #define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
+static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 static int g_bar_style;                    /* the HP/MP bars: 0 a glass tube (the fill a texel inside), 1 clean (its extra picture) */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
@@ -1359,6 +1360,19 @@ static void release_run(int n) {
     for (int i = 0; i < n; i++) if (g_run[i].tex) { IDirect3DBaseTexture8_Release(g_run[i].tex); g_run[i].tex = NULL; }
 }
 
+/* The names the settings hide (Names shown: the addon sends the names of the players or NPCs to hide, or all), by
+ * their text: a hash set of up to NHIDE / 2 names (a longer list: the rest shown) */
+#define NHIDE 4096
+static char g_hide[NHIDE][32];
+static int g_hide_n, g_hide_all;
+static uint32_t name_hash(const char *s) { uint32_t h = 2166136261u; while (*s) h = (h ^ (uint8_t)*s++) * 16777619u; return h; }
+static int name_hidden(const char *s) {
+    if (g_hide_all) return 1;
+    if (!g_hide_n || !*s) return 0;
+    for (uint32_t i = name_hash(s) & (NHIDE - 1); g_hide[i][0]; i = (i + 1) & (NHIDE - 1)) if (!strcmp(g_hide[i], s)) return 1;
+    return 0;
+}
+
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
  * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
 static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *gd) {
@@ -1369,6 +1383,7 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
     float tracking = g_tracking[set];
     float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
     float base = rq[0].y + rg->base * sy;     /* the game's baseline stays; a bigger name grows upward */
+    if (g_true_shape) sx = sy;                /* (the game draws them a little narrow: about 6% at 16:9) */
     sx *= g_size[set]; sy *= g_size[set];
     float pen = 0, trail = 0, pens[MAXRUN];
     int prev = -1;
@@ -2052,6 +2067,21 @@ static void flush_impl(IDirect3DDevice8 *d) {
      * still draws the numbers) the numbers known by their alpha (0x90: no other menu text) in the top right */
     if (g_canvas_pass && !g_net_window && (in_nbox(g_run[0].v, 4) || (net_area(g_run[0].v) && (g_run[0].v[0].c >> 24) == 0x90))) {
         release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return;
+    }
+    /* a name the settings hide (in the scene; its icon too): not drawn, neither the game's nor ours */
+    if (!g_canvas_pass && (g_hide_all || g_hide_n)) {
+        char t[64]; int k = 0, set = -1;
+        for (int i = 0; i < n; i++) {
+            const elem_t *e = &g_run[i];
+            if (e->tex || e->g < 0) continue;
+            if (set < 0) set = g_gl[e->g].set;
+            unsigned cp = g_gl[e->g].kind == K_SPACE ? ' ' : g_gl[e->g].cp;
+            if (k < 63 && cp >= 32 && cp < 127) t[k++] = (char)cp;
+        }
+        while (k && t[k - 1] == ' ') k--;
+        t[k] = 0;
+        const char *name = t; while (*name == ' ') name++;
+        if (set == 0 && name_hidden(name)) { release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return; }
     }
     if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
         for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
@@ -3887,6 +3917,23 @@ EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 /* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
 EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
+/* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
+EXPORT void hdui_shape(int on) { g_true_shape = on ? 1 : 0; }
+/* the names in the scene to hide: all (1), or those in list (one per line; 0 and an empty list: none) */
+EXPORT void hdui_hidenames(int all, const char *list) {
+    memset(g_hide, 0, sizeof g_hide); g_hide_n = 0; g_hide_all = all ? 1 : 0;
+    for (const char *p = list; p && *p && g_hide_n < NHIDE / 2; ) {
+        const char *e = strchr(p, '\n'); size_t len = e ? (size_t)(e - p) : strlen(p);
+        if (len && len < 32) {
+            char s[32]; memcpy(s, p, len); s[len] = 0;
+            uint32_t i = name_hash(s) & (NHIDE - 1);
+            while (g_hide[i][0] && strcmp(g_hide[i], s)) i = (i + 1) & (NHIDE - 1);
+            if (!g_hide[i][0]) { memcpy(g_hide[i], s, len + 1); g_hide_n++; }
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+}
 /* the HP/MP bars and the scroll bars: 0 a glass tube (as the game's bars), 1 clean (the fill the track's whole height) */
 EXPORT void hdui_barstyle(int style) { g_bar_style = style == 1; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
