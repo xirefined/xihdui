@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.6
+
+- The settings window, redone to be easier to find things in, laid out and worded as minimapnative's (/mmn):
+  - Tabs: General (on or off, presets), Names (names, near walls, damage numbers, the Nameplate plugin's settings
+    together), Text (letter spacing, symbols, words), Menus (look, motion), Button hints, Network, Status.
+  - Each tab opens with a line on what it covers; settings sit under gold section titles.
+  - Labels are short where the section says the rest ("Size" under Names, not "Name size"; no "(Nameplate)" on each).
+  - Every tooltip rewritten in one voice ("1: the game's size."), each sentence on its own line, wrapped narrow.
+  - What hdui is doing, and the last change, moved to the Status tab (they were under every tab).
+
 ## 0.12.5
 
 - Fixed a crash at login. DXVK's d3d8 state blocks keep plain pointers to the textures they hold (no reference), and

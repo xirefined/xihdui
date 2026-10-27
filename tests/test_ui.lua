@@ -52,6 +52,16 @@ local function fake_imgui()
     function im.IsItemHovered() return true end
     function im.IsAnyItemActive() return im.active end
     function im.SetTooltip(s) assert(type(s) == 'string', 'SetTooltip(string), got ' .. type(s)) end
+    im.tips = {}; im.tipdepth = 0; im.wrapdepth = 0
+    function im.BeginTooltip() im.tipdepth = im.tipdepth + 1 end
+    function im.EndTooltip() im.tipdepth = im.tipdepth - 1 end
+    function im.TextUnformatted(s) assert(type(s) == 'string'); if (im.tipdepth > 0) then im.tips[#im.tips + 1] = s end end
+    function im.PushTextWrapPos(w) assert(type(w) == 'number'); im.wrapdepth = im.wrapdepth + 1 end
+    function im.PopTextWrapPos() im.wrapdepth = im.wrapdepth - 1 end
+    function im.GetFontSize() return 13 end
+    function im.TextColored(c, s) assert(type(c) == 'table' and type(s) == 'string', 'TextColored({rgba}, string)'); record('head', s) end
+    function im.PushItemWidth(w) assert(type(w) == 'number') end
+    function im.PopItemWidth() end
     function im.SameLine() end
     function im.Spacing() end
     function im.Separator() end
@@ -87,21 +97,48 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     ui.render(im, env(mocklib()))
     t.eq(im.begun, 1); t.eq(im.ended, 1); t.eq(im.depth, 0, 'Indent/Unindent balanced')
-    for _, g in ipairs(core.groups) do t.ok(has(im, 'tab', g), 'tab ' .. g) end
-    t.ok(has(im, 'checkbox', 'hdui enabled##active'), 'the on/off switch')
-    t.ok(has(im, 'radio', 'Square Enix\'s spacing##spacing'), 'name spacing radio')
+    for _, tb in ipairs(ui.TABS) do t.ok(has(im, 'tab', tb.name), 'tab ' .. tb.name) end
+    t.eq(im.wrapdepth, 0, 'PushTextWrapPos/PopTextWrapPos balanced'); t.eq(im.tipdepth, 0, 'tooltips ended')
+    t.ok(has(im, 'checkbox', 'hdui on##active'), 'the on/off switch')
+    t.ok(has(im, 'head', 'Letter spacing'), 'section titles')
+    t.ok(has(im, 'radio', 'Square Enix\'s##spacing'), 'name spacing radio')
     t.ok(has(im, 'slider', 'Extra space##spacing'), 'name spacing slider (font spacing is the default)')
     t.ok(not has(im, 'slider', 'Extra space##menuspacing'), 'no menu slider while menus use Square Enix spacing')
-    t.ok(has(im, 'slider', 'Yalms##top'), 'depth slider (nudge is the default)')
-    t.ok(has(im, 'disabled', 'status line'), 'status shown')
+    t.ok(has(im, 'slider', 'How far in##top'), 'depth slider (nudge is the default)')
+    t.ok(has(im, 'wrapped', 'status line'), 'status shown (Status tab)')
 end)
 
 t.case('each tab says what it covers', function ()
     core.reset_values()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     ui.render(im, env(mocklib()))
-    for _, g in ipairs(core.groups) do t.ok(has(im, 'wrapped', core.group_notes[g]), 'note for ' .. g) end
+    for _, tb in ipairs(ui.TABS) do t.ok(has(im, 'disabled', tb.note), 'note for ' .. tb.name) end
     t.ok(has(im, 'radio', 'The font\'s own##glyphs'), 'symbol choices')
+end)
+
+t.case('every setting is in exactly one tab, and every one drawn there', function ()
+    local seen = {}
+    for _, tb in ipairs(ui.TABS) do
+        for _, sec in ipairs(tb.sections or {}) do
+            for _, k in ipairs(sec.keys or {}) do seen[k[1]] = (seen[k[1]] or 0) + 1 end
+        end
+    end
+    for _, s in ipairs(core.settings) do t.eq(seen[s.key], 1, 'in one tab: ' .. s.key) end
+    for k in pairs(seen) do t.ok(core.by_key[k] ~= nil, 'a real setting: ' .. k) end
+end)
+
+t.case('tooltips: a sentence a line', function ()
+    core.reset_values()
+    local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
+    ui.render(im, env(mocklib()))
+    local found = false
+    for _, tx in ipairs(im.tips) do
+        if (tx:find('Off: the game as it is without hdui.', 1, true)) then
+            found = true
+            t.ok(tx:find('hdui.\nYour settings', 1, true) ~= nil, 'the second sentence on its own line')
+        end
+    end
+    t.ok(found, 'the on/off tooltip shown')
 end)
 
 t.case('every name mode has its button, and choosing one sets it', function ()
@@ -130,9 +167,9 @@ t.case('clicks change settings, reach the DLL and save', function ()
     core.reset_values()
     local lib = mocklib(); local e = env(lib)
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
-    im.clicks['Square Enix\'s spacing##spacing'] = true
-    im.clicks['Name size##size'] = 1.33
-    im.clicks['hdui enabled##active'] = false
+    im.clicks['Square Enix\'s##spacing'] = true
+    im.clicks['Size##size'] = 1.33
+    im.clicks['hdui on##active'] = false
     ui.render(im, e)
     t.eq(core.values.spacing, 'sqex'); t.eq(core.values.size, '1.35', 'size snaps to 0.05 steps')
     t.eq(core.values.active, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
@@ -146,8 +183,8 @@ t.case('switching back to font spacing remembers the last extra space', function
     im.clicks['Extra space##spacing'] = 3.1
     ui.render(im, e)
     t.eq(core.values.spacing, '3', 'quarter steps')
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s spacing##spacing'] = true; ui.render(im, e)
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['The font\'s spacing##spacing'] = true; ui.render(im, e)
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s##spacing'] = true; ui.render(im, e)
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['The font\'s##spacing'] = true; ui.render(im, e)
     t.eq(core.values.spacing, '3')
 end)
 
@@ -155,10 +192,10 @@ t.case('a slider being dragged is not saved until it is let go', function ()
     core.reset_values()
     local e = env(mocklib()); ui.open[1] = true
     local im = fake_imgui(); im.open_tabs['*'] = true; im.active = true
-    im.clicks['Name size##size'] = 1.2
+    im.clicks['Size##size'] = 1.2
     ui.render(im, e)
     t.eq(core.values.size, '1.2', 'applied while dragging'); t.eq(e.saves, 0, 'not saved while dragging')
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Name size##size'] = 1.3; im.active = true
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Size##size'] = 1.3; im.active = true
     ui.render(im, e)
     t.eq(e.saves, 0)
     im = fake_imgui(); im.open_tabs['*'] = true
@@ -183,7 +220,7 @@ t.case('the preset and defaults buttons', function ()
     local im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s look##hdui_sqex'] = true
     ui.render(im, e)
     for k, v in pairs(core.preset_sqex) do t.eq(core.values[k], v, 'preset ' .. k) end
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Defaults##hdui_defaults'] = true
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['hdui\'s defaults##hdui_defaults'] = true
     ui.render(im, e)
     for _, s in ipairs(core.settings) do t.eq(core.values[s.key], s.default, 'default ' .. s.key) end
 end)
