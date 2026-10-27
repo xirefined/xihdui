@@ -1276,6 +1276,8 @@ static void defer_draw(IDirect3DDevice8 *d) {
      * keeps the game's depth test) */
     for (int i = 0; i < g_ndg; i++) {
         states_set(d, &g_dg[i]);
+        ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);   /* (stage 1 off, as in flush) */
+        ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
         if (g_on_top) ORIG(SetRS_t, V_SETRS)(d, D3DRS_ZFUNC, D3DCMP_ALWAYS);
         ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, g_dg[i].n / 3, &g_dv[g_dg[i].first], sizeof(vtx_t));
     }
@@ -2011,7 +2013,15 @@ static void flush(IDirect3DDevice8 *d) {
         IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, D3DBLEND_ONE);
         g_own--;
     }
+    /* stage 1 off while our letters are drawn: the game's text is one texture, but it does not always turn off the
+     * second stage a draw before it used (seen left at MODULATE4X with no texture, under damage numbers), and our
+     * letters then came out at random brightness and colour */
+    DWORD c1 = D3DTOP_DISABLE, a1 = D3DTOP_DISABLE;
+    IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_COLOROP, &c1); IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_ALPHAOP, &a1);
+    int s1 = c1 != D3DTOP_DISABLE || a1 != D3DTOP_DISABLE;
+    if (s1) { ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, D3DTOP_DISABLE); ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE); }
     flush_impl(d);
+    if (s1) { ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, c1); ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, a1); }
     g_run_bigmacro = 0;
     if (over) {
         g_own++;

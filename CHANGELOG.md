@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.37
+
+- Fixed: damage numbers (and any of hdui's letters) at times drawn in the wrong colour or brightness. The game does
+  not always turn off the second texture stage a draw before them used (captures show it left at MODULATE4X with no
+  texture under some damage numbers and not others), and hdui's letters were drawn through it. hdui now turns stage 1
+  off while it draws its letters, and while it draws the held-back damage numbers at the end of the scene.
+
 ## 0.12.36
 
 - A damage number preview in the settings window (Names > Damage numbers): type any number and see it drawn as in
