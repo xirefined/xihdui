@@ -172,7 +172,9 @@ int main(int argc, char **argv) {
     if (!nohdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
     for (int a = 7; a < argc && !nohdui; a++) {       /* settings */
         char k[32], v[MAX_PATH];
-        if (sscanf(argv[a], "%31[^=]=%259s", k, v) != 2) continue;
+        const char *eq = strchr(argv[a], '=');     /* (the value may have spaces: a path) */
+        if (!eq || eq == argv[a] || eq - argv[a] >= (int)sizeof k || strlen(eq + 1) >= sizeof v) continue;
+        memcpy(k, argv[a], eq - argv[a]); k[eq - argv[a]] = 0; strcpy(v, eq + 1);
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
@@ -212,6 +214,10 @@ int main(int argc, char **argv) {
         void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
+        /* macros=<mcr.dat>: full macro names on, from that file */
+        void (*macronames)(int) = (void *)GetProcAddress(m, "hdui_macronames");
+        int (*macrofile)(const char *) = (void *)GetProcAddress(m, "hdui_macro_file");
+        if (macronames && macrofile && !strcmp(k, "macros")) { macronames(1); printf("macro file %s: %s\n", v, macrofile(v) ? "read" : "not read"); }
     }
 
     IDirect3DSurface8 *bb = NULL, *zs = NULL;

@@ -65,6 +65,7 @@ local TIPS = {
     wordspace = 'A space where the game ran two words together, such as MasterLevels. It can also split words that should stay whole.',
     winspeed = 'How fast windows grow open and shrink closed, with the game\'s Window Effect on (Config). 1x: the game\'s speed. Ctrl+click to type one.',
     netwindow = 'Off: hidden, and the Help window widens into its place.',
+    macronames = 'The game cuts a long macro name to fit its button. On: the whole name, read from your macro files, narrowed to fit.',
     nettext = 'The % and the S and R numbers.',
     netarrows = 'The green arrows beside the numbers.',
     netfade = 'Shown only while the window is, fading with it. Off: always shown, as in the game.',
@@ -306,6 +307,7 @@ ui.TABS = {
     { name = 'Menus', note = 'Menus, the party list, status windows and the map.', sections = {
         { title = 'Look', keys = { { 'cursorstyle', 'Menu cursor' }, { 'pills', 'Button shading' } } },
         { title = 'Motion', keys = { { 'winspeed', 'Window animation speed' }, { 'helpscroll', 'Help line scroll' } } },
+        { title = 'Macro palette', keys = { { 'macronames', 'Full macro names' } } },
     } },
     { name = 'Button hints', note = 'The button shown for a hint\'s "+", such as "+ : Sort".', sections = {
         { title = 'Which to show', keys = { { 'prompts', 'Show' } } },

@@ -215,6 +215,9 @@ core.settings = {
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
       apply = function (lib, v) lib.hdui_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
+    { key = 'macronames', group = 'Menus', label = 'Full macro names', default = 'off', check = check_onoff,
+      apply = function (lib, v) lib.hdui_macronames(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'whole, from your macro files, narrowed to fit' or 'as the game cuts them'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
@@ -264,7 +267,7 @@ core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', '
 core.order = {
     Names = { 'size', 'spacing', 'top', 'namemode', 'namepx', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
-    Menus = { 'helpscroll', 'winspeed', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): hdui on, the Nameplate plugin, or
 -- another setting's value

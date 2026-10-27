@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.12
+
+- "Full macro names" (Menus, Macro palette; off by default): the game cuts a long macro name to what fits its button
+  ("SoloPlay" shows as "SoloPl"). On, the whole name is drawn, narrowed to fit the button. The names are read from
+  your macro files (FINAL FANTASY XI\USER\<character>\mcr*.dat, read only, again every few seconds as the game writes
+  them). Which set and row the palette shows is found from what it shows: the set whose names start with every name
+  the buttons show.
+- replay_cap: `macros=<mcr.dat>` (full macro names from that file); settings' values may have spaces (paths).
+
 ## 0.12.11
 
 - Macro button names stay in their own button, in either letter spacing:
