@@ -4,9 +4,14 @@ size (premultiplied, box-averaged) and compared with it, texel by texel.
   alpha   the mean alpha difference where either is drawn, in levels (0-255)
   colour  the mean colour difference where both are opaque, in levels (premultiplied)
   score   one number for the lot (100 is the same picture): shape, less the alpha and colour differences
+  place   (fonts) where the letters' ink is and how big, never their weight: the rows and columns that have ink in
+          the game's and in ours, as intersection over union, cell by cell (place:N, N-texel cells; 8 where none is named)
 A region (x0,y0,x1,y1 in game texels) checks just that part (a piece drawn again; the rest of a sheet is only
-enlarged). Writes <name>.png per asset beside the report: the game's, ours reduced, and their difference (x4).
-usage: assetcheck.py <ref folder> <hd folder> <out folder> [name[:x0,y0,x1,y1] ...]   (default: every pair)"""
+enlarged). Writes <name>.png per check beside the report: the game's, ours reduced, and their difference (x4).
+With no names, every check in tools\asset_registry.py is run: report.md and scores.json in the out folder (the scores
+go into ASSETS.md's tier table, tools\asset_table.py), and each check under the pass mark is listed for the project
+author to decide on.
+usage: assetcheck.py <ref folder> <hd folder> <out folder> [name[:x0,y0,x1,y1] ...]"""
 import os, sys, glob
 import numpy as np
 from PIL import Image
@@ -31,7 +36,7 @@ def check(ref_path, hd_path, region=None):
     if region:
         x0, y0, x1, y1 = region
         g, o = g[y0:y1, x0:x1], o[y0:y1, x0:x1]
-    ga, oa = g[..., 3] / amax, o[..., 3] / amax               # (at the game's alpha scale: 0x88 or 0xff is opaque)
+    ga, oa = g[..., 3] / amax, np.minimum(o[..., 3] / amax, 1)               # (at the game's alpha scale: 0x88 or 0xff is opaque)
     gs, os_ = ga > 0.5, oa > 0.5
     union = gs | os_
     shape = (gs & os_).sum() / max(union.sum(), 1)
@@ -40,8 +45,33 @@ def check(ref_path, hd_path, region=None):
     both = gs & os_
     gc = g[..., :3] / np.maximum(g[..., 3:4], 1e-6); oc = o[..., :3] / np.maximum(o[..., 3:4], 1e-6)
     colour = np.abs(gc - oc)[both].mean() * 255 if both.any() else 0
-    score = 100 * shape - alpha * 0.25 - colour * 0.25
+    score = min(100, max(0, 100 * shape - alpha * 0.25 - colour * 0.25))
     return dict(shape=shape, alpha=alpha, colour=colour, score=score), g, o, amax
+
+def place(ref_path, hd_path, region=None, cell=None):
+    """the placement score (0-1) of a font piece: ink rows and columns, ours against the game's, cell by cell"""
+    p, fmt = load(ref_path)
+    g = p.astype(np.float32) / 255
+    amax = max(g[..., 3].max(), 1e-6)
+    hd = np.asarray(Image.open(hd_path).convert('RGBA'))
+    o = reduce(hd, p.shape[1], p.shape[0])
+    gi, oi = g[..., 3] / amax > 0.35, o[..., 3] / amax > 0.35
+    if region:
+        x0, y0, x1, y1 = region
+        gi, oi = gi[y0:y1, x0:x1], oi[y0:y1, x0:x1]
+    cells = []
+    H, W = gi.shape
+    step = cell or max(H, W)
+    for y in range(0, H, step if cell else H):
+        for x in range(0, W, step if cell else W):
+            a, b = gi[y:y + (step if cell else H), x:x + (step if cell else W)], oi[y:y + (step if cell else H), x:x + (step if cell else W)]
+            if not (a.any() or b.any()): continue
+            sc = []
+            for ax in (0, 1):
+                ga, ob = a.any(ax), b.any(ax)
+                sc.append((ga & ob).sum() / max((ga | ob).sum(), 1))
+            cells.append(sum(sc) / 2)
+    return float(np.mean(cells)) if cells else 1.0, len(cells)
 
 def picture(g, o, amax, path, scale):
     def comp(x):
@@ -55,7 +85,46 @@ def picture(g, o, amax, path, scale):
     im = np.repeat(np.repeat(im, scale, 0), scale, 1)
     Image.fromarray((im * 255).clip(0, 255).astype(np.uint8)).save(path)
 
+def run_registry(ref_dir, hd_dir, out):
+    """every check in the registry: report.md, scores.json and a picture per check"""
+    import json
+    from asset_registry import PIECES, PASS
+    scores, lines, flagged = {}, [], []
+    for pc in PIECES:
+        for ck in pc['check'] or []:
+            sheet, reg, metric = ck[:3]
+            hdname = ck[3] if len(ck) > 3 else sheet
+            ref, hd = os.path.join(ref_dir, sheet + '.tex'), os.path.join(hd_dir, hdname + '.png')
+            label = hdname + ('@%d,%d,%d,%d' % reg if reg else '')
+            if not (os.path.exists(ref) and os.path.exists(hd)):
+                lines.append('| %s | %s | missing | | | | |' % (pc['piece'], label)); continue
+            if metric.startswith('place'):
+                cell = int(metric.split(':')[1]) if ':' in metric else 8   # (8-texel cells where none is named)
+                sc, n = place(ref, hd, reg, cell)
+                score = 100 * sc
+                detail = 'placement %.1f%% over %d cell%s' % (score, n, '' if n == 1 else 's')
+            else:
+                r, g, o, amax = check(ref, hd, reg)
+                score = r['score']
+                detail = 'shape %.1f%%, alpha %.1f, colour %.1f' % (r['shape'] * 100, r['alpha'], r['colour'])
+                picture(g, o, amax, os.path.join(out, label.replace('@', '_').replace(',', '-') + '.png'), max(1, 256 // max(g.shape[:2])))
+            scores.setdefault(pc['id'], []).append(dict(check=label, metric=metric.split(':')[0], score=round(score, 1), detail=detail))
+            ok = score >= PASS
+            if not ok: flagged.append((pc, label, score, detail))
+            lines.append('| %s | %s | %.1f | %s | %s | %s |' % (pc['piece'], label, score, 'pass' if ok else 'FLAG', detail, pc['design']))
+    json.dump(scores, open(os.path.join(out, 'scores.json'), 'w'), indent=1)
+    with open(os.path.join(out, 'report.md'), 'w', encoding='utf-8') as f:
+        f.write('# Native-size check (pass mark %d)\n\n| Piece | Check | Score | | Detail | On purpose |\n|---|---|---|---|---|---|\n' % PASS)
+        f.write('\n'.join(lines) + '\n')
+    print('assetcheck: %d checks, %d under the pass mark (%d)' % (sum(len(v) for v in scores.values()), len(flagged), PASS))
+    for pc, label, score, detail in flagged:
+        print('  FLAG %-34s %5.1f  %s%s%s' % (label, score, detail, '; on purpose: ' + pc['design'] if pc['design'] else '',
+                                           '; decided: ' + pc['decision'] if pc['decision'] else ''))
+
 if __name__ == '__main__':
+    if len(sys.argv) == 4:
+        os.makedirs(sys.argv[3], exist_ok=True)
+        run_registry(*sys.argv[1:4]); sys.exit(0)
     ref_dir, hd_dir, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
     want = sys.argv[4:]

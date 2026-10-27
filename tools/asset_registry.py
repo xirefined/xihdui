@@ -1,0 +1,109 @@
+"""Every piece of art hdui draws or replaces: its tier, how it is made, what it is made from, and how it is checked
+against the game's (tools\\assetcheck.py). ASSETS.md's tier table is written from this (tools\\asset_table.py);
+change a piece here, not there.
+
+Tiers (ASSETS.md, "Tiers"):
+  S  human made              a person made the HD picture itself
+  A  human made, AI assisted a human-made source (a font, a picture) that AI-written code renders, fits or tints
+  B  made by AI-written code shapes, gradients and lighting computed by code, fitted to the game's pixels
+  C  enlarged                the game's own picture enlarged by ordinary resampling (or repeated): nothing recreated
+  D  AI upscaled             enlarged by a learned upscaler (none)
+  F  AI generated            made by an image-generating model (none)
+
+check: a list of (sheet, region, metric[, hd file]) checked at the game's size; region (x0, y0, x1, y1) in the
+game's texels or None for the whole sheet; metric 'art' (shape, alpha and colour) or 'place[:cell]' (fonts: where
+the letters' ink is and how big, cell by cell; never their weight). None: not a texture of the game's (see how).
+design: a difference from the game's made on purpose (shown beside its score).
+decision: the project author's decision on a piece that does not pass ('as is' or 'rework', with the date)."""
+
+PASS = 85          # a check scoring under this is flagged for the project author to decide on
+
+GAME = "Square Enix's (from your install, not shipped)"
+
+def P(id, piece, tier, made, sources, licence, repo, check=None, design='', decision=''):
+    return dict(id=id, piece=piece, tier=tier, made=made, sources=sources, licence=licence, repo=repo, check=check,
+                design=design, decision=decision)
+
+PIECES = [
+    # --- text: the glyph atlas (hdui draws these letters itself; checked by fonts\fit_glyphs.py and fit_small.py)
+    P('names', 'Names over characters, party names', 'A', 'font', 'Helvetica Condensed Oblique (Linotype)', 'installed font', 'no'),
+    P('damage', 'Damage numbers', 'A', 'font', 'Helvetica Condensed Bold Oblique (Linotype)', 'installed font', 'no'),
+    P('labels', 'Menu labels and buttons (the small font), the macro book buttons', 'A', 'font', 'Nimbus Sans L Bold Italic (URW)', 'installed font', 'no'),
+    P('wintitles', 'Window titles drawn by hdui, their digits and punctuation', 'A', 'font', 'Rockwell Bold Italic (Monotype)', 'installed font', 'no'),
+    P('ellipsis', 'The ellipsis after a shortened name', 'B', 'drawn', 'three discs, the names\' period\'s size', '', 'code'),
+    P('slash', 'The fraction slash (33/50)', 'B', 'drawn', 'a stroke as thick as the digits\' stems', '', 'code'),
+    P('prompts', 'Controller buttons and the Numpad + keycap in menu hints', 'A', 'provided', "Kenney's Input Prompts", 'CC0', 'ui\\prompts'),
+    P('underscore', 'The underscore in the title screen\'s version', 'A', 'font', 'Helvetica Condensed Oblique (Linotype)', 'installed font', 'no'),
+    P('helpline', 'The Help line and the title screens\' bottom line (scrolling, holding, fading)', 'A', "game's", 'the big font\'s letters, below; timing by code', '', 'code'),
+    # --- the big font (the chat log and every big-font line)
+    P('bigfont', 'The big font\'s letters (chat log, Help line; Latin, kana, kanji)', 'A', 'font',
+      'Nimbus Sans L Condensed Bold (URW) for Latin, FOT-Rodin Pro DB (Fontworks) for kana and kanji; cells it cannot name are ' + GAME + ', enlarged',
+      'installed fonts', 'no', [('bigfont', None, 'place:32')]),
+    # --- the character list
+    P('charinfo', 'Character list information (name, World, Race, Job, Level, Area), the race names as pictures', 'A', 'font',
+      'MistralMN', 'installed font', 'no', [('charinfo', None, 'place')]),
+    P('signs_ci', 'The female and male signs on the character list', 'C', 'enlarged', GAME, '', 'no'),
+    P('titlelabels', 'Title screen button letters ("Select Character", "Accept")', 'A', 'font', 'Nimbus Sans L Bold (URW)', 'installed font', 'no',
+      [('titlelabels', None, 'place')]),
+    # --- the window title sheet (menu2fon)
+    P('menu2fon', 'Title letters, job and race abbreviations, rank letters and digits on the window title sheet', 'A', 'font',
+      'Rockwell Bold Italic, Rockwell Bold (Monotype); Nimbus Sans L (URW)', 'installed fonts', 'no', [('menu2fon', (0, 19, 256, 256), 'place')]),
+    P('signs_m2', 'Male and female signs on the window title sheet', 'A', 'font', 'Segoe UI Symbol (Microsoft)', 'installed font', 'no'),
+    P('dots', 'The four "Downloading data" dots', 'B', 'drawn', 'discs at the game\'s centres, sizes and shade', '', 'code'),
+    P('ringdots', 'The title music\'s ring of dots', 'B', "game's", 'the dots above, placed on an even ring by code', '', 'code'),
+    P('playonline', 'The PlayOnline logo', 'A', 'provided', 'a larger copy of the logo (Square Enix\'s) supplied by the project\'s author', '', 'no',
+      [('menu2fon', (0, 0, 72, 19), 'art')]),
+    P('georun', 'GEO and RUN', 'A', 'font', 'Rockwell Bold (Monotype); the Japanese labels around them ' + GAME + ', enlarged', 'installed font', 'no',
+      [('georun', None, 'place')]),
+    # --- windows (window type 1)
+    P('stripes', 'Window background stripes (types 1 and 3; the title screens\' overlay)', 'C', 'exact', GAME + ', repeated at 4x', '', 'no',
+      [('win1bg', None, 'art'), ('background', None, 'art'), ('win3bg', None, 'art')]),
+    P('trim', 'Silver trim along the top, through the titles, along the bottom', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
+      [('hline', None, 'art'), ('hframe', None, 'art')], design='a bright core with a soft glow, in place of the game\'s three hard rows'),
+    P('corners', 'Window corner pieces (and their faded copies)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
+      [('corner', None, 'art'), ('hcorner', None, 'art')], design='drawn as the trim: a core and a glow'),
+    P('sides', 'Window side pieces (the faint line down the sides)', 'B', 'drawn', '', '', 'code',
+      [('vframe', None, 'art'), ('win1side', None, 'art')], design='left transparent'),
+    # --- menus, HUD, title screens
+    P('buttons', 'Menu buttons (pills)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('buttons', None, 'art')]),
+    P('titlebutton', 'Title screen buttons', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('titlebutton', None, 'art')]),
+    P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + '; its fine detail the game\'s, enlarged', '', 'code',
+      [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design='crystal style: light and glints added'),
+    P('triangles', 'Submenu triangles (and the red ones beside "Locked")', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
+      [('icons256', (240, 80, 256, 108), 'art')]),
+    P('flags', 'Red flags beside the target window and the menus', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
+      [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')]),
+    P('brackets', 'The chat log\'s auto-translate brackets (a green and a red ball)', 'A', 'sphere',
+      '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png',
+      [('at_open', None, 'art'), ('at_close', None, 'art')]),
+    P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
+      'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')]),
+    P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
+    P('mapballs', 'The map\'s marker balls (the player\'s red stem, the small red dot, four coloured balls)', 'A', 'sphere',
+      '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png',
+      [('markers', (0, 0, 64, 16), 'art'), ('markers', (32, 16, 48, 32), 'art')], design='drawn upright (their light never turns)'),
+    P('mapgems', 'The map\'s square gems and red X', 'C', 'enlarged', GAME, '', 'no', [('markers', (0, 16, 32, 48), 'art')]),
+    P('maparrow', 'The map\'s player arrowhead (the point of the player\'s marker)', 'B', 'drawn', 'the game\'s shape and shading, ' + GAME, '', 'code',
+      [('maparrow', (0, 40, 22, 64), 'art')], design='opaque and the ball\'s red, at the project author\'s request (the game\'s is a third opaque)'),
+    P('mapheads', 'The map\'s other arrowheads', 'C', 'enlarged', GAME, '', 'no', [('maparrow', (22, 0, 64, 64), 'art')]),
+    P('netarrow', 'Network arrows', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
+      design='one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game\'s at that place to compare it with'),
+    P('barfill', 'HP/MP/TP bar fill (and the windows\' title bar gradient)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 0, 64, 8), 'art')]),
+    P('barcaps', 'Bar end caps', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 8, 8, 16), 'art')]),
+    P('mpbar', 'Party MP bar', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (8, 8, 64, 16), 'art')]),
+    P('underline', 'Red underline (Config: the chosen setting)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (9, 21, 19, 26), 'art')]),
+    P('redcorner', 'Target window\'s red corner', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 31, 34, 56), 'art')]),
+    P('macrotile', 'Macro palette button tile', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (32, 32, 64, 64), 'art')]),
+    P('scrollbar', 'Scroll bar: ball, thumb and track', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
+      [('scroll', (48, 0, 56, 8), 'art'), ('scroll', (48, 8, 56, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art')]),
+    P('compassring', 'Compass ring', 'C', 'enlarged', GAME + ', smoothed and sharpened by ordinary filters', '', 'no', [('compassring', None, 'art')]),
+    P('compassdot', 'Compass dot', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('compassdot', None, 'art')]),
+    P('compassletters', 'Compass letters (N E S W)', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('compass', None, 'place:16')]),
+    P('musicnote', 'The title music\'s note (title screen config)', 'A', 'font', 'Segoe UI Symbol (Microsoft)', 'installed font', 'no',
+      [('icons128', (80, 48, 96, 64), 'place')]),
+    P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s) supplied by the project\'s author', '', 'no',
+      [('token', (0, 1, 64, 29), 'art')]),
+    P('icons', 'The rest of the icon sheets (nation crests, GM sign, mentor leaf, ...)', 'C', 'enlarged', GAME, '', 'no',
+      [('icons128', None, 'art'), ('icons256', None, 'art')]),
+    P('resthud', 'The rest of each HUD sheet (the gil coin, the kana sheet, ...)', 'C', 'enlarged', GAME, '', 'no'),
+]

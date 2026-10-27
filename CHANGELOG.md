@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.29
+
+- Asset tiers: every piece of art is rated S (human made), A (human made, AI assisted), B (made by AI-written code),
+  C (enlarged), D (AI upscaled: none) or F (AI generated: none), with its sources, licence and whether its source is
+  in the repo. ASSETS.md's tier table is written from `tools\asset_registry.py` by `tools\asset_table.py`.
+- Every piece that replaces one of the game's textures is checked at the game's size on every build
+  (`tools\assetcheck.py`, now run from the registry, piece by piece: shape, alpha and colour; for letters, where they
+  sit and how big, never their weight). Its score is in the tier table; those under the pass mark (85) are listed for
+  the project author's decision.
+- docs\ASSET_RULES.md: how art is made, checked, recorded, contributed and replaced (a replacement must be made at a
+  higher tier). README: how AI was used.
+
 ## 0.12.28
 
 - The chat's auto-translate brackets match the game's balls: the glass ball (no longer mirrored for the red one)

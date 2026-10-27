@@ -1,0 +1,74 @@
+# Asset rules
+
+How hdui's art is made, checked and replaced. They apply to every piece, whoever makes it: the project's own code,
+Claude working on it, or a contributor. The tiers and every current piece are in [ASSETS.md](../ASSETS.md).
+
+## Tiers
+
+| Tier | Made | Means |
+|---|---|---|
+| **S** | human made | a person made the HD picture itself |
+| **A** | human made, AI assisted | a human-made source (a font, a licensed picture, a supplied photo) rendered, cut out, fitted, tinted or outlined by code |
+| **B** | made by AI-written code | shapes, gradients and lighting computed by code, sized and coloured from the game's pixels |
+| **C** | enlarged | the game's picture enlarged by ordinary resampling or repeated: nothing recreated |
+| **D** | AI upscaled | a learned upscaler. Not used |
+| **F** | AI generated | an image-generating model. Not used; any exception is decided by vote and listed with its model |
+
+- A piece made of parts takes its lowest part's tier; parts that can be told apart are listed apart.
+- **A replacement must be made at a higher tier than the piece it replaces.** Exceptions are decided by vote and
+  recorded in ASSETS.md with the reason.
+
+## Making a piece
+
+1. **Start from the game's texture.** Save it from a capture (`/hdui capture`) into `fonts\out\ref`. A replacement
+   matches one exact texture by its contents; never change cells of a sheet beyond the piece being made (the map's
+   arrowheads are not the menu cursor's).
+2. **Find every rectangle the game draws from it.** Scan the captures for the texture's draws (the texels each one
+   uses) before drawing anything. The art must sit clear of every rectangle's edge, a third of a texel in at least,
+   or it is cut flat or loses a row (the day balls are drawn from two rectangles a texel apart).
+3. **Match the game's piece, not a background.** Its light direction (the game's art is lit from the upper left),
+   its colours, its outline and its opacity come from the game's own texels. Look at it on at least two backgrounds;
+   never tune it for one.
+4. **Fonts keep their own weight.** Letters are fitted to the game's size, place and baseline, never thickened or
+   thinned to the game's pixels.
+5. **Everything is built from source.** Each HD picture is written by a script in the repo (`ui\`, `fonts\`) from
+   its sources: the game's texture, an installed font, or a picture in `ui\art\` with its licence. No hand-edited
+   output; the same sources give the same pixels.
+6. **Transparency is handled properly.** Resize premultiplied (colour times alpha), and keep hard edges where the
+   game's texture is drawn with on/off transparency.
+7. **Pieces the game turns or animates** are drawn as they should look at every angle (the map's balls are drawn
+   upright by the DLL, so their light never turns).
+
+## Checking a piece
+
+- **At the game's size.** `tools\assetcheck.py` reduces the HD picture to the game's size (the way the GPU averages
+  it) and compares it with the game's, texel by texel: shape (where it is drawn), alpha and colour; for letters, where
+  their ink sits and how big, never its weight. The build runs it on every piece in `tools\asset_registry.py`.
+- **The pass mark is 85** (100 is the game's own picture). A piece under it is listed in ASSETS.md for the project
+  author's decision: rework it, or keep it as is; the decision and its date go in the registry (`decision`). A
+  difference made on purpose is described there too (`design`), but is still decided on.
+- **In the game's own scene.** Replay a capture of the screen it appears on (`dll\replay_cap.exe`) and look at the
+  piece at screen size, next to the game's.
+
+## Recording a piece
+
+Every piece has an entry in `tools\asset_registry.py`: its tier, how it is made, what it is made from, the source's
+licence, whether the source is in the repo, the rectangles it is checked on, and any difference made on purpose.
+ASSETS.md's tier table is written from it (`tools\asset_table.py`); its sections say how each piece is made. A
+licensed source names its author, title, link, licence and the changes made to it (as CC BY asks).
+
+## Contributing a replacement
+
+1. Its tier, with proof: the source's link, author, licence and date (and the source file where there is one: SVG,
+   PSD, a model); for S, how it was made.
+2. The native-size check of the new piece and of the one it replaces, side by side.
+3. A replay of the screen it appears on, the old piece and the new one in the same scene.
+4. Its registry entry and its section in ASSETS.md.
+
+It is accepted when it is made at a higher tier than the piece it replaces and the project author (or a vote) agrees
+it matches the game at least as well.
+
+## Releasing
+
+Before a release that changes art: the native-size check run and its flags decided on, the replay looked at,
+ASSETS.md written (`tools\asset_table.py`), a CHANGELOG entry, and a tag.

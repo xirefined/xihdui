@@ -176,6 +176,9 @@ try {
         }
         $pairs += $more
         py ..\tools\build_textures.py out\hdui_textures.bin @pairs | Out-Null
+        # every piece checked against the game's at the game's size (docs\ASSET_RULES.md): those under the pass mark
+        # are listed (out\assetcheck\report.md), each for the project author to decide on
+        py ..\tools\assetcheck.py out\ref out\ui out\assetcheck
     }
     # the game's help lines (ROM\165\75.DAT) and the big font's advances (measured from the captures, else from the
     # font sheet a capture saved): for the Help line drawn whole across the widened window (tools\help_index.py)
@@ -214,5 +217,6 @@ try {
         $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed hdui $Version to $addon (/addon reload hdui in game)"
+        if (Test-Path out\assetcheck\scores.json) { py ..\tools\asset_table.py ..\ASSETS.md out\assetcheck\scores.json $Version }   # (ASSETS.md's tier table, this release's scores)
     }
 } finally { Pop-Location }
