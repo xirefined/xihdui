@@ -1150,8 +1150,31 @@ static int family(int gi) { return g_gl[gi].set == 1; }
 /* Does this glyph quad continue the menu text collected so far? The game draws menu text with cells overlapping a
  * pixel, leaves a few pixels for a space it does not draw, and draws numbers from the right. Returns 1 (to the
  * right of the last glyph), -1 (to its left: drawn right to left), 0 (not the same text). */
+/* The macro palette's buttons (and the macro book's): each a tile, the bars sheet's 32x32 cell at its lower right
+ * drawn stretched, its name and "Alt 1" inside it. Noted as the game draws them (this frame's, else the last's), so
+ * a name's letters are one run per button (the gap between two buttons' names is about a space: they read as one
+ * line, and laid out as one their letters drift across buttons) and fit inside their own tile. */
+#define MTILES 48
+static float g_mtile[MTILES][4]; static unsigned g_mtile_frame[MTILES]; static int g_nmtile;
+static void note_mtile(const vtx_t *q) {
+    float *t = g_mtile[g_nmtile % MTILES];
+    t[0] = fminf(q[0].x, q[1].x); t[1] = fminf(q[0].y, q[2].y); t[2] = fmaxf(q[0].x, q[1].x); t[3] = fmaxf(q[0].y, q[2].y);
+    g_mtile_frame[g_nmtile % MTILES] = g_frame; g_nmtile++;
+}
+/* the tile a point is in, or -1 */
+static int mtile_at(float x, float y) {
+    for (int i = 0; i < MTILES && i < g_nmtile; i++)
+        if (g_mtile_frame[i] + 1 >= g_frame && x >= g_mtile[i][0] && x < g_mtile[i][2] && y >= g_mtile[i][1] && y < g_mtile[i][3]) return i;
+    return -1;
+}
+static int same_mtile(const vtx_t *a, const vtx_t *b) {
+    int ta = mtile_at(a[0].x + 0.5f, (a[0].y + a[2].y) * 0.5f), tb = mtile_at(b[0].x + 0.5f, (b[0].y + b[2].y) * 0.5f);
+    return ta < 0 || tb < 0 || ta == tb;
+}
+
 static int menu_next(const elem_t *last, const vtx_t *q, int gi, float bl) {
     if (q[0].c != last->v[0].c || fabsf(q[0].z - last->v[0].z) > 1e-5f) return 0;
+    if (gi >= 0 && g_gl[gi].set == SET_MACRO && !same_mtile(last->v, q)) return 0;   /* (another button's name) */
     if (gi < 0 || last->g < 0)                              /* something not in the tables: only exactly after */
         return g_run_dir >= 0 && fabsf(q[0].x - last->v[1].x) < 0.05f && fabsf(q[0].y - last->v[0].y) < 0.05f;
     if (family(gi) != family(last->g)) return 0;
@@ -1571,9 +1594,21 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 }
                 g_relabel_fit = 0;
             }
+            /* a macro button's name: inside its tile, 2 of its 40 pixels in from either edge (the game starts a name on
+             * the tile's very edge, and the HD letters, bolder, crossed it); narrowed if it has to be */
+            float edge = 0;
+            if (G0->set == SET_MACRO) {
+                const vtx_t *v0 = g_run[i].v;
+                int t = mtile_at(v0[0].x + 0.5f, (v0[0].y + v0[2].y) * 0.5f);
+                if (t >= 0) {
+                    float pad = (g_mtile[t][2] - g_mtile[t][0]) * (2.0f / 40);
+                    gl = fmaxf(gl, g_mtile[t][0] + pad); edge = g_mtile[t][2] - pad;
+                }
+            }
             float room = gr - gl, natural = rel[j - 1] + a + b;
             if (!sqex && G0->set != SET_INFO) room *= 1.15f;   /* the font's spacing may grow a label a little (not the
                                                           * character list's information: as wide as the game's) */
+            if (edge > 0 && gl + room > edge) room = fmaxf(edge - gl, 1);
             if (natural > room && natural > 0) {
                 /* too wide for its room: the added space between letters gives way first (letters keep their
                  * shape); only if the font's own spacing does not fit are the letters narrowed */
@@ -1619,7 +1654,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     /* the second run of a label ("Setting" and "s" of "Gamepad Settings", each drawn on its own): moved as far as
      * the run before it moved its right edge, that run ending up to a space before it. The game may draw the later
      * run first ("Setting", then "Gamepad"): last frame's then (a menu stays put from frame to frame). */
-    if (small[0] && g_gl[g_run[0].g].set != SET_TITLE) {
+    if (small[0] && g_gl[g_run[0].g].set != SET_TITLE && g_gl[g_run[0].g].set != SET_MACRO) {   /* (a macro button's name is
+         * whole in its button: the next button's would follow it, and each would take on the shifts of those before) */
         float h = re->v[2].y - re->v[0].y;
         const follow_t *best = NULL;
         for (unsigned f = 1; f <= NFOLLOW; f++) {        /* the nearest before it; this frame's before last frame's */
@@ -2196,6 +2232,17 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     return hr;
 }
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(fminf(q[0].u, q[1].u) - 0.5f) < 0.002f && fabsf(fmaxf(q[0].u, q[1].u) - 1) < 0.002f &&
+            fabsf(fminf(q[0].v, q[2].v) - 0.5f) < 0.002f && fabsf(fmaxf(q[0].v, q[2].v) - 1) < 0.002f && (q[0].c & 0xf0f0f0) != 0 && g_tex0) {
+            D3DSURFACE_DESC td;
+            if (IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+                td.Width == 64 && td.Height == 64)
+                note_mtile(q);
+        }
+    }
     cap_up(pt, count, data, stride, nverts(pt, count));
     g_big_q = NULL;
     int bt_last = g_bt_last; g_bt_last = -1;
@@ -2470,7 +2517,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                 q[0].c == last->v[0].c && !isnan(bl) && !isnan(last->bl) && fabsf(bl - last->bl) < 1.0f) {
                 float lo = 1e9f, hi = -1e9f, h = q[2].y - q[0].y;
                 for (int i = 0; i < g_nrun; i++) { lo = fminf(lo, g_run[i].v[0].x); hi = fmaxf(hi, g_run[i].v[1].x); }
-                if (q[0].x >= lo - h && q[0].x <= hi + 1.2f * h) { cont = 1; g_run_sort = 1; }   /* up to a letter past its end */
+                if (q[0].x >= lo - h && q[0].x <= hi + 1.2f * h && (g_gl[gi].set != SET_MACRO || same_mtile(g_run[0].v, q))) {
+                    cont = 1; g_run_sort = 1;                /* up to a letter past its end (in its button, a macro's) */
+                }
             }
             if (!g_nrun && gi >= 0 && g_have_cand && fabsf(g_cand[1].x - q[0].x) < 0.05f && fabsf(g_cand[0].z - q[0].z) < 1e-5f) {
                 elem_t *e = &g_run[g_nrun++];               /* the icon just left of this name: part of the name */

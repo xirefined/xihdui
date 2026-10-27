@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.11
+
+- Macro button names stay in their own button, in either letter spacing:
+  - Neighbouring buttons' names ran together into one run of text. The gap between them is about a space, which the
+    game does not draw: "SoloPl", "Nomin", "LeftA" and "Right" read as one line, and laid out as one, they drifted
+    across buttons. hdui now notes where each button's tile is drawn, and a name never runs on into the next tile.
+  - In the font's spacing each name also took on the shifts of the names before it (the rule that moves the second
+    piece of a label the game draws in two, "Setting" + "s"). Macro names are always whole and skip that rule now.
+  - A name stays 2 of its tile's 40 pixels inside either edge (the game starts names on the very edge, and the HD
+    letters, bolder, crossed it); a name too wide is narrowed to fit.
+
 ## 0.12.10
 
 - The settings window can no longer crash the game on a "%": Ashita's imgui text calls read their text as a printf
