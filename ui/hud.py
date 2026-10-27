@@ -286,11 +286,11 @@ def ball_ramp(px):
     order = np.argsort(px.mean(1))
     return np.stack([px[order[int((len(order) - 1) * q)]] for q in (0.12, 0.3, 0.5, 0.75, 0.95)])
 
-def ball(ramp, S, d):
+def ball(ramp, S, d, inset=0.1):
     """a gold ball d texels across (rgba at S per texel), its colours the ramp by how lit, a glint where most lit;
-    no dark outline: its edge soft"""
+    no dark outline: its edge soft, inset texels inside the square"""
     X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
-    r = d / 2 - 0.1
+    r = d / 2 - inset
     dx, dy = (X - d / 2) / r, (Y - d / 2) / r
     rr = np.hypot(dx, dy)
     disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
@@ -550,7 +550,7 @@ def bracket(p, sh):
     one, each stretched to 4x16): the bars' cap ball, in this ball's own colours"""
     a = p.astype(np.float32) / 255
     ramp = ball_ramp(a[a[..., 3] > 0.5][:, :3])
-    b = ball(ramp, sh.S, 8)
+    b = ball(ramp, sh.S, 8, 0.35)                   # (clear of its cell's edge: drawn to it, its sides would be cut flat)
     b[..., 3] *= float(np.median(a[..., 3][a[..., 3] > 0.3]))   # (the game's is half see-through: as opaque as its)
     sh.clear(0, 0, 8, 8)
     sh.put(b, 0, 0)

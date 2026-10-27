@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.17
+
+- The chat's auto-translate bracket balls (the red and green orbs, which minimapnative also draws on its maps) sit
+  a third of a texel inside their cells, as the map markers' do since 0.12.16: drawn to the cell's edge, their sides
+  were cut flat.
+
 ## 0.12.16
 
 - A little lighter on the game's thread: about 0.1 ms a frame less in replayed town frames under DXVK (hdui's
