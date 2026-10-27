@@ -63,6 +63,7 @@ local function fake_imgui()
     function im.PushItemWidth(w) assert(type(w) == 'number') end
     function im.PopItemWidth() end
     function im.SameLine() end
+    function im.Image(id, size) assert(type(id) == 'number' and type(size) == 'table', 'Image(id, {w, h})'); record('image', id) end
     function im.Spacing() end
     function im.Separator() end
     function im.Indent(n) im.depth = im.depth + 1 end
@@ -232,6 +233,19 @@ t.case('the preset and defaults buttons', function ()
     im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['hdui\'s defaults##hdui_defaults'] = true
     ui.render(im, e)
     for _, s in ipairs(core.settings) do t.eq(core.values[s.key], s.default, 'default ' .. s.key) end
+end)
+
+t.case('the damage number preview: the number typed, drawn by the DLL', function ()
+    core.reset_values()
+    local im, e = fake_imgui(), env(mocklib())
+    local asked
+    e.preview = function (text, w, h) asked = text; return 1234 end
+    im.open_tabs['*'] = true; ui.open[1] = true
+    ui.render(im, e)
+    t.eq(asked, '1234', 'the preview asked for the default number')
+    local shown = false
+    for _, d in ipairs(im.drawn) do if (d[1] == 'image' and d[2] == 1234) then shown = true end end
+    t.ok(shown, 'its picture is drawn')
 end)
 
 t.done()

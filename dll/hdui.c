@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 #include <math.h>
 #include "hdmath.h"
 #include <stddef.h>
@@ -1021,6 +1022,7 @@ static int g_apos[8];                       /* each small-font set's apostrophe,
 static float g_flat_desc[8];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
+static IDirect3DTexture8 *g_prev;           /* the settings window's damage number preview (hdui_preview) */
 #define MAXRUN 96
 static float g_aw, g_ah, g_R, g_space;      /* atlas size, atlas px per sheet texel, space advance (texels) */
 static int g_on_layout = 1;
@@ -3635,6 +3637,7 @@ static void release_textures(void) {
     free_repl();
     if (g_hd) { IDirect3DTexture8_Release(g_hd); g_hd = NULL; }
     if (g_atlas) { IDirect3DTexture8_Release(g_atlas); g_atlas = NULL; }
+    if (g_prev) { IDirect3DTexture8_Release(g_prev); g_prev = NULL; }
     g_ngl = g_nkp = 0;
 }
 
@@ -3917,6 +3920,105 @@ EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 /* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
 EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
+/* A damage number drawn for the settings window's preview (hdui_preview): laid out as one in the scene is (the size,
+ * spacing and shape settings), then drawn here, in memory, from the atlas, as the game's two passes are drawn: its glow
+ * added (the game's 0x..962626, SRCALPHA onto ONE) and the number over it (0x..c08080, SRCALPHA over), each colour the
+ * atlas's times the vertex's (MODULATE) and its alpha four times theirs (MODULATE4X), texels under the game's alpha
+ * reference (96) left out; the outline layer first, then the fill. At the game's size for this screen (2.83 screen
+ * pixels per sheet texel at 3840 wide, from captures), on a dark ground. Into a managed texture (it survives a
+ * Reset), redrawn only when the text or a setting changes. */
+static int g_prev_w, g_prev_h; static uint32_t g_prev_key;
+static int set1_glyph(unsigned cp) {
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 1 && g_gl[i].kind == K_CELL && g_gl[i].cp == cp && g_gl[i].res != 2) return i;
+    return -1;
+}
+static void prev_draw(float *img, int W, int H, const uint8_t *at, int ap, float x0, float y0, float dw, float dh,
+                      const uint16_t *sl, const float *col, int add) {
+    int ix0 = (int)floorf(x0), iy0 = (int)floorf(y0), ix1 = (int)ceilf(x0 + dw), iy1 = (int)ceilf(y0 + dh);
+    for (int y = iy0 < 0 ? 0 : iy0; y < iy1 && y < H; y++)
+        for (int x = ix0 < 0 ? 0 : ix0; x < ix1 && x < W; x++) {
+            float u = sl[0] + ((x + 0.5f - x0) / dw) * sl[2] - 0.5f, v = sl[1] + ((y + 0.5f - y0) / dh) * sl[3] - 0.5f;
+            int ui = (int)floorf(u), vi = (int)floorf(v); float fu = u - ui, fv = v - vi, L = 0, A = 0;
+            for (int k = 0; k < 4; k++) {                  /* bilinear, inside the glyph's own rectangle */
+                int uu = ui + (k & 1), vv = vi + (k >> 1);
+                if (uu < sl[0] || vv < sl[1] || uu >= sl[0] + sl[2] || vv >= sl[1] + sl[3]) continue;
+                float w = ((k & 1) ? fu : 1 - fu) * ((k >> 1) ? fv : 1 - fv);
+                const uint8_t *t = at + vv * ap + uu * 2;   /* (A8L8: luminance, then alpha) */
+                L += w * t[0]; A += w * t[1];
+            }
+            float a = A / 255 * col[3] * 4; if (a > 1) a = 1;
+            if (a * 255 < 96) continue;
+            float *d = img + (y * W + x) * 3;
+            for (int c = 0; c < 3; c++) {
+                float src = L / 255 * col[c];
+                d[c] = add ? d[c] + src * a : src * a + d[c] * (1 - a);
+            }
+        }
+}
+EXPORT void *hdui_preview(const char *text, int W, int H) {
+    if (!g_dev || !g_atlas || !text || W < 8 || H < 8 || W > 2048 || H > 512) return NULL;
+    uint32_t key = name_hash(text) ^ (uint32_t)(W * 7919 + H) ^ (uint32_t)(g_size[1] * 1000) * 31 ^ (uint32_t)(g_tracking[1] * 1000) * 131 ^
+                   (uint32_t)(g_sqex[1] * 7 + g_true_shape * 13) ^ g_bb_w;
+    if (g_prev && key == g_prev_key && W == g_prev_w && H == g_prev_h) return g_prev;
+    if (g_prev && (W != g_prev_w || H != g_prev_h)) { IDirect3DTexture8_Release(g_prev); g_prev = NULL; }
+    if (!g_prev && FAILED(IDirect3DDevice8_CreateTexture(g_dev, W, H, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g_prev))) { g_prev = NULL; return NULL; }
+    g_prev_w = W; g_prev_h = H; g_prev_key = key;
+    float *img = malloc(sizeof(float) * 3 * W * H);
+    if (!img) return g_prev;
+    for (int i = 0; i < W * H; i++) { img[i * 3] = 0.13f; img[i * 3 + 1] = 0.13f; img[i * 3 + 2] = 0.16f; }
+    /* the number as a run of the game's cells, at the game's size, its baseline near the bottom */
+    float sc = 2.83f * (g_bb_w ? g_bb_w : 3840) / 3840.0f;
+    static elem_t saved[MAXRUN]; int nsaved = g_nrun;
+    memcpy(saved, g_run, sizeof(elem_t) * (nsaved < MAXRUN ? nsaved : MAXRUN));
+    int n = 0; float x = 0, top = H * 0.5f;
+    for (const char *c = text; *c && n < MAXRUN; c++) {
+        int gi = set1_glyph((unsigned char)*c);
+        if (gi < 0) continue;
+        const glyph_t *g = &g_gl[gi];
+        elem_t *e = &g_run[n++];
+        memset(e, 0, sizeof *e); e->g = gi; e->bl = NAN;
+        float w = g->cw * sc, h = g->ch * sc, y = top - g->base * sc;
+        for (int k = 0; k < 4; k++) { e->v[k].x = x + (k & 1 ? w : 0); e->v[k].y = y + (k & 2 ? h : 0); e->v[k].rhw = 1; }
+        x += w;
+    }
+    if (n) {
+        float px[MAXRUN], es[MAXRUN], ey[MAXRUN]; int gd[MAXRUN];
+        int cv = g_canvas_pass; g_canvas_pass = 0;
+        float base = layout_scene(n, 0, px, es, ey, gd);
+        g_canvas_pass = cv;
+        float lo = 1e9f, hi = -1e9f;                       /* (centred across the picture) */
+        for (int i = 0; i < n; i++) { const glyph_t *g = &g_gl[gd[i]]; lo = fminf(lo, px[i] - g->ox / g_R * es[i]); hi = fmaxf(hi, px[i] - g->ox / g_R * es[i] + g->is[2] / g_R * es[i]); }
+        float dx = W * 0.5f - (lo + hi) * 0.5f, dy = H * 0.72f - base;
+        D3DLOCKED_RECT lr;
+        if (SUCCEEDED(IDirect3DTexture8_LockRect(g_atlas, 0, &lr, NULL, D3DLOCK_READONLY))) {
+            static const float glow[4] = { 0x96 / 255.0f, 0x26 / 255.0f, 0x26 / 255.0f, 0x23 / 255.0f };
+            static const float fill[4] = { 0xc0 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f, 0x7f / 255.0f };
+            for (int pass = 0; pass < 2; pass++)
+                for (int layer = 0; layer < 2; layer++)
+                    for (int i = 0; i < n; i++) {
+                        const glyph_t *g = &g_gl[gd[i]]; const uint16_t *sl = layer ? g->fs : g->is;
+                        float k = 1.0f / g_R;
+                        prev_draw(img, W, H, lr.pBits, lr.Pitch, px[i] - g->ox * k * es[i] + dx, base - g->oy * k * ey[i] + dy,
+                                  sl[2] * k * es[i], sl[3] * k * ey[i], sl, pass ? fill : glow, !pass);
+                    }
+            IDirect3DTexture8_UnlockRect(g_atlas, 0);
+        }
+    }
+    memcpy(g_run, saved, sizeof(elem_t) * (nsaved < MAXRUN ? nsaved : MAXRUN)); g_nrun = nsaved;
+    D3DLOCKED_RECT pr;
+    if (SUCCEEDED(IDirect3DTexture8_LockRect(g_prev, 0, &pr, NULL, 0))) {
+        for (int y = 0; y < H; y++) {
+            uint32_t *row = (uint32_t *)((uint8_t *)pr.pBits + y * pr.Pitch);
+            for (int x2 = 0; x2 < W; x2++) {
+                const float *c = img + (y * W + x2) * 3; uint32_t r = c[0] >= 1 ? 255 : (uint32_t)(c[0] * 255), gg = c[1] >= 1 ? 255 : (uint32_t)(c[1] * 255), b = c[2] >= 1 ? 255 : (uint32_t)(c[2] * 255);
+                row[x2] = 0xff000000u | r << 16 | gg << 8 | b;
+            }
+        }
+        IDirect3DTexture8_UnlockRect(g_prev, 0);
+    }
+    free(img);
+    return g_prev;
+}
 /* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
 EXPORT void hdui_shape(int on) { g_true_shape = on ? 1 : 0; }
 /* the names in the scene to hide: all (1), or those in list (one per line; 0 and an empty list: none) */

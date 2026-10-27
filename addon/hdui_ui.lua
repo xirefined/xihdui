@@ -257,6 +257,19 @@ local function draw_shape(imgui, env, s)
     });
 end
 
+-- the damage number preview: a number you type, drawn by the DLL as one in battle is (its size, spacing and shape
+-- settings, the game's two passes and its colour for your hits), at its size on screen
+local PREVIEW_W, PREVIEW_H = 480, 160;
+local function draw_preview(imgui, env)
+    local c = cell('dmgpreview', '1234');
+    imgui.PushItemWidth(120);
+    if (imgui.InputText('Number##dmgpreview', c, 9)) then c[1] = c[1]:gsub('[^%d]', ''); end
+    imgui.PopItemWidth();
+    tip(imgui, 'Type any number to see it drawn. As in battle, at its size on your screen.');
+    local id = env.preview ~= nil and env.preview(c[1] ~= '' and c[1] or '0', PREVIEW_W, PREVIEW_H) or nil;
+    if (id ~= nil) then imgui.Image(id, { PREVIEW_W, PREVIEW_H }); else note(imgui, 'The preview shows once hdui is running.'); end
+end
+
 -- a title: the game's, or any text typed in
 local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
@@ -291,7 +304,7 @@ ui.TABS = {
         { title = 'Which names', keys = { { 'namemode', 'Names shown' } } },
         { title = 'Names', keys = { { 'size', 'Size' }, { 'spacing', 'Letter spacing' } } },
         { title = 'Near walls', keys = { { 'top', 'Near walls' } } },
-        { title = 'Damage numbers', keys = { { 'dmgsize', 'Size' }, { 'dmgspacing', 'Letter spacing' } } },
+        { title = 'Damage numbers', keys = { { 'dmgsize', 'Size' }, { 'dmgspacing', 'Letter spacing' } }, preview = true },
         { title = 'Shape', keys = { { 'shape', 'Letter shape' } } },
     } },
     { name = 'Text', note = 'The letters in menus, the chat log and the Help line.', sections = {
@@ -363,11 +376,13 @@ local function draw_tab(imgui, env, tb)
                     if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
                 end
             end
+            if (sec.preview) then draw_preview(imgui, env); end
         end
     end
 end
 
--- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version }
+-- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
+-- preview = function (text, w, h): the damage number preview's texture id for imgui.Image, or nil }
 function ui.render(imgui, env)
     if (not ui.open[1]) then return; end
     imgui.SetNextWindowSize({ 470, 560 }, ImGuiCond_FirstUseEver or 4);

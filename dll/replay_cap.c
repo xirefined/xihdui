@@ -402,6 +402,30 @@ int main(int argc, char **argv) {
     if (drepl) { double r[4]; drepl(r); printf("replacements bound %g, checked %g, last hash ..%08lx, drawn smoothly %g\n", r[0], r[1], (unsigned long)r[2], r[3]); }
     double s[11]; stats(s);
     printf("%g runs, %g glyphs laid out\n", s[9], s[10]);
+    for (int a = 7; a < argc; a++) {                 /* preview=<text>: the settings window's damage number preview, to <out>_preview.bmp */
+        if (strncmp(argv[a], "preview=", 8)) continue;
+        void *(*preview)(const char *, int, int) = (void *)GetProcAddress(m, "hdui_preview");
+        IDirect3DTexture8 *pt = preview ? preview(argv[a] + 8, 480, 160) : NULL;
+        D3DLOCKED_RECT pr; char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
+        char *dot = strrchr(out, '.'); if (dot) *dot = 0; strncat(out, "_preview.bmp", sizeof out - strlen(out) - 1);
+        if (!pt || FAILED(IDirect3DTexture8_LockRect(pt, 0, &pr, NULL, D3DLOCK_READONLY))) { printf("no preview\n"); continue; }
+        FILE *pf = fopen(out, "wb");
+        if (pf) {
+            uint32_t rowb = 480 * 3, fsize = 54 + rowb * 160, off = 54, dib = 40, wd = 480, ht = 160; uint16_t planes = 1, bpp = 24;
+            uint8_t hdr[54] = { 'B', 'M' };
+            memcpy(hdr + 2, &fsize, 4); memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &dib, 4); memcpy(hdr + 18, &wd, 4); memcpy(hdr + 22, &ht, 4);
+            memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
+            fwrite(hdr, 1, 54, pf);
+            static uint8_t prow[480 * 3];
+            for (int y = 159; y >= 0; y--) {
+                const uint32_t *px = (const uint32_t *)((uint8_t *)pr.pBits + y * pr.Pitch);
+                for (int x = 0; x < 480; x++) { prow[x * 3] = px[x] & 255; prow[x * 3 + 1] = (px[x] >> 8) & 255; prow[x * 3 + 2] = (px[x] >> 16) & 255; }
+                fwrite(prow, 1, sizeof prow, pf);
+            }
+            fclose(pf); printf("preview saved to %s\n", out);
+        }
+        IDirect3DTexture8_UnlockRect(pt, 0);
+    }
     if (frames > 1) {
         char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
         char *dot = strrchr(out, '.'); if (dot) *dot = 0;

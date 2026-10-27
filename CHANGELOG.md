@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.36
+
+- A damage number preview in the settings window (Names > Damage numbers): type any number and see it drawn as in
+  battle, with the size, letter spacing and shape settings, the game's glow and colour for your hits, at its size on
+  your screen. The DLL draws it from its atlas in memory (`hdui_preview`), only when the number or a setting changes.
+- replay_cap: `preview=<number>` writes the preview to `<out>_preview.bmp`.
+
 ## 0.12.35
 
 - hdui no longer leans on the Nameplate plugin. Its Nameplate settings ran `/nameplate` commands (and read and wrote
