@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.24
+
+- The coloured balls (map markers, chat brackets, the days' balls) have a thin outline, as the game's do: the
+  tinted glass ball's edge darkens into the game ball's own edge colour, a texel wide at 16 across.
+
 ## 0.12.23
 
 - The chat's red (closing) auto-translate bracket looked shorter than the green: it is the ball's right half, and

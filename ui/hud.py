@@ -616,7 +616,8 @@ def sphere():
 def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
     colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge;
-    mirror: lit from the upper right"""
+    mirror: lit from the upper right. A thin rim round it in the game ball's own edge colour (a texel wide at 16
+    across, as the game's)"""
     src = colours if colours is not None else c
     m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
     col = np.median(src[m][:, :3], 0)
@@ -635,6 +636,14 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
     k = lum / max(float(np.median(lum[A > 0.5])), 1e-3)          # the picture's light and shade, around its middle
     new = (col[None, None, :] * k[..., None]).clip(0, 1)
     new = new + (1 - new) * np.clip(k - 1.6, 0, 1)[..., None] * 0.6
+    pad = np.pad(m, 1)
+    edge = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    rcol = np.median(src[edge][:, :3], 0) if edge.any() else col * 0.3
+    X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
+    inside = (d - 2 * inset) / 2 - np.hypot(X - d / 2, Y - d / 2)          # texels in from the ball's edge
+    w = max(0.45, d / 16)
+    e = np.clip(1 - (inside - 0.25 * w) / (0.75 * w), 0, 1); e = e * e * (3 - 2 * e)
+    new = new * (1 - 0.9 * e[..., None]) + rcol * (0.9 * e[..., None])
     return np.dstack([new.clip(0, 1), A * opacity]).astype(np.float32)
 
 def bracket(p, sh):
