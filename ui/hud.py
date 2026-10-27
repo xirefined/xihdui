@@ -544,81 +544,77 @@ def compassdot(p, sh):
     sh.put(np.dstack([col, disc * amax]), 0, 0)
     return ['the compass dot']
 
-# --- the chat log's auto-translate brackets ----------------------------------------------------------------------
-def bracket(p, sh):
-    """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the bars' cap ball, in this ball's own colours"""
-    a = p.astype(np.float32) / 255
-    ramp = ball_ramp(a[a[..., 3] > 0.5][:, :3])
-    b = ball(ramp, sh.S, 8, 0.35)                   # (clear of its cell's edge: drawn to it, its sides would be cut flat)
-    b[..., 3] *= float(np.median(a[..., 3][a[..., 3] > 0.3]))   # (the game's is half see-through: as opaque as its)
-    sh.clear(0, 0, 8, 8)
-    sh.put(b, 0, 0)
-    return ["the auto-translate bracket's ball"]
+# --- the coloured balls: the chat's auto-translate brackets, the map's markers -------------------------------------
+# One picture of a marbled glass ball (ui\art\sphere.png, see ASSETS.md), lit from the upper left, recoloured for
+# each of the game's balls: its texels' brightness, by rank, given the game ball's colours of the same rank (so a pale
+# ball keeps its broad white light, a dark one its small glint), a thin dark rim the game's, as see-through as the game's.
+_SPHERE = None
+def sphere():
+    global _SPHERE
+    if _SPHERE is None:
+        im = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art', 'sphere.png')).convert('RGBA')).astype(np.float32) / 255
+        _SPHERE = im
+    return _SPHERE
 
-# --- the map's markers ----------------------------------------------------------------------------------------
-def glass_fit(c):
-    """a glass ball's look fitted to the game's texels (c: d x d rgba, 0-1): its body a smooth colour surface (a quartic
-    across the ball, so its light, the darker side and the light pooled inside it are the game's), its glint (where,
-    how big, its colour), its dark rim's colour; all in the ball's own measure (-1 to 1 across it)"""
-    d = c.shape[0]
-    m = c[..., 3] > 0.5
+def sphere_ball(c, S, d, inset=0.35, colours=None):
+    """the sphere d texels across (rgba at S per texel), in the colours of the game's ball c (d x d rgba, 0-1; or
+    colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge"""
+    src = colours if colours is not None else c
+    m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
     pad = np.pad(m, 1)
     rim = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
-    inner = m & ~rim
-    yy, xx = np.mgrid[0:d, 0:d]
-    r = d / 2
-    nx, ny = (xx + 0.5 - r) / r, (yy + 0.5 - r) / r
-    lum = c[..., :3].mean(-1)
-    li = lum[inner]
-    top = li.max(); base = np.median(li)
-    hot = inner & (lum >= top - 0.12 * (top - base) - 1e-6)
-    gx, gy = nx[hot].mean(), ny[hot].mean()
-    gr = max(np.sqrt(hot.sum() / np.pi) / r, 0.09)
-    gcol = c[hot][:, :3].mean(0)
-    fit = inner & ~hot
-    def terms(x, y): return np.stack([x ** i * y ** j for i in range(5) for j in range(5 - i)], -1)
-    A = terms(nx[fit], ny[fit])
-    lam = 0.0005 * np.eye(A.shape[1])
-    coef = np.linalg.solve(A.T @ A + lam, A.T @ c[fit][:, :3])
-    rcol = np.median(c[rim][:, :3], 0)
-    return dict(coef=coef, terms=terms, g=(gx, gy, gr), gcol=gcol, rcol=rcol)
-
-def glass_ball(f, S, d):
-    """the fitted glass ball, d texels across (rgba at S per texel): the body, its rim darkening into a thin dark
-    edge the game's colour (a texel wide at 16 across), the glint soft on top; its edge antialiased, a third of a
-    texel inside its cell (drawn to the cell's edge, its sides would be cut flat)"""
+    body = src[m & ~rim][:, :3]
+    order = np.argsort(body.mean(1))
+    ranked = body[order]
+    k = max(1, len(ranked) // 12)                                    # (the game's colours by rank, smoothed: no steps)
+    ranked = np.stack([np.convolve(np.pad(ranked[:, i], k, mode='edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid') for i in range(3)], -1)
+    rcol = np.median(src[rim][:, :3], 0) if rim.any() else ranked[0]
+    # the picture, premultiplied, resized to the ball's size and centred in the cell
+    D = int(round((d - 2 * inset) * S))
+    sp = sphere()
+    pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
+    pm = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
+    out = np.zeros((d * S, d * S, 4), np.float32)
+    o = (d * S - D) // 2
+    out[o:o + D, o:o + D] = pm
+    A = out[..., 3]
+    col = np.where(A[..., None] > 1e-4, out[..., :3] / np.maximum(A[..., None], 1e-4), 0)
+    lum = col.mean(-1)
+    inside = A > 0.02
+    q = np.zeros_like(lum)
+    rank = np.argsort(np.argsort(lum[inside]))
+    q[inside] = rank / max(len(rank) - 1, 1)
+    idx = q * (len(ranked) - 1)
+    new = np.stack([np.interp(idx, np.arange(len(ranked)), ranked[:, i]) for i in range(3)], -1)
+    # the rim: darkening into the game's rim colour over its outer texel (at 16 across)
     X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
-    r = d / 2 - 0.35
-    nx, ny = (X - d / 2) / r, (Y - d / 2) / r
-    rr = np.hypot(nx, ny)
-    body = (f['terms'](np.clip(nx, -1, 1), np.clip(ny, -1, 1)) @ f['coef']).clip(0, 1)
-    w = 1.0 / 16 * 2                                          # the rim's width (a texel of the game's 16)
+    r = d / 2 - inset
+    rr = np.hypot(X - d / 2, Y - d / 2) / r
+    w = 2.0 / 16
     e = np.clip((rr - (1 - w * 1.1)) / (w * 0.8), 0, 1); e = e * e * (3 - 2 * e)
-    col = body * (1 - e[..., None]) + f['rcol'] * e[..., None]
-    gx, gy, gr = f['g']
-    g = np.exp(-0.5 * (np.hypot(nx - gx, ny - gy) / (gr * 0.75)) ** 2)
-    col = col + (f['gcol'] - col).clip(0, 1) * g[..., None]
-    disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
-    return np.dstack([col.clip(0, 1), disc]).astype(np.float32)
+    new = new * (1 - e[..., None]) + rcol * e[..., None]
+    alpha = A * float(np.median(src[..., 3][m]))
+    return np.dstack([new.clip(0, 1), alpha]).astype(np.float32)
+
+def bracket(p, sh):
+    """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
+    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it"""
+    a = p.astype(np.float32) / 255
+    sh.clear(0, 0, 8, 8)
+    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8), 0, 0)
+    return ["the auto-translate bracket's ball"]
 
 def markers(p, sh):
     """the map markers' sheet (64x64): its balls (the four 16x16 in the top row, the red one under them that is the
-    player's marker's stem, the small red dot beside it) redrawn as glass, as the game's: each fitted to its own texels
-    (hdui draws them upright, so their light never turns); the square gems and the X as the game's, enlarged"""
+    player's marker's stem, the small red dot beside it) the sphere, each in its own colours (hdui draws them
+    upright, so their light never turns); the square gems and the X as the game's, enlarged"""
     a = p.astype(np.float32) / 255
-    def redo(x, y, d, f=None):
-        f = f or glass_fit(a[y:y + d, x:x + d])
-        if d < 16:                                          # (another's look, in this one's red)
-            own = a[y:y + d, x:x + d]; own = np.median(own[own[..., 3] > 0.5][:, :3], 0)
-            k = own / np.maximum(np.median(f['coef'][0:1], 0) + 1e-6, 1e-3)
-            f = dict(f, coef=f['coef'] * np.clip(k, 0.5, 2), gcol=(f['gcol'] * np.clip(k, 0.5, 2)).clip(0, 1))
+    def redo(x, y, d, colours=None):
         sh.clear(x, y, x + d, y + d)
-        sh.put(glass_ball(f, sh.S, d), x, y)
-        return f
+        sh.put(sphere_ball(a[y:y + d, x:x + d], sh.S, d, colours=colours), x, y)
     for x in (0, 16, 32, 48): redo(x, 0, 16)
-    red = redo(32, 16, 16)
-    redo(48, 21, 6, red)                                    # (the red ball's look: too few texels of its own)
+    redo(32, 16, 16)
+    redo(48, 21, 6, a[16:32, 32:48])                    # (in the red ball's colours: too few texels of its own)
     return ["the map markers' balls"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),

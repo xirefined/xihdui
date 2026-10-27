@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.18
+
+- The coloured balls (the map's markers and the chat's auto-translate brackets) are one marbled glass ball, a
+  picture the project's author supplied (ui\art\sphere.png; its source in ASSETS.md), recoloured for each: its
+  brightness, by rank, given the game ball's own colours of the same rank, so a pale ball keeps its broad white
+  light and a dark one its small glint; a thin dark rim the game's colour; as see-through as the game's.
+
 ## 0.12.17
 
 - The chat's auto-translate bracket balls (the red and green orbs, which minimapnative also draws on its maps) sit
