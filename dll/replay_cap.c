@@ -36,8 +36,9 @@ static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, 
 /* bench with REPLAY_PROFILE=<file>: a thread samples this one's instruction pointer about every millisecond while the
  * timed frames play, and the samples' addresses inside hdui's DLL (offsets from its base) are written to the file, one
  * per line, for matching against an unstripped build's symbols (nm). Samples elsewhere are counted by module. */
-static HANDLE g_main; static volatile LONG g_prof_on, g_prof_stop; static DWORD g_prof_lo, g_prof_hi;
+static HANDLE g_main; static volatile LONG g_prof_on, g_prof_stop; static DWORD g_prof_lo, g_prof_hi; static int g_prof_walk;
 static DWORD g_prof[200000]; static int g_nprof, g_prof_out;
+static DWORD g_eip[200000]; static int g_neip;   /* every sample's address (by module, at the end) */
 static DWORD WINAPI prof_main(LPVOID p) {
     (void)p; timeBeginPeriod(1);
     while (!g_prof_stop) {
@@ -46,9 +47,29 @@ static DWORD WINAPI prof_main(LPVOID p) {
         CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_CONTROL;
         if (SuspendThread(g_main) == (DWORD)-1) continue;
         int ok = GetThreadContext(g_main, &c);
+        DWORD caller = 0;              /* outside hdui: the nearest return address into hdui on the stack (what hdui called) */
+        if (ok && !(c.Eip >= g_prof_lo && c.Eip < g_prof_hi)) {
+            const DWORD *sp = (const DWORD *)(uintptr_t)c.Esp;
+            MEMORY_BASIC_INFORMATION mi;
+            if (VirtualQuery(sp, &mi, sizeof mi)) {
+                const DWORD *end = (const DWORD *)((BYTE *)mi.BaseAddress + mi.RegionSize);
+                /* (the frame pointers' chain: live frames only; a stack scan finds stale return addresses) */
+                const DWORD *bp = (const DWORD *)(uintptr_t)c.Ebp;
+                for (int i = 0; i < 64 && bp >= sp && bp + 1 < end; i++) {
+                    DWORD ret = bp[1];
+                    if (ret >= g_prof_lo + 0x1000 && ret < g_prof_hi) { caller = ret; break; }
+                    const DWORD *nb = (const DWORD *)(uintptr_t)bp[0];
+                    if (nb <= bp) break;
+                    bp = nb;
+                }
+                g_prof_walk += caller == 0;
+            }
+        }
         ResumeThread(g_main);
         if (!ok) continue;
+        if (g_neip < 200000) g_eip[g_neip++] = c.Eip;
         if (c.Eip >= g_prof_lo && c.Eip < g_prof_hi) { if (g_nprof < 200000) g_prof[g_nprof++] = c.Eip - g_prof_lo; }
+        else if (caller) { if (g_nprof < 200000) g_prof[g_nprof++] = 0x80000000u | (caller - g_prof_lo); }
         else g_prof_out++;
     }
     timeEndPeriod(1);
@@ -342,7 +363,20 @@ int main(int argc, char **argv) {
             g_prof_stop = 1; WaitForSingleObject(prof, 2000);
             FILE *pf = fopen(profpath, "w");
             if (pf) { for (int i = 0; i < g_nprof; i++) fprintf(pf, "%lx\n", (unsigned long)g_prof[i]); fclose(pf); }
-            printf("bench profile: %d samples in hdui, %d elsewhere, to %s\n", g_nprof, g_prof_out, profpath);
+            {   /* the samples by module */
+                char names[16][64]; int counts[16] = { 0 }, nm = 0;
+                for (int i = 0; i < g_neip; i++) {
+                    HMODULE hm = NULL; char path[MAX_PATH] = "?";
+                    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)(uintptr_t)g_eip[i], &hm))
+                        GetModuleFileNameA(hm, path, sizeof path);
+                    const char *b = strrchr(path, '\\'); b = b ? b + 1 : path;
+                    int k = 0; while (k < nm && strcmp(names[k], b)) k++;
+                    if (k == nm && nm < 16) { snprintf(names[nm], 64, "%s", b); nm++; }
+                    if (k < 16) counts[k]++;
+                }
+                for (int k = 0; k < nm; k++) printf("bench module %-24s %6d samples (%.1f%%)\n", names[k], counts[k], 100.0 * counts[k] / (g_neip ? g_neip : 1));
+            }
+            printf("bench profile: %d samples in hdui, %d elsewhere (%d not traced to hdui), to %s\n", g_nprof, g_prof_out, g_prof_walk, profpath);
         }
         qsort(ms, bench, sizeof *ms, cmp_d);
         printf("bench %s: device calls per frame %.3f ms fastest, %.3f ms median (%d frames)\n", nohdui ? "without hdui" : "through hdui", ms[0], ms[bench / 2], bench);

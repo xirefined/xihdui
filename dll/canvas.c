@@ -30,6 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "hdmath.h"
 
 #define EXPORT __declspec(dllexport)
 #define SLOT(m) (offsetof(IDirect3DDevice8Vtbl, m) / sizeof(void *))

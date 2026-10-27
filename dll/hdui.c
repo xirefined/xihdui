@@ -27,6 +27,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
+#include "hdmath.h"
 #include <stddef.h>
 #include <ctype.h>
 #include <stdarg.h>
@@ -273,6 +274,10 @@ typedef struct { IDirect3DBaseTexture8 *t; uint32_t w, h, fmt; int idx; } rcache
 #define RCACHE 512
 static rcache_t g_rcache[RCACHE];
 static int g_nrcache, g_rcache_next;
+/* where each texture's entry last was, by its address (0 none, else the entry + 1; checked, so a stale one only
+ * costs the scan it saves) */
+static int16_t g_rslot[1024];
+#define RSLOT(b) ((((uintptr_t)(b) >> 5) ^ ((uintptr_t)(b) >> 15)) & 1023)
 static IDirect3DBaseTexture8 *g_bound0;    /* what stage 0 really holds (ours or the game's) */
 static double g_stats_repl, g_stats_repl_checked, g_stats_repl_drawn;
 static uint64_t g_repl_last_hash;
@@ -329,7 +334,14 @@ static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     if (!g_nrepl || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
     D3DSURFACE_DESC d;
     if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)b, 0, &d))) return NULL;
-    for (int i = 0; i < g_nrcache; i++)
+    int slot = RSLOT(b), at = g_rslot[slot] - 1;
+    if (at < 0 || at >= g_nrcache || g_rcache[at].t != b)
+        for (at = 0; at < g_nrcache && g_rcache[at].t != b; at++) ;
+    if (at < g_nrcache && g_rcache[at].w == d.Width && g_rcache[at].h == d.Height && g_rcache[at].fmt == (uint32_t)d.Format) {
+        g_rslot[slot] = (int16_t)(at + 1);
+        g_repl_idx = g_rcache[at].idx; return g_rcache[at].idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[g_rcache[at].idx].hd : NULL;
+    }
+    for (int i = at + 1; i < g_nrcache; i++)        /* (the same address again, another texture now: a later entry) */
         if (g_rcache[i].t == b && g_rcache[i].w == d.Width && g_rcache[i].h == d.Height && g_rcache[i].fmt == (uint32_t)d.Format)
             { g_repl_idx = g_rcache[i].idx; return g_rcache[i].idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[g_rcache[i].idx].hd : NULL; }
     int idx = -1, cand = 0;
@@ -348,6 +360,7 @@ static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
         if (g_rcache[k].idx >= 0) { g_repl_idx = idx; return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL; }
     }
     g_rcache[k].t = b; g_rcache[k].w = d.Width; g_rcache[k].h = d.Height; g_rcache[k].fmt = d.Format; g_rcache[k].idx = idx;
+    g_rslot[slot] = (int16_t)(k + 1);
     if (idx >= 0) IDirect3DBaseTexture8_AddRef(b);
     g_repl_idx = idx;
     return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL;
@@ -423,10 +436,10 @@ static void put_utf8(FILE *f, unsigned cp) {
     else if (cp < 0x800) { fputc(0xc0 | cp >> 6, f); fputc(0x80 | (cp & 63), f); }
     else { fputc(0xe0 | cp >> 12, f); fputc(0x80 | ((cp >> 6) & 63), f); fputc(0x80 | (cp & 63), f); }
 }
-static void cap(const char *fmt, ...) {
-    if (!g_cap || g_own) return;
+static void cap_impl(const char *fmt, ...) {
     va_list a; va_start(a, fmt); vfprintf(g_cap, fmt, a); va_end(a);
 }
+#define cap(...) do { if (g_cap && !g_own) cap_impl(__VA_ARGS__); } while (0)   /* (no call when not capturing) */
 static int recognise(IDirect3DBaseTexture8 *b);
 /* Each texture the game binds during a capture is saved once, next to it: tex\<address>.tex = 'HDTX', u32 width,
  * height, format, pitch, rows, then level 0 as it is in memory (rows of pitch bytes; for DXT formats a row is a row

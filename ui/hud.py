@@ -586,10 +586,11 @@ def glass_fit(c):
 
 def glass_ball(f, S, d):
     """the fitted glass ball, d texels across (rgba at S per texel): the body, its rim darkening into a thin dark
-    edge the game's colour (a texel wide at 16 across), the glint soft on top; its edge antialiased"""
+    edge the game's colour (a texel wide at 16 across), the glint soft on top; its edge antialiased, a third of a
+    texel inside its cell (drawn to the cell's edge, its sides would be cut flat)"""
     X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
-    r = d / 2
-    nx, ny = (X - r) / r, (Y - r) / r
+    r = d / 2 - 0.35
+    nx, ny = (X - d / 2) / r, (Y - d / 2) / r
     rr = np.hypot(nx, ny)
     body = (f['terms'](np.clip(nx, -1, 1), np.clip(ny, -1, 1)) @ f['coef']).clip(0, 1)
     w = 1.0 / 16 * 2                                          # the rim's width (a texel of the game's 16)

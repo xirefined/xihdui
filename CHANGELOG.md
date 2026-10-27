@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.16
+
+- A little lighter on the game's thread: about 0.1 ms a frame less in replayed town frames under DXVK (hdui's
+  own work there was about 0.8 ms). The replacement textures' lookup, done on every texture the menus bind, finds
+  a texture by its address straight away instead of searching its list; fminf, fmaxf and lroundf (called for every
+  quad) are inline instead of calls into the C runtime; and the capture's check costs no call when no capture is
+  running. What is drawn is the same.
+- The map markers' balls sit a third of a texel inside their cells, so drawn to their cell's edge (minimapnative's
+  maps) their sides are not cut flat.
+- replay_cap's bench profile: the samples by module, and time in a call hdui made counted to the hdui function
+  that made it (through the frame pointers).
+
 ## 0.12.15
 
 - The map's markers in HD. Their balls (the player's marker's red stem, the small red dot, the four coloured balls)
