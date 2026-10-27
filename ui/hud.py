@@ -556,8 +556,72 @@ def bracket(p, sh):
     sh.put(b, 0, 0)
     return ["the auto-translate bracket's ball"]
 
+# --- the map's markers ----------------------------------------------------------------------------------------
+def glass_fit(c):
+    """a glass ball's look fitted to the game's texels (c: d x d rgba, 0-1): its body a smooth colour surface (a quartic
+    across the ball, so its light, the darker side and the light pooled inside it are the game's), its glint (where,
+    how big, its colour), its dark rim's colour; all in the ball's own measure (-1 to 1 across it)"""
+    d = c.shape[0]
+    m = c[..., 3] > 0.5
+    pad = np.pad(m, 1)
+    rim = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    inner = m & ~rim
+    yy, xx = np.mgrid[0:d, 0:d]
+    r = d / 2
+    nx, ny = (xx + 0.5 - r) / r, (yy + 0.5 - r) / r
+    lum = c[..., :3].mean(-1)
+    li = lum[inner]
+    top = li.max(); base = np.median(li)
+    hot = inner & (lum >= top - 0.12 * (top - base) - 1e-6)
+    gx, gy = nx[hot].mean(), ny[hot].mean()
+    gr = max(np.sqrt(hot.sum() / np.pi) / r, 0.09)
+    gcol = c[hot][:, :3].mean(0)
+    fit = inner & ~hot
+    def terms(x, y): return np.stack([x ** i * y ** j for i in range(5) for j in range(5 - i)], -1)
+    A = terms(nx[fit], ny[fit])
+    lam = 0.0005 * np.eye(A.shape[1])
+    coef = np.linalg.solve(A.T @ A + lam, A.T @ c[fit][:, :3])
+    rcol = np.median(c[rim][:, :3], 0)
+    return dict(coef=coef, terms=terms, g=(gx, gy, gr), gcol=gcol, rcol=rcol)
+
+def glass_ball(f, S, d):
+    """the fitted glass ball, d texels across (rgba at S per texel): the body, its rim darkening into a thin dark
+    edge the game's colour (a texel wide at 16 across), the glint soft on top; its edge antialiased"""
+    X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
+    r = d / 2
+    nx, ny = (X - r) / r, (Y - r) / r
+    rr = np.hypot(nx, ny)
+    body = (f['terms'](np.clip(nx, -1, 1), np.clip(ny, -1, 1)) @ f['coef']).clip(0, 1)
+    w = 1.0 / 16 * 2                                          # the rim's width (a texel of the game's 16)
+    e = np.clip((rr - (1 - w * 1.1)) / (w * 0.8), 0, 1); e = e * e * (3 - 2 * e)
+    col = body * (1 - e[..., None]) + f['rcol'] * e[..., None]
+    gx, gy, gr = f['g']
+    g = np.exp(-0.5 * (np.hypot(nx - gx, ny - gy) / (gr * 0.75)) ** 2)
+    col = col + (f['gcol'] - col).clip(0, 1) * g[..., None]
+    disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
+    return np.dstack([col.clip(0, 1), disc]).astype(np.float32)
+
+def markers(p, sh):
+    """the map markers' sheet (64x64): its balls (the four 16x16 in the top row, the red one under them that is the
+    player's marker's stem, the small red dot beside it) redrawn as glass, as the game's: each fitted to its own texels
+    (hdui draws them upright, so their light never turns); the square gems and the X as the game's, enlarged"""
+    a = p.astype(np.float32) / 255
+    def redo(x, y, d, f=None):
+        f = f or glass_fit(a[y:y + d, x:x + d])
+        if d < 16:                                          # (another's look, in this one's red)
+            own = a[y:y + d, x:x + d]; own = np.median(own[own[..., 3] > 0.5][:, :3], 0)
+            k = own / np.maximum(np.median(f['coef'][0:1], 0) + 1e-6, 1e-3)
+            f = dict(f, coef=f['coef'] * np.clip(k, 0.5, 2), gcol=(f['gcol'] * np.clip(k, 0.5, 2)).clip(0, 1))
+        sh.clear(x, y, x + d, y + d)
+        sh.put(glass_ball(f, sh.S, d), x, y)
+        return f
+    for x in (0, 16, 32, 48): redo(x, 0, 16)
+    red = redo(32, 16, 16)
+    redo(48, 21, 6, red)                                    # (the red ball's look: too few texels of its own)
+    return ["the map markers' balls"]
+
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

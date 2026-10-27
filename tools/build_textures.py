@@ -8,7 +8,7 @@ atlas (the window titles); the HD image still serves whatever on the sheet is no
 A ref given as faded:<ref.tex> (after that ref's own entry) is a second HD image the DLL binds instead for draws whose
 vertex colours fade across the quad (a window's corner pieces).
 A ref given as extra:<ref.tex> (after that ref's own entry) is another picture the DLL draws with in that texture's place
-(the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
+(the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as markers:<ref.tex> is the map markers' sheet (hdui draws its balls upright). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
 fill as tall as their caps). A ref given as dxt5:<ref.tex> packs its HD image as one level of DXT5 blocks instead of
 a mip chain (a picture too large to keep uncompressed: the big font's sheet at 2x, which the game draws at its size).
 usage: build_textures.py <out.bin> [text<N>:|faded:|extra:|dxt5:]<ref.tex> <hd.png> [...]
@@ -98,6 +98,8 @@ if __name__ == '__main__':
                 ref = ref[7:]; text = 104                 # TEXT_SCROLL in hdui.c: the scroll bars' sheet
             elif ref.startswith('cursor:'):
                 ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
+            elif ref.startswith('markers:'):
+                ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = [dxt5(im)] if packed else mips(im)

@@ -100,6 +100,7 @@ Words used in the "made" column:
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window and the menus | drawn | crisp outlines, each face (the shaded one's upper face, crease and lower face) a smooth colour surface fitted to the game's texels, meeting softly, a thin edge in the game's edge colour |
 | The chat log's auto-translate brackets (a green and a red ball, half of each drawn) | drawn | the bars' cap ball (ui\hud.py ball), its colour ramp from each ball's own texels, as see-through as the game's |
+| The map's markers (its balls: the player's marker's red stem, the small red dot, the four coloured balls) | drawn | glass balls (ui\hud.py glass_ball): each one's body a smooth colour surface fitted to its own texels, its glint where and as big as the game's, a thin dark rim in the game's colour (the dot: the red ball's, in its own red); hdui draws them upright, so their light never turns; the square gems and the X are Square Enix's, enlarged by ordinary resampling |
 | Network arrows | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation (`ui\hud.py`; the menu-cursor style was removed in 0.9.1) |
 | HP/MP/TP bar fill (also the windows' title bar gradient, drawn from the same sheet) | drawn | a cylinder lit as the caps' balls are (from the upper left), in the texture's hue |
 | Bar end caps (gold, green) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
@@ -154,6 +155,7 @@ was made by a generative model or a learned upscaler.
 | Submenu triangles | | ✓ | | | (fitted to Square Enix's) |
 | Target window's red flags | ✓ | ✓ | | | Square Enix's flags: their colours, fitted |
 | Auto-translate brackets | ✓ | ✓ | | | Square Enix's balls: their colours |
+| Map markers | ✓ | ✓ | | | Square Enix's balls: their colours; the gems and the X: their picture, enlarged |
 | Network arrows | | ✓ | | | (fitted to Square Enix's) |
 | HP/MP/TP bars, end caps, scroll bars, title bar gradient | | ✓ | | | (fitted to Square Enix's) |
 | Red underline, target window's red corner | | ✓ | | | (fitted to Square Enix's) |

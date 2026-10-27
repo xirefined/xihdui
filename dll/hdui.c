@@ -246,6 +246,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
+#define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
@@ -2917,6 +2918,30 @@ game:
             return hr;
         }
     }
+    /* The map's markers: the game turns the player's marker to where they face, its ball (the stem) with it. A ball
+     * (the markers sheet's top row, the red one under it, the small red dot) is drawn upright, as big and where the
+     * game's is, so its light is always from the upper left; the point still turns. */
+    if (pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_repl[g_bound_repl].bars == 4) {
+        const vtx_t *q = data;
+        float u0 = 64, u1 = 0, v0 = 64, v1 = 0;
+        for (int i = 0; i < 4; i++) {
+            u0 = fminf(u0, q[i].u * 64); u1 = fmaxf(u1, q[i].u * 64); v0 = fminf(v0, q[i].v * 64); v1 = fmaxf(v1, q[i].v * 64);
+        }
+        int ball = (v1 <= 16.01f) || (u0 >= 31.99f && v0 >= 15.99f && v1 <= 32.01f);
+        if (ball && !is_quad(q)) {
+            float cx = 0, cy = 0;
+            for (int i = 0; i < 4; i++) { cx += q[i].x / 4; cy += q[i].y / 4; }
+            float hw = hypotf(q[1].x - q[0].x, q[1].y - q[0].y) / 2, hh = hypotf(q[2].x - q[0].x, q[2].y - q[0].y) / 2;
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) {   /* (each corner where its texel corner is: left for the least u, top for the least v;
+                                             * its texels a quarter texel in, or the next picture's edge shows along it) */
+                int r = q[i].u * 64 > (u0 + u1) / 2, b = q[i].v * 64 > (v0 + v1) / 2;
+                c[i].x = cx + (r ? hw : -hw); c[i].y = cy + (b ? hh : -hh);
+                c[i].u = (r ? u1 - 0.25f : u0 + 0.25f) / 64; c[i].v = (b ? v1 - 0.25f : v0 + 0.25f) / 64;
+            }
+            return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        }
+    }
     /* The scroll bar (the scroll sheet). Its track (texels 56-64, all its length): the game adds it faintly onto what
      * is behind, and it hangs a few pixels past its window's edge, so beside the thumb the scene shows through it (a
      * brown line over stone and earth): drawn blended over, nearly opaque, nothing shows through it. Its thumb: the game draws it from texels 58-64 of the track, one right of where it
@@ -3727,7 +3752,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : 0 };
     }
     fclose(f);
     return g_nrepl;

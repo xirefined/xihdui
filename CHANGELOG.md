@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.15
+
+- The map's markers in HD. Their balls (the player's marker's red stem, the small red dot, the four coloured balls)
+  are redrawn as glass, as the game's are: each one's colours a smooth surface fitted to its own texels, its glint
+  where and as big as the game's, a thin dark rim. The game turns the player's marker to where they face, its ball
+  with it; the ball is now drawn upright, so its light is always from the upper left (the point still turns).
+- replay_cap: a texture the capture saved is used as itself, not swapped for a render target of its size.
+
 ## 0.12.14
 
 - Full macro names no longer flicker between cut and whole. The button the cursor is on is drawn a couple of pixels

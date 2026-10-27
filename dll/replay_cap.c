@@ -257,6 +257,10 @@ int main(int argc, char **argv) {
                 if (sscanf(p + 2, "%lu %23s %u %u %lu %d", &st, id, &tw, &th, &fmt, &sheet) == 6) {
                     IDirect3DBaseTexture8 *t = NULL;
                     if (sheet) t = (IDirect3DBaseTexture8 *)font;
+                    if (!t && g_texdir[0]) {    /* (a texture the capture saved is that one, not a render target its size) */
+                        char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\%s.tex", g_texdir, id);
+                        if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
+                    }
                     for (int r = 0; r < nrt && !t; r++) if (rts[r].w == tw && rts[r].h == th) t = (IDirect3DBaseTexture8 *)rts[r].t;
                     if (!t && strcmp(id, "00000000") && strcmp(id, "(nil)") && tw) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
                     TM(IDirect3DDevice8_SetTexture(dev, st, t));
