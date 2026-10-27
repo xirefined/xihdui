@@ -494,7 +494,7 @@ def bars(p, sh, clean=False):
             'the macro palette\'s button']
 
 # --- the scroll bars (the sheet with the scroll ball and thumb) ----------------------------------------------------
-def scroll(p, sh):
+def scroll(p, sh, clean=False):
     """the scroll bar's ball (texels 48-56, 0-8: its top half caps the bar's top, its bottom half the bottom) and its
     thumb (49-55, 9-63): the bars' ball and small bar turned a quarter clockwise (as the game's are: their light comes
     from the upper right), the colours this sheet's own"""
@@ -517,6 +517,16 @@ def scroll(p, sh):
     dx = np.clip((X - 60.0) / 4.0, -1, 1)
     bright = 0.74 + 0.2 * np.sqrt(1 - dx * dx) + 0.1 * np.exp(-0.5 * ((dx + 0.25) / 0.22) ** 2)
     img = np.clip(hue[None, None, :] * bright[None, :, None], 0, 1) * np.ones((64 * S, 1, 1), np.float32)
+    if not clean:
+        # the glass style: the track a glass tube on end, as the HP/MP bars' (hdui draws the thumb a texel inside it):
+        # its outer texel each side the tube's wall, a thin bright edge along its right (the light, as this sheet's,
+        # from the upper right) and a softer one along its left, darker between; its middle six as above
+        wall = (X < 57) | (X > 63)
+        right = np.exp(-0.5 * ((X - 63.65) / 0.22) ** 2)
+        left = np.exp(-0.5 * ((X - 56.4) / 0.25) ** 2) * 0.55
+        lum = 0.32 + 0.68 * np.maximum(right, left)
+        rim = np.clip(hue * 0.35 + 0.65, 0, 1)[None, :] * lum[:, None]
+        img[:, wall] = rim[wall][None, :, :]
     sh.clear(56, 0, 64, 64)
     sh.put(np.dstack([img, np.ones((64 * S, 8 * S), np.float32)]).astype(np.float32), 56, 0)
     return ['the scroll bars\' ball, thumb and track']
@@ -715,7 +725,7 @@ def maparrow(p, sh):
     return ["the player's map arrowhead, opaque, the ball's red"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'maparrow': (maparrow, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

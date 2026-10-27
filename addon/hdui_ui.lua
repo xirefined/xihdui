@@ -240,7 +240,7 @@ local function draw_cursorstyle(imgui, env, s)
 end
 local function draw_barstyle(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'glass', 'Glass', 'The bar in a glass tube, as the game\'s.' },
+        { 'glass', 'Glass', 'The bars and scroll bars in a glass tube, as the game\'s bars.' },
         { 'clean', 'Clean', 'The bar the tube\'s whole height, nothing round it.' },
     });
 end

@@ -397,7 +397,7 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
         if (r && !g_hdart) { if (g_repl_idx >= 0 && g_repl[g_repl_idx].text == TITLE_SET) g_text_set = TITLE_SET; r = NULL; }
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
         if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].extra && ((g_repl[g_repl_idx].bars == 3 && g_cursor_style) ||
-                                                                 (g_repl[g_repl_idx].bars == 1 && g_bar_style)))   /* (the cursor's, the bars' other style) */
+                                                                 ((g_repl[g_repl_idx].bars == 1 || g_repl[g_repl_idx].bars == 2) && g_bar_style)))   /* (the cursor's, the bars' and scroll bars' other style) */
             t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
@@ -3005,7 +3005,10 @@ game:
         if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
             vtx_t c[4]; memcpy(c, q, sizeof c);
             g_thumb[0] = q[0].x; g_thumb[1] = q[0].y; g_thumb[2] = q[1].x; g_thumb[3] = q[2].y; g_thumb_frame = g_frame;
-            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;
+            /* (the glass style: the thumb a texel right, inside the track's glass tube as the bars' fill is in theirs;
+             * the game's sits flush with the track's left edge) */
+            float dx = g_bar_style ? 0 : (q[1].x - q[0].x) / 6;
+            for (int i = 0; i < 4; i++) { c[i].u -= 1.0f / 64; c[i].x += dx; }
             struct saved s2 = before_draw(self);
             HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
             after_draw(self, s2);
@@ -3882,7 +3885,7 @@ EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 /* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
 EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
-/* the HP/MP bars: 0 a glass tube (as the game's), 1 clean (the fill the track's whole height) */
+/* the HP/MP bars and the scroll bars: 0 a glass tube (as the game's bars), 1 clean (the fill the track's whole height) */
 EXPORT void hdui_barstyle(int style) { g_bar_style = style == 1; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;

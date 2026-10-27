@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.32
+
+- The scroll bars in the glass style too, for consistency with the bars: the track a glass tube on end (a bright
+  edge along its right, the light from the upper right as the sheet's; a softer one along its left), the thumb a
+  texel inside it. The game's thumb fills its track; the clean style (`/hdui barstyle clean`) keeps it so.
+
 ## 0.12.31
 
 - The party list's small MP bar is in the same glass tube as the HP/MP bars (its fill a texel inside its track); the

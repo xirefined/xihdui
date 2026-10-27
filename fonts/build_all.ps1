@@ -164,6 +164,9 @@ try {
         if (Test-Path out\ref\bars.tex) {                  # the bars' clean style (/hdui barstyle clean): the fill the track's whole height
             py ..\ui\hud.py bars_clean out\ref\bars.tex out\ui\bars_clean.png | Out-Null; $pairs += @('extra:out\ref\bars.tex', 'out\ui\bars_clean.png')
         }
+        if (Test-Path out\ref\scroll.tex) {                # (and the scroll bars': no glass tube round the thumb)
+            py ..\ui\hud.py scroll_clean out\ref\scroll.tex out\ui\scroll_clean.png | Out-Null; $pairs += @('extra:out\ref\scroll.tex', 'out\ui\scroll_clean.png')
+        }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): crystal
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png crystal | Out-Null; $pairs += @('cursor:out\ref\cursor.tex', 'out\ui\cursor.png')
             # (and the faithful style, the game's facets without the crystal's light: /hdui cursorstyle faithful)

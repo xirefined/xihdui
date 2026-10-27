@@ -129,7 +129,7 @@ Words used in the "made" column:
 | HP/MP/TP bar fill (also the windows' title bar gradient, drawn from the same sheet) | drawn | a glass tube, as the game's: the fill a cylinder lit as the caps' balls are (from the upper left), in the texture's hue, drawn a texel inside its track; the track's rows the tube's wall, a bright edge along its top and a softer one along its bottom (hdui draws the fill in the same place on every bar). The clean style (`/hdui barstyle clean`): the fill the track's whole height, no tube |
 | Bar end caps (gold, green) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
 | Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end); the party MP bar's middle the same glass tube as the HP/MP bars (the clean style: none) |
-| Scroll bar track (and the thumb drawn from it) | drawn | a cylinder lit from the front |
+| Scroll bar track (and the thumb drawn from it) | drawn | a cylinder lit from the front; in the glass style a glass tube on end, as the HP/MP bars' (its outer texel each side the tube's wall), the thumb drawn a texel inside it (the game's thumb fills its track: the tube is hdui's, for consistency with the bars) |
 | Red underline (Config: the chosen setting) | drawn | a smooth red line with a soft glow, the game's red, fading at its ends |
 | Target window's red corner | drawn | a glowing line, its colour along each arm the game's |
 | Compass ring | enlarged | the game's picture, its noise smoothed, its detail sharpened (an unsharp mask) |
@@ -173,7 +173,7 @@ checked against the game: point its path in `fonts\build_all.ps1` at it, then ru
 
 Pieces by tier: S 0, A 20, B 23, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-27, hdui 0.12.31.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-27, hdui 0.12.32.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -218,7 +218,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
 | B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 88 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
-| B | Scroll bar: ball, thumb and track | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 84 | decided: as is (2026-10-27) |
+| B | Scroll bar: ball, thumb and track | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 84 | on purpose: the glass style: the track a glass tube, the thumb a texel inside it (the game's thumb fills its track), for consistency with the bars; decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | n/a |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
