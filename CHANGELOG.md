@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.22
+
+- The days' balls in the second row (Lightsday to Darksday) are centred where both of the game's rects for them
+  (rows 16-30 and 17-31) agree, a little smaller: drawn from 17-31 (the clock's), Lightsday's was cut off at its top.
+
 ## 0.12.21
 
 - "Prev" and "Next" (beside the red flags in the same sheet) in HD: Monotype Corsiva, the compass letters' font,
