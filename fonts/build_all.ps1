@@ -161,6 +161,9 @@ try {
             $mark = if ($hk[0] -eq 'bars') { 'bars:' } elseif ($hk[0] -eq 'scroll') { 'scroll:' } elseif ($hk[0] -eq 'markers') { 'markers:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
             if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("${mark}out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
         }
+        if (Test-Path out\ref\bars.tex) {                  # the bars' clean style (/hdui barstyle clean): the fill the track's whole height
+            py ..\ui\hud.py bars_clean out\ref\bars.tex out\ui\bars_clean.png | Out-Null; $pairs += @('extra:out\ref\bars.tex', 'out\ui\bars_clean.png')
+        }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): crystal
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png crystal | Out-Null; $pairs += @('cursor:out\ref\cursor.tex', 'out\ui\cursor.png')
             # (and the faithful style, the game's facets without the crystal's light: /hdui cursorstyle faithful)

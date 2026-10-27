@@ -1,13 +1,14 @@
-"""Writes ASSETS.md's tier table and its list of pieces under the pass mark from tools\\asset_registry.py and the
+"""Writes ASSETS.md's tier table, its list of pieces under the pass mark and its font table from tools\\asset_registry.py and the
 latest native-size check (tools\\assetcheck.py's scores.json), between the markers in ASSETS.md.
 usage: asset_table.py <ASSETS.md> <scores.json> [version]"""
 import json, os, sys, datetime
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-from asset_registry import PIECES, PASS
+from asset_registry import PIECES, PASS, FONTS
 
 ORDER = 'SABCDF'
 START, END = '<!-- tier table: written by tools\\asset_table.py -->', '<!-- end of tier table -->'
+FSTART, FEND = '<!-- font table: written by tools\\asset_table.py -->', '<!-- end of font table -->'
 
 def cell(t): return t.replace('|', '/').replace('\n', ' ')
 
@@ -58,6 +59,16 @@ def table(scores, version):
             out.append('| %s | %s | %.1f | %s | %s |' % (cell(p['piece']), s['check'], s['score'], s['detail'], cell(p['design'])))
     return '\n'.join(out)
 
+def fonts():
+    out = ['| Font | Maker | Draws | Licence | How to get it | Free alternative |', '|---|---|---|---|---|---|']
+    for f in FONTS:
+        out.append('| %s | %s | %s | %s | %s | %s |' % tuple(cell(f[k]) for k in ('font', 'maker', 'used', 'licence', 'get', 'alternative')))
+    return '\n'.join(out)
+
+def put(s, a_mark, b_mark, body):
+    a, b = s.index(a_mark), s.index(b_mark)
+    return s[:a + len(a_mark)] + '\n\n' + body + '\n\n' + s[b:]
+
 if __name__ == '__main__':
     path, sj = sys.argv[1:3]
     version = sys.argv[3] if len(sys.argv) > 3 else ''
@@ -65,7 +76,7 @@ if __name__ == '__main__':
     s = open(path, encoding='utf-8', newline='').read()
     crlf = '\r\n' in s
     s = s.replace('\r\n', '\n')
-    a, b = s.index(START), s.index(END)
-    s = s[:a + len(START)] + '\n\n' + table(scores, version) + '\n\n' + s[b:]
+    s = put(s, START, END, table(scores, version))
+    s = put(s, FSTART, FEND, fonts())
     open(path, 'w', encoding='utf-8', newline='').write(s.replace('\n', '\r\n') if crlf else s)
-    print('tier table written:', len(PIECES), 'pieces')
+    print('tier table written:', len(PIECES), 'pieces,', len(FONTS), 'fonts')

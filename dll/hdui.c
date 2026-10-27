@@ -249,6 +249,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
 #define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
+static int g_bar_style;                    /* the HP/MP bars: 0 a glass tube (the fill a texel inside), 1 clean (its extra picture) */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
@@ -395,7 +396,8 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
          * window's, moved when the network window is hidden) */
         if (r && !g_hdart) { if (g_repl_idx >= 0 && g_repl[g_repl_idx].text == TITLE_SET) g_text_set = TITLE_SET; r = NULL; }
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
-        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].bars == 3 && g_cursor_style && g_repl[g_repl_idx].extra)   /* (the cursor's other style) */
+        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].extra && ((g_repl[g_repl_idx].bars == 3 && g_cursor_style) ||
+                                                                 (g_repl[g_repl_idx].bars == 1 && g_bar_style)))   /* (the cursor's, the bars' other style) */
             t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
@@ -3013,7 +3015,9 @@ game:
     /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and
      * not always in the same place against it: a texel inside it top and bottom in the party list, flush with its top
      * and a pixel left of it in battle, a pixel right of it on the party's MP bar. In HD the fill is a cylinder lit as
-     * the caps are: drawn on its track (as tall, from its left end; its length the game's), it is one bar with them.
+     * the caps are, drawn on its track from its left end (its length the game's): the main bars' a texel inside the
+     * track top and bottom, in a glass tube (the track's rows; the clean style: as tall as the track, a cylinder
+     * only); the party's MP bar's as tall as its track.
      * The track is drawn after the fill, so it is last frame's (bars do not move between frames); a fill with no
      * track near it is drawn as the game draws it. */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
@@ -3105,11 +3109,15 @@ game:
             if (best) {
                 vtx_t c[4]; memcpy(c, q, sizeof c);
                 float len = q[1].x - q[0].x;
+                /* (the main bars: a texel inside the track top and bottom, its rows the game's, so the tube's glass wall
+                 * shows round it as the game's does; the party's MP bar: as tall as its track) */
+                int tube = main && !g_bar_style;
+                float in = tube ? (best->y1 - best->y0) / 8 : 0;
                 for (int i = 0; i < 4; i++) {
                     int top = i < 2, right = i & 1;
                     c[i].x = right ? best->x0 + fminf(len, best->x1 - best->x0) : best->x0;
-                    c[i].y = top ? best->y0 : best->y1;
-                    c[i].v = (top ? v0 - 1 : v1 + 1) / 64;
+                    c[i].y = top ? best->y0 + in : best->y1 - in;
+                    c[i].v = tube ? (top ? v0 : v1) / 64 : (top ? v0 - 1 : v1 + 1) / 64;
                 }
                 struct saved s2 = before_draw(self);
                 HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
@@ -3874,6 +3882,8 @@ EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
 EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 /* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
 EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
+/* the HP/MP bars: 0 a glass tube (as the game's), 1 clean (the fill the track's whole height) */
+EXPORT void hdui_barstyle(int style) { g_bar_style = style == 1; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */

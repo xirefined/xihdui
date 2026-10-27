@@ -234,6 +234,8 @@ int main(int argc, char **argv) {
         if (netfade && !strcmp(k, "netfade")) netfade(!strcmp(v, "on"));
         void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
+        void (*barstyle)(int) = (void *)GetProcAddress(m, "hdui_barstyle");
+        if (barstyle && !strcmp(k, "barstyle")) barstyle(!strcmp(v, "clean"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
         /* macros=<mcr.dat>: full macro names on, from that file */
         void (*macronames)(int) = (void *)GetProcAddress(m, "hdui_macronames");

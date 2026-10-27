@@ -37,6 +37,12 @@ local function check_cursorstyle(v)
     if (v == 'faithful' or v == 'game') then return 'faithful'; end
     return nil, 'crystal or faithful';
 end
+local function check_barstyle(v)
+    v = tostring(v):lower();
+    if (v == 'glass' or v == 'game') then return 'glass'; end
+    if (v == 'clean') then return 'clean'; end
+    return nil, 'glass or clean';
+end
 local function check_onoff(v)
     v = tostring(v):lower();
     if (v == 'on' or v == '1' or v == 'true' or v == 'yes') then return 'on'; end
@@ -212,6 +218,9 @@ core.settings = {
     { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
       apply = function (lib, v) lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end,
       words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
+    { key = 'barstyle', group = 'Menus', label = 'HP/MP bars', default = 'glass', check = check_barstyle,
+      apply = function (lib, v) lib.hdui_barstyle(v == 'clean' and 1 or 0); end,
+      words = function (v) return v == 'clean' and 'clean' or 'glass, as the game\'s'; end },
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
       apply = function (lib, v) lib.hdui_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
@@ -254,20 +263,20 @@ core.settings = {
       words = function (v) return v == 'on' and 'on (shown only while the window is, fading with it)' or 'off (always shown, as in the game)'; end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_px] = 'px', [check_namemode] = 'namemode', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_barstyle] = 'barstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', barstyle = 'glass', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
 -- the order the window shows a group's settings in, where it differs from the table's: hdui's own first, the
 -- Nameplate plugin's last; in Menus, behaviour, then the look, then spacing
 core.order = {
     Names = { 'size', 'spacing', 'top', 'namemode', 'namepx', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing', 'dmgpx' },
-    Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'barstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): hdui on, the Nameplate plugin, or
 -- another setting's value

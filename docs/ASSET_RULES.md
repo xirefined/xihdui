@@ -31,6 +31,8 @@ Claude working on it, or a contributor. The tiers and every current piece are in
    never tune it for one.
 4. **Fonts keep their own weight.** Letters are fitted to the game's size, place and baseline, never thickened or
    thinned to the game's pixels.
+   Every font used is listed in `tools\asset_registry.py` (`FONTS`): its maker, licence, how to get it, and a free
+   alternative for anyone building without it. A new font is added there before it is used.
 5. **Everything is built from source.** Each HD picture is written by a script in the repo (`ui\`, `fonts\`) from
    its sources: the game's texture, an installed font, or a picture in `ui\art\` with its licence. No hand-edited
    output; the same sources give the same pixels.

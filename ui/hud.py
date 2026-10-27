@@ -367,6 +367,23 @@ def cylinder(hue, S, w, h):
     img = np.clip(hue[None, None, :] * b[:, None, None], 0, 1) * np.ones((h * S, w * S, 1), np.float32)
     return np.dstack([img, np.ones((h * S, w * S), np.float32)]).astype(np.float32)
 
+def tube(hue, S, w, h, inner):
+    """a bar's glass tube, w x h texels: its middle rows (inner texels in from the top and the bottom: where the fill
+    is drawn) a cylinder lit as the balls are; above and below them the tube's wall, a thin bright edge along its top
+    (the light from above) and a softer one along its bottom, darker between, as the game's casing. The game draws
+    the tube's rows dim (the track) and the fill tinted over its middle, so the wall shows round the fill as glass."""
+    out = np.zeros((h * S, w * S, 4), np.float32)
+    ih = h - 2 * inner
+    out[int(round(inner * S)):int(round(inner * S)) + ih * S] = cylinder(hue, S, w, ih)
+    Y = (np.arange(h * S) + 0.5) / S
+    wall = (Y < inner) | (Y > h - inner)
+    top_edge = np.exp(-0.5 * ((Y - 0.35 * inner) / (0.22 * inner)) ** 2)
+    bot_edge = np.exp(-0.5 * ((Y - (h - 0.4 * inner)) / (0.25 * inner)) ** 2) * 0.55
+    lum = 0.32 + 0.68 * np.maximum(top_edge, bot_edge)
+    rim = np.clip(hue[None, :] * 0.35 + 0.65, 0, 1) * lum[:, None]
+    out[wall] = np.concatenate([np.repeat(rim[wall][:, None, :], w * S, 1), np.ones((wall.sum(), w * S, 1), np.float32)], -1)
+    return out
+
 def minibar(hue, ramp, S, L=54, H=6):
     """a small bar L x H texels: a cylinder with a half ball (H across) at each end"""
     out = cylinder(hue, S, L, H)
@@ -421,14 +438,15 @@ def macro_button(c, S):
     col = col * (1 - w_rim) + rim * w_rim
     return np.dstack([(col / 255).clip(0, 1), np.ones(X.shape, np.float32)]).astype(np.float32)
 
-def bars(p, sh):
+def bars(p, sh, clean=False):
     S = sh.S; K = sh.K
     a = p.astype(np.float32) / 255
     ramp = ball_ramp(a[8:16, 0:8][a[8:16, 0:8, 3] > 0.5][:, :3])
-    # the fill (rows 0-7): a cylinder lit as the caps are, in the texture's own hue (the game tints it per bar)
+    # the bar's tube (rows 0-7: the track draws them all, dim; the fill rows 1-6, a texel in, tinted): a glass tube,
+    # its middle a cylinder lit as the caps are, in the texture's own hue (the game tints it per bar)
     hue = a[0:8, :, :3].reshape(-1, 3).mean(0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(0, 0, 64, 8)
-    sh.put(cylinder(hue, S, 64, 8), 0, 0)
+    sh.put(cylinder(hue, S, 64, 8) if clean else tube(hue, S, 64, 8, 1), 0, 0)   # (clean: the fill the track's whole height)
     # the gold caps (rows 8-15): the ball
     sh.clear(0, 8, 8, 16)
     sh.put(ball(ramp, S, 8), 0, 8)
@@ -613,21 +631,18 @@ def sphere():
         _SPHERE = im
     return _SPHERE
 
-def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False, match=False):
+def sphere_ball(c, S, d, inset=0.35, colours=None):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
-    colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge;
-    mirror: lit from the upper right; match: its light and shade evened toward the game ball's, texel by texel (a
-    smooth surface fitted to the game's brightness over ours: its marbling kept, its shading the game's). A thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16
-    across, as the game's)"""
+    colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge. A
+    thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16 across)"""
     src = colours if colours is not None else c
     m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
     col = np.median(src[m][:, :3], 0)
     opacity = float(np.median(src[..., 3][m]))
     D = int(round((d - 2 * inset) * S))
     sp = sphere()
-    if mirror: sp = sp[:, ::-1]
     pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
-    pm = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(pm[..., i]), 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
+    pm = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
     out = np.zeros((d * S, d * S, 4), np.float32)
     o = (d * S - D) // 2
     out[o:o + D, o:o + D] = pm
@@ -637,18 +652,6 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False, match=False):
     k = lum / max(float(np.median(lum[A > 0.5])), 1e-3)          # the picture's light and shade, around its middle
     new = (col[None, None, :] * k[..., None]).clip(0, 1)
     new = new + (1 - new) * np.clip(k - 1.6, 0, 1)[..., None] * 0.6
-    if match:
-        gl = src[..., :3].mean(-1)
-        ours = (new.mean(-1) * A).reshape(d, S, d, S).sum((1, 3)) / np.maximum(A.reshape(d, S, d, S).sum((1, 3)), 1e-6)
-        yy, xx = np.mgrid[0:d, 0:d]
-        ok = (src[..., 3] > 0.3 * src[..., 3].max()) & (ours > 1e-3)
-        nx, ny = (xx + 0.5) / d * 2 - 1, (yy + 0.5) / d * 2 - 1
-        def T(x, y): return np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)
-        M = T(nx[ok], ny[ok]); r = gl[ok] / ours[ok]
-        coef = np.linalg.solve(M.T @ M + 0.05 * np.eye(6), M.T @ r)
-        X, Y = np.meshgrid((np.arange(d * S) + 0.5) / (d * S) * 2 - 1, (np.arange(d * S) + 0.5) / (d * S) * 2 - 1)
-        gain = np.clip(T(X, Y) @ coef, 0.5, 2.5)
-        new = (new * gain[..., None]).clip(0, 1)
     pad = np.pad(m, 1)
     edge = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
     ev = src[edge][:, :3] if edge.any() else src[m][:, :3]
@@ -663,12 +666,15 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False, match=False):
 
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it, its light and shade
-    matched to the game ball's (both lit from the upper left; the sphere's own lower right is in deep shadow where
-    the game's red ball is lit, so the red bracket looked thinner)"""
+    one, each stretched to 4x16): the bars' end-cap ball, in this ball's own colours, as see-through as the game's, a
+    third of a texel clear of its cell's edge (drawn to it, its sides would be cut flat)"""
     a = p.astype(np.float32) / 255
+    m = a[..., 3] > 0.5 * a[..., 3].max()                 # (the game's are half see-through)
+    ramp = ball_ramp(a[m][:, :3])
+    b = ball(ramp, sh.S, 8, 0.35)
+    b[..., 3] *= float(np.median(a[..., 3][m]))
     sh.clear(0, 0, 8, 8)
-    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8, match=True), 0, 0)
+    sh.put(b, 0, 0)
     return ["the auto-translate bracket's ball"]
 
 def markers(p, sh):
@@ -706,7 +712,7 @@ def maparrow(p, sh):
     return ["the player's map arrowhead, opaque, the ball's red"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'maparrow': (maparrow, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.30
+
+- HP/MP/TP bars in a glass tube, as the game's: the fill a texel inside its track (in the same place on every bar),
+  the track's rows the tube's wall, a bright edge along its top and a softer one along its bottom. The clean style
+  of before (the fill the track's whole height) is a setting: `/hdui barstyle clean`, or Menus > Look > HP/MP bars.
+  (The party list's small MP bar is unchanged.)
+- The chat's auto-translate brackets are the end-cap ball again (the project author's choice).
+- ASSETS.md: every font the build uses, with its maker, licence, how to get it and a free alternative
+  (`tools\asset_registry.py`, FONTS); the decisions on the pieces under the pass mark.
+
 ## 0.12.29
 
 - Asset tiers: every piece of art is rated S (human made), A (human made, AI assisted), B (made by AI-written code),
