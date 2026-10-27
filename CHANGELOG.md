@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.28
+
+- The chat's auto-translate brackets match the game's balls: the glass ball (no longer mirrored for the red one)
+  with its light and shade evened toward each game ball's, so the red bracket is lit where the game's is (the glass
+  ball's own lower right is in deep shadow, which made it look thinner, and mirroring it put its glint in the red
+  half).
+- ASSETS.md: the glass ball's source and licence ("Green Sphere 2 PNG" by clipartcotttage, CC BY 3.0, 2014).
+
 ## 0.12.27
 
 - The coloured balls' outline is each game ball's own outline colour (its darker edge texels), a touch darker.

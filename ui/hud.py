@@ -613,10 +613,11 @@ def sphere():
         _SPHERE = im
     return _SPHERE
 
-def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
+def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False, match=False):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
     colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge;
-    mirror: lit from the upper right. A thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16
+    mirror: lit from the upper right; match: its light and shade evened toward the game ball's, texel by texel (a
+    smooth surface fitted to the game's brightness over ours: its marbling kept, its shading the game's). A thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16
     across, as the game's)"""
     src = colours if colours is not None else c
     m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
@@ -636,6 +637,18 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
     k = lum / max(float(np.median(lum[A > 0.5])), 1e-3)          # the picture's light and shade, around its middle
     new = (col[None, None, :] * k[..., None]).clip(0, 1)
     new = new + (1 - new) * np.clip(k - 1.6, 0, 1)[..., None] * 0.6
+    if match:
+        gl = src[..., :3].mean(-1)
+        ours = (new.mean(-1) * A).reshape(d, S, d, S).sum((1, 3)) / np.maximum(A.reshape(d, S, d, S).sum((1, 3)), 1e-6)
+        yy, xx = np.mgrid[0:d, 0:d]
+        ok = (src[..., 3] > 0.3 * src[..., 3].max()) & (ours > 1e-3)
+        nx, ny = (xx + 0.5) / d * 2 - 1, (yy + 0.5) / d * 2 - 1
+        def T(x, y): return np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)
+        M = T(nx[ok], ny[ok]); r = gl[ok] / ours[ok]
+        coef = np.linalg.solve(M.T @ M + 0.05 * np.eye(6), M.T @ r)
+        X, Y = np.meshgrid((np.arange(d * S) + 0.5) / (d * S) * 2 - 1, (np.arange(d * S) + 0.5) / (d * S) * 2 - 1)
+        gain = np.clip(T(X, Y) @ coef, 0.5, 2.5)
+        new = (new * gain[..., None]).clip(0, 1)
     pad = np.pad(m, 1)
     edge = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
     ev = src[edge][:, :3] if edge.any() else src[m][:, :3]
@@ -650,14 +663,12 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
 
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it. The closing one's is
-    the sphere mirrored: its right half is then lit as the opening one's left half is (the sphere's own right half
-    is in shadow below, so the red bracket looked shorter than the green)"""
+    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it, its light and shade
+    matched to the game ball's (both lit from the upper left; the sphere's own lower right is in deep shadow where
+    the game's red ball is lit, so the red bracket looked thinner)"""
     a = p.astype(np.float32) / 255
-    m = a[..., 3] > 0.5 * a[..., 3].max()
-    rgb = np.median(a[m][:, :3], 0)
     sh.clear(0, 0, 8, 8)
-    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8, mirror=bool(rgb[0] > rgb[1])), 0, 0)
+    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8, match=True), 0, 0)
     return ["the auto-translate bracket's ball"]
 
 def markers(p, sh):
