@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.25
+
+- The coloured balls' outline is half as wide (half a texel at 16 across).
+
 ## 0.12.24
 
 - The coloured balls (map markers, chat brackets, the days' balls) have a thin outline, as the game's do: the
