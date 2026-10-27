@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.27
+
+- The coloured balls' outline is each game ball's own outline colour (its darker edge texels), a touch darker.
+
 ## 0.12.26
 
 - The coloured balls' outline is dark, nearly black in each ball's hue, as the game's icons' edges are (the game
