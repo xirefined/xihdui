@@ -16,7 +16,7 @@ addon.name      = 'hdui';
 addon.author    = 'petreman';
 addon.version   = '0.12.38';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
-addon.link      = '';
+addon.link      = 'https://github.com/petreman/hdui';
 
 require 'common';
 local chat  = require 'chat';
