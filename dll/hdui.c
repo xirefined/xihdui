@@ -392,6 +392,8 @@ static int g_nrun, g_in_flush;              /* glyphs of a name collected for re
 static int g_have_cand;                     /* a quad of another texture held back: the icon before a name? */
 static void sync(IDirect3DDevice8 *d);      /* draws whatever is held back (the icon, or the collected name) */
 static void flush(IDirect3DDevice8 *d);
+static int g_run_bigmacro;                  /* the held run is a macro name taken over from the big font (macro_big_glyph) */
+static DWORD g_mname_c;                      /* the colour the game draws its own macros' names in (0: not seen yet) */
 /* what ended the run being drawn (written to the frame log and the capture) */
 static const char *g_why = "";
 static char g_whybuf[160];
@@ -1803,6 +1805,37 @@ EXPORT void hdui_macronames(int on) {
     g_macronames = on ? 1 : 0;
     if (g_macronames) macro_scan(1); else g_mm_set = -1;
 }
+/* A macro of your own making ("Trd GC"): the game letters its name in the big font (the chat log's), not from the
+ * text-input sheet as the game's own macros' names. On a macro button's name line, each such letter is taken over
+ * as the text-input sheet's (set 7): one run per button, as the other buttons' names, in their font, on their line
+ * (14 of the tile's 32 pixels down, as theirs), and full macro names apply to it too. Returns 1 when taken. */
+static int macro_big_glyph(IDirect3DDevice8 *self, const vtx_t *q, int code) {
+    int t = mtile_at(q[0].x + 0.5f, (q[0].y + q[2].y) * 0.5f);
+    if (t < 0) return 0;
+    float ty = g_mtile[t][1], th = g_mtile[t][3] - g_mtile[t][1];
+    if (q[0].y > ty + 0.45f * th) return 0;     /* (not its name's line) */
+    if (code == ' ') return 1;                   /* (a space: the next letter's place says it) */
+    int gi = code > 32 && code < 128 ? g_m7[code] : -1;
+    if (gi < 0) return 0;
+    if (g_nrun) {                                /* another run held: drawn first, unless it is this button's name */
+        const elem_t *l = &g_run[g_nrun - 1];
+        int same = l->g >= 0 && g_gl[l->g].set == SET_MACRO && mtile_at(l->v[0].x + 0.5f, (l->v[0].y + l->v[2].y) * 0.5f) == t && g_nrun < MAXRUN;
+        if (!same) { g_why = "a macro name in the big font"; sync(self); }
+    }
+    const glyph_t *G = &g_gl[gi];
+    g_run_bigmacro = 1;
+    float k = th / 64, bl = ty + 14 * th / 32, x0 = q[0].x;   /* (set 7's cells are in the 512 sheet's texels: half a pixel each) */
+    elem_t *e = &g_run[g_nrun++];
+    e->g = gi; e->tex = NULL; e->aref = 0; e->bl = bl;
+    float x1 = x0 + G->cw * k, y0 = bl - G->base * k, y1 = y0 + G->ch * k;
+    float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, w0 = G->cy / 256.0f, w1 = (G->cy + G->ch) / 256.0f;
+    for (int i = 0; i < 4; i++) { e->v[i] = q[0]; if (g_mname_c) e->v[i].c = g_mname_c; }
+    e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = w0;
+    e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = w0;
+    e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = w1;
+    e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = w1;
+    return 1;
+}
 /* A macro button's name: noted (for the match), and drawn whole when the game cut it. Returns the run's new length. */
 static int macro_fullname(int n) {
     if (!g_macronames || n < 1) return n;
@@ -1820,6 +1853,7 @@ static int macro_fullname(int n) {
     float tx = g_mtile[t][0], ty = g_mtile[t][1], th = g_mtile[t][3] - g_mtile[t][1];
     if (v0[0].y > ty + 0.45f * th) return n;    /* (the "Alt 1" line, not the name) */
     if (g_nmvis < 32) { mvis_t *mv = &g_mvis[g_nmvis++]; mv->x = tx; mv->y = ty; memcpy(mv->text, txt, sizeof txt); }
+    if (!g_run_bigmacro) g_mname_c = v0[0].c;   /* (the game's own macros' names: their colour, for those taken over) */
     if (g_mm_set < 0 || g_mm_set >= g_nmsets) return n;
     int r = macro_rank(tx, ty);
     if (r < 0) return n;
@@ -1897,7 +1931,30 @@ static int net_retitle(int n) {
 
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush_impl(IDirect3DDevice8 *d);
-static void flush(IDirect3DDevice8 *d) { double t = now_ms(); flush_impl(d); g_t_layout += now_ms() - t; }
+static void flush(IDirect3DDevice8 *d) {
+    double t = now_ms();
+    /* (a macro name taken over from the big font: drawn as the game draws its own macros' names, added by their alpha
+     * (SRCALPHA onto ONE); the big font's own states add them whole, and hdui's passes, shadow and letters, add up white) */
+    DWORD ab = 0, sb = 0, db = 0; int over = g_run_bigmacro;
+    if (over) {
+        ab = rs(d, D3DRS_ALPHABLENDENABLE); sb = rs(d, D3DRS_SRCBLEND); db = rs(d, D3DRS_DESTBLEND);
+        g_own++;
+        IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, TRUE);
+        IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, D3DBLEND_ONE);
+        g_own--;
+    }
+    flush_impl(d);
+    g_run_bigmacro = 0;
+    if (over) {
+        g_own++;
+        IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, ab);
+        IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, sb);
+        IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, db);
+        g_own--;
+    }
+    g_t_layout += now_ms() - t;
+}
 static void flush_impl(IDirect3DDevice8 *d) {
     int n = g_nrun;
     if (!n || g_in_flush) return;
@@ -2427,6 +2484,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             td.Width == 2048 && td.Height == 4096 && fabsf((q[1].u - q[0].u) * 2048 - 32) < 0.5f) {
             hglyph_t cur = { q[0].x, w, q[0].y, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q[0].c };
             int code = help_code(&cur);
+            if (g_canvas_pass && g_hdart && code >= 32 && code < 128 && macro_big_glyph(self, q, code)) return D3D_OK;
             g_big_hd = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 2048 && g_repl[g_bound_repl].h == 4096;
             /* (the game draws its spaces too, each letter at the one before's advance: after anything but a space,
              * on the same line, straight after it) */

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.13
+
+- A macro of your own making ("Trd GC") is lettered like the game's own on the macro buttons. The game draws its
+  name in the big font (the chat log's) rather than from the text-input sheet, so hdui drew it in the chat font, a
+  different look, and the full macro name did not apply to it. On a macro button's name line those letters are now
+  taken over as the other names' letters: their font, line, colour and blending (added by their alpha, as the game
+  draws its own macros' names), one run per button, and the full name applies.
+
 ## 0.12.12
 
 - "Full macro names" (Menus, Macro palette; off by default): the game cuts a long macro name to what fits its button
