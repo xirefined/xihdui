@@ -3015,9 +3015,8 @@ game:
     /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and
      * not always in the same place against it: a texel inside it top and bottom in the party list, flush with its top
      * and a pixel left of it in battle, a pixel right of it on the party's MP bar. In HD the fill is a cylinder lit as
-     * the caps are, drawn on its track from its left end (its length the game's): the main bars' a texel inside the
-     * track top and bottom, in a glass tube (the track's rows; the clean style: as tall as the track, a cylinder
-     * only); the party's MP bar's as tall as its track.
+     * the caps are, drawn on its track from its left end (its length the game's), a texel inside the track top and
+     * bottom, in a glass tube (the track's rows; the clean style: as tall as the track, a cylinder only).
      * The track is drawn after the fill, so it is last frame's (bars do not move between frames); a fill with no
      * track near it is drawn as the game draws it. */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
@@ -3109,10 +3108,11 @@ game:
             if (best) {
                 vtx_t c[4]; memcpy(c, q, sizeof c);
                 float len = q[1].x - q[0].x;
-                /* (the main bars: a texel inside the track top and bottom, its rows the game's, so the tube's glass wall
-                 * shows round it as the game's does; the party's MP bar: as tall as its track) */
-                int tube = main && !g_bar_style;
-                float in = tube ? (best->y1 - best->y0) / 8 : 0;
+                /* (a texel inside the track top and bottom, its rows the game's, so the tube's glass wall shows round it
+                 * as the game's does: the main bars' track is 8 texels, the party's MP bar's 6; the clean style: as tall
+                 * as the track) */
+                int tube = !g_bar_style;
+                float in = tube ? (best->y1 - best->y0) / (main ? 8 : 6) : 0;
                 for (int i = 0; i < 4; i++) {
                     int top = i < 2, right = i & 1;
                     c[i].x = right ? best->x0 + fminf(len, best->x1 - best->x0) : best->x0;

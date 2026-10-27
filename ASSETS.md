@@ -128,7 +128,7 @@ Words used in the "made" column:
 | Network arrows | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation (`ui\hud.py`; the menu-cursor style was removed in 0.9.1) |
 | HP/MP/TP bar fill (also the windows' title bar gradient, drawn from the same sheet) | drawn | a glass tube, as the game's: the fill a cylinder lit as the caps' balls are (from the upper left), in the texture's hue, drawn a texel inside its track; the track's rows the tube's wall, a bright edge along its top and a softer one along its bottom (hdui draws the fill in the same place on every bar). The clean style (`/hdui barstyle clean`): the fill the track's whole height, no tube |
 | Bar end caps (gold, green) | drawn | a shaded ball lit from the upper left, its colours a ramp from the game's cap, soft edged |
-| Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end) |
+| Party MP bar, scroll bars' thumb and balls | drawn | the same ball and lit cylinder, small (the scroll bar's turned on end); the party MP bar's middle the same glass tube as the HP/MP bars (the clean style: none) |
 | Scroll bar track (and the thumb drawn from it) | drawn | a cylinder lit from the front |
 | Red underline (Config: the chosen setting) | drawn | a smooth red line with a soft glow, the game's red, fading at its ends |
 | Target window's red corner | drawn | a glowing line, its colour along each arm the game's |
@@ -173,7 +173,7 @@ checked against the game: point its path in `fonts\build_all.ps1` at it, then ru
 
 Pieces by tier: S 0, A 20, B 23, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-27, hdui 0.12.30.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-27, hdui 0.12.31.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -214,7 +214,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | n/a | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
 | B | HP/MP/TP bars: the fill in a glass tube (and the windows' title bar gradient) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | on purpose: the clean style (/hdui barstyle clean): no tube, the fill the track's whole height |
 | B | Bar end caps | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 65 | decided: as is (2026-10-27) |
-| B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
+| B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 82 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
 | B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 88 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |

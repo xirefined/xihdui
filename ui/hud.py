@@ -454,6 +454,9 @@ def bars(p, sh, clean=False):
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
     sh.put(minibar(hue, ramp, S), 9, 9)
+    if not clean:                                       # (its middle, where its track and fill are drawn: the glass tube)
+        sh.clear(12, 9, 60, 15)
+        sh.put(tube(hue, S, 48, 6, 1), 12, 9)
     # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
     # pieces: a left end from 9, the middle stretched from 10-18, a right end to 19): a smooth red line two texels
     # tall with a soft glow, the game's red, fading in at its left end and out at its right; the compression's specks

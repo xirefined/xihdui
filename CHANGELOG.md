@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.31
+
+- The party list's small MP bar is in the same glass tube as the HP/MP bars (its fill a texel inside its track); the
+  clean style keeps it as before.
+
 ## 0.12.30
 
 - HP/MP/TP bars in a glass tube, as the game's: the fill a texel inside its track (in the same place on every bar),
