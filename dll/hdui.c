@@ -1156,7 +1156,7 @@ static int family(int gi) { return g_gl[gi].set == 1; }
  * drawn stretched, its name and "Alt 1" inside it. Noted as the game draws them (this frame's, else the last's), so
  * a name's letters are one run per button (the gap between two buttons' names is about a space: they read as one
  * line, and laid out as one their letters drift across buttons) and fit inside their own tile. */
-#define MTILES 48
+#define MTILES 128
 static float g_mtile[MTILES][4]; static unsigned g_mtile_frame[MTILES]; static int g_nmtile;
 static void note_mtile(const vtx_t *q) {
     float *t = g_mtile[g_nmtile % MTILES];
@@ -1766,23 +1766,52 @@ static void macro_scan(int force) {
     } while (FindNextFileA(h, &fd));
     FindClose(h);
 }
-/* a tile's place in its row (0 at the left), from this frame's tiles and the last's */
+/* a tile's place in its row (0 at the left), from this frame's tiles and the last's; a place found once is
+ * remembered by where the tile is (a frame where not all of its row's tiles were noted yet keeps it) */
+typedef struct { float x, y; int r; } mrank_t;
+static mrank_t g_mranks[32]; static int g_nmranks;
+static int macro_rank_now(float x, float y);
 static int macro_rank(float x, float y) {
+    int r = macro_rank_now(x, y), at = -1;
+    for (int i = 0; i < g_nmranks; i++) if (fabsf(g_mranks[i].x - x) < 10 && fabsf(g_mranks[i].y - y) < 6) at = i;
+    if (r >= 0) {
+        if (at < 0 && g_nmranks < 32) at = g_nmranks++;
+        if (at >= 0) { g_mranks[at].x = x; g_mranks[at].y = y; g_mranks[at].r = r; }
+        return r;
+    }
+    return at >= 0 ? g_mranks[at].r : -1;
+}
+/* (the button the cursor is on is drawn a couple of pixels up and left of its place, and this frame's tiles and the
+ * last's are both counted: a tile within 10 pixels of another is the same button, the buttons 48 apart) */
+static int macro_rank_now(float x, float y) {
     float xs[MTILES]; int n = 0;
     for (int i = 0; i < MTILES && i < g_nmtile; i++) {
-        if (g_mtile_frame[i] + 1 < g_frame || fabsf(g_mtile[i][1] - y) > 2) continue;
+        if (g_mtile_frame[i] + 1 < g_frame || fabsf(g_mtile[i][1] - y) > 6) continue;
         int dup = 0;
-        for (int j = 0; j < n; j++) if (fabsf(xs[j] - g_mtile[i][0]) < 1) dup = 1;
+        for (int j = 0; j < n; j++) if (fabsf(xs[j] - g_mtile[i][0]) < 10) dup = 1;
         if (!dup) xs[n++] = g_mtile[i][0];
     }
     int r = 0;
-    for (int j = 0; j < n; j++) if (xs[j] < x - 1) r++;
+    for (int j = 0; j < n; j++) if (xs[j] < x - 10) r++;
     return r < 10 ? r : -1;
 }
-/* at each frame's end: which set and row the names shown are (the one most of them start, none against it) */
+/* whether the names shown agree with one set's row (each a start of its name there; -1 none against, 0 one against) */
+static int macro_agrees(int s, int hf) {
+    for (int v = 0; v < g_nmvis; v++) {
+        int r = macro_rank(g_mvis[v].x, g_mvis[v].y);
+        if (r < 0) continue;
+        char full[16]; macro_strip(full, g_msets[s].t[hf * 10 + r], sizeof full);
+        if (strncmp(full, g_mvis[v].text, strlen(g_mvis[v].text))) return 0;
+    }
+    return 1;
+}
+/* at each frame's end: which set and row the names shown are (the one most of them start, none against it). The one
+ * found is kept while what is shown agrees with it: a frame that cannot tell does not undo it (the names would switch
+ * between cut and whole). */
 static void macro_frame(void) {
     if (!g_macronames) { g_nmvis = 0; return; }
     if (g_frame % 600 == 0) macro_scan(0);
+    if (g_nmvis && g_mm_set >= 0 && g_mm_set < g_nmsets && macro_agrees(g_mm_set, g_mm_half)) { g_nmvis = 0; return; }
     int best = -1, besth = 0, bestn = 0;
     for (int s = 0; s < g_nmsets && g_nmvis; s++)
         for (int hf = 0; hf < 2; hf++) {
@@ -1796,7 +1825,8 @@ static void macro_frame(void) {
             }
             if (ok && n > bestn) { best = s; besth = hf; bestn = n; }
         }
-    if (g_nmvis) { g_mm_set = best; g_mm_half = besth; }
+    if (best >= 0) { g_mm_set = best; g_mm_half = besth; }
+    else if (g_nmvis && g_mm_set >= 0) g_mm_set = -1;   /* (what is shown is against the one kept: another set now) */
     g_nmvis = 0;
 }
 /* (tests and replays: one macro file's names, read as the game folder's would be) */

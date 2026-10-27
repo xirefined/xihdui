@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.14
+
+- Full macro names no longer flicker between cut and whole. The button the cursor is on is drawn a couple of pixels
+  up and left of its place; counted as one more button, it put every button after it one place off, so the names
+  shown no longer matched the set and hdui fell back to the cut ones, frame after frame. Buttons within 10 pixels
+  of each other (they are 48 apart) are now one; each button's place is remembered; and the set found is kept
+  while what is shown agrees with it, so a frame that cannot tell does not undo it.
+
 ## 0.12.13
 
 - A macro of your own making ("Trd GC") is lettered like the game's own on the macro buttons. The game draws its
