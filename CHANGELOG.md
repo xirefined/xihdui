@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.20
+
+- The day's ball beside the clock (all eight days) is the supplied glass ball, tinted each day's colour, as the
+  map's and the chat's balls are.
+
 ## 0.12.19
 
 - The coloured balls use the supplied glass ball as it is, only tinted each ball's colour (its light, shade and

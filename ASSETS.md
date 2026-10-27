@@ -102,6 +102,7 @@ Words used in the "made" column:
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window and the menus | drawn | crisp outlines, each face (the shaded one's upper face, crease and lower face) a smooth colour surface fitted to the game's texels, meeting softly, a thin edge in the game's edge colour |
 | The chat log's auto-translate brackets (a green and a red ball, half of each drawn) | sphere | the marbled glass ball (`ui\art\sphere.png`) as it is, only tinted the game ball's colour (its light and shade kept, its glint toward white), resized; as see-through as the game's; a third of a texel clear of its cell's edge (`ui\hud.py` sphere_ball) |
+| The days' balls beside the clock (eight, one for each day) | sphere | the marbled glass ball, tinted as the brackets' are, each its own day's colour |
 | The map's markers (its balls: the player's marker's red stem, the small red dot, the four coloured balls) | sphere | the marbled glass ball, tinted as the brackets' are, each its own colour (the dot in the red ball's); hdui draws them upright, so their light never turns; the square gems and the X are Square Enix's, enlarged by ordinary resampling |
 | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape (its arrowheads' sheet, the bottom left one), enlarged, made opaque, coloured so the game's red tint gives the player ball's red, shaded gently as the game's; the sheet's other arrowheads are the game's, enlarged |
 | Network arrows | drawn | one outline (a rod blended into the head), lit top to bottom as the menu buttons are, see-through, a rim and a glint; a small glint runs along it in step with the game's animation (`ui\hud.py`; the menu-cursor style was removed in 0.9.1) |
@@ -158,7 +159,7 @@ was made by a generative model or a learned upscaler.
 | Submenu triangles | | ✓ | | | (fitted to Square Enix's) |
 | Target window's red flags | ✓ | ✓ | | | Square Enix's flags: their colours, fitted |
 | Auto-translate brackets | ✓ | ✓ | | | the marbled glass ball (supplied, see below); Square Enix's balls: their colours |
-| Map markers, the player's arrowhead | ✓ | ✓ | | | the marbled glass ball (supplied, see below); Square Enix's balls: their colours; the gems and the X: their picture, enlarged |
+| Map markers, the player's arrowhead, the days' balls | ✓ | ✓ | | | the marbled glass ball (supplied, see below); Square Enix's balls: their colours; the gems and the X: their picture, enlarged |
 | Network arrows | | ✓ | | | (fitted to Square Enix's) |
 | HP/MP/TP bars, end caps, scroll bars, title bar gradient | | ✓ | | | (fitted to Square Enix's) |
 | Red underline, target window's red corner | | ✓ | | | (fitted to Square Enix's) |

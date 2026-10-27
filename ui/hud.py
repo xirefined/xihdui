@@ -211,7 +211,14 @@ def parts(p, sh):
     face = soften(face, 0.35 * S)
     sh.clear(35.5, 49.5, 61.5, 61.5)
     sh.put(layers((out, edge_rgb(p, 39, 49, 62, 62)), (inner, face)), x0, y0)
-    return ['the target window\'s flags']
+    # the days' balls beside the clock (the top half: eight 14x14 balls, the top row from row 1, the next from 16):
+    # the glass ball (sphere_ball, below), each tinted its own day's colour
+    a = p.astype(np.float32) / 255
+    for y in (1, 16):
+        for x in (0, 16, 32, 48):
+            sh.clear(x, y, x + 14, y + 14)
+            sh.put(sphere_ball(a[y:y + 14, x:x + 14], S, 14), x, y)
+    return ['the target window\'s flags', "the days' balls"]
 
 # --- network arrows ------------------------------------------------------------------------------------------------
 def netarrow(p, sh):
