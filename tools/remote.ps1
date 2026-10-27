@@ -3,7 +3,9 @@
 # (only /hdui commands, plus reload and screenshot; see the remote section of addon\hdui.lua)
 param([Parameter(Position = 0, ValueFromRemainingArguments)] [string[]]$Commands)
 $TimeoutSec = 30
-$dir = 'C:\Games\FFXI\ashita\addons\hdui'
+$game = 'C:\Games\FFXI'                                 # (or local.ps1's, beside the README: never committed)
+if (Test-Path (Join-Path $PSScriptRoot '..\local.ps1')) { . (Join-Path $PSScriptRoot '..\local.ps1') }
+$dir = "$game\ashita\addons\hdui"
 $log = Join-Path $dir 'remote.log'
 $before = if (Test-Path $log) { (Get-Content $log).Count } else { 0 }
 Set-Content -Path (Join-Path $dir 'remote.txt') -Value $Commands -Encoding ascii

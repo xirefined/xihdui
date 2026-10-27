@@ -54,6 +54,9 @@ Run `fonts\build_all.ps1 -Install`. It needs the game installed, Python 3 with P
 Oblique, Nimbus Sans L, Rockwell, Monotype Corsiva, MistralMN, Segoe UI Symbol). The built atlases and textures are
 derived from the game and from those fonts, so they stay local and are not part of this repository. The build runs
 every test (two native harnesses on Windows' own Direct3D 8, a DXVK pass, and the Lua tests) before installing.
+The game is taken to be in `C:\Games\FFXI`; if yours is elsewhere, put `$game = '<your game folder>'` in a
+`local.ps1` beside this README (it is never committed). The fonts and their free alternatives are listed in
+[ASSETS.md](ASSETS.md).
 
 ## Commands
 

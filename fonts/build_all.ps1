@@ -11,13 +11,16 @@
 param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$MenuFont = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$dat = 'C:\Games\FFXI\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT'
+# where the game is: C:\Games\FFXI unless local.ps1 (beside this repo's README, never committed) sets $game
+$game = 'C:\Games\FFXI'
+if (Test-Path (Join-Path $here '..\local.ps1')) { . (Join-Path $here '..\local.ps1') }
+$dat = "$game\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT"
 $fonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
 # the menu font (labels, buttons): Nimbus Sans L Bold Italic (URW, a Helvetica squeezed to the game's width)
 $small = if ($MenuFont) { $MenuFont } elseif (Test-Path "$fonts\NimbusSanL-BoldItal.ttf") { "$fonts\NimbusSanL-BoldItal.ttf" } else { "$here\out\extfonts\NimbusSanL-BoldItal.ttf" }
-$addon = 'C:\Games\FFXI\ashita\addons\hdui'
+$addon = "$game\ashita\addons\hdui"
 $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
 $lua = Join-Path $root 'addon\hdui.lua'

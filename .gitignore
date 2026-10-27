@@ -8,3 +8,5 @@ __pycache__/
 dll/dxvk/
 *.log
 *.dxvk-cache
+# this PC's own paths (local.ps1: $game = '<the game folder>')
+local.ps1
