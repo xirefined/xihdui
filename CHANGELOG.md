@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.26
+
+- The coloured balls' outline is dark, nearly black in each ball's hue, as the game's icons' edges are (the game
+  ball's own edge colour, pale on the pale balls, looked off at small sizes). As thin as before.
+
 ## 0.12.25
 
 - The coloured balls' outline is half as wide (half a texel at 16 across).
