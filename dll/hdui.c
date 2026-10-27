@@ -1268,8 +1268,12 @@ static void defer_draw(IDirect3DDevice8 *d) {
     if (!g_ndg) return;
     dgroup_t now; states_get(d, &now);
     ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_atlas);
+    /* (drawn after the names, a number is still behind a name nearer the camera than its target: the names write
+     * depth. So it is drawn over everything, unless names are kept behind walls as in the game (top 0), where it
+     * keeps the game's depth test) */
     for (int i = 0; i < g_ndg; i++) {
         states_set(d, &g_dg[i]);
+        if (g_on_top) ORIG(SetRS_t, V_SETRS)(d, D3DRS_ZFUNC, D3DCMP_ALWAYS);
         ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, g_dg[i].n / 3, &g_dv[g_dg[i].first], sizeof(vtx_t));
     }
     states_set(d, &now);

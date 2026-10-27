@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.34
+
+- Damage numbers are no longer hidden under names. The game draws them before the names and without writing depth;
+  hdui already drew them after the names, but a name nearer the camera than the number's target still covered it
+  (the names write depth). They are now drawn over everything, names included, unless "Names near walls" is off
+  (hidden by walls, as in the game), where they keep the game's depth test.
+
 ## 0.12.33
 
 - Fixed: in 0.12.32's glass style the scroll bar's thumb was moved a texel right, out past its track and off its end
