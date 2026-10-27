@@ -46,8 +46,12 @@ local function tip(imgui, t)
     imgui.EndTooltip();
 end
 ui.tip = tip;
-local function head(imgui, name) imgui.Spacing(); imgui.TextColored(HEAD, name); imgui.Separator(); imgui.Spacing(); end
-local function note(imgui, t) imgui.PushTextWrapPos(0); imgui.TextDisabled(t); imgui.PopTextWrapPos(); end
+-- Ashita's Text, TextWrapped, TextDisabled and TextColored read their text as a printf format: a bare % (in a status
+-- line, say, from a title you typed) would crash the game. Every such text goes through lit() first.
+local function lit(t) return (tostring(t):gsub('%%', '%%%%')); end
+ui.lit = lit;
+local function head(imgui, name) imgui.Spacing(); imgui.TextColored(HEAD, lit(name)); imgui.Separator(); imgui.Spacing(); end
+local function note(imgui, t) imgui.PushTextWrapPos(0); imgui.TextDisabled(lit(t)); imgui.PopTextWrapPos(); end
 
 -- what each setting does (keyed by setting), shown when the pointer rests on it
 local TIPS = {
@@ -87,7 +91,7 @@ end
 -- a choice, drawn as radio buttons on a line: { { value, label, tip }, ... }; an entry with row = true starts a new line
 local function draw_choice(imgui, env, s, choices)
     local v = env.core.values[s.key];
-    imgui.Text(s.label);
+    imgui.Text(lit(s.label));
     tip(imgui, TIPS[s.key]);
     imgui.Indent(16);
     for i, c in ipairs(choices) do
@@ -107,7 +111,7 @@ end
 
 local function draw_spacing(imgui, env, s)
     local v = env.core.values[s.key];
-    imgui.Text(s.label);
+    imgui.Text(lit(s.label));
     tip(imgui, SPACING_TIPS[s.key]);
     imgui.Indent(16);
     if (imgui.RadioButton('Square Enix\'s##' .. s.key, v == 'sqex')) then set(env, s.key, 'sqex'); end
@@ -260,7 +264,7 @@ local function draw_title(imgui, env, s)
     local v = env.core.values[s.key];
     local c = cell(s.key, '');
     if (not ui.title_editing) then c[1] = v == 'game' and '' or v; end
-    imgui.Text(s.label);
+    imgui.Text(lit(s.label));
     imgui.Indent(16);
     if (imgui.RadioButton('The game\'s (Network)##' .. s.key, v == 'game')) then set(env, s.key, 'game'); c[1] = ''; end
     tip(imgui, 'The game\'s own title.');
@@ -343,7 +347,7 @@ local function draw_tab(imgui, env, tb)
     if (tb.name ~= 'General' and not tb.status and core.values.active ~= 'on') then note(imgui, 'hdui is off (General): these wait until it is on.'); end
     if (tb.status) then
         head(imgui, 'Now');
-        if (env.status ~= nil) then for _, line in ipairs(env.status()) do imgui.TextWrapped(line); end end
+        if (env.status ~= nil) then for _, line in ipairs(env.status()) do imgui.TextWrapped(lit(line)); end end
         head(imgui, 'Last change');
         note(imgui, ui.last or 'Nothing changed yet.');
         return;

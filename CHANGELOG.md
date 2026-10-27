@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.10
+
+- The settings window can no longer crash the game on a "%": Ashita's imgui text calls read their text as a printf
+  format, so a status line with a % in it (a Network window title typed with one, say) made the C runtime stop the
+  game. Every text the window draws has its % doubled first. (Found by xiperf's window, which did crash on "95%".)
+
 ## 0.12.9
 
 - The macro palette's "Alt" and "Ctrl" are italic again, in the window titles' HD font, as the game draws them; the

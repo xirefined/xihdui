@@ -127,6 +127,15 @@ t.case('every setting is in exactly one tab, and every one drawn there', functio
     for k in pairs(seen) do t.ok(core.by_key[k] ~= nil, 'a real setting: ' .. k) end
 end)
 
+t.case('a % in drawn text is doubled (Ashita reads imgui text as a printf format)', function ()
+    core.reset_values()
+    local e = env(mocklib()); e.status = function () return { 'network title "100% up"' } end
+    local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
+    ui.render(im, e)
+    t.ok(has(im, 'wrapped', 'network title "100%% up"'), 'the status line, its % doubled')
+    t.eq(ui.lit('5% of 10%'), '5%% of 10%%')
+end)
+
 t.case('tooltips: a sentence a line', function ()
     core.reset_values()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
