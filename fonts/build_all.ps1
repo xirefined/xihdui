@@ -75,18 +75,16 @@ try {
     }
     $atlas_in = @(Get-ChildItem ..\ui\prompts\*.png | ForEach-Object FullName) + @('make_glyph_atlas.py', 'out\glyphs.json', 'out\glyph_fit.json', 'out\dmg\glyphs.json', 'out\glyph_fit_dmg.json', 'out\small_font.json', 'out\title_font.json', 'out\label_font.json', 'out\charinfo_font.json', 'small_render.py', $names, $dmg, $small, "$env:WINDIR\Fonts\ROCKBI.TTF", 'build_all.ps1') + @($labfont, $infofont | Where-Object { $_ }) + $lib + @(if ($macro) { 'out\macro_font.json' })
     if (-not (fresh @('out\hdui_glyphs.bin') $atlas_in)) {
-    # sets 4-8 (--titles): the window titles' letters; the title screen's button letters; the character list's
+    # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
     # information; 7, the macro book's and palette's buttons (the labels' letters and the text-input grid, in the
-    # title screen's upright font: the menu font leans); 8, the window titles' letters again, upright, the same cells
-    # (the macro palette's "Alt" and "Ctrl")
+    # title screen's upright font: the menu font leans)
     py make_glyph_atlas.py out\hdui_glyphs.bin out\glyph_atlas_preview.png `
         --set out\glyphs.json out\glyph_fit.json $names 19 names --set out\dmg\glyphs.json out\glyph_fit_dmg.json $dmg 35 none `
         --small out\small_font.json $dat "$small@weight=0.1667" game --small out\small_font.json $dat "$small@weight=0.1667" natural `
         @(if (Test-Path out\title_font.json) { '--titles', 'out\title_font.json', $dat, "$env:WINDIR\Fonts\ROCKBI.TTF@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94" }) `
         @(if ($labels) { '--titles', 'out\label_font.json', $dat, "$labfont@fit=0@fill=0.94" }) `
         @(if ($info) { '--titles', 'out\charinfo_font.json', $dat, "$infofont@fit=0@fill=0.9@radius=0.6@outline=0.0" }) `
-        @(if ($labels -and $info) { '--titles', $(if ($macro) { 'out\macro_font.json' } else { 'out\label_font.json' }), $dat, "$labfont@fit=0@fill=0.94" }) `
-        @(if ($labels -and $info) { '--titles', 'out\title_font.json', $dat, "$labfont@fit=0@radius=1.2@outline=0.08@fill=0.94" })
+        @(if ($labels -and $info) { '--titles', $(if ($macro) { 'out\macro_font.json' } else { 'out\label_font.json' }), $dat, "$labfont@fit=0@fill=0.94" })
     py preview_names.py $dat out\hdui_glyphs.json out\hdui_glyphs.bin out\names_preview.png sqex 1.5 3 | Out-Null
     }
     # HD replacements for other game textures (the window title letters), from textures a capture saved into

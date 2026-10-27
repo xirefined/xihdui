@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.9
+
+- The macro palette's "Alt" and "Ctrl" are italic again, in the window titles' HD font, as the game draws them; the
+  buttons' names stay upright and the digits stay fixed. The upright twin of the window titles' letters (set 8) is
+  gone with it.
+
 ## 0.12.8
 
 - Unloading or reloading hdui leaves nothing of it in the game's drawing. When another addon had hooked the same
