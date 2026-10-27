@@ -44,6 +44,24 @@ static void d_put(int i, void *fn) { DWORD old; VirtualProtect(&d_vt[i], sizeof(
 static void dummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; d_settex = d_vt[61]; d_present = d_vt[15]; d_put(61, d_SetTexture); d_put(15, d_Present); }
 static void dummy_uninstall(void) { d_put(61, d_settex); d_put(15, d_present); }
 
+/* another stand-in, one that speaks our addons' chain protocol (xi_chain_next, xi_chain_relink: exported from this
+ * program, as minimapnative's DLL would): hdui, unloaded under it, must leave its chain altogether */
+static void *p_settex, *p_present; static int p_calls;
+static HRESULT __stdcall p_SetTexture(IDirect3DDevice8 *s, DWORD st, IDirect3DBaseTexture8 *t) { p_calls++; return ((dSetTex_t)p_settex)(s, st, t); }
+static HRESULT __stdcall p_Present(IDirect3DDevice8 *s, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) { p_calls++; return ((dPresent_t)p_present)(s, a, b, w, r); }
+__declspec(dllexport) int xi_chain_next(void *hook, void **next) {
+    if (hook == (void *)p_SetTexture) { *next = p_settex; return 1; }
+    if (hook == (void *)p_Present) { *next = p_present; return 1; }
+    return 0;
+}
+__declspec(dllexport) int xi_chain_relink(void *hook, void *next) {
+    if (hook == (void *)p_SetTexture) { p_settex = next; return 1; }
+    if (hook == (void *)p_Present) { p_present = next; return 1; }
+    return 0;
+}
+static void pdummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; p_settex = d_vt[61]; p_present = d_vt[15]; d_put(61, p_SetTexture); d_put(15, p_Present); }
+static void pdummy_uninstall(void) { d_put(61, p_settex); d_put(15, p_present); }
+
 /* a copy of a file with bytes changed at an offset, or cut short */
 static int write_variant(const char *src, const char *dst, long at, const void *bytes, size_t n, long cut) {
     FILE *f = fopen(src, "rb"); if (!f) return 0;
@@ -517,6 +535,29 @@ int main(int argc, char **argv) {
     CHECK(d_calls >= 2 && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "working again, no loop (other hook called %d times)", d_calls);
     hd = bound(dev);                     /* the reinstall made a new HD sheet */
     dummy_uninstall();
+
+    /* the same under a hook that speaks the chain protocol: hdui leaves its chains altogether (both its own hooks and
+     * the canvas's), the other hook then calls the device straight; installed again, hdui works */
+    {
+        int ru = uninstall();
+        CHECK(ru == 0, "uninstall before the protocol test (%d)", ru);
+        CHECK(install(dev, argv[2], argv[3]) == 0, "install under the protocol test");
+        pdummy_install(dev);
+        ru = uninstall();
+        CHECK(ru == 0, "unloaded under a hook that speaks the protocol: out of every chain (returned %d)", ru);
+        CHECK(vt[61] == (void *)p_SetTexture && p_settex == setTex && vt[15] == (void *)p_Present && p_present == present,
+              "the other hook now calls the device straight (SetTexture %s, Present %s)", p_settex == setTex ? "yes" : "no", p_present == present ? "yes" : "no");
+        p_calls = 0;
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+        CHECK(p_calls == 2 && bound(dev) == (IDirect3DBaseTexture8 *)font, "and the game's sheet is bound, unswapped (%d calls)", p_calls);
+        pdummy_uninstall();
+        CHECK(vt[61] == setTex && vt[15] == present, "the other hook gone too: the device's own");
+        CHECK(install(dev, argv[2], argv[3]) == 0, "installed again");
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "working again");
+        hd = bound(dev);
+    }
 
     /* a device Reset to another size: the back buffer is measured again, the sheet is still swapped */
     IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;

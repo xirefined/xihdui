@@ -3141,6 +3141,42 @@ static void patch(int i, void *fn) {
     g_vtbl[i] = fn;
     VirtualProtect(&g_vtbl[i], sizeof(void *), old, &old);
 }
+/* --- leaving a chain cleanly ----------------------------------------------------------------------------------
+ * When another hook was put into a slot after ours (minimapnative's, say), the vtable points at it and it calls ours:
+ * unpatching would cut it out, so hdui used to stay in its chain as a pass-through until the game restarted (each
+ * reload left one more: a hop on every call). Our own addons (hdui, minimapnative, xiperf) share a small protocol
+ * instead, two exports each DLL answers for its own hook functions:
+ *   int xi_chain_next(void *hook, void **next)    1 and the function that hook calls next, or 0 (not one of ours)
+ *   int xi_chain_relink(void *hook, void *next)   1 once that hook calls next instead, or 0
+ * Leaving a slot it is not on top of, hdui walks the chain from the vtable down, asking each hook's DLL what it calls
+ * next; the one that calls hdui's hook is told to call what hdui calls instead, and hdui is out of the chain. A hook
+ * of a DLL without the protocol ends the walk: hdui then stays as a pass-through, as before. */
+typedef int (*chain_next_t)(void *, void **);
+typedef int (*chain_relink_t)(void *, void *);
+int hdui_splice_out(void **vtbl, int slot, void *mine, void *my_next) {
+    void *cur = vtbl[slot];
+    for (int step = 0; step < 32 && cur && cur != mine; step++) {
+        HMODULE m = NULL;
+        if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)cur, &m) || !m) return 0;
+        chain_next_t nf = (chain_next_t)(void *)GetProcAddress(m, "xi_chain_next");
+        chain_relink_t rf = (chain_relink_t)(void *)GetProcAddress(m, "xi_chain_relink");
+        void *nx = NULL;
+        if (!nf || !rf || !nf(cur, &nx) || !nx) return 0;
+        if (nx == mine) return rf(cur, my_next);
+        cur = nx;
+    }
+    return 0;
+}
+int canvas_chain(void *fn, void **next, void *relink);   /* canvas.c: the same, for its own hooks */
+EXPORT int xi_chain_next(void *hook, void **next) {
+    for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_hookfn[i] == hook) { *next = g_orig[i]; return 1; }
+    return canvas_chain(hook, next, NULL);
+}
+EXPORT int xi_chain_relink(void *hook, void *next) {
+    for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_hookfn[i] == hook) { g_orig[i] = next; return 1; }
+    return canvas_chain(hook, NULL, next);
+}
+
 static void unpatch(int i) {
     if (!g_orig[i]) return;
     DWORD old;
@@ -3263,6 +3299,33 @@ static void retire_others(void) {
     }
     CloseHandle(sn);
 }
+/* this copy, left in a chain as a pass-through when it was unloaded: out of it now where the hooks above can be
+ * asked (a newer copy calls it on the old ones once it is installed: then the hook above is often the newer copy's).
+ * Returns how many slots still pass through here. */
+int canvas_resplice(void);
+EXPORT int hdui_resplice(void) {
+    if (!g_vtbl || !g_soft) return 0;
+    int left = 0;
+    for (int i = 0; i < V_COUNT; i++) {
+        if (!g_orig[i]) continue;
+        if (hdui_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL; else left++;
+    }
+    return left + canvas_resplice();
+}
+/* every other hdui copy asked to leave the chains it was left in (those from 0.12.8 on: older ones cannot be) */
+static void resplice_others(void) {
+    HMODULE self = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)resplice_others, &self);
+    HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    if (sn == INVALID_HANDLE_VALUE) return;
+    MODULEENTRY32 me = { .dwSize = sizeof me };
+    for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
+        if (me.hModule == self) continue;
+        int (__cdecl *rs)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "hdui_resplice");
+        if (rs) rs();
+    }
+    CloseHandle(sn);
+}
 /* how many older hdui copies are still drawing (from before 0.11.0: only a restart stops them) */
 EXPORT int hdui_old_copies(void) { return g_old_stuck; }
 
@@ -3287,6 +3350,9 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
      * (ours -> theirs -> ours ...). They just start working again. */
     if (g_soft && *(void ***)g_dev == g_vtbl) {
         g_soft = 0;
+        /* (the slots it left cleanly, spliced out, get its hooks again, on top; the rest are still in their chains) */
+        for (int i = 0; i < V_COUNT; i++) if (g_hookfn[i] && !g_orig[i]) patch(i, g_hookfn[i]);
+        resplice_others();
         hdui_canvas_enable(g_active && g_canvas_on);   /* (hdui off across a reload: the canvas stays off) */
         wfx_apply(g_active);
         return 0;
@@ -3305,6 +3371,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     patch(V_ENDSCENE, hk_EndScene); patch(V_CLEAR, hk_Clear); patch(V_SETXFORM, hk_SetTransform); patch(V_SETVP, hk_SetViewport);
     patch(V_SETRS, hk_SetRenderState); patch(V_SETTSS, hk_SetTextureStageState); patch(V_SETVS, hk_SetVertexShader);
     wfx_apply(g_active);
+    resplice_others();
     return 0;
 }
 
@@ -3315,14 +3382,18 @@ EXPORT int hdui_uninstall(void) {
     wfx_apply(0);                                  /* (the game's Window Effect as it was) */
     state_write(0);
     int rebind = g_bound0 != g_tex0, ours = 1;
-    for (int i = 0; i < V_COUNT; i++) if (g_orig[i] && g_vtbl[i] != g_hookfn[i]) ours = 0;
-    if (ours) {
-        for (int i = 0; i < V_COUNT; i++) unpatch(i);
-        hdui_canvas_uninstall();
-    } else {
-        g_soft = 1;
-        hdui_canvas_enable(0);
+    /* each slot given back: on top, unpatched; below another hook, spliced out of its chain where that hook's DLL
+     * can be asked to (above); else left in it, passing calls through (g_soft) */
+    for (int i = 0; i < V_COUNT; i++) {
+        if (!g_orig[i]) continue;
+        if (g_vtbl[i] == g_hookfn[i]) unpatch(i);
+        else if (hdui_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL;
+        else ours = 0;
     }
+    /* the canvas's hooks sit below ours: given back once ours all are (else only switched off, as it stays in the
+     * chains ours stay in, to be switched on again by the next install) */
+    if (ours) hdui_canvas_uninstall();
+    else { g_soft = 1; hdui_canvas_enable(0); }
     g_canvas_pass = 0; g_ndg = g_ndv = 0;
     release_run(g_nrun); g_nrun = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }

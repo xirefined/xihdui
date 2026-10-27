@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.8
+
+- Unloading or reloading hdui leaves nothing of it in the game's drawing. When another addon had hooked the same
+  Direct3D calls after hdui, hdui stayed in that addon's chain as a pass-through until the game restarted, one more
+  hop on every call for each reload (about 1-2% of the game's thread each, per xiperf's profiles). Our addons now
+  share a small protocol (each DLL exports `xi_chain_next` and `xi_chain_relink` for its own hooks): leaving a slot
+  it is not on top of, hdui walks the chain down and has the hook above it call what hdui called, for both its own
+  hooks and the menu canvas's. A newer hdui also asks older copies (from this one on) to leave chains they were left
+  in. A hook of an addon without the protocol still keeps hdui in its chain, as before.
+
 ## 0.12.7
 
 - The macro palette's and macro book's buttons, fixed and upright:

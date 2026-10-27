@@ -750,6 +750,31 @@ static void set_hooks(void) {
 
 /* dev: the game's IDirect3DDevice8. Returns 0, -1 if already installed, -2 if dev is NULL, -3 if installed and
  * cut out of other hooks' chains too many times. */
+/* the chain protocol (hdui.c's xi_chain_next and xi_chain_relink) for the canvas's hooks: what one calls next, or
+ * call another instead. Only a slot with one instance of ours in a chain (the usual) can answer: with more, which
+ * instance a pointer stands for cannot be told. */
+int hdui_splice_out(void **vtbl, int slot, void *mine, void *my_next);
+int canvas_chain(void *fn, void **next, void *relink) {
+    for (int i = 0; i < NSLOT; i++) {
+        if (!g_hook[i] || g_hook[i] != fn || g_top[i] != 1) continue;
+        if (next) *next = g_stack[i][0];
+        if (relink) g_stack[i][0] = relink;
+        return 1;
+    }
+    return 0;
+}
+/* slots this copy was left in below another hook: out of them where it can be asked to; how many are still in */
+int canvas_resplice(void) {
+    if (g_active || !g_vtbl) return 0;
+    int left = 0;
+    for (int i = 0; i < NSLOT; i++) {
+        if (!g_hook[i] || !g_top[i]) continue;
+        if (g_top[i] == 1 && g_vtbl[i] != g_hook[i] && hdui_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;
+        else left++;
+    }
+    return left;
+}
+
 EXPORT int hdui_canvas_install(void *dev) {
     if (g_active) return -1;
     if (!dev) return -2;
@@ -800,6 +825,7 @@ EXPORT int hdui_canvas_uninstall(void) {
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || !g_top[i]) continue;
         if (g_vtbl[i] == g_hook[i]) put(i, g_stack[i][--g_top[i]]);
+        else if (g_top[i] == 1 && hdui_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;   /* (out of the chain below another hook) */
         if (g_top[i]) stale = 1;   /* an instance may still sit in another hook's chain, as a pass-through */
     }
     drop_shadow();
