@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.33
+
+- Fixed: in 0.12.32's glass style the scroll bar's thumb was moved a texel right, out past its track and off its end
+  caps. The game already draws it a texel inside the track each side; it stays there, the glass tube's walls showing
+  round it.
+
 ## 0.12.32
 
 - The scroll bars in the glass style too, for consistency with the bars: the track a glass tube on end (a bright

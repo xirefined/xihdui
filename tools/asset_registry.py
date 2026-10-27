@@ -97,7 +97,7 @@ PIECES = [
     P('macrotile', 'Macro palette button tile', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (32, 32, 64, 64), 'art')]),
     P('scrollbar', 'Scroll bar: ball, thumb and track', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('scroll', (48, 0, 56, 8), 'art'), ('scroll', (48, 8, 56, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art', 'scroll_clean')],
-      design='the glass style: the track a glass tube, the thumb a texel inside it (the game\'s thumb fills its track), for consistency with the bars', decision='as is (2026-10-27)'),
+      design='the glass style: the track a glass tube round the thumb, for consistency with the bars', decision='as is (2026-10-27)'),
     P('compassring', 'Compass ring', 'C', 'enlarged', GAME + ', smoothed and sharpened by ordinary filters', '', 'no', [('compassring', None, 'art')], decision='as is (2026-10-27)'),
     P('compassdot', 'Compass dot', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('compassdot', None, 'art')], decision='as is (2026-10-27)'),
     P('compassletters', 'Compass letters (N E S W)', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('compass', None, 'place:16')]),

@@ -3005,10 +3005,8 @@ game:
         if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
             vtx_t c[4]; memcpy(c, q, sizeof c);
             g_thumb[0] = q[0].x; g_thumb[1] = q[0].y; g_thumb[2] = q[1].x; g_thumb[3] = q[2].y; g_thumb_frame = g_frame;
-            /* (the glass style: the thumb a texel right, inside the track's glass tube as the bars' fill is in theirs;
-             * the game's sits flush with the track's left edge) */
-            float dx = g_bar_style ? 0 : (q[1].x - q[0].x) / 6;
-            for (int i = 0; i < 4; i++) { c[i].u -= 1.0f / 64; c[i].x += dx; }
+            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;   /* (where it sits, it is already a texel inside the track
+                                                                * each side: in the glass style, inside its tube) */
             struct saved s2 = before_draw(self);
             HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
             after_draw(self, s2);
