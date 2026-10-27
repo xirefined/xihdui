@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.23
+
+- The chat's red (closing) auto-translate bracket looked shorter than the green: it is the ball's right half, and
+  the glass ball's lower right is in shadow, so its bottom faded into the log. Its ball is now the glass ball
+  mirrored, lit as the green one's left half is.
+
 ## 0.12.22
 
 - The days' balls in the second row (Lightsday to Darksday) are centred where both of the game's rects for them

@@ -613,17 +613,19 @@ def sphere():
         _SPHERE = im
     return _SPHERE
 
-def sphere_ball(c, S, d, inset=0.35, colours=None):
+def sphere_ball(c, S, d, inset=0.35, colours=None, mirror=False):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
-    colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge"""
+    colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge;
+    mirror: lit from the upper right"""
     src = colours if colours is not None else c
     m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
     col = np.median(src[m][:, :3], 0)
     opacity = float(np.median(src[..., 3][m]))
     D = int(round((d - 2 * inset) * S))
     sp = sphere()
+    if mirror: sp = sp[:, ::-1]
     pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
-    pm = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
+    pm = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(pm[..., i]), 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
     out = np.zeros((d * S, d * S, 4), np.float32)
     o = (d * S - D) // 2
     out[o:o + D, o:o + D] = pm
@@ -637,10 +639,14 @@ def sphere_ball(c, S, d, inset=0.35, colours=None):
 
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it"""
+    one, each stretched to 4x16): the sphere, in this ball's own colours, as see-through as it. The closing one's is
+    the sphere mirrored: its right half is then lit as the opening one's left half is (the sphere's own right half
+    is in shadow below, so the red bracket looked shorter than the green)"""
     a = p.astype(np.float32) / 255
+    m = a[..., 3] > 0.5 * a[..., 3].max()
+    rgb = np.median(a[m][:, :3], 0)
     sh.clear(0, 0, 8, 8)
-    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8), 0, 0)
+    sh.put(sphere_ball(a[0:8, 0:8], sh.S, 8, mirror=bool(rgb[0] > rgb[1])), 0, 0)
     return ["the auto-translate bracket's ball"]
 
 def markers(p, sh):
