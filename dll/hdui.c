@@ -140,6 +140,12 @@ static char g_net_title[32];                     /* its title, or "" for the gam
 static int g_retitled; static float g_title_cx, g_title_extra;   /* the run being drawn is the title retitled: centred
                                                                       * here, the game's tightening of each gap */
 static unsigned g_nbox_age;                      /* frames since the window's background was last drawn */
+/* Text another addon has drawn in the Target window's title row (xirange: the distance to the target): right of the
+ * title "Target", in the names' letters (set 0), its right end dx right of the title's middle, its baseline dy below
+ * the title's, at size times the game's size. Drawn after the title, so only while the game draws that window. */
+static char g_tt_text[48]; static DWORD g_tt_c = 0xffffffff;
+static float g_tt_dx = 49, g_tt_dy = 0, g_tt_size = 1;
+static unsigned g_tt_frame;                      /* the frame it was last drawn in */
 static void help_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
     help_frame();
@@ -1998,6 +2004,56 @@ static int net_retitle(int n) {
     return m;
 }
 
+/* the Target window's title ("Target", the title sheet's letters) */
+static int target_title(int n) {
+    static const char game[] = "Target";
+    if (n != 6) return 0;
+    for (int i = 0; i < n; i++) if (g_run[i].g < 0 || g_gl[g_run[i].g].set != SET_TITLE || g_gl[g_run[i].g].cp != (unsigned char)game[i]) return 0;
+    return 1;
+}
+/* The text for the Target window's title row (g_tt_text) as a run of set 0's letters, as the game draws them in its
+ * menus (each cell at half its size on the sheet, rounded down: a 19 by 23 cell drawn 9 by 11, each letter's a
+ * pixel over the one before), size s: its cells end at right, on baseline bl, from the title's vertex tm (its colour
+ * the text's). Built right to left, as the game draws a menu's numbers, so it is laid out from its right end.
+ * Returns the run's length; *start: its left end. */
+static int target_text_build(float s, float right, float bl, vtx_t tm, float *start) {
+    float pen = right;
+    int m = 0, g0 = -1;                          /* (set 0's '0': a space is half its width) */
+    for (int i = 0; i < g_ngl && g0 < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == '0') g0 = i;
+    for (int c = (int)strlen(g_tt_text) - 1; c >= 0 && m < MAXRUN; c--) {
+        unsigned ch = (unsigned char)g_tt_text[c];
+        if (ch == ' ') { pen -= g0 >= 0 ? (g_gl[g0].cw / 2) * s * 0.5f : 2 * s; continue; }
+        int gi = -1;                             /* (a letter's cell; else a punctuation mark's: the period) */
+        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == ch) gi = i;
+        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_PUNCT && g_gl[i].cp == ch) gi = i;
+        if (gi < 0) continue;
+        const glyph_t *G = &g_gl[gi];
+        elem_t *e = &g_run[m++];
+        e->g = gi; e->tex = NULL; e->aref = 0; e->bl = bl;
+        float sx = (float)(G->cw / 2) / G->cw * s, sy = (float)(G->ch / 2) / G->ch * s;
+        float x1 = pen, x0 = pen - G->cw * sx, y0 = bl - G->base * sy, y1 = y0 + G->ch * sy;
+        float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
+        e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
+        e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
+        e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = v1;
+        e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
+        *start = x0;
+        pen = x0 + (G->kind == K_CELL ? s : 0);  /* (the game's cells overlap by a pixel: "Olden" in the same window;
+                                                  * a period's narrow cell does not) */
+    }
+    return m;
+}
+/* that run at the size asked for (hdui_targettext), or smaller if it would reach left past `left` (the title's end:
+ * a long text, the 12 decimals of xirange's test mode, never covers the title) */
+static int target_text_run(float right, float left, float bl, vtx_t tm) {
+    DWORD a = g_tt_c >> 24, r = (g_tt_c >> 16) & 255, gg = (g_tt_c >> 8) & 255, b = g_tt_c & 255;
+    tm.c = a << 24 | (r >> 1) << 16 | (gg >> 1) << 8 | b >> 1;   /* (the game's text colours: 0x80 is full) */
+    float start = right;
+    int m = target_text_build(g_tt_size, right, bl, tm, &start);
+    if (m && start < left && right > left) m = target_text_build(g_tt_size * (right - left) / (right - start), right, bl, tm, &start);
+    return m;
+}
+
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush_impl(IDirect3DDevice8 *d);
 static void flush(IDirect3DDevice8 *d) {
@@ -2098,6 +2154,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
     if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
         for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
         g_run_sort = 0;
+    }
+    /* the Target window's title, with another addon's text to draw after it (hdui_targettext): where */
+    int tt = g_canvas_pass && g_tt_text[0] && target_title(n);
+    float tt_right = 0, tt_bl = 0; vtx_t tt_v = g_run[0].v[0];
+    float tt_left = 0;                           /* (the title's right end, and a little room after it) */
+    if (tt) {
+        tt_right = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f + g_tt_dx; tt_bl = g_run[0].bl + g_tt_dy;
+        tt_left = g_run[n - 1].v[1].x + 3;
     }
     if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
     if (g_canvas_pass) n = macro_fullname(n);
@@ -2335,6 +2399,11 @@ done:
     release_run(n);
     g_run_dir = 0;
     g_in_flush = 0;
+    if (tt && (g_nrun = target_text_run(tt_right, tt_left, tt_bl, tt_v)) > 0) {   /* the text after the title: a run of its own */
+        g_run_dir = -1; g_why = "hdui_targettext";
+        flush_impl(d);
+        g_tt_frame = g_frame;
+    }
 }
 
 /* a letter of the Help line (the big font, in the Help window's band, left of the network window): noted, and the
@@ -4062,6 +4131,16 @@ EXPORT void hdui_netwindow(int on) {
 }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
 EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
+
+/* Text in the Target window's title row, right of its title (see g_tt_text): s (up to 47 characters; "" for none) in
+ * colour argb, its right end dx right of the title's middle, its baseline dy below the title's, size times the game's
+ * letters. Returns the frames since it was last drawn (0 or 1: drawn; more: the window or hdui's menus not drawn). */
+EXPORT unsigned hdui_targettext(const char *s, unsigned argb, float dx, float dy, float size) {
+    snprintf(g_tt_text, sizeof g_tt_text, "%s", s ? s : "");
+    g_tt_c = argb; g_tt_dx = dx; g_tt_dy = dy;
+    if (size > 0.2f && size < 4) g_tt_size = size;
+    return g_frame - g_tt_frame;
+}
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

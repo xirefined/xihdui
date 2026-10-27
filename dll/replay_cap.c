@@ -3,7 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targettext=<text>[,<argb hex>[,dx[,dy[,size]]]],
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -215,6 +215,12 @@ int main(int argc, char **argv) {
         void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
+        unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
+        if (ttext && !strcmp(k, "targettext")) {        /* text[,argb hex[,dx[,dy[,size]]]]: in the Target window's title row */
+            char t[64] = ""; unsigned c = 0xffffffff; float dx = 49, dy = 0, sz = 1;
+            sscanf(v, "%63[^,],%x,%f,%f,%f", t, &c, &dx, &dy, &sz);
+            ttext(t, c, dx, dy, sz);
+        }
         void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
         if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));
         void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");

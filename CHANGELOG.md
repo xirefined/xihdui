@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.38
+
+- Text from another addon in the Target window's title row: `hdui_targettext(text, argb, dx, dy, size)` (for xirange,
+  the distance to your target). hdui draws it right after the window's title "Target", in the names' letters (set 0)
+  as the game draws them in its menus, right-aligned `dx` right of the title's middle, `dy` below its baseline, at
+  `size` times the game's size; a text too wide for the room right of the title is drawn smaller, never over it.
+  Drawn only when the game draws that title (so only with the window); returns the frames since it was last drawn,
+  so the addon knows when to draw it some other way.
+- replay_cap: `targettext=<text>[,<argb hex>[,dx[,dy[,size]]]]`; test.c: the export, and nothing drawn without the window.
+
 ## 0.12.37
 
 - Fixed: damage numbers (and any of hdui's letters) at times drawn in the wrong colour or brightness. The game does
