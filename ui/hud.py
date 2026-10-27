@@ -545,9 +545,9 @@ def compassdot(p, sh):
     return ['the compass dot']
 
 # --- the coloured balls: the chat's auto-translate brackets, the map's markers -------------------------------------
-# One picture of a marbled glass ball (ui\art\sphere.png, see ASSETS.md), lit from the upper left, recoloured for
-# each of the game's balls: its texels' brightness, by rank, given the game ball's colours of the same rank (so a pale
-# ball keeps its broad white light, a dark one its small glint), a thin dark rim the game's, as see-through as the game's.
+# One picture of a marbled glass ball (ui\art\sphere.png, see ASSETS.md), lit from the upper left, used as it is, only
+# tinted for each of the game's balls: its light and shade kept, around the game ball's colour (its glint toward
+# white, as light is), as see-through as the game's, and a third of a texel clear of the cell's edge.
 _SPHERE = None
 def sphere():
     global _SPHERE
@@ -557,19 +557,12 @@ def sphere():
     return _SPHERE
 
 def sphere_ball(c, S, d, inset=0.35, colours=None):
-    """the sphere d texels across (rgba at S per texel), in the colours of the game's ball c (d x d rgba, 0-1; or
+    """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
     colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge"""
     src = colours if colours is not None else c
     m = src[..., 3] > 0.5 * src[..., 3].max()                 # (the brackets' are half see-through)
-    pad = np.pad(m, 1)
-    rim = m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
-    body = src[m & ~rim][:, :3]
-    order = np.argsort(body.mean(1))
-    ranked = body[order]
-    k = max(1, len(ranked) // 12)                                    # (the game's colours by rank, smoothed: no steps)
-    ranked = np.stack([np.convolve(np.pad(ranked[:, i], k, mode='edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid') for i in range(3)], -1)
-    rcol = np.median(src[rim][:, :3], 0) if rim.any() else ranked[0]
-    # the picture, premultiplied, resized to the ball's size and centred in the cell
+    col = np.median(src[m][:, :3], 0)
+    opacity = float(np.median(src[..., 3][m]))
     D = int(round((d - 2 * inset) * S))
     sp = sphere()
     pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
@@ -578,23 +571,12 @@ def sphere_ball(c, S, d, inset=0.35, colours=None):
     o = (d * S - D) // 2
     out[o:o + D, o:o + D] = pm
     A = out[..., 3]
-    col = np.where(A[..., None] > 1e-4, out[..., :3] / np.maximum(A[..., None], 1e-4), 0)
-    lum = col.mean(-1)
-    inside = A > 0.02
-    q = np.zeros_like(lum)
-    rank = np.argsort(np.argsort(lum[inside]))
-    q[inside] = rank / max(len(rank) - 1, 1)
-    idx = q * (len(ranked) - 1)
-    new = np.stack([np.interp(idx, np.arange(len(ranked)), ranked[:, i]) for i in range(3)], -1)
-    # the rim: darkening into the game's rim colour over its outer texel (at 16 across)
-    X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
-    r = d / 2 - inset
-    rr = np.hypot(X - d / 2, Y - d / 2) / r
-    w = 2.0 / 16
-    e = np.clip((rr - (1 - w * 1.1)) / (w * 0.8), 0, 1); e = e * e * (3 - 2 * e)
-    new = new * (1 - e[..., None]) + rcol * e[..., None]
-    alpha = A * float(np.median(src[..., 3][m]))
-    return np.dstack([new.clip(0, 1), alpha]).astype(np.float32)
+    rgb = np.where(A[..., None] > 1e-4, out[..., :3] / np.maximum(A[..., None], 1e-4), 0)
+    lum = rgb.mean(-1)
+    k = lum / max(float(np.median(lum[A > 0.5])), 1e-3)          # the picture's light and shade, around its middle
+    new = (col[None, None, :] * k[..., None]).clip(0, 1)
+    new = new + (1 - new) * np.clip(k - 1.6, 0, 1)[..., None] * 0.6
+    return np.dstack([new.clip(0, 1), A * opacity]).astype(np.float32)
 
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
@@ -617,8 +599,29 @@ def markers(p, sh):
     redo(48, 21, 6, a[16:32, 32:48])                    # (in the red ball's colours: too few texels of its own)
     return ["the map markers' balls"]
 
+def maparrow(p, sh):
+    """the map's arrowheads' sheet (64x64, six arrowheads; the game draws the player's marker's point from the bottom
+    left one, tinted red, about a third opaque, so it showed paler than its ball): that one redrawn opaque, its shape
+    the game's (soft edged), its colour the one the game's tint (0x803141, doubled) turns into the player ball's red,
+    shaded as the game's; the other five as the game's, enlarged"""
+    a = p.astype(np.float32) / 255
+    x0, y0, x1, y1 = 0, 40, 22, 64
+    c = a[y0:y1, x0:x1]
+    sub = sh.a[y0 * sh.K:y1 * sh.K, x0 * sh.K:x1 * sh.K]
+    top = float(np.percentile(c[..., 3][c[..., 3] > 0], 50))
+    A = np.clip(sub[..., 3] / max(top, 1e-3), 0, 1)
+    tint = np.array([0x80, 0x31, 0x41], np.float32) / 255 * 2
+    mk = load(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'out', 'ref', 'markers.tex'))[0].astype(np.float32) / 255
+    red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
+    base = np.clip(red / tint, 0, 1)
+    lum = sub[..., :3].mean(-1)
+    med = float(np.median(lum[A > 0.5])) if (A > 0.5).any() else 1
+    shade = np.clip(lum / max(med, 1e-3), 0.8, 1.2)                  # (the game's light and shade, gently)
+    sh.a[y0 * sh.K:y1 * sh.K, x0 * sh.K:x1 * sh.K] = np.dstack([np.clip(base[None, None, :] * shade[..., None], 0, 1), A])
+    return ["the player's map arrowhead, opaque, the ball's red"]
+
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

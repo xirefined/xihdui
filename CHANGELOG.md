@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.19
+
+- The coloured balls use the supplied glass ball as it is, only tinted each ball's colour (its light, shade and
+  glint kept), instead of re-mapping its brightness to the game's and adding a rim.
+- The player's marker on the map: its point is as deep a red as its ball. The game draws it about a third opaque,
+  so it showed paler; hdui's copy of that arrowhead (only the player's, in the map's own arrowheads' sheet: not the
+  menu cursor) is opaque and coloured so the game's tint gives the ball's red.
+
 ## 0.12.18
 
 - The coloured balls (the map's markers and the chat's auto-translate brackets) are one marbled glass ball, a
