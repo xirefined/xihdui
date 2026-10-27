@@ -213,12 +213,59 @@ def parts(p, sh):
     sh.put(layers((out, edge_rgb(p, 39, 49, 62, 62)), (inner, face)), x0, y0)
     # the days' balls beside the clock (the top half: eight 14x14 balls, the top row from row 1, the next from 16):
     # the glass ball (sphere_ball, below), each tinted its own day's colour
+    # (the second row is drawn from rows 16-30 and from 17-31: its balls fit both, 13 across)
     a = p.astype(np.float32) / 255
-    for y in (1, 16):
-        for x in (0, 16, 32, 48):
-            sh.clear(x, y, x + 14, y + 14)
-            sh.put(sphere_ball(a[y:y + 14, x:x + 14], S, 14), x, y)
-    return ['the target window\'s flags', "the days' balls"]
+    for x in (0, 16, 32, 48):
+        sh.clear(x, 1, x + 14, 15)
+        sh.put(sphere_ball(a[1:15, x:x + 14], S, 14), x, 1)
+        sh.clear(x, 16, x + 15, 31)
+        sh.put(sphere_ball(a[16:31, x:x + 15], S, 15, inset=1.0), x, 16)
+    done = ['the target window\'s flags', "the days' balls"]
+    font = corsiva()
+    if font:
+        prev_next(p, sh, font)
+        done.append('"Prev" and "Next"')
+    return done
+
+def corsiva():
+    """Monotype Corsiva (the compass letters' font, ui\\compass.py), where Windows keeps it, or None"""
+    for f in (os.path.join(os.environ.get('LOCALAPPDATA', ''), r'Microsoft\\Windows\\Fonts\\Monotype Corsiva Regular.ttf'),
+              os.path.join(os.environ.get('WINDIR', r'C:\\Windows'), r'Fonts\\MTCORSVA.TTF'),
+              os.path.join(here, '..', 'fonts', 'out', 'extfonts', 'Monotype Corsiva Regular.ttf')):
+        if os.path.exists(f): return f
+    return None
+
+def prev_next(p, sh, font):
+    """the parts sheet's "Prev" and "Next" (texels 1-33 x 36-47, 1-37 x 48-63: light letters, a dark outline, as the
+    compass letters are) drawn again in Monotype Corsiva, as they are: each word's ink fitted to the game's word's box
+    (the game's own lettering, enlarged, has its texels' steps and specks)"""
+    from PIL import ImageFont
+    sys.path.insert(0, os.path.join(here, '..', 'fonts'))
+    from small_render import ink_of
+    K = sh.K
+    L = p[..., :3].astype(np.float32).mean(-1) / 255
+    al = p[..., 3].astype(np.float32) / 255
+    for word, (x0, y0, x1, y1) in (('Prev', (0, 34, 40, 48)), ('Next', (0, 48, 40, 64))):
+        A = al[y0:y1, x0:x1]; light = (A > 0.3) & (L[y0:y1, x0:x1] > 0.55)
+        ys, xs = np.nonzero(A > 0.3)
+        bt, bb, bl, br = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1   # the word's box (its outline's), in the region
+        fill_v = float(np.percentile(L[y0:y1, x0:x1][light], 90))
+        amax = float(A.max())
+        f0 = ImageFont.truetype(font, 400)
+        im = Image.new('L', (2400, 900), 0); ImageDraw.Draw(im).text((200, 650), word, font=f0, fill=255, anchor='ls')
+        g = np.asarray(im); gy, gx = np.nonzero(g > 127)
+        crop = im.crop((gx.min(), gy.min(), gx.max() + 1, gy.max() + 1))
+        o = 0.6                                             # (the outline's width, in texels: the box is the outline's)
+        w = int(round(((br - bl) - 2 * o) * K)); h = int(round(((bb - bt) - 2 * o) * K))
+        fill = np.asarray(crop.resize((w * SS, h * SS), Image.LANCZOS), np.float32) / 255
+        fill = fill.reshape(h, SS, w, SS).mean(axis=(1, 3))
+        cw, ch = (x1 - x0) * K, (y1 - y0) * K
+        canvas = np.zeros((ch, cw), np.float32)
+        ox, oy = int(round((bl + o) * K)), int(round((bt + o) * K))
+        canvas[oy:oy + h, ox:ox + w] = fill[:ch - oy, :cw - ox]
+        ink = ink_of(canvas, o * K)
+        rgb = (fill_v * canvas + 0.18 * (1 - canvas))[..., None] * np.ones(3, np.float32)
+        sh.a[y0 * K:y1 * K, x0 * K:x1 * K] = np.dstack([rgb, ink * amax])
 
 # --- network arrows ------------------------------------------------------------------------------------------------
 def netarrow(p, sh):

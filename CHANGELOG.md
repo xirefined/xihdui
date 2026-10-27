@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.21
+
+- "Prev" and "Next" (beside the red flags in the same sheet) in HD: Monotype Corsiva, the compass letters' font,
+  light letters with a thin dark outline, each word fitted to the game's.
+- The days' balls in the second row (Lightsday to Darksday) are a texel smaller: the game draws that row from rows
+  16-30 and from 17-31, and the ball now fits both (no edge cut off).
+
 ## 0.12.20
 
 - The day's ball beside the clock (all eight days) is the supplied glass ball, tinted each day's colour, as the

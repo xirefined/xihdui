@@ -115,6 +115,7 @@ Words used in the "made" column:
 | Compass ring | enlarged | the game's picture, its noise smoothed, its detail sharpened (an unsharp mask) |
 | Compass dot | drawn | a shaded ball, its colours a ramp from the game's dot |
 | Compass letters (N E S W) | font | Monotype Corsiva |
+| "Prev" and "Next" (the parts sheet's lettering) | font | Monotype Corsiva, light letters with a thin dark outline as the compass letters, each word fitted to the game's word's box (`ui\hud.py` prev_next) |
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The rest of the small icon sheet (nation crests, GM sign, mentor leaf, ...) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token supplied by the project's author (not shipped, read from `fonts\out\ref`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
@@ -166,6 +167,7 @@ was made by a generative model or a learned upscaler.
 | Compass ring | ✓ | ✓ | | | Square Enix's picture, enlarged and sharpened by ordinary filters |
 | Compass dot | | ✓ | | | (fitted to Square Enix's) |
 | Compass letters | ✓ | ✓ | | | Monotype Corsiva (Monotype) |
+| "Prev" and "Next" | ✓ | ✓ | | | Monotype Corsiva (Monotype) |
 | Title music's note | ✓ | ✓ | | | Segoe UI Symbol (Microsoft) |
 | Rest of the small icon sheet | ✓ | ✓ | | | Square Enix's sheet, enlarged by ordinary resampling |
 | Security token | ✓ | ✓ | | | Square Enix's product pictures, supplied by the project's author; cut out, combined and fitted by code |
