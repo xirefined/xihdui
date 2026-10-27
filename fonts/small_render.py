@@ -14,7 +14,7 @@ SYMBOLS = {'cursor', 'circle', 'triangle', 'square', 'cross', '©'}
 SMALL_CHAR = {'…': '…', '©': '©'}
 
 def char_of(name):
-    if name.startswith(('tiny', 'small')): return name[-1]
+    if name.startswith(('tiny', 'small', 'grid')): return name[-1]   # (grid<char>: the text-input sheet's grid, wordtool_font.py)
     return SMALL_CHAR.get(name, name)
 
 # in Square Enix's shapes, these are fitted into the game's own box (the tall +, the flat /, the long dash); every

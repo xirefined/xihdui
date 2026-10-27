@@ -1,0 +1,54 @@
+"""The text-input sheet's letters (ROM menu "wordtool", 256x256): the macro book's and the macro palette's buttons are
+lettered from it, and it holds two fonts. Its lower part is the title screen's label sheet at half size, the same
+letters in the same places (label_font.json, in the 512 sheet's texels). Its upper part is a grid of its own, 12
+texels a cell and 11 a row, the text-entry font: the palette's "Alt 1"-"Alt 0" digits come from there. This writes
+label_font.json's glyphs and the grid's, named grid<char> (in the 512 sheet's texels too, as hdui reads this sheet),
+as one glyph set (7) for make_glyph_atlas.py --titles.
+usage: wordtool_font.py <wordtool.tex> <label_font.json> <out.json>"""
+import json, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+from textures import load
+
+X0, CELL, ROW_H, LUM = 3, 12, 10, 140
+# each grid row: its top, where in a cell its letters' rectangles start, and its cells' characters (None: not a
+# Latin character hdui draws). The sheet is DXT1: its letters' edges bleed, so their widths are measured from the
+# brighter texels only and kept to what a letter of the grid can be; the digits' rectangles are the game's own.
+ROWS = [(96, 1, [None, None, None, None, '!', '?', ':', None, None, '/', '@', '1', '2', '3', '4', '5', '6', '7', '8', '9']),
+        (107, 0, list('0ABCDEFGHIJKLMNOPQRS')),
+        (118, 0, list('TUVWXYZabcdefghijklm')),
+        (129, 0, list('nopqrstuvwxyz'))]
+# the rectangles the game draws the palette's digits with (a capture's, 2026-10-26): what the grid must agree with
+GAME = {'1': (136, 96, 5, 10), '2': (148, 96, 6, 10), '3': (160, 96, 6, 10), '4': (172, 96, 7, 10), '5': (184, 96, 6, 10),
+        '6': (196, 96, 6, 10), '7': (208, 96, 6, 10), '8': (220, 96, 7, 10), '9': (232, 96, 7, 10), '0': (3, 107, 7, 10)}
+
+def grid(rgba):
+    r = rgba.astype(np.float32)
+    fill = (r[..., 3] > 0) & (r[..., :3].mean(-1) > LUM)
+    out = {}
+    for ri, (y, off, chars) in enumerate(ROWS):
+        for i, ch in enumerate(chars):
+            if ch is None: continue
+            x = X0 + CELL * i + off
+            if ch in GAME: rect = GAME[ch]
+            else:
+                cols = np.nonzero(fill[y:y + ROW_H, x:x + CELL - 2].any(axis=0))[0]
+                if not len(cols): continue
+                rect = (x, y, int(min(11, max(5, x + cols.max() + 2 - x))), ROW_H)   # (to the fill's last column, and its outline)
+            ink = [2 * rect[0], 2 * rect[1], 2 * rect[2], 2 * rect[3]]
+            out['grid' + ch] = dict(ink=ink, fill=[ink[0] + 1, ink[1] + 1, ink[2] - 2, ink[3] - 2], row=10 + ri,
+                                    mask=np.ones((ink[3] - 2, ink[2] - 2), int).tolist(), baseline=2 * (y + ROW_H - 1), rect=rect)
+    return out
+
+if __name__ == '__main__':
+    rgba, kind = load(sys.argv[1])
+    S = json.load(open(sys.argv[2], encoding='utf-8'))
+    G = grid(rgba)
+    bad = [(c, G.get('grid' + c, {}).get('rect'), want) for c, want in GAME.items()
+           if not G.get('grid' + c) or abs(G['grid' + c]['rect'][0] - want[0]) > 1 or abs(G['grid' + c]['rect'][2] - want[2]) > 1]
+    if bad: print('the grid does not agree with the game\'s rectangles:', bad); sys.exit(1)
+    for g in G.values(): del g['rect']
+    S.update(G)
+    json.dump(S, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    print(f'{len(S)} glyphs ({len(G)} from the grid) -> {sys.argv[3]}')

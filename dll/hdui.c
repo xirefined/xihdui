@@ -960,9 +960,13 @@ typedef struct { uint16_t a, b; float v; } kpair_t;
 enum { K_CELL = 0, K_PUNCT = 1, K_SPACE = 2, K_SMALL = 3 };
 /* the small font's sets: SET_SMALL + shapes (0 Square Enix's where they are their own, like the tall +; 1 the font's
  * throughout) */
-enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6, SET_MACRO = 7 };   /* (4: the window titles' letters, after the two small-font
+enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6, SET_MACRO = 7, SET_TITLE_UP = 8 };   /* (4: the window titles' letters, after the two small-font
                                                           * sets; 5: the title screen's button letters; 6: the character list's information) */
 #define OWN_SHEET(set) ((set) == SET_LABELS || (set) == SET_INFO || (set) == SET_MACRO)   /* (5, 6, 7: a sheet of their own) */
+/* (8: the window titles' letters again, the same cells, in the title screen's upright font: the macro palette's "Alt"
+ * and "Ctrl", which the game letters from the titles' sheet, drawn upright as the buttons' names are; never matched
+ * from the game's draws, only swapped in by macro_upright) */
+#define TITLE_SET_OF(set) ((set) == SET_TITLE || (set) == SET_TITLE_UP)
 /* (7: the macro book's buttons, on the labels' sheet at half size, in the menus' own font) */
 #define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
@@ -998,8 +1002,8 @@ static int hint_label_base(float after_x, float bl, float *base) {
 static const int8_t PROMPT_BUTTON[3][4] = { { 0, 1, 2, 3 }, { 4, 5, 6, 7 }, { 1, 0, 3, 2 } };   /* (style, place) -> button */
 static int g_cp0_fslash = -1;               /* and its fraction slash (as bold as its digits) */
 static int g_natural;                       /* small font: 0 Square Enix's shapes, 1 the font's own */
-static int g_apos[8];                       /* each small-font set's apostrophe, or -1 */
-static float g_flat_desc[8];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
+static int g_apos[16];                       /* each small-font set's apostrophe, or -1 */
+static float g_flat_desc[16];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
 #define MAXRUN 96
@@ -1423,7 +1427,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         adv[i] = G->kind == K_SPACE ? g_space * rsx : G->adv * es[i];
         /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
         int st = small[i] ? STYLE_LABEL : STYLE_MENU;
-        tpx[i] = g_sqex[st] || G->set == SET_TITLE ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
+        tpx[i] = g_sqex[st] || TITLE_SET_OF(G->set) ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
          * letters only look apart. A capital after a small letter starts a word: give it a space (unless turned
          * off: /hdui wordspace off) */
@@ -1511,7 +1515,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (small[j] && gd[j] >= 0 && g_gl[gd[j]].cp < 128 && isalnum(g_gl[gd[j]].cp)) smax = fmaxf(smax, es[j]);
             j++;
         }
-        if (small[i] && g_gl[gd[i]].set != SET_TITLE && !OWN_SHEET(g_gl[gd[i]].set))
+        if (small[i] && !TITLE_SET_OF(g_gl[gd[i]].set) && !OWN_SHEET(g_gl[gd[i]].set))
             for (int m = i; m < j; m++) if (es[m] < smax) { adv[m] *= smax / es[m]; es[m] = smax; }
         i = j;
     }
@@ -1521,7 +1525,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int j = i;
         while (j < n && small[j] == small[i]) j++;        /* a stretch: i..j-1 */
         int lab = small[i], sqex = g_sqex[lab ? STYLE_LABEL : STYLE_MENU];
-        int title = lab && g_gl[g_run[i].g].set == SET_TITLE;
+        int title = lab && TITLE_SET_OF(g_gl[g_run[i].g].set);
         float gl = lab ? ink_left(&g_run[i]) : g_run[i].v[0].x;                   /* the game's left and right */
         float gr = lab ? ink_left(&g_run[j - 1]) + g_gl[g_run[j - 1].g].cw * es[j - 1] / size : g_run[j - 1].v[1].x;
         float rel[MAXRUN], pen = 0, trail = 0;
@@ -1619,7 +1623,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     /* the second run of a label ("Setting" and "s" of "Gamepad Settings", each drawn on its own): moved as far as
      * the run before it moved its right edge, that run ending up to a space before it. The game may draw the later
      * run first ("Setting", then "Gamepad"): last frame's then (a menu stays put from frame to frame). */
-    if (small[0] && g_gl[g_run[0].g].set != SET_TITLE) {
+    if (small[0] && !TITLE_SET_OF(g_gl[g_run[0].g].set)) {
         float h = re->v[2].y - re->v[0].y;
         const follow_t *best = NULL;
         for (unsigned f = 1; f <= NFOLLOW; f++) {        /* the nearest before it; this frame's before last frame's */
@@ -1649,6 +1653,25 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         px[i] = (ar + bl) * 0.5f - w * 0.5f + G->ox * k * es[i];
     }
     return base;
+}
+
+/* The macro palette's second line ("Alt 1", "Ctrl 1"): the game letters its "Alt" or "Ctrl" from the window titles'
+ * sheet, which leans, and its digit from the text-input sheet (set 7, upright). That word's letters are drawn from
+ * set 8 instead: the same cells, the title screen's upright font, as the buttons' names (the user: nothing on the
+ * macro buttons leaning). g_up: each set-4 glyph's set-8 twin, or -1. */
+static int16_t g_up[1024];
+static void macro_upright(int n) {
+    static const char *const words[] = { "Alt", "Ctrl" };
+    for (int w = 0; w < 2; w++) {
+        const char *word = words[w];
+        if (n != (int)strlen(word)) continue;
+        int ok = 1;
+        for (int i = 0; i < n && ok; i++)
+            ok = g_run[i].g >= 0 && g_gl[g_run[i].g].set == SET_TITLE && g_gl[g_run[i].g].cp == (unsigned char)word[i] && g_up[g_run[i].g] >= 0;
+        if (!ok) continue;
+        for (int i = 0; i < n; i++) g_run[i].g = g_up[g_run[i].g];
+        return;
+    }
 }
 
 /* The network window's title ("Network", its letters from the title sheet) as another word: the word's letters, in
@@ -1749,6 +1772,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         g_run_sort = 0;
     }
     if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
+    if (g_canvas_pass) macro_upright(n);
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) ref = i;
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_SMALL) ref = i;
@@ -1889,7 +1913,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
             float dx = 0;
             const float *nb = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
             float gr = g_run[n - 1].v[1].x;
-            if (!g_net_window && g_canvas_pass && nb && g_run[0].g >= 0 && g_gl[g_run[0].g].set == SET_TITLE && gr <= nb[0] + 0.5f &&
+            if (!g_net_window && g_canvas_pass && nb && g_run[0].g >= 0 && TITLE_SET_OF(g_gl[g_run[0].g].set) && gr <= nb[0] + 0.5f &&
                 gr >= nb[0] - 200 && g_run[0].v[0].y >= nb[1] - 8 && g_run[0].v[0].y <= nb[1] + 8)
                 dx = nb[2] - (nb[0] - 2);
             for (int i = 0; i < n; i++) {
@@ -1906,7 +1930,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float nl = 1e9f, nr = 0, nt = 1e9f, nb = -1e9f;
         for (int i = 0; i < n; i++) { nl = fminf(nl, g_run[i].v[0].x); nr = fmaxf(nr, g_run[i].v[1].x); nt = fminf(nt, g_run[i].v[0].y); nb = fmaxf(nb, g_run[i].v[2].y); }
         /* (in the window below its title, or, the window not drawn, known by their alpha) */
-        if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE &&
+        if (g_canvas_pass && net_area(g_run[0].v) && !TITLE_SET_OF(g_gl[g_run[ref].g].set) &&
             (net_inside(nl, nt, nr, nb, 0.5f) || (g_run[0].v[0].c >> 24) == 0x90))   /* (its title is the title sheet's) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
@@ -1950,7 +1974,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                             y0 += (D->is[3] * 0.5f - D->oy) * k * ey[j] - (g->is[3] * 0.5f - g->oy) * k * ey[i];
                         }
                     }
-                    if (g_canvas_pass && g->kind == K_SMALL && g->set < 8 && g_flat_desc[g->set] > 0) {
+                    if (g_canvas_pass && g->kind == K_SMALL && g->set < 16 && g_flat_desc[g->set] > 0) {
                         float over = (g->is[3] - g->oy) - g_flat_desc[g->set];   /* a round letter's dip below the baseline */
                         if (over > 0 && over <= 4) y0 -= 0.5f * over * k * ey[i];
                     }
@@ -2454,7 +2478,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             const elem_t *last = g_nrun ? &g_run[g_nrun - 1] : NULL;
             /* an apostrophe the game draws as a comma raised to the letters' height ("San d'Oria"): the font's own
              * apostrophe, on the word's baseline, and the word goes on */
-            if (last && g_canvas_pass && gi >= 0 && g_gl[gi].kind == K_SMALL && g_gl[gi].cp == ',' && g_gl[gi].set < 8 &&
+            if (last && g_canvas_pass && gi >= 0 && g_gl[gi].kind == K_SMALL && g_gl[gi].cp == ',' && g_gl[gi].set < 16 &&
                 g_apos[g_gl[gi].set] >= 0 && last->g >= 0 && g_gl[last->g].kind == K_SMALL && !isnan(bl) && !isnan(last->bl) &&
                 q[0].c == last->v[0].c) {
                 float h = last->v[2].y - last->v[0].y, up = last->bl - bl, dx = q[0].x - last->v[1].x;
@@ -3178,8 +3202,15 @@ static int load_glyphs(const char *path) {
         if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp == PROMPT_KEY_CP)
             g_prompt_gl[g_gl[i].set - SET_SMALL][8] = (int16_t)i;
     memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
-    for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 8) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
-    for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 8) g_apos[g_gl[i].set] = i;
+    for (int i = 0; i < g_ngl; i++) {            /* each window-title letter's upright twin (set 8): the same cell */
+        g_up[i] = -1;
+        if (g_gl[i].set != SET_TITLE || g_gl[i].res == 2) continue;   /* (2: found by codepoint only, no cell) */
+        for (int j = 0; j < g_ngl; j++)
+            if (g_gl[j].set == SET_TITLE_UP && g_gl[j].cx == g_gl[i].cx && g_gl[j].cy == g_gl[i].cy && g_gl[j].cw == g_gl[i].cw &&
+                g_gl[j].ch == g_gl[i].ch && g_gl[j].cp == g_gl[i].cp) { g_up[i] = (int16_t)j; break; }
+    }
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == 'h' && g_gl[i].set < 16) g_flat_desc[g_gl[i].set] = (float)g_gl[i].is[3] - g_gl[i].oy;
+    for (int i = 0; i < g_ngl; i++) if (g_gl[i].kind == K_SMALL && g_gl[i].cp == '\'' && g_gl[i].set < 16) g_apos[g_gl[i].set] = i;
     if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, h[0], h[1], h[2], 0, D3DFMT_A8L8, D3DPOOL_MANAGED, &g_atlas))) { fclose(f); return -14; }
     for (uint32_t l = 0; l < h[2]; l++) {
         uint32_t lw = h[0] >> l ? h[0] >> l : 1, lh = h[1] >> l ? h[1] >> l : 1;

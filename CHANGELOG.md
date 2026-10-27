@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.7
+
+- The macro palette's and macro book's buttons, fixed and upright:
+  - The names are in the title screen's upright Nimbus Sans L Bold again. 0.10.6 had put them in the menus' italic
+    font, so they leaned.
+  - Their digits ("Alt 1"-"Alt 0") were broken: 1, 2, 3 and 9 showed as fragments. The text-input sheet they come
+    from holds two fonts: its lower part is the title screen's label sheet at half size, but its upper part is a grid
+    of its own, the text-entry font, which hdui did not know. That grid is measured now (fonts\wordtool_font.py) and
+    drawn in the same upright font (set 7).
+  - "Alt" and "Ctrl" come from the window titles' sheet, which leans. On the macro buttons they are drawn upright
+    now, from an upright twin of the window titles' letters (set 8, the same cells). Window titles elsewhere keep
+    their italic.
+- The macro palette's button tile in HD: its rim, bevel and face redrawn from the game's own colours, smoothly (it
+  was the compressed 32-texel picture enlarged, its 4x4 blocks showing).
+
 ## 0.12.6
 
 - The settings window, redone to be easier to find things in, laid out and worded as minimapnative's (/mmn):

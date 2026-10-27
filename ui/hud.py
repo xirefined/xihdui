@@ -320,6 +320,50 @@ def minibar(hue, ramp, S, L=54, H=6):
     out[:, -hs:] = bl[:, hs:]
     return out
 
+def macro_button(c, S):
+    """the macro palette's button (the bars' sheet's 32x32 bottom right, drawn stretched to each button): a glass tile,
+    its rim (two texels) lit at the upper left and lower right corners, a softer bevel inside it (two more) and a
+    graded face. Redrawn from the game's own texels, in its colours: along each side, the rim's and the bevel's colour
+    the game's, smoothed along that side (the compression's 4x4 steps and specks gone); the face a smooth surface
+    fitted to the game's (a quadratic in x and y); the edges between them kept sharp."""
+    n = c.shape[0]
+    def smooth(v, sigma=1.4):                       # a 1D profile (texels x channels), smoothed, the ends held
+        x = np.arange(len(v)); out = np.empty_like(v)
+        for i in range(len(v)):
+            w = np.exp(-0.5 * ((x - i) / sigma) ** 2); out[i] = (v * w[:, None]).sum(0) / w.sum()
+        return out
+    # each band's colour along each side: top and bottom read along x, left and right along y
+    bands = []
+    for r in (0, 2):                                 # (the rim, rows/columns 0-1; the bevel, 2-3)
+        top = smooth(c[r:r + 2, :, :3].mean(0)); bot = smooth(c[n - 2 - r:n - r, :, :3].mean(0))
+        left = smooth(c[:, r:r + 2, :3].mean(1)); right = smooth(c[:, n - 2 - r:n - r, :3].mean(1))
+        bands.append((top, bot, left, right))
+    # the face: a quadratic surface fitted to its texels (4 to n-4)
+    yy, xx = np.mgrid[4:n - 4, 4:n - 4].astype(np.float32) + 0.5
+    A = np.stack([np.ones_like(xx), xx, yy, xx * xx, yy * yy, xx * yy], -1).reshape(-1, 6)
+    coef = np.linalg.lstsq(A, c[4:n - 4, 4:n - 4, :3].reshape(-1, 3), rcond=None)[0]
+    X, Y = grid(S, 0, 0, n, n)
+    face = (np.stack([np.ones_like(X), X, Y, X * X, Y * Y, X * Y], -1) @ coef).astype(np.float32)
+    # distance to each side, in texels, and which side is nearest
+    dl, dr, dt, db = X, n - X, Y, n - Y
+    d = np.minimum(np.minimum(dl, dr), np.minimum(dt, db))
+    def band_colour(b):
+        top, bot, left, right = b
+        at = lambda prof, t: np.stack([np.interp(t - 0.5, np.arange(n), prof[:, i]) for i in range(3)], -1)
+        side = np.argmin(np.stack([dt, db, dl, dr], -1), -1)
+        col = np.where((side == 0)[..., None], at(top, X), 0)
+        col = np.where((side == 1)[..., None], at(bot, X), col)
+        col = np.where((side == 2)[..., None], at(left, Y), col)
+        col = np.where((side == 3)[..., None], at(right, Y), col)
+        return col
+    rim, bevel = band_colour(bands[0]), band_colour(bands[1])
+    e = 0.35                                         # (the rim's inner edge: a third of a texel)
+    w_rim = np.clip((2.0 - d) / e + 0.5, 0, 1)[..., None]
+    w_bev = np.clip((4.0 - d) / 1.2 + 0.5, 0, 1)[..., None]   # (the bevel fades into the face, as the game's does)
+    col = face * (1 - w_bev) + bevel * w_bev
+    col = col * (1 - w_rim) + rim * w_rim
+    return np.dstack([(col / 255).clip(0, 1), np.ones(X.shape, np.float32)]).astype(np.float32)
+
 def bars(p, sh):
     S = sh.S; K = sh.K
     a = p.astype(np.float32) / 255
@@ -365,7 +409,11 @@ def bars(p, sh):
     c = (c * (0.75 + 0.35 * core[..., None])).clip(0, 1)
     sh.clear(0, 31, 33, 55)
     sh.put(np.dstack([c, A]), 0, 31)
-    return ['the bars\' fill, gold caps and MP bar (lit as one)', 'the red underline', 'the target window\'s red corner']
+    # the macro palette's button (32-64, 32-64)
+    sh.clear(32, 32, 64, 64)
+    sh.put(macro_button(p[32:64, 32:64].astype(np.float32), S), 32, 32)
+    return ['the bars\' fill, gold caps and MP bar (lit as one)', 'the red underline', 'the target window\'s red corner',
+            'the macro palette\'s button']
 
 # --- the scroll bars (the sheet with the scroll ball and thumb) ----------------------------------------------------
 def scroll(p, sh):
