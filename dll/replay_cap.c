@@ -3,7 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targettext=<text>[,<argb hex>[,dx[,dy[,size]]]], targetside (0|1|2),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -30,6 +30,7 @@ static struct { char id[24]; IDirect3DTexture8 *t; } g_tex[MAXTEX];
 static int g_ntex;
 
 static char g_texdir[MAX_PATH];
+static uint32_t *g_xr;                          /* targetrow=: the shared block written as xirange would */
 static LONGLONG g_ticks;                        /* bench: time in device calls this pass */
 #define TM(x) do { LARGE_INTEGER a_, b_; QueryPerformanceCounter(&a_); x; QueryPerformanceCounter(&b_); g_ticks += b_.QuadPart - a_.QuadPart; } while (0)
 static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return x < y ? -1 : x > y; }
@@ -215,14 +216,21 @@ int main(int argc, char **argv) {
         void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
-        unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
-        if (ttext && !strcmp(k, "targettext")) {        /* text[,argb hex[,dx[,dy[,size]]]]: in the Target window's title row */
-            char t[64] = ""; unsigned c = 0xffffffff; float dx = 49, dy = 0, sz = 1;
-            sscanf(v, "%63[^,],%x,%f,%f,%f", t, &c, &dx, &dy, &sz);
-            ttext(t, c, dx, dy, sz);
+        void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
+        if (trowon && !strcmp(k, "targetrow")) {        /* text[,argb hex]: the distance row, from a shared block as xirange's */
+            char t[24] = ""; unsigned c = 0xffffffff;
+            sscanf(v, "%23[^,],%x", t, &c);
+            char name[48]; snprintf(name, sizeof name, "Local\\xirange_%lu", GetCurrentProcessId());
+            HANDLE h = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, 4096, name);
+            uint32_t *b = h ? MapViewOfFile(h, FILE_MAP_WRITE | FILE_MAP_READ, 0, 0, 4096) : NULL;
+            if (b) {
+                b[0] = 0x474E5258; b[1] = 1; b[2] = 0; b[3] = 1;   /* magic, version, seq, frame */
+                b[4] = 1; b[6] = c; memcpy(b + 7, t, sizeof t);   /* the target: index, (distance), colour, text */
+                b[23] = 1;                                         /* flags: "Controlled by xihdui" */
+                g_xr = b;
+            }
+            trowon(1);
         }
-        void (*tside)(int) = (void *)GetProcAddress(m, "hdui_targetside");
-        if (tside && !strcmp(k, "targetside")) tside(atoi(v));   /* 0 right, 1 left, 2 right but left with an icon */
         void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
         if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));
         void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");
@@ -347,6 +355,7 @@ int main(int argc, char **argv) {
                 TM(IDirect3DDevice8_EndScene(dev));
                 IDirect3DDevice8_BeginScene(dev);
             } else if (c == 'F') {
+                if (g_xr) g_xr[3]++;                     /* (the shared block's frame: xirange still writing) */
                 TM(IDirect3DDevice8_EndScene(dev));
                 if (bench && pass >= 3) ms[pass - 3] = (double)g_ticks * 1000.0 / qf.QuadPart;
                 if (pass < 2 || bench) IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);

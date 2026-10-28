@@ -22,7 +22,8 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   game's help lines (`hdui_help.bin`).
 - **State blocks**: the game's state blocks never capture xihdui's textures (`hk_CreateStateBlock`,
   `hk_CaptureStateBlock`), and `GetTexture` answers with what the game bound.
-- Exports keep their `hdui_` names (other addons call `hdui_targettext` and friends). A crash recorder
+- Exports keep their `hdui_` names (xirange calls `hdui_targetrow`; its distance comes from its shared block,
+  `Local\xirange_<pid>`, read at each Present). A crash recorder
   (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
 
 ## The build: what is made on the player's PC

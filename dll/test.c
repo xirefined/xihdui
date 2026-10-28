@@ -379,14 +379,17 @@ int main(int argc, char **argv) {
                 }
                 hidenames(0, "");
             }
-            /* Text for the Target window's title row (another addon's, hdui_targettext): drawn only after that title,
-             * so with names alone on screen it is not drawn (its frames since drawn keep growing), and no run is
-             * added; "" clears it (the window's own replay check: replay_cap.exe ... targettext=12.34) */
+            /* The distance row (xirange's text, from its shared block): drawn only in the Target window, so with names
+             * alone on screen it is not drawn (never drawn: frames since, ~0) and no run is added (the window's own
+             * replay check: replay_cap.exe ... targetrow=12.34). The retired title-row text: kept, never drawn. */
+            void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
+            unsigned (*trow)(void) = (void *)GetProcAddress(m, "hdui_targetrow");
             unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
-            CHECK(ttext != NULL, "hdui_targettext exported");
-            CHECK(GetProcAddress(m, "hdui_targetside") != NULL, "hdui_targetside exported");
-            if (ttext) {
-                ttext("12.34", 0xff50e050, 50, -2, 0.85f);
+            CHECK(trowon && trow, "hdui_targetrowon, hdui_targetrow exported");
+            CHECK(ttext && ttext("12.34", 0xff50e050, 50, -2, 0.85f) == ~0u && GetProcAddress(m, "hdui_targetside") != NULL,
+                  "hdui_targettext, hdui_targetside kept for xirange 0.1 (never drawn)");
+            if (trowon && trow) {
+                trowon(1);
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
                 IDirect3DDevice8_BeginScene(dev);
                 stats(s); double r0 = s[9];
@@ -394,8 +397,9 @@ int main(int argc, char **argv) {
                 IDirect3DDevice8_EndScene(dev);
                 IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
                 stats(s);
-                unsigned since = ttext("", 0, 50, -2, 0.85f);
-                CHECK(s[9] == r0 + 1 && since > 1, "Target text with no Target window: not drawn (runs %g, frames since drawn %u)", s[9] - r0, since);
+                unsigned since = trow();
+                trowon(0);
+                CHECK(s[9] == r0 + 1 && since == ~0u, "distance row with no Target window: not drawn (runs %g, frames since drawn %u)", s[9] - r0, since);
             }
         }
     }

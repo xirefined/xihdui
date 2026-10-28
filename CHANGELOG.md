@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.1 (2026-10-28)
+
+- Distance in the Target window (Menus, on by default): xirange's distance to your target in a row of its own, under
+  the target's name and above its HP bar, in the names' letters, when xirange 0.2+ says xihdui draws it ("Controlled
+  by xihdui"). Read from xirange's shared block (`Local\xirange_<pid>`). The window grows a row upward to hold it, so
+  "Locked" and the window under it stay put: its background and wedges reach up a row, the rest above the HP bar
+  (borders, corners, side shading, title, name) goes up a row, and the corners' and shading's sides are filled in.
+  `hdui_targetrow()` tells xirange how many frames since the row was drawn, so it hides its own overlay.
+- The title-row text (`hdui_targettext`, `hdui_targetside`, xirange 0.1) is retired: both are kept so an older
+  xirange still loads, but nothing is drawn and xirange 0.1 falls back to its own text. The replayer's `targettext=`
+  and `targetside=` became `targetrow=<text>[,<argb>]`, which writes a shared block as xirange would.
+
 ## 0.14.0 (2026-10-28)
 
 - A release you can install: `xihdui-<version>.zip` (`tools/release.sh`) holds the addon, the DLL and a builder,

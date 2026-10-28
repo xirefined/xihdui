@@ -317,6 +317,7 @@ ui.TABS = {
         { title = 'Look', keys = { { 'cursorstyle', 'Menu cursor' }, { 'barstyle', 'HP/MP bars' }, { 'pills', 'Button shading' } } },
         { title = 'Motion', keys = { { 'winspeed', 'Window animation speed' }, { 'helpscroll', 'Help line scroll' } } },
         { title = 'Macro palette', keys = { { 'macronames', 'Full macro names' } } },
+        { title = 'Target window', keys = { { 'targetrow', 'Distance (xirange)' } } },
     } },
     { name = 'Button hints', note = 'The button shown for a hint\'s "+", such as "+ : Sort".', sections = {
         { title = 'Which to show', keys = { { 'prompts', 'Show' } } },

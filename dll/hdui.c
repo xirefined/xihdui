@@ -141,20 +141,24 @@ static char g_net_title[32];                     /* its title, or "" for the gam
 static int g_retitled; static float g_title_cx, g_title_extra;   /* the run being drawn is the title retitled: centred
                                                                       * here, the game's tightening of each gap */
 static unsigned g_nbox_age;                      /* frames since the window's background was last drawn */
-/* Text another addon has drawn in the Target window's title row (xirange: the distance to the target): right of the
- * title "Target", in the names' letters (set 0), its right end dx right of the title's middle, its baseline dy below
- * the title's, at size times the game's size. Drawn after the title, so only while the game draws that window. */
-static char g_tt_text[48]; static DWORD g_tt_c = 0xffffffff;
-static float g_tt_dx = 49, g_tt_dy = 0, g_tt_size = 1;
-static unsigned g_tt_frame;                      /* the frame it was last drawn in */
-/* the title's right end, top and bottom (the frame it was drawn in), and an icon the game drew after it in its row
- * (a player's "?": its left edge, the frame): the text goes left of the title instead while one is there */
-static float g_tt_title[3]; static unsigned g_tt_title_frame = ~0u;
-static float g_tt_icon_x; static unsigned g_tt_icon_frame = ~0u;   /* (~0u: none seen) */
-static int g_tt_side = 2;                        /* 0: right of the title, 1: left of it, 2: right, left with an icon */
+/* The distance row ("Distance in the Target window"): xirange's text (its shared block, Local\xirange_<pid>) in a row
+ * of its own under the target's name, above its HP bar, in the names' letters (set 0) at their size. The Target
+ * window grows a row to hold it, upward (what sits below it, "Locked" and the window under it, stays put): what the
+ * game draws in it above the HP bar goes up a row, its background, wedges and side pieces reach up a row further. */
+#define TROW_H 12                                /* the row: a little more than the game's menu line (10: the party window's HP, MP, TP) */
+static int g_trow_on;                            /* the setting (hdui_targetrowon) */
+static char g_tt_text[48]; static DWORD g_tt_c = 0xffffffff;   /* this frame's text ("": none) and colour */
+static unsigned g_tt_frame = ~0u;                /* the frame the row was last drawn in */
+/* the window (its background: left, top, right, bottom, as the game draws it) as the title "Target" was last seen
+ * in, the frame; the latest background-sized quad this frame, the frame; growing it now, from its background on */
+static float g_tw[4]; static unsigned g_tw_frame = ~0u;
+static float g_twc[4]; static unsigned g_twc_frame = ~0u;
+static int g_tw_live;
 static void help_frame(void);
+static void trow_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
     help_frame();
+    trow_frame();
     /* the window kept for a second after its background was last seen: fading out, the game stops drawing it before
      * the numbers in it, which would otherwise go back to their own size */
     if (g_nbox_cur[2] > g_nbox_cur[0]) { memcpy(g_nbox, g_nbox_cur, sizeof g_nbox); g_nbox_age = 0; }
@@ -2050,7 +2054,7 @@ static int target_title(int n) {
     for (int i = 0; i < n; i++) if (g_run[i].g < 0 || g_gl[g_run[i].g].set != SET_TITLE || g_gl[g_run[i].g].cp != (unsigned char)game[i]) return 0;
     return 1;
 }
-/* The text for the Target window's title row (g_tt_text) as a run of set 0's letters, as the game draws them in its
+/* The text for the distance row (g_tt_text) as a run of set 0's letters, as the game draws them in its
  * menus (each cell at half its size on the sheet, rounded down: a 19 by 23 cell drawn 9 by 11, each letter's a
  * pixel over the one before), size s: its cells end at right, on baseline bl, from the title's vertex tm (its colour
  * the text's). Built right to left, as the game draws a menu's numbers, so it is laid out from its right end.
@@ -2082,14 +2086,15 @@ static int target_text_build(float s, float right, float bl, vtx_t tm, float *st
     }
     return m;
 }
-/* that run at the size asked for (hdui_targettext), or smaller if it would reach left past `left` (the title's end:
- * a long text, the 12 decimals of xirange's test mode, never covers the title) */
-static int target_text_run(float right, float left, float bl, vtx_t tm) {
+/* that run at the names' size from `left` (where the name starts), or smaller if it would reach past `right` (a long
+ * text, the 12 decimals of xirange's test mode, stays inside the window) */
+static int target_text_run(float left, float right, float bl, vtx_t tm) {
     DWORD a = g_tt_c >> 24, r = (g_tt_c >> 16) & 255, gg = (g_tt_c >> 8) & 255, b = g_tt_c & 255;
     tm.c = a << 24 | (r >> 1) << 16 | (gg >> 1) << 8 | b >> 1;   /* (the game's text colours: 0x80 is full) */
     float start = right;
-    int m = target_text_build(g_tt_size, right, bl, tm, &start);
-    if (m && start < left && right > left) m = target_text_build(g_tt_size * (right - left) / (right - start), right, bl, tm, &start);
+    int m = target_text_build(1, right, bl, tm, &start);
+    if (m && start < left && right > left) m = target_text_build((right - left) / (right - start), right, bl, tm, &start);
+    for (int i = 0; i < m; i++) for (int k = 0; k < 4; k++) g_run[i].v[k].x += left - start;
     return m;
 }
 
@@ -2194,19 +2199,15 @@ static void flush_impl(IDirect3DDevice8 *d) {
         for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
         g_run_sort = 0;
     }
-    /* the Target window's title, with another addon's text to draw after it (hdui_targettext): where */
-    int tt = g_canvas_pass && g_tt_text[0] && target_title(n);
-    float tt_right = 0, tt_bl = 0; vtx_t tt_v = g_run[0].v[0];
-    float tt_left = 0;                           /* (the title's right end, and a little room after it) */
-    if (tt) {
-        float tl = g_run[0].v[0].x, tr = g_run[n - 1].v[1].x;
-        tt_right = (tl + tr) * 0.5f + g_tt_dx; tt_bl = g_run[0].bl + g_tt_dy;
-        tt_left = tr + 3;
-        g_tt_title[0] = tr; g_tt_title[1] = g_run[0].v[0].y; g_tt_title[2] = g_run[0].bl + 2; g_tt_title_frame = g_frame;
-        /* left of the title (hdui_targetside), or an icon in the way, seen after the title last frame (a window stays
-         * put): the text ends just left of the title, within the window's inside */
-        int icon = g_tt_icon_frame != ~0u && g_frame - g_tt_icon_frame <= 1 && g_tt_icon_x < tt_right;
-        if (g_tt_side == 1 || (g_tt_side == 2 && icon)) { tt_right = tl - 3; tt_left = tl - 36; }
+    /* the Target window's title: the window it is in (the background drawn just before it, round its middle) noted
+     * for the next frame; with the window grown, the distance row drawn after the title, under where the name is */
+    int tt = 0; vtx_t tt_v = g_run[0].v[0];
+    if (g_canvas_pass && target_title(n)) {
+        float cx = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f, ty = g_run[0].bl + (g_tw_live ? TROW_H : 0);
+        if (g_twc_frame == g_frame && cx > g_twc[0] && cx < g_twc[2] && ty > g_twc[1] - 4 && ty < g_twc[1] + 12) {
+            memcpy(g_tw, g_twc, sizeof g_tw); g_tw_frame = g_frame;
+        }
+        tt = g_tw_live && g_tt_text[0];
     }
     if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
     if (g_canvas_pass) n = macro_fullname(n);
@@ -2445,8 +2446,10 @@ done:
     release_run(n);
     g_run_dir = 0;
     g_in_flush = 0;
-    if (tt && (g_nrun = target_text_run(tt_right, tt_left, tt_bl, tt_v)) > 0) {   /* the text after the title: a run of its own */
-        g_run_dir = -1; g_why = "hdui_targettext";
+    /* the distance row: a run of its own, from where the name starts (5 in from the window's left), on the name's
+     * baseline as the game drew it (22 below the window's top) before it went up a row, and a pixel lower */
+    if (tt && (g_nrun = target_text_run(g_tw[0] + 5, g_tw[2] - 5, g_tw[1] + 23, tt_v)) > 0) {
+        g_run_dir = -1; g_why = "distance row";
         flush_impl(d);
         g_tt_frame = g_frame;
     }
@@ -2665,6 +2668,77 @@ static float big_fade(float clip, float h) {
  * put back after (g_tail_vp_set) */
 static D3DVIEWPORT8 g_tail_vp; static int g_tail_vp_set;
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride);
+/* The Target window grown a row upward for the distance row (a menu quad q, as the game draws it; returns what to draw
+ * instead). The window is the one its title was in last frame: from its background (the first of its pieces, the
+ * size of the window, 112 by 44), each piece drawn after it inside it is moved until one is drawn outside it.
+ * Pieces from its top: the background and the wedges either side, the window's height, reach up a row (the
+ * background's texels kept a pixel each: its texture is tiled); the rest from its top down to above the HP bar (the
+ * borders, corners, the shading at the sides, the title, the name) go up a row, and the corners and the shading, which
+ * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). */
+static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
+    float x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[2].y, w = x1 - x0, h = y1 - y0;
+    if (w > 100 && w < 130 && h > 38 && h < 50) { g_twc[0] = x0; g_twc[1] = y0; g_twc[2] = x1; g_twc[3] = y1; g_twc_frame = g_frame; }
+    const float *b = g_tw;
+    if (!g_tw_live) {
+        if (!g_tt_text[0] || g_tw_frame == ~0u || g_frame - g_tw_frame > 1 || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f ||
+            fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
+        g_tw_live = 1;
+    } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 4 || y1 > b[3] + 4) { g_tw_live = 0; return q; }
+    static vtx_t c[4]; memcpy(c, q, sizeof c);
+    int top = fabsf(y0 - b[1]) < 0.6f;
+    if (top && fabsf(y1 - b[3]) < 0.6f) {        /* the background, the wedges */
+        float dv = x0 > b[0] - 0.6f && x1 < b[2] + 0.6f ? (q[2].v - q[0].v) / h * TROW_H : 0;
+        for (int i = 0; i < 2; i++) { c[i].y -= TROW_H; c[i].v -= dv; }
+    } else if (y1 <= b[1] + 27) {                 /* (the HP bar starts 29 below the top; the name's cells end 25 below) */
+        for (int i = 0; i < 4; i++) c[i].y -= TROW_H;
+        if (top && h >= 16) {
+            vtx_t f[4]; memcpy(f, q, sizeof f);
+            float v = q[0].v + (q[2].v - q[0].v) * (h - 1.5f) / h;   /* (a pixel and a half up from its bottom) */
+            for (int i = 0; i < 4; i++) { f[i].v = v; f[i].c = q[2 + (i & 1)].c; f[i].y = i < 2 ? y1 - TROW_H : y1; }
+            ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, f, sizeof(vtx_t));
+        }
+    } else return q;
+    return c;
+}
+
+/* xirange's shared block, Local\xirange_<pid> (its TECHNICAL.md, "The shared block"): read at each Present for the
+ * next frame's distance row. A seqlock: seq odd while xirange writes; read, copy, read again: equal and even. Its frame
+ * unchanged for half a second: xirange stopped. Drawn only with flags bit 0 ("Controlled by xihdui") and a target. */
+typedef struct {
+    uint32_t magic, version, seq, frame;
+    uint32_t t_index; float t_dist; uint32_t t_argb; char t_text[24];
+    uint32_t track_req, track_index; float track_dist; uint32_t track_argb; char track_text[24];
+    uint32_t flags;
+} xr_block_t;
+static void trow_frame(void) {
+    static HANDLE map; static const volatile xr_block_t *blk; static unsigned tries;
+    static uint32_t last; static double changed;
+    g_tw_live = 0; g_tt_text[0] = 0;
+    if (!g_trow_on) return;
+    if (!blk) {                                  /* (xirange not loaded yet: looked for again every second or so) */
+        if (tries++ % 60) return;
+        char name[48]; snprintf(name, sizeof name, "Local\\xirange_%lu", GetCurrentProcessId());
+        map = OpenFileMappingA(FILE_MAP_READ, FALSE, name);
+        if (!map) return;
+        blk = MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(xr_block_t));
+        if (!blk) { CloseHandle(map); map = NULL; return; }
+    }
+    if (blk->magic != 0x474E5258 || blk->version != 1) return;
+    xr_block_t b; int ok = 0;
+    for (int i = 0; i < 4 && !ok; i++) {
+        uint32_t s = blk->seq;
+        if (s & 1) continue;
+        memcpy(&b, (const void *)blk, sizeof b);
+        ok = blk->seq == s;
+    }
+    if (!ok) return;
+    double t = now_ms();
+    if (b.frame != last) { last = b.frame; changed = t; }
+    if (t - changed > 500 || !(b.flags & 1) || !b.t_index) return;
+    b.t_text[23] = 0;
+    snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb;
+}
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     HRESULT hr = dpup(self, pt, count, data, stride);
@@ -2672,6 +2746,8 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     return hr;
 }
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
+        data = target_grow(self, data);
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
@@ -2831,15 +2907,6 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             /* (its middle: the token's rows in its half sheet, 1-30 of 32) */
             g_tok[0] = q[1].x; g_tok[1] = q[0].y + h * (15.5f / 32); g_tok[2] = q[0].y; g_tok[3] = q[2].y; g_tok_frame = g_frame;
         }
-    }
-    /* an icon the game draws in the Target window's title row, right of the title (a player's "?", 16 by 16): where,
-     * so the text of hdui_targettext keeps out of its way from the next frame on */
-    if (g_canvas_pass && g_tt_text[0] && g_tt_title_frame == g_frame && pt == D3DPT_TRIANGLESTRIP && count == 2 &&
-        stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
-        const vtx_t *q = data;
-        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
-        if (w > 8 && w < 24 && h > 8 && h < 24 && q[0].x >= g_tt_title[0] - 1 && q[0].x < g_tt_title[0] + 60 &&
-            q[2].y > g_tt_title[1] && q[0].y < g_tt_title[2]) { g_tt_icon_x = q[0].x; g_tt_icon_frame = g_frame; }
     }
     /* a round button (the title music's: fifteen texels at the top left of its sheet, drawn fifteen pixels across,
      * and its black shadow): where, for the number in it */
@@ -4247,18 +4314,18 @@ EXPORT void hdui_netwindow(int on) {
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
 EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
 
-/* Text in the Target window's title row, right of its title (see g_tt_text): s (up to 47 characters; "" for none) in
- * colour argb, its right end dx right of the title's middle, its baseline dy below the title's, size times the game's
- * letters. Returns the frames since it was last drawn (0 or 1: drawn; more: the window or hdui's menus not drawn). */
-EXPORT unsigned hdui_targettext(const char *s, unsigned argb, float dx, float dy, float size) {
-    snprintf(g_tt_text, sizeof g_tt_text, "%s", s ? s : "");
-    g_tt_c = argb; g_tt_dx = dx; g_tt_dy = dy;
-    if (size > 0.2f && size < 4) g_tt_size = size;
-    return g_frame - g_tt_frame;
-}
+/* "Distance in the Target window" (the distance row, see g_trow_on): on or off */
+EXPORT void hdui_targetrowon(int on) { g_trow_on = on != 0; }
 
-/* which side of the title that text goes: 0 right, 1 left, 2 right but left while the game draws an icon there */
-EXPORT void hdui_targetside(int side) { g_tt_side = side >= 0 && side <= 2 ? side : 2; }
+/* frames since the distance row was last drawn (0 or 1: drawn; more: not, so xirange draws its own) */
+EXPORT unsigned hdui_targetrow(void) { return g_tt_frame == ~0u ? ~0u : g_frame - g_tt_frame; }
+
+/* retired (xirange 0.1's text in the title row, now the distance row): kept so an older xirange still loads; never
+ * drawn, so it draws its own */
+EXPORT unsigned hdui_targettext(const char *s, unsigned argb, float dx, float dy, float size) {
+    (void)s; (void)argb; (void)dx; (void)dy; (void)size; return ~0u;
+}
+EXPORT void hdui_targetside(int side) { (void)side; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }
