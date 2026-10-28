@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.5 (2026-10-28)
+
+- Menus, windows and the chat log were not HD (only the names were) after loading in Port Bastok: the game draws a
+  full-screen effect there from a 256x256 render target before the menus, and xihdui took that for the menu canvas
+  and never looked again, so it never found the real one. A square target is never taken for the canvas now, and a
+  larger one found later replaces a smaller one. `test_canvas` draws such an effect first (0.14.4 fails it).
+- `replay_cap.exe ... canvaslog=<file>`: the menu canvas's log (where it was found, the redirects) for a replay.
+
 ## 0.14.4 (2026-10-28)
 
 - The distance row under a long name: the second line of a name the game wraps ("Auction / Counter") stayed down,

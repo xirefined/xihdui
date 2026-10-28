@@ -216,6 +216,8 @@ int main(int argc, char **argv) {
         void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
+        int (*clog)(const char *, int) = (void *)GetProcAddress(m, "hdui_canvas_log");
+        if (clog && !strcmp(k, "canvaslog")) clog(v, 100);   /* the menu canvas's log (its finding, redirects), to a file */
         void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
         if (trowon && !strcmp(k, "targetrow")) {        /* text[,argb hex]: the distance row, from a shared block as xirange's */
             char t[24] = ""; unsigned c = 0xffffffff;

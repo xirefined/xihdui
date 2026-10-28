@@ -298,16 +298,19 @@ static int covers_screen(const uint8_t *v, UINT n, UINT stride) {
 static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];   /* (cleared at Reset: the sizes are the back buffer's) */
 static int negi;
 static void detect(IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stride) {
+    if (!covers_screen(v, n, stride)) return;    /* (first: it is cheap, and most draws here are names' letters) */
     D3DSURFACE_DESC d;
     if (IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return;
     for (int i = 0; i < 16; i++) if (neg[i].t == t && neg[i].w == d.Width && neg[i].h == d.Height && neg[i].usage == d.Usage) return;
+    /* (a full-screen effect the game draws from a square target, 256x256 in Port Bastok, is not the canvas: the menus'
+     * size is never square. One smaller than the canvas found is not it either.) */
+    if (g_canvas_tex && (t == (IDirect3DBaseTexture8 *)g_canvas_tex || d.Width * d.Height <= g_cw * g_ch)) return;
     if (!(d.Usage & D3DUSAGE_RENDERTARGET) || d.Width < 64 || d.Height < 64 || d.Width > g_bb_w || d.Height > g_bb_h ||
-        (d.Width == g_bb_w && d.Height == g_bb_h)) {
+        (d.Width == g_bb_w && d.Height == g_bb_h) || d.Width == d.Height) {
         int k = negi++ & 15;
         neg[k].t = t; neg[k].w = d.Width; neg[k].h = d.Height; neg[k].usage = d.Usage;
         return;
     }
-    if (!covers_screen(v, n, stride)) return;
     forget_canvas();
     g_canvas_tex = (IDirect3DTexture8 *)t; IDirect3DTexture8_AddRef(g_canvas_tex);
     g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
@@ -493,7 +496,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_rt_bb && g_game_tex[0] && nv && nv <= 6 && stride >= 16 && pt != D3DPT_POINTLIST && pt != D3DPT_LINELIST && pt != D3DPT_LINESTRIP) {
         DWORD fvf = cur_fvf(self);
         if (is_rhw(fvf)) {
-            if (!g_canvas_tex) detect(g_game_tex[0], data, nv, stride);
+            if (g_game_tex[0] != (IDirect3DBaseTexture8 *)g_canvas_tex) detect(g_game_tex[0], data, nv, stride);   /* (or a larger one: see detect) */
             if (g_game_tex[0] == (IDirect3DBaseTexture8 *)g_canvas_tex) {
                 st_composites++;
                 LOG("f%u composite from the %s prim %d count %u", g_frame, g_subst[0] ? "shadow" : "canvas", (int)pt, count);
