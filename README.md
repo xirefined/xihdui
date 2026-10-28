@@ -4,6 +4,29 @@ HD text and interface for FINAL FANTASY XI on Ashita v4: nameplates, damage numb
 the title screens drawn again at full resolution, instead of the game's low-resolution art stretched to the screen.
 No game files are changed; everything happens at draw time.
 
+## Install
+
+Needs [Ashita v4](https://www.ashitaxi.com/) on Windows. There is no download to unzip: xihdui's HD letters and
+pictures are made from your own copy of the game and your installed fonts (several of them commercial), and those
+results can't be shared. You build it once on your PC, and the build installs it:
+
+1. Get the source: clone this repository, or download a release's source zip from the
+   [releases](https://github.com/petreman/xihdui/releases) and extract it.
+2. Install what the build needs (see [Building](#building)): Python 3 with Pillow and numpy, WSL with
+   `i686-w64-mingw32-gcc` and `luajit`, and the fonts listed in [ASSETS.md](ASSETS.md) (each has a free alternative).
+3. Tell it where the game is: a `local.ps1` beside this README with `$game = '<your game folder>'` (the folder with
+   `ashita` and `SquareEnix` in it), unless that is `C:\Games\FFXI`.
+4. Run `fonts\build_all.ps1 -Install`. It builds everything, runs every test, and copies the result to
+   `ashita\addons\xihdui`.
+5. In game, `/addon load xihdui`, or put that line in your Ashita script to load it at start-up. `/xh` opens the
+   settings.
+
+**Game updates.** xihdui checks the game's code before every hook and stays out of anything it doesn't recognise;
+after a game update that changes what it hooks, parts of it switch off until a new version.
+
+**Square Enix's terms.** Like every Ashita addon that changes how the game draws, this is outside what Square Enix's
+terms of service allow. Use it at your own risk.
+
 ## Features
 
 - Nameplates and damage numbers redrawn from an HD glyph atlas, with outlines that never clip; names stay readable
