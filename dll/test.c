@@ -373,6 +373,7 @@ int main(int argc, char **argv) {
              * added; "" clears it (the window's own replay check: replay_cap.exe ... targettext=12.34) */
             unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
             CHECK(ttext != NULL, "hdui_targettext exported");
+            CHECK(GetProcAddress(m, "hdui_targetside") != NULL, "hdui_targetside exported");
             if (ttext) {
                 ttext("12.34", 0xff50e050, 50, -2, 0.85f);
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);

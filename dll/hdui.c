@@ -146,6 +146,11 @@ static unsigned g_nbox_age;                      /* frames since the window's ba
 static char g_tt_text[48]; static DWORD g_tt_c = 0xffffffff;
 static float g_tt_dx = 49, g_tt_dy = 0, g_tt_size = 1;
 static unsigned g_tt_frame;                      /* the frame it was last drawn in */
+/* the title's right end, top and bottom (the frame it was drawn in), and an icon the game drew after it in its row
+ * (a player's "?": its left edge, the frame): the text goes left of the title instead while one is there */
+static float g_tt_title[3]; static unsigned g_tt_title_frame = ~0u;
+static float g_tt_icon_x; static unsigned g_tt_icon_frame = ~0u;   /* (~0u: none seen) */
+static int g_tt_side = 2;                        /* 0: right of the title, 1: left of it, 2: right, left with an icon */
 static void help_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
     help_frame();
@@ -2160,8 +2165,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
     float tt_right = 0, tt_bl = 0; vtx_t tt_v = g_run[0].v[0];
     float tt_left = 0;                           /* (the title's right end, and a little room after it) */
     if (tt) {
-        tt_right = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f + g_tt_dx; tt_bl = g_run[0].bl + g_tt_dy;
-        tt_left = g_run[n - 1].v[1].x + 3;
+        float tl = g_run[0].v[0].x, tr = g_run[n - 1].v[1].x;
+        tt_right = (tl + tr) * 0.5f + g_tt_dx; tt_bl = g_run[0].bl + g_tt_dy;
+        tt_left = tr + 3;
+        g_tt_title[0] = tr; g_tt_title[1] = g_run[0].v[0].y; g_tt_title[2] = g_run[0].bl + 2; g_tt_title_frame = g_frame;
+        /* left of the title (hdui_targetside), or an icon in the way, seen after the title last frame (a window stays
+         * put): the text ends just left of the title, within the window's inside */
+        int icon = g_tt_icon_frame != ~0u && g_frame - g_tt_icon_frame <= 1 && g_tt_icon_x < tt_right;
+        if (g_tt_side == 1 || (g_tt_side == 2 && icon)) { tt_right = tl - 3; tt_left = tl - 36; }
     }
     if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
     if (g_canvas_pass) n = macro_fullname(n);
@@ -2769,6 +2780,15 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             /* (its middle: the token's rows in its half sheet, 1-30 of 32) */
             g_tok[0] = q[1].x; g_tok[1] = q[0].y + h * (15.5f / 32); g_tok[2] = q[0].y; g_tok[3] = q[2].y; g_tok_frame = g_frame;
         }
+    }
+    /* an icon the game draws in the Target window's title row, right of the title (a player's "?", 16 by 16): where,
+     * so the text of hdui_targettext keeps out of its way from the next frame on */
+    if (g_canvas_pass && g_tt_text[0] && g_tt_title_frame == g_frame && pt == D3DPT_TRIANGLESTRIP && count == 2 &&
+        stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        if (w > 8 && w < 24 && h > 8 && h < 24 && q[0].x >= g_tt_title[0] - 1 && q[0].x < g_tt_title[0] + 60 &&
+            q[2].y > g_tt_title[1] && q[0].y < g_tt_title[2]) { g_tt_icon_x = q[0].x; g_tt_icon_frame = g_frame; }
     }
     /* a round button (the title music's: fifteen texels at the top left of its sheet, drawn fifteen pixels across,
      * and its black shadow): where, for the number in it */
@@ -4141,6 +4161,9 @@ EXPORT unsigned hdui_targettext(const char *s, unsigned argb, float dx, float dy
     if (size > 0.2f && size < 4) g_tt_size = size;
     return g_frame - g_tt_frame;
 }
+
+/* which side of the title that text goes: 0 right, 1 left, 2 right but left while the game draws an icon there */
+EXPORT void hdui_targetside(int side) { g_tt_side = side >= 0 && side <= 2 ? side : 2; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
 EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }

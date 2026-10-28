@@ -3,7 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targettext=<text>[,<argb hex>[,dx[,dy[,size]]]],
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targettext=<text>[,<argb hex>[,dx[,dy[,size]]]], targetside (0|1|2),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -221,6 +221,8 @@ int main(int argc, char **argv) {
             sscanf(v, "%63[^,],%x,%f,%f,%f", t, &c, &dx, &dy, &sz);
             ttext(t, c, dx, dy, sz);
         }
+        void (*tside)(int) = (void *)GetProcAddress(m, "hdui_targetside");
+        if (tside && !strcmp(k, "targetside")) tside(atoi(v));   /* 0 right, 1 left, 2 right but left with an icon */
         void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
         if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));
         void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");

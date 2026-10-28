@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.39
+
+- hdui_targettext's text (xirange's distance) no longer covers an icon the game draws in the Target window's title
+  row (a player's "?" at the window's top right): while one is there, the text ends left of the title instead. The
+  game draws the icon after the title, so it is noted one frame and kept out of the way from the next (a window stays
+  put).
+- `hdui_targetside(side)`: the text right of the title (0), left of it (1), or right but left while an icon is there
+  (2, the default). replay_cap: `targetside=<0|1|2>`.
+
 ## 0.12.38
 
 - Text from another addon in the Target window's title row: `hdui_targettext(text, argb, dx, dy, size)` (for xirange,
