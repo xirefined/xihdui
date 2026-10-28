@@ -3,7 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -218,6 +218,8 @@ int main(int argc, char **argv) {
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
         int (*clog)(const char *, int) = (void *)GetProcAddress(m, "hdui_canvas_log");
         if (clog && !strcmp(k, "canvaslog")) clog(v, 100);   /* the menu canvas's log (its finding, redirects), to a file */
+        void (*netdist)(int) = (void *)GetProcAddress(m, "hdui_netdist");
+        if (netdist && !strcmp(k, "netdist")) netdist(!strcmp(v, "on"));   /* the network window replaced with the distance (with targetrow=) */
         void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
         if (trowon && !strcmp(k, "targetrow")) {        /* text[,argb hex]: the distance row, from a shared block as xirange's */
             char t[24] = ""; unsigned c = 0xffffffff;

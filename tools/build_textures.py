@@ -11,7 +11,7 @@ A ref given as extra:<ref.tex> (after that ref's own entry) is another picture t
 (the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as markers:<ref.tex> is the map markers' sheet (hdui draws its balls upright). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
 fill as tall as their caps). A ref given as dxt5:<ref.tex> packs its HD image as one level of DXT5 blocks instead of
 a mip chain (a picture too large to keep uncompressed: the big font's sheet at 2x, which the game draws at its size).
-usage: build_textures.py <out.bin> [text<N>:|faded:|extra:|dxt5:]<ref.tex> <hd.png> [...]
+usage: build_textures.py <out.bin> [text<N>:|faded:|extra:|dxt5:|keep:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
 levels, then each level's BGRA rows (levels with 0x100 set: one level of DXT5 blocks)."""
 import struct, sys
@@ -34,13 +34,16 @@ def ref_hash(path):
             hsh = ((hsh ^ c) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
     return w, h, fmt, hsh
 
-def mips(rgba):
-    """BGRA levels down to 1x1, averaged with alpha weighting (colour does not bleed from transparent texels)"""
+def mips(rgba, keep=False):
+    """BGRA levels down to 1x1, averaged with alpha weighting (colour does not bleed from transparent texels). keep: a
+    transparent texel keeps the picture's own colour, not black (an edge drawn unblended and alpha tested, as the red
+    triangles beside "Locked", needs its own colour under its clear texels, or filtering darkens it)"""
     a = rgba[..., 3:4].astype(np.float32) / 255
     pc = rgba[..., :3].astype(np.float32) * a
+    rgb = rgba[..., :3].astype(np.float32) if keep else np.zeros_like(pc)
     out = []
     while True:
-        c = np.where(a > 1e-6, pc / np.maximum(a, 1e-6), 0)
+        c = np.where(a > 1e-6, pc / np.maximum(a, 1e-6), rgb)
         out.append(np.dstack([c[..., 2], c[..., 1], c[..., 0], a[..., 0] * 255]).clip(0, 255).round().astype(np.uint8))
         if a.shape[0] == 1 and a.shape[1] == 1: break
         H, W = a.shape[:2]
@@ -48,6 +51,7 @@ def mips(rgba):
         h2, w2 = H // fy, W // fx
         a = a[:h2 * fy, :w2 * fx].reshape(h2, fy, w2, fx, 1).mean(axis=(1, 3))
         pc = pc[:h2 * fy, :w2 * fx].reshape(h2, fy, w2, fx, 3).mean(axis=(1, 3))
+        rgb = rgb[:h2 * fy, :w2 * fx].reshape(h2, fy, w2, fx, 3).mean(axis=(1, 3))
     return out
 
 def dxt5(rgba):
@@ -86,6 +90,8 @@ if __name__ == '__main__':
         for ref, png in zip(pairs[0::2], pairs[1::2]):
             text = -1; packed = ref.startswith('dxt5:')
             if packed: ref = ref[5:]
+            keep = ref.startswith('keep:')                # (its colour kept under its clear texels: see mips)
+            if keep: ref = ref[5:]
             if ref.startswith('text') and ':' in ref[4:8]:
                 n, ref = ref[4:].split(':', 1); text = int(n)
             elif ref.startswith('faded:'):
@@ -102,7 +108,7 @@ if __name__ == '__main__':
                 ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
             w, h, fmt, hsh = ref_hash(ref)
             im = np.asarray(Image.open(png).convert('RGBA'))
-            levels = [dxt5(im)] if packed else mips(im)
+            levels = [dxt5(im)] if packed else mips(im, keep)
             f.write(struct.pack('<3IQi3I', w, h, fmt, hsh, text, im.shape[1], im.shape[0], len(levels) | (0x100 if packed else 0)))
             for l in levels: f.write(l.tobytes())
             print(f'{ref}: {w}x{h} format {fmt} hash {hsh:016x} -> {png} {im.shape[1]}x{im.shape[0]}, ' + ('DXT5' if packed else f'{len(levels)} levels'))

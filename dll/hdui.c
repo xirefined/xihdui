@@ -92,6 +92,11 @@ void hdui_canvas_size(UINT *w, UINT *h);
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
 static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
+/* "Replace with distance": the window titled "Distance", xirange's distance in place of its numbers and arrows, while
+ * xirange shares one (g_xr_text: its text, "" for none; read at each Present, see trow_frame) */
+static int g_net_dist; static char g_xr_text[24]; static DWORD g_xr_c;
+static int net_dist(void) { return g_net_dist && g_xr_text[0]; }
+static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's numbers and arrows */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
  * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
@@ -154,8 +159,7 @@ static unsigned g_tt_frame = ~0u;                /* the frame the row was last d
 static float g_tw[4]; static unsigned g_tw_frame = ~0u;
 static float g_twc[4]; static unsigned g_twc_frame = ~0u;
 static int g_tw_live;
-static int g_ta_live; static float g_ta[4], g_ta_top;   /* the window above being moved; the top of the stack moved */
-static unsigned g_tw_grew = ~0u;                  /* the frame the Target window last grew in */
+static int g_ta_live; static float g_ta[4];        /* the window above it being moved up */
 static float g_tw_ny, g_tw_ny_prev;               /* the name's lowest letter top, below the window's top (0: none) */
 static float g_twc_ny; static int g_twc_target;   /* the same for the window being drawn; its title was "Target" */
 static void help_frame(void);
@@ -2011,8 +2015,10 @@ static int macro_fullname(int n) {
 
 /* The network window's title ("Network", its letters from the title sheet) as another word: the word's letters, in
  * the font's own spacing, centred where the game centred its own. Returns the run's new length. */
+static int g_net_retitled;                       /* the run being drawn is the network window's title, retitled */
 static int net_retitle(int n) {
     static const char game[] = "Network";
+    g_net_retitled = 0;
     if (n != 7 || !net_area(g_run[0].v)) return n;
     for (int i = 0; i < n; i++) if (g_run[i].g < 0 || g_gl[g_run[i].g].set != SET_TITLE || g_gl[g_run[i].g].cp != (unsigned char)game[i]) return n;
     const elem_t *f = &g_run[0], *l = &g_run[n - 1];
@@ -2030,7 +2036,7 @@ static int net_retitle(int n) {
     int gn = -1;                                 /* the title's 'n': a space is half its width */
     for (int i = 0; i < g_ngl && gn < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == 'n') gn = i;
     float space = gn >= 0 ? g_gl[gn].cw * sx * 0.55f : 0;
-    for (const char *c = g_net_title; *c && m < MAXRUN; c++) {
+    for (const char *c = net_dist() ? "Distance" : g_net_title; *c && m < MAXRUN; c++) {
         if (*c == ' ') { pen += space > 0 ? space : 3.0f; continue; }
         int gi = -1;
         for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == (unsigned char)*c) gi = i;
@@ -2047,7 +2053,7 @@ static int net_retitle(int n) {
         e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
         pen = x1;
     }
-    g_retitled = m > 0; g_title_cx = (gl + gr) * 0.5f;
+    g_retitled = m > 0; g_title_cx = (gl + gr) * 0.5f; g_net_retitled = m > 0;
     return m;
 }
 
@@ -2063,12 +2069,12 @@ static int target_title(int n) {
  * pixel over the one before), size s: its cells end at right, on baseline bl, from the title's vertex tm (its colour
  * the text's). Built right to left, as the game draws a menu's numbers, so it is laid out from its right end.
  * Returns the run's length; *start: its left end. */
-static int target_text_build(float s, float right, float bl, vtx_t tm, float *start) {
+static int target_text_build(const char *text, float s, float right, float bl, vtx_t tm, float *start) {
     float pen = right;
     int m = 0, g0 = -1;                          /* (set 0's '0': a space is half its width) */
     for (int i = 0; i < g_ngl && g0 < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == '0') g0 = i;
-    for (int c = (int)strlen(g_tt_text) - 1; c >= 0 && m < MAXRUN; c--) {
-        unsigned ch = (unsigned char)g_tt_text[c];
+    for (int c = (int)strlen(text) - 1; c >= 0 && m < MAXRUN; c--) {
+        unsigned ch = (unsigned char)text[c];
         if (ch == ' ') { pen -= g0 >= 0 ? (g_gl[g0].cw / 2) * s * 0.5f : 2 * s; continue; }
         int gi = -1;                             /* (a letter's cell; else a punctuation mark's: the period) */
         for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == ch) gi = i;
@@ -2080,13 +2086,15 @@ static int target_text_build(float s, float right, float bl, vtx_t tm, float *st
         float sx = (float)(G->cw / 2) / G->cw * s, sy = (float)(G->ch / 2) / G->ch * s;
         float x1 = pen, x0 = pen - G->cw * sx, y0 = bl - G->base * sy, y1 = y0 + G->ch * sy;
         float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
+        if (G->kind == K_PUNCT) { x0 += 1; x1 += 1; }   /* (a period a pixel on, onto the digits after it: its narrow
+                                                         * cell left a gap there) */
         e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
         e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
         e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = v1;
         e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
         *start = x0;
         pen = x0 + (G->kind == K_CELL ? s : 0);  /* (the game's cells overlap by a pixel: "Olden" in the same window;
-                                                  * a period's narrow cell does not) */
+                                                  * the period, moved a pixel on, keeps the digits before it where they were) */
     }
     return m;
 }
@@ -2096,9 +2104,24 @@ static int target_text_run(float left, float right, float bl, vtx_t tm) {
     DWORD a = g_tt_c >> 24, r = (g_tt_c >> 16) & 255, gg = (g_tt_c >> 8) & 255, b = g_tt_c & 255;
     tm.c = a << 24 | (r >> 1) << 16 | (gg >> 1) << 8 | b >> 1;   /* (the game's text colours: 0x80 is full) */
     float start = right;
-    int m = target_text_build(1, right, bl, tm, &start);
-    if (m && start < left && right > left) m = target_text_build((right - left) / (right - start), right, bl, tm, &start);
+    int m = target_text_build(g_tt_text, 1, right, bl, tm, &start);
+    if (m && start < left && right > left) m = target_text_build(g_tt_text, (right - left) / (right - start), right, bl, tm, &start);
     for (int i = 0; i < m; i++) for (int k = 0; k < 4; k++) g_run[i].v[k].x += left - start;
+    return m;
+}
+/* "Replace with distance": xirange's distance in the network window, where its numbers were (net_place: the middle
+ * below its title line), a size and a half of the names' letters times the numbers' size setting, narrower if it
+ * would not fit; fading with the window as the numbers would (netfade) */
+static int net_dist_run(vtx_t tm) {
+    float ax, ay, wx, wy;
+    const float *b = nbox();
+    if (!b || !net_place(&ax, &ay, &wx, &wy)) return 0;
+    DWORD a = (DWORD)((g_xr_c >> 24) * net_alpha()), r = (g_xr_c >> 16) & 255, gg = (g_xr_c >> 8) & 255, bb = g_xr_c & 255;
+    tm.c = a << 24 | (r >> 1) << 16 | (gg >> 1) << 8 | bb >> 1;
+    float s = 1.5f * g_net_size, start = 0, room = b[2] - b[0] - 12;
+    int m = target_text_build(g_xr_text, s, 0, wy + 4.5f * s, tm, &start);
+    if (m && -start > room && room > 0) { s *= room / -start; m = target_text_build(g_xr_text, s, 0, wy + 4.5f * s, tm, &start); }
+    for (int i = 0; i < m; i++) for (int k = 0; k < 4; k++) g_run[i].v[k].x += wx + start * 0.5f - start;
     return m;
 }
 
@@ -2213,7 +2236,8 @@ static void flush_impl(IDirect3DDevice8 *d) {
         }
         tt = g_tw_live && g_tt_text[0];
     }
-    if (g_canvas_pass && g_net_title[0]) n = net_retitle(n);
+    int netd = 0;                                /* (the network window's title, the distance to draw after it) */
+    if (g_canvas_pass && (g_net_title[0] || net_dist())) { n = net_retitle(n); netd = g_net_retitled && net_dist(); }
     if (g_canvas_pass) n = macro_fullname(n);
     int ref = -1;                               /* a sheet cell to measure the name's scale and baseline by */
     for (int i = 0; i < n && ref < 0; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) ref = i;
@@ -2376,7 +2400,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
             (net_inside(nl, nt, nr, nb, 0.5f) || (g_run[0].v[0].c >> 24) == 0x90))   /* (its title is the title sheet's) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
-            if (!g_net_show || fa <= 0) goto done;
+            if (!net_shown() || fa <= 0) goto done;
             if (fa < 1) for (int i = 0; i < n; i++) for (int v = 0; v < 4; v++) fade_c(&g_run[i].v[v].c, fa);
             float ax, ay, wx, wy;
             if (net_moving() && net_place(&ax, &ay, &wx, &wy)) {
@@ -2456,6 +2480,11 @@ done:
     float tt_bl = g_tw[1] + (g_tw_ny_prev > 0 ? g_tw_ny_prev : 12) + 11;
     if (tt && (g_nrun = target_text_run(g_tw[0] + 5, g_tw[2] - 5, tt_bl, tt_v)) > 0) {
         g_run_dir = -1; g_why = "distance row";
+        flush_impl(d);
+        g_tt_frame = g_frame;
+    }
+    if (netd && (g_nrun = net_dist_run(tt_v)) > 0) {   /* the distance in the network window, after its title */
+        g_run_dir = -1; g_why = "distance (network window)";
         flush_impl(d);
         g_tt_frame = g_frame;
     }
@@ -2682,8 +2711,11 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
  * borders, corners, the shading at the sides, the title, the name) go up a row, and the corners and the shading, which
  * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). The
  * name's letters go up wherever they start (a long name's second line starts lower; its lowest top is noted for the
- * next frame's distance row, under it). A window drawn after it, stacked right above it in its column (the spell's
- * MP cost and recast, 2 above its top), goes up a row whole, and so does one stacked above that. */
+ * next frame's distance row, under it). The windows stacked right above it in its column last frame (the spell's
+ * MP cost and recast, 2 above its top, drawn before it or after it), and any stacked above those, go up a row whole. */
+#define MAXCOL 8
+static float g_col[MAXCOL][4]; static int g_ncol;        /* this frame's windows in its column (their backgrounds) */
+static float g_above[MAXCOL][4]; static int g_nabove;    /* last frame's stacked above it */
 static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
     float x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[2].y, w = x1 - x0, h = y1 - y0;
     if (w > 100 && w < 130 && h > 38 && h < 50) {
@@ -2695,16 +2727,25 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
     /* the game's letters in this window (kept if its title is "Target"): their lowest top, from the window's top */
     int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 27;
     if (name) g_twc_ny = fmaxf(g_twc_ny, y0 - g_twc[1]);
+    int grows = g_tt_text[0] && g_tw_frame != ~0u && g_frame - g_tw_frame <= 1;
+    /* the wedges either side (the window's height, against its sides): a pixel in, against the red frame (the
+     * window's background showed between them), grown or not */
+    float wdx = 0;
+    if (g_tw_frame != ~0u && g_frame - g_tw_frame <= 1 && w < 16 && fabsf(y0 - b[1]) < 0.6f && fabsf(y1 - b[3]) < 0.6f)
+        wdx = fabsf(x1 - b[0]) < 0.6f ? 1 : fabsf(x0 - b[2]) < 0.6f ? -1 : 0;
+    for (int i = 0; i < 4; i++) c[i].x += wdx;
     if (!g_tw_live) {
-        /* a window above it: its background (as wide as it, in its column) ending 2 above the stack's top */
-        if (g_tw_grew == g_frame && !g_ta_live && fabsf(x0 - b[0]) < 0.6f && fabsf(x1 - b[2]) < 0.6f && h > 16 && fabsf(y1 + 2 - g_ta_top) < 2.5f) {
-            g_ta[0] = x0; g_ta[1] = y0; g_ta[2] = x1; g_ta[3] = y1; g_ta_top = y0; g_ta_live = 1;
-        } else if (g_ta_live && (x0 < g_ta[0] - 14 || x1 > g_ta[2] + 14 || y0 < g_ta[1] - 20 || y1 > g_ta[3] + 4 || y0 > g_ta[3] + 1 || !(y0 == y0)))
+        /* a window in its column (a background as wide as it, not its own): noted; one stacked above it last frame
+         * goes up a row, each piece drawn from its background on inside it */
+        int col = grows && fabsf(x0 - b[0]) < 0.6f && fabsf(x1 - b[2]) < 0.6f && h > 16 && fabsf(y0 - b[1]) > 0.6f;
+        if (col && g_ncol < MAXCOL) { g_col[g_ncol][0] = x0; g_col[g_ncol][1] = y0; g_col[g_ncol][2] = x1; g_col[g_ncol][3] = y1; g_ncol++; }
+        if (g_ta_live && (x0 < g_ta[0] - 14 || x1 > g_ta[2] + 14 || y0 < g_ta[1] - 20 || y1 > g_ta[3] + 4 || y0 > g_ta[3] + 1 || !(y0 == y0)))
             g_ta_live = 0;
+        for (int i = 0; col && !g_ta_live && i < g_nabove; i++)
+            if (fabsf(y0 - g_above[i][1]) < 0.6f && fabsf(y1 - g_above[i][3]) < 0.6f) { memcpy(g_ta, g_above[i], sizeof g_ta); g_ta_live = 1; }
         if (g_ta_live) { for (int i = 0; i < 4; i++) c[i].y -= TROW_H; return c; }
-        if (!g_tt_text[0] || g_tw_frame == ~0u || g_frame - g_tw_frame > 1 || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f ||
-            fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
-        g_tw_live = 1; g_tw_grew = g_frame; g_ta_top = b[1]; g_ta_live = 0;
+        if (!grows || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f || fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return wdx ? c : q;
+        g_tw_live = 1;
     } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 20 || y1 > b[3] + 4 || y0 > b[3] + 1) {
         g_tw_live = 0;                            /* (an icon in the title row starts 10 above the top: a player's
                                                    * "?"; the window under it starts 2 below the bottom) */
@@ -2722,7 +2763,7 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
             for (int i = 0; i < 4; i++) { f[i].v = v; f[i].c = q[2 + (i & 1)].c; f[i].y = i < 2 ? y1 - TROW_H : y1; }
             ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, f, sizeof(vtx_t));
         }
-    } else return q;
+    } else return wdx ? c : q;
     return c;
 }
 
@@ -2738,10 +2779,19 @@ typedef struct {
 static void trow_frame(void) {
     static HANDLE map; static const volatile xr_block_t *blk; static unsigned tries;
     static uint32_t last; static double changed;
-    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0;
+    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0; g_xr_text[0] = 0;
+    /* the windows stacked above the Target window this frame, each 2 above the one below, for the next */
+    g_nabove = 0;
+    for (float top = g_tw[1]; g_nabove < MAXCOL; ) {
+        int k = -1;
+        for (int i = 0; i < g_ncol && k < 0; i++) if (fabsf(g_col[i][3] + 2 - top) < 2.5f) k = i;
+        if (k < 0) break;
+        memcpy(g_above[g_nabove++], g_col[k], sizeof g_col[k]); top = g_col[k][1];
+    }
+    g_ncol = 0;
     if (g_twc_target) g_tw_ny = g_twc_ny;
     g_tw_ny_prev = g_tw_ny; g_tw_ny = 0; g_twc_target = 0; g_twc_ny = 0;
-    if (!g_trow_on) return;
+    if (!g_trow_on && !g_net_dist) return;
     if (!blk) {                                  /* (xirange not loaded yet: looked for again every second or so) */
         if (tries++ % 60) return;
         char name[48]; snprintf(name, sizeof name, "Local\\xirange_%lu", GetCurrentProcessId());
@@ -2763,7 +2813,8 @@ static void trow_frame(void) {
     if (b.frame != last) { last = b.frame; changed = t; }
     if (t - changed > 500 || !(b.flags & 1) || !b.t_index) return;
     b.t_text[23] = 0;
-    snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb;
+    snprintf(g_xr_text, sizeof g_xr_text, "%s", b.t_text); g_xr_c = b.t_argb;
+    if (g_trow_on && !g_net_dist) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
 }
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
@@ -3174,7 +3225,7 @@ game:
                 return D3D_OK;
             }
             float fa = net_alpha();
-            if (!g_net_show || !g_net_arrows || fa <= 0) return D3D_OK;
+            if (!net_shown() || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
             float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
             vtx_t c[8];
@@ -3201,7 +3252,7 @@ game:
                 }
                 n = 8;
             }
-            if (!g_net_show || net_moving()) {
+            if (!net_shown() || net_moving()) {
                 float ax, ay, wx, wy;
                 net_seen(X0, X1, Y0, Y1);
                 if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
@@ -3407,7 +3458,7 @@ game:
             }
         }
     }
-    if (g_canvas_pass && (!g_net_show || net_moving() || g_net_fade) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+    if (g_canvas_pass && (!net_shown() || net_moving() || g_net_fade) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
         const vtx_t *q = data;
         D3DSURFACE_DESC td;
@@ -3415,7 +3466,7 @@ game:
         if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) &&
             (net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) || net_arrow_piece(q)) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
-            if (!g_net_show || !g_net_arrows || net_alpha() <= 0) return D3D_OK;
+            if (!net_shown() || !g_net_arrows || net_alpha() <= 0) return D3D_OK;
             net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
             if (!net_moving() || !net_place(&ax, &ay, &wx, &wy)) { ax = wx = q[0].x; ay = wy = q[0].y; }   /* (at their own size: where the game put them) */
             vtx_t c[4];
@@ -4344,7 +4395,11 @@ EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_ti
 /* "Distance in the Target window" (the distance row, see g_trow_on): on or off */
 EXPORT void hdui_targetrowon(int on) { g_trow_on = on != 0; }
 
-/* frames since the distance row was last drawn (0 or 1: drawn; more: not, so xirange draws its own) */
+/* "Replace with distance" in the network window (see g_net_dist): on or off */
+EXPORT void hdui_netdist(int on) { g_net_dist = on != 0; }
+
+/* frames since the distance was last drawn, in its row or the network window (0 or 1: drawn; more: not, so
+ * xirange draws its own) */
 EXPORT unsigned hdui_targetrow(void) { return g_tt_frame == ~0u ? ~0u : g_frame - g_tt_frame; }
 
 /* retired (xirange 0.1's text in the title row, now the distance row): kept so an older xirange still loads; never

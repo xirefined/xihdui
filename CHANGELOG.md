@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.14.6 (2026-10-28)
+
+- A Distance tab in the settings, with "In the Target window" (it was in Menus).
+- Network tab: "Replace with distance". The window is titled "Distance" and shows xirange's distance in place of its
+  numbers and arrows (centred, at the numbers' size setting), while xirange shares one; the Target window then has
+  no distance row. `replay_cap.exe ... netdist=on targetrow=<text>`.
+- The distance's period sits a pixel on, against the digits after it (its narrow cell left a gap there); the
+  digits keep their spacing.
+- The windows stacked above the Target window (the spell's MP cost and recast) go up with it when drawn before it
+  too: they were left where they were, clipped by the grown window. Those stacked above it last frame go up, in
+  whatever order they are drawn.
+- The Target window's wedges sit a pixel in, against its red frame: the window's background showed between them.
+- The red triangles beside "Locked" (and the submenu triangles) are xihdui's at last: their texture is also the title
+  screen letters' sheet ("wordtool", set 7), whose picture came first and still had the game's triangles. The two
+  are one picture now (the letters', with the triangles pasted in). They have hard edges and no dark outline, with
+  their fill's colour under their clear texels (`keep:` in `build_textures.py`): the game draws them unblended,
+  alpha tested.
+
 ## 0.14.5 (2026-10-28)
 
 - Menus, windows and the chat log were not HD (only the names were) after loading in Port Bastok: the game draws a

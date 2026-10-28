@@ -217,9 +217,6 @@ core.settings = {
     { key = 'macronames', group = 'Menus', label = 'Full macro names', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_macronames(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'whole, from your macro files, narrowed to fit' or 'as the game cuts them'; end },
-    { key = 'targetrow', group = 'Menus', label = 'Distance in the Target window', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_targetrowon(v == 'on' and 1 or 0); end,
-      words = function (v) return v == 'on' and 'on (xirange\'s, under the name; the window a row taller)' or 'off'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
@@ -236,6 +233,10 @@ core.settings = {
     { key = 'promptkey', group = 'Button hints', label = 'Keyboard key', default = 'keycap', check = check_promptkey,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return v == 'keycap' and 'a Numpad + keycap' or 'the game\'s +'; end },
+    -- Distance: xirange's distance to the target, drawn by xihdui
+    { key = 'targetrow', group = 'Distance', label = 'Distance in the Target window', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_targetrowon(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'on (under the name; the window a row taller)' or 'off (xirange draws its own)'; end },
     -- Network: the window at the top right
     { key = 'netwindow', group = 'Network', label = 'Network window', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_netwindow(v == 'on' and 1 or 0); end,
@@ -243,6 +244,9 @@ core.settings = {
     { key = 'nettitle', group = 'Network', label = 'Network window title', default = 'game', check = check_title,
       apply = function (lib, v) lib.hdui_nettitle(v == 'game' and '' or v); end,
       words = function (v) return v == 'game' and 'Network, as in the game' or ('"%s"'):format(v); end },
+    { key = 'netdist', group = 'Network', label = 'Replace with distance', default = 'off', check = check_onoff,
+      apply = function (lib, v) lib.hdui_netdist(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'on (titled Distance, xirange\'s distance in place of the numbers)' or 'off'; end },
     { key = 'nettext', group = 'Network', label = 'Network numbers', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_net(-1, v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
@@ -263,13 +267,13 @@ for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.ch
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
 core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', barstyle = 'glass', shape = 'game', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
-core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Network' };
+core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Distance', 'Network' };
 -- the order the window shows a group's settings in, where it differs from the table's: in Menus, behaviour, then the
 -- look, then spacing
 core.order = {
     Names = { 'namemode', 'size', 'spacing', 'shape', 'top' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
-    Menus = { 'helpscroll', 'winspeed', 'macronames', 'targetrow', 'cursorstyle', 'barstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'barstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): hdui on, or another setting's value
 local NEEDS = {
@@ -293,6 +297,7 @@ core.group_notes = {
     ['Damage numbers'] = 'The numbers that pop up in battle.',
     Menus = 'Menus, party list, status windows, clock, map.',
     ['Button hints'] = 'The button shown for a hint\'s "+" ("+ : Sort").',
+    Distance = 'xirange\'s distance to your target, drawn by xihdui.',
     Network = 'The Network window at the top right.',
 };
 

@@ -51,7 +51,7 @@ static void make_canvas(void) {
 static void free_canvas(void) {
     IDirect3DDevice8_SetTexture(dev, 0, NULL);
     IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;
-    if (effect) IDirect3DTexture8_Release(effect); effect = NULL;
+    if (effect) { IDirect3DTexture8_Release(effect); effect = NULL; }
 }
 
 static void frame(void) {
@@ -399,7 +399,7 @@ int main(int argc, char **argv) {
         CHECK(t == (IDirect3DBaseTexture8 *)(keeps ? canvas : stripes), "state block captured with the shadow, applied: GetTexture gives the game its canvas (or, keeping no textures, what it bound)");
         IDirect3DDevice8_DeleteStateBlock(dev, tok);
         IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;   /* (no unbind first) */
-        if (effect) IDirect3DTexture8_Release(effect); effect = NULL;
+        if (effect) { IDirect3DTexture8_Release(effect); effect = NULL; }
         IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(bbz);
         pp = pp0;
         hr = IDirect3DDevice8_Reset(dev, &pp);

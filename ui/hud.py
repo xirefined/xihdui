@@ -171,9 +171,17 @@ def triangle(sh, p, back, top, bot, tip, edge=0.5):
     col = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
     # the back column: one texel wide, its inner side softened over a third of a texel
     w = np.clip((1 - np.abs(X - back)) / 0.33, 0, 1)[..., None]
-    rgba = layers((out, fill * 0.5), (inner, fill * (1 - w) + col * w))
+    # hard edged: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole (a dark
+    # stepped outline); the edge's colour also runs out under the clear texels, so filtering at the edge finds it,
+    # not black
+    edge_c = fill                                            # (no darker edge: drawn hard, it showed as a stepped outline)
+    rgb = np.where((inner >= 0.5)[..., None], fill * (1 - w) + col * w, np.broadcast_to(edge_c, w.shape[:2] + (3,)))
+    rgba = np.dstack([rgb, (out >= 0.5).astype(np.float32)])
     sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
     sh.put(rgba, x0, y0)
+    K = sh.K                                                 # (put leaves clear texels black: the edge's colour there)
+    r = sh.a[int(round((y0 + 0.5) * K)):int(round((y1 - 0.5) * K)), int(round((x0 + 0.5) * K)):int(round((x1 - 0.5) * K))]
+    r[r[..., 3] == 0, :3] = edge_c
 
 def icons(p, sh):
     triangle(sh, p, 253, 82.0, 94.0, (243.0, 88.0))           # left

@@ -1,7 +1,7 @@
 --[[
 * hdui_ui - the settings window (/xh opens it), in tabs: General (on or off, presets), Names (names, near walls,
 * damage numbers), Text (letter spacing, symbols, words), Menus (look, motion), Button hints,
-* Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
+* Distance, Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
 * tooltip, a sentence a line. Changes apply at once and are saved. Drawn with Ashita's imgui binding; `imgui` is
 * passed in so the window can be tested with a stand-in (tests\test_ui.lua). Laid out and worded as
 * minimapnative's window is (/mmn), so the two read alike.
@@ -67,6 +67,8 @@ local TIPS = {
     nettext = 'The % and the S and R numbers.',
     netarrows = 'The green arrows beside the numbers.',
     netfade = 'Shown only while the window is, fading with it. Off: always shown, as in the game.',
+    targetrow = 'Under the target\'s name; the window grows a row. Off: xirange draws its own.',
+    netdist = 'Titled Distance, with xirange\'s distance in place of the numbers. The Target window then has no distance row.',
 };
 -- what a letter-spacing setting covers (its label's tooltip)
 local SPACING_TIPS = {
@@ -317,15 +319,17 @@ ui.TABS = {
         { title = 'Look', keys = { { 'cursorstyle', 'Menu cursor' }, { 'barstyle', 'HP/MP bars' }, { 'pills', 'Button shading' } } },
         { title = 'Motion', keys = { { 'winspeed', 'Window animation speed' }, { 'helpscroll', 'Help line scroll' } } },
         { title = 'Macro palette', keys = { { 'macronames', 'Full macro names' } } },
-        { title = 'Target window', keys = { { 'targetrow', 'Distance (xirange)' } } },
     } },
     { name = 'Button hints', note = 'The button shown for a hint\'s "+", such as "+ : Sort".', sections = {
         { title = 'Which to show', keys = { { 'prompts', 'Show' } } },
         { title = 'Controller', keys = { { 'promptstyle', 'Style' }, { 'promptbutton', 'Button' } } },
         { title = 'Keyboard', keys = { { 'promptkey', 'Key' } } },
     } },
+    { name = 'Distance', note = 'xirange\'s distance to your target (in xirange: "Controlled by xihdui").', sections = {
+        { title = 'Where', keys = { { 'targetrow', 'In the Target window' } } },
+    } },
     { name = 'Network', note = 'The Network window at the top right.', sections = {
-        { title = 'Window', keys = { { 'netwindow', 'Show the Network window' }, { 'nettitle', 'Title' } } },
+        { title = 'Window', keys = { { 'netwindow', 'Show the Network window' }, { 'nettitle', 'Title' }, { 'netdist', 'Replace with distance' } } },
         { title = 'Numbers and arrows', keys = { { 'nettext', 'Numbers' }, { 'netarrows', 'Arrows' }, { 'netsize', 'Size' },
                                                  { 'netfade', 'Fade with the window' } } },
     } },
