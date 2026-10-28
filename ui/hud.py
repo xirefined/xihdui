@@ -154,38 +154,30 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
     m = poly(S * n, x0, y0, w, h, pts)
     return m.reshape(h * S, n, w * S, n).mean((1, 3))
 
-def triangle(sh, p, back, top, bot, tip, edge=0.5):
-    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: an even
-    fill, one darker column along the back, and the slanted sides' edge half as bright as the fill (the game's
-    sides are half-covered texels over black); every edge smoothed"""
+def triangle(sh, p, back, top, bot, tip):
+    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), in the game's fill, with
+    no darker back column (drawn at either edge of its quad, it made the pair look unlike) and no darker edge. Hard
+    edged: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole (a stepped
+    outline); the fill's colour runs on under the clear texels, so filtering at the edge finds it, not black."""
     S = sh.S; x0, x1 = min(back, tip[0]) - 1, max(back, tip[0]) + 1; y0, y1 = top - 1, bot + 1
     W, H = int(x1 - x0), int(y1 - y0)
     out = poly_aa(S, x0, y0, W, H, [(back, top), tip, (back, bot)])
-    d = 1 if tip[0] > back else -1
-    L = tip[0] - back; hh = (bot - top) / 2
-    k = edge * np.hypot(L, hh) / hh                          # the tip moves in this far for an edge `edge` wide
-    inner = poly_aa(S, x0, y0, W, H, [(back, top + edge * np.hypot(L, hh) / L), (tip[0] - d * k, tip[1]), (back, bot - edge * np.hypot(L, hh) / L)])
-    X, Y = grid(S, x0, y0, W, H)
-    ix0, ix1 = (back + 2, back + 6) if d > 0 else (back - 6, back - 2)     # the fill, clear of the edges and column
+    hh = (bot - top) / 2
+    ix0, ix1 = (back + 2, back + 6) if tip[0] > back else (back - 6, back - 2)   # the fill, clear of the edges
     fill = mean_rgb(p, ix0, int(top + hh) - 2, ix1, int(top + hh) + 2)
-    col = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
-    # the back column: one texel wide, its inner side softened over a third of a texel
-    w = np.clip((1 - np.abs(X - back)) / 0.33, 0, 1)[..., None]
-    # hard edged: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole (a dark
-    # stepped outline); the edge's colour also runs out under the clear texels, so filtering at the edge finds it,
-    # not black
-    edge_c = fill                                            # (no darker edge: drawn hard, it showed as a stepped outline)
-    rgb = np.where((inner >= 0.5)[..., None], fill * (1 - w) + col * w, np.broadcast_to(edge_c, w.shape[:2] + (3,)))
-    rgba = np.dstack([rgb, (out >= 0.5).astype(np.float32)])
+    rgba = np.dstack([np.broadcast_to(fill, out.shape + (3,)), (out >= 0.5).astype(np.float32)])
     sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
     sh.put(rgba, x0, y0)
-    K = sh.K                                                 # (put leaves clear texels black: the edge's colour there)
+    K = sh.K                                                 # (put leaves clear texels black: the fill's colour there)
     r = sh.a[int(round((y0 + 0.5) * K)):int(round((y1 - 0.5) * K)), int(round((x0 + 0.5) * K)):int(round((x1 - 0.5) * K))]
-    r[r[..., 3] == 0, :3] = edge_c
+    r[r[..., 3] == 0, :3] = fill
 
 def icons(p, sh):
-    triangle(sh, p, 253, 82.0, 94.0, (243.0, 88.0))           # left
+    """the submenu triangles: the right-pointing one drawn, the left one its mirror image (the red pair beside "Locked"
+    are these two, side by side, so they must match)"""
     triangle(sh, p, 243, 95.0, 107.0, (253.0, 101.0))         # right
+    K = sh.K                                                  # left: rows 95-107 mirrored about x 248 into rows 82-94
+    sh.a[82 * K:94 * K, 242 * K:254 * K] = sh.a[95 * K:107 * K, 242 * K:254 * K][:, ::-1]
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------

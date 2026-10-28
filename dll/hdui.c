@@ -95,6 +95,8 @@ static int g_net_fade;                           /* the numbers and arrows only 
 /* "Replace with distance": the window titled "Distance", xirange's distance in place of its numbers and arrows, while
  * xirange shares one (g_xr_text: its text, "" for none; read at each Present, see trow_frame) */
 static int g_net_dist; static char g_xr_text[24]; static DWORD g_xr_c;
+static int g_net_dist_run;                       /* drawing the distance in it now */
+static int g_run_centre_dot;                     /* the run being drawn is a distance: its period centred */
 static int net_dist(void) { return g_net_dist && g_xr_text[0]; }
 static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's numbers and arrows */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
@@ -1043,6 +1045,10 @@ enum { SET_SMALL = 2, SET_TITLE = 4, SET_LABELS = 5, SET_INFO = 6, SET_MACRO = 7
 /* (7: the macro book's buttons, on the labels' sheet at half size, in the menus' own font) */
 #define SMALL_SHAPES_GAME(set) ((set) == SET_SMALL)
 static glyph_t g_gl[1024]; static int g_ngl;
+/* each glyph's ink in its letter layer, in the bottom band of its letters (its baseline up a quarter of the way to its
+ * top, where a period sits: italic letters lean, so their ink higher up says little about the gap to one): the first
+ * column and one past the last (atlas pixels from its left; l >= r: none), measured as the atlas is loaded */
+static int16_t g_inkl[sizeof g_gl / sizeof g_gl[0]], g_inkr[sizeof g_gl / sizeof g_gl[0]];
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 /* controller face buttons in the menu font (make_glyph_atlas.py PROMPTS: codepoint 0xF7A0 + button: A, B, X, Y,
@@ -2086,15 +2092,13 @@ static int target_text_build(const char *text, float s, float right, float bl, v
         float sx = (float)(G->cw / 2) / G->cw * s, sy = (float)(G->ch / 2) / G->ch * s;
         float x1 = pen, x0 = pen - G->cw * sx, y0 = bl - G->base * sy, y1 = y0 + G->ch * sy;
         float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
-        if (G->kind == K_PUNCT) { x0 += 1; x1 += 1; }   /* (a period a pixel on, onto the digits after it: its narrow
-                                                         * cell left a gap there) */
         e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
         e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
         e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = v1;
         e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
         *start = x0;
         pen = x0 + (G->kind == K_CELL ? s : 0);  /* (the game's cells overlap by a pixel: "Olden" in the same window;
-                                                  * the period, moved a pixel on, keeps the digits before it where they were) */
+                                                  * a period's narrow cell does not; it is centred when laid out) */
     }
     return m;
 }
@@ -2254,6 +2258,27 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
+        /* the distance's period: a pixel of space either side of its ink, the digits after it drawn in to it (the
+         * letter spacing, set for words, left it standing apart; and a 1's ink starts well into its advance) */
+        for (int i = 0; g_run_centre_dot && i < n; i++) {
+            if (gd[i] < 0 || g_gl[gd[i]].cp != '.') continue;
+            int l = -1, r = -1;
+            for (int j = 0; j < n; j++) {
+                if (j == i || gd[j] < 0) continue;
+                if (px[j] < px[i] && (l < 0 || px[j] > px[l])) l = j;
+                if (px[j] > px[i] && (r < 0 || px[j] < px[r])) r = j;
+            }
+            if (l < 0 || r < 0 || g_inkl[gd[i]] >= g_inkr[gd[i]] || g_inkl[gd[l]] >= g_inkr[gd[l]] || g_inkl[gd[r]] >= g_inkr[gd[r]]) continue;
+            #define INK_L(j) (px[j] + (g_inkl[gd[j]] - g_gl[gd[j]].ox) / g_R * es[j])   /* (the letter's own ink) */
+            #define INK_R(j) (px[j] + (g_inkr[gd[j]] - g_gl[gd[j]].ox) / g_R * es[j])
+            float out = (INK_L(i) - INK_R(l)) - 1;
+            px[i] -= out;
+            float in = (INK_L(r) - INK_R(i)) - 1;
+            for (int j = 0; j < n; j++) if (j != i && gd[j] >= 0 && px[j] > px[i]) px[j] -= in;
+            if (g_net_dist_run) for (int j = 0; j < n; j++) px[j] += (out + in) * 0.5f;   /* (centred as it was) */
+            #undef INK_L
+            #undef INK_R
+        }
         /* (without the art: the game's letters where the game put them, but for the network window's (its options:
          * hidden, renamed, scaled, which hdui draws) and a hint's button, below) */
         int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
@@ -2396,8 +2421,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float nl = 1e9f, nr = 0, nt = 1e9f, nb = -1e9f;
         for (int i = 0; i < n; i++) { nl = fminf(nl, g_run[i].v[0].x); nr = fmaxf(nr, g_run[i].v[1].x); nt = fminf(nt, g_run[i].v[0].y); nb = fmaxf(nb, g_run[i].v[2].y); }
         /* (in the window below its title, or, the window not drawn, known by their alpha) */
-        if (g_canvas_pass && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE &&
-            (net_inside(nl, nt, nr, nb, 0.5f) || (g_run[0].v[0].c >> 24) == 0x90))   /* (its title is the title sheet's) */ {
+        if (g_canvas_pass && !g_net_dist_run && net_area(g_run[0].v) && g_gl[g_run[ref].g].set != SET_TITLE &&
+            (net_inside(nl, nt, nr, nb, 0.5f) || (g_run[0].v[0].c >> 24) == 0x90))   /* (its title is the title sheet's; the
+                                                                                     * distance xihdui draws in it is not a number) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
             if (!net_shown() || fa <= 0) goto done;
@@ -2480,12 +2506,12 @@ done:
     float tt_bl = g_tw[1] + (g_tw_ny_prev > 0 ? g_tw_ny_prev : 12) + 11;
     if (tt && (g_nrun = target_text_run(g_tw[0] + 5, g_tw[2] - 5, tt_bl, tt_v)) > 0) {
         g_run_dir = -1; g_why = "distance row";
-        flush_impl(d);
+        g_run_centre_dot = 1; flush_impl(d); g_run_centre_dot = 0;
         g_tt_frame = g_frame;
     }
     if (netd && (g_nrun = net_dist_run(tt_v)) > 0) {   /* the distance in the network window, after its title */
         g_run_dir = -1; g_why = "distance (network window)";
-        flush_impl(d);
+        g_net_dist_run = g_run_centre_dot = 1; flush_impl(d); g_net_dist_run = g_run_centre_dot = 0;
         g_tt_frame = g_frame;
     }
 }
@@ -3910,6 +3936,15 @@ static int load_glyphs(const char *path) {
         if (FAILED(IDirect3DTexture8_LockRect(g_atlas, l, &lr, NULL, 0))) { fclose(f); return -15; }
         size_t got = 0;
         for (uint32_t y = 0; y < lh; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 2, lw, f);
+        for (int i = 0; l == 0 && i < g_ngl; i++) {   /* each glyph's ink near its baseline: columns over a quarter */
+            const glyph_t *G = &g_gl[i];
+            g_inkl[i] = 1; g_inkr[i] = 0;                /* (none) */
+            for (int x = 0; x < G->is[2] && G->is[0] + x < (int)lw; x++)
+                for (int y = (int)(G->oy * 0.75f); y < G->is[3] && y <= (int)G->oy + 1 && G->is[1] + y < (int)lh; y++) {
+                    const uint8_t *px = (const uint8_t *)lr.pBits + (G->is[1] + y) * lr.Pitch + (G->is[0] + x) * 2;
+                    if (px[1] > 0x40) { if (g_inkl[i] > g_inkr[i]) g_inkl[i] = (int16_t)x; g_inkr[i] = (int16_t)(x + 1); break; }
+                }
+        }
         IDirect3DTexture8_UnlockRect(g_atlas, l);
         if (got != (size_t)lw * lh) { fclose(f); return -16; }
     }

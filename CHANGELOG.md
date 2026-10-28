@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.7 (2026-10-28)
+
+- "Replace with distance" showed only the title with a Network numbers size other than 1: the code that sizes the
+  window's numbers took the distance for them and hid it (the numbers being off). The distance is not a number.
+- The distance's period: a pixel of space either side of its ink, measured from the letters' own ink near the
+  baseline (each glyph's, read from the atlas at load), the digits after it drawn in. The letter spacing had left it
+  standing apart ("12 . 19"), and a 1's ink starts well into its advance. Replaces 0.14.6's pixel nudge.
+- The two triangles beside "Locked" are mirror images: one drawn, the other copied from it, with no darker back
+  column (drawn at either edge of its quad, it made the pair look unlike).
+
 ## 0.14.6 (2026-10-28)
 
 - A Distance tab in the settings, with "In the Target window" (it was in Menus).
