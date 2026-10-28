@@ -31,6 +31,7 @@
 #include <string.h>
 #include <math.h>
 #include "hdmath.h"
+#include "crashrec.h"
 
 #define EXPORT __declspec(dllexport)
 #define SLOT(m) (offsetof(IDirect3DDevice8Vtbl, m) / sizeof(void *))
@@ -638,6 +639,7 @@ static void read_bb(IDirect3DDevice8 *d) {
 void hdui_before_reset(void);              /* hdui.c: drop what it holds; the device's state is about to be cleared */
 void hdui_after_reset(UINT bb_w);          /* hdui.c: the new back buffer width */
 static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS *pp) {
+    cr_note(CR_RESET, NULL, 0, 0);
     PASS(Reset_t, Reset, self, pp);
     if (!g_active) return ORIG(Reset_t, Reset, self, pp);
     hdui_before_reset();
@@ -668,6 +670,7 @@ typedef HRESULT(__stdcall *EndSB_t)(IDirect3DDevice8 *, DWORD *);
 static void *g_sb_snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
 static int g_sb_snapped;
 static HRESULT __stdcall hk_BeginStateBlock(IDirect3DDevice8 *self) {
+    cr_note(CR_BEGINSB, NULL, 0, 0);
     PASS(BeginSB_t, BeginStateBlock, self);
     if (g_active) { memcpy(g_sb_snap, g_vtbl, sizeof g_sb_snap); g_sb_snapped = 1; }
     HRESULT hr = ORIG(BeginSB_t, BeginStateBlock, self);
@@ -675,6 +678,7 @@ static HRESULT __stdcall hk_BeginStateBlock(IDirect3DDevice8 *self) {
     return hr;
 }
 static HRESULT __stdcall hk_EndStateBlock(IDirect3DDevice8 *self, DWORD *tok) {
+    cr_note(CR_ENDSB, NULL, 0, 0);
     PASS(EndSB_t, EndStateBlock, self, tok);
     g_sb_rec = 0;
     HRESULT hr = ORIG(EndSB_t, EndStateBlock, self, tok);

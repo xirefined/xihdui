@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.40
+
+- A crash recorder (`dll\crashrec.c`), for crashes that leave nothing behind (the game crashed at login on 10-26 and
+  10-27 inside DXVK's d3d8.dll, at the same place, with no dump). hdui keeps a ring of its last 1024 events: the
+  textures bound (the game's and its own), the ones it lets go of and holds (with their counts), state blocks begun,
+  ended, captured, created and applied, render targets, presents and resets. On an access violation in d3d8.dll,
+  d3d9.dll or hdui itself, it writes once `addons\hdui\crashes\<time>.dmp` (a minidump) and `<time>.txt` (where,
+  the registers, the stack's return addresses, hdui's own textures and the ring), then lets the crash go on as before.
+  Nothing is written otherwise. Tested (`hdui_crashtest`).
+
 ## 0.12.39
 
 - hdui_targettext's text (xirange's distance) no longer covers an icon the game draws in the Target window's title

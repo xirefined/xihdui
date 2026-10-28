@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "hdmath.h"
+#include "crashrec.h"
 #include <stddef.h>
 #include <ctype.h>
 #include <stdarg.h>
@@ -182,6 +183,10 @@ static int g_smooth_art = 1;                 /* menu art on the canvas filtered 
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
 
+/* a texture hdui lets go of, noted for the crash recorder (with the count left) */
+static ULONG rel(void *t) { ULONG n = IDirect3DBaseTexture8_Release((IDirect3DBaseTexture8 *)t); cr_note(CR_RELEASE, t, n, 0); return n; }
+static ULONG hold(void *t) { ULONG n = IDirect3DBaseTexture8_AddRef((IDirect3DBaseTexture8 *)t); cr_note(CR_HOLD, t, n, 0); return n; }
+
 /* textures already found not to be the sheet (pointer cache, cleared now and then since pointers get reused) */
 #define NEG 4096
 static void *g_neg[NEG];
@@ -232,8 +237,8 @@ static int recognise(IDirect3DBaseTexture8 *b) {
     if (b == g_font) return 1;
     if (neg_has(b)) return 0;
     if (is_font(b)) {
-        if (g_font) IDirect3DBaseTexture8_Release(g_font);   /* the game made a new one */
-        g_font = b; IDirect3DBaseTexture8_AddRef(g_font);
+        if (g_font) rel(g_font);   /* the game made a new one */
+        g_font = b; hold(g_font);
         return 1;
     }
     neg_add(b);
@@ -375,7 +380,7 @@ static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     }
     g_rcache[k].t = b; g_rcache[k].w = d.Width; g_rcache[k].h = d.Height; g_rcache[k].fmt = d.Format; g_rcache[k].idx = idx;
     g_rslot[slot] = (int16_t)(k + 1);
-    if (idx >= 0) IDirect3DBaseTexture8_AddRef(b);
+    if (idx >= 0) hold(b);
     g_repl_idx = idx;
     return idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[idx].hd : NULL;
 }
@@ -385,14 +390,14 @@ static void rcache_tidy(void) {
     for (int i = 0; i < g_nrcache; i++) {
         if (g_rcache[i].idx >= 0) {
             ULONG c = IDirect3DBaseTexture8_AddRef(g_rcache[i].t); IDirect3DBaseTexture8_Release(g_rcache[i].t);
-            if (c <= 2 && g_rcache[i].t != g_tex0) { IDirect3DBaseTexture8_Release(g_rcache[i].t); continue; }
+            if (c <= 2 && g_rcache[i].t != g_tex0) { rel(g_rcache[i].t); continue; }
             g_rcache[n++] = g_rcache[i];
         }
     }
     g_nrcache = n;
 }
 static void rcache_release(void) {
-    for (int i = 0; i < g_nrcache; i++) if (g_rcache[i].idx >= 0) IDirect3DBaseTexture8_Release(g_rcache[i].t);
+    for (int i = 0; i < g_nrcache; i++) if (g_rcache[i].idx >= 0) rel(g_rcache[i].t);
     g_nrcache = 0;
 }
 
@@ -414,6 +419,7 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
             t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
+    cr_note(CR_BIND, t, 0, 0);
     return ORIG(SetTex_t, V_SETTEX)(self, 0, t);
 }
 
@@ -532,14 +538,15 @@ static void cap_up(D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT strid
  * something in its place nothing else does, and the game may release its own reference meanwhile (stage 0 is bound
  * again, the GetTexture hook hands it back, and uninstall rebinds it). */
 static void set_tex0(IDirect3DBaseTexture8 *t) {
-    if (t) IDirect3DBaseTexture8_AddRef(t);
-    if (g_tex0) IDirect3DBaseTexture8_Release(g_tex0);
+    if (t) hold(t);
+    if (g_tex0) rel(g_tex0);
     g_tex0 = t;
 }
 
 int hdui_canvas_recording(void);                    /* canvas.c: the game is recording a state block */
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
     /* (recording a state block: the game's texture as it is, never our sheet; see canvas.c's hk_SetTexture) */
+    cr_note(CR_SETTEX, tex, stage, 0);
     if (!g_active || g_soft || hdui_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
@@ -565,6 +572,7 @@ static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
 typedef HRESULT(__stdcall *CaptureSB_t)(IDirect3DDevice8 *, DWORD);
 typedef HRESULT(__stdcall *CreateSB_t)(IDirect3DDevice8 *, D3DSTATEBLOCKTYPE, DWORD *);
 static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok) {
+    cr_note(CR_CAPTURESB, g_bound0, tok, 0);
     if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
     FLUSH(self);
     ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
@@ -573,6 +581,7 @@ static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok)
     return hr;
 }
 static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLOCKTYPE type, DWORD *tok) {
+    cr_note(CR_CREATESB, g_bound0, type, 0);
     if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
     FLUSH(self);
     ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
@@ -584,6 +593,7 @@ static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLO
 /* a state block sets states and textures without going through the setters: draw what is held first, then see what
  * stage 0 holds now (a block recorded while swapped holds our sheet: the game's is still the one it meant) */
 static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token) {
+    cr_note(CR_APPLYSB, NULL, token, 0);
     if (!g_active || g_soft) return ORIG(ApplySB_t, V_APPLYSB)(self, token);
     cap("B %lu\n", (unsigned long)token);
     FLUSH(self);
@@ -603,6 +613,7 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
 }
 
 static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSurface8 *rt, IDirect3DSurface8 *z) {
+    cr_note(CR_SETRT, rt, 0, 0);
     if (!g_active || g_soft) return ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
@@ -1323,7 +1334,7 @@ static void emit_cand(IDirect3DDevice8 *d) {
     g_have_cand = 0; g_in_flush = 1;
     draw_icon(d, g_cand_tex, g_cand_aref, g_cand, 0, 0);
     ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
-    IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL;
+    rel(g_cand_tex); g_cand_tex = NULL;
     g_in_flush = 0;
 }
 /* States the game changes while a run of glyphs is held. Around every menu glyph the game turns alpha blending off
@@ -1372,7 +1383,7 @@ static void sync(IDirect3DDevice8 *d) {
     g_npend = 0;
 }
 static void release_run(int n) {
-    for (int i = 0; i < n; i++) if (g_run[i].tex) { IDirect3DBaseTexture8_Release(g_run[i].tex); g_run[i].tex = NULL; }
+    for (int i = 0; i < n; i++) if (g_run[i].tex) { rel(g_run[i].tex); g_run[i].tex = NULL; }
 }
 
 /* The names the settings hide (Names shown: the addon sends the names of the players or NPCs to hide, or all), by
@@ -2405,6 +2416,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         g_stats_runs++;
     }
 done:
+    cr_note(CR_BIND, g_bound0, 0, 1);
     ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
     after_draw(d, s);
     release_run(n);
@@ -3552,6 +3564,7 @@ static void wfx_frame(void) {
 EXPORT void hdui_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    cr_note(CR_PRESENT, NULL, g_frame, 0);
     /* (off, frames still counted: nothing noted "this frame" before hdui was turned off looks current when it is
      * turned on again) */
     if (!g_active || g_soft) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
@@ -3576,8 +3589,8 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     if ((g_frame & 255) == 0 && g_font && g_tex0 != g_font) {
         /* only our reference left (the game released its sheet): let it go too */
         ULONG n = IDirect3DBaseTexture8_AddRef(g_font);
-        IDirect3DBaseTexture8_Release(g_font);
-        if (n <= 2) { IDirect3DBaseTexture8_Release(g_font); g_font = NULL; }
+        rel(g_font);
+        if (n <= 2) { rel(g_font); g_font = NULL; }
     }
     if ((g_frame & 255) == 128) rcache_tidy();
     /* textures found not to be the sheet: forget them now and then, as their addresses get reused (only while the
@@ -3791,7 +3804,22 @@ EXPORT int hdui_old_copies(void) { return g_old_stuck; }
 
 /* dev: the game's IDirect3DDevice8; atlas: hdui_sheet.bin; glyphs: hdui_glyphs.bin (NULL: no relayout).
  * Returns 0, or a negative error. */
+/* the crash report's line on hdui's own textures */
+static void cr_state(char *o, size_t n) {
+    int k = snprintf(o, n, "frame %u, stage 0: the game's %p, bound %p; sheet %p, HD sheet %p, atlas %p, preview %p; %d replacements, %d cached:",
+                     g_frame, (void *)g_tex0, (void *)g_bound0, (void *)g_font, (void *)g_hd, (void *)g_atlas, (void *)g_prev, g_nrepl, g_nrcache);
+    for (int i = 0; i < g_nrcache && k > 0 && (size_t)k < n - 32; i++)
+        if (g_rcache[i].idx >= 0) k += snprintf(o + k, n - k, " %p=%d", (void *)g_rcache[i].t, g_rcache[i].idx);
+}
+/* the crash recorder's files, written now (0 none; 1 the dump, 2 the report): a test */
+EXPORT int hdui_crashtest(void) { return cr_write(NULL, "test"); }
+
 EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
+    {                                            /* the crash recorder, its files beside the atlas (the addon's folder) */
+        char dir[MAX_PATH]; snprintf(dir, sizeof dir, "%s", atlas ? atlas : "");
+        char *sl = strrchr(dir, '\\'); if (sl) *sl = 0; else dir[0] = 0;
+        cr_install(dir, cr_state);
+    }
     if (g_dev) return -1;
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
@@ -3838,6 +3866,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
 /* Returns 0, or 1 when another hook had been installed on top of ours: then nothing is unhooked (that would cut it
  * out); our hooks and the canvas just pass everything through until the next install. */
 EXPORT int hdui_uninstall(void) {
+    cr_uninstall();
     if (!g_dev) return -1;
     wfx_apply(0);                                  /* (the game's Window Effect as it was) */
     state_write(0);

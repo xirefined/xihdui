@@ -353,6 +353,10 @@ int main(int argc, char **argv) {
             /* Names shown: a name the list hides is not drawn (no run laid out), one it does not is; "all" hides any */
             void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "hdui_hidenames");
             CHECK(hidenames != NULL, "hdui_hidenames exported");
+            /* the crash recorder: its dump and report written (here: beside the atlas, in crashes\) */
+            int (*crashtest)(void) = (void *)GetProcAddress(m, "hdui_crashtest");
+            int cw = crashtest ? crashtest() : 0;
+            CHECK(cw == 3, "the crash recorder writes its minidump and its report (%d)", cw);
             if (hidenames) {
                 const char *lists[3] = { "Shantotto\nZ", "Shantotto", "" };
                 int all[3] = { 0, 0, 1 }, want[3] = { 0, 1, 0 };
