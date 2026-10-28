@@ -205,7 +205,7 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 Pieces by tier: S 0, A 20, B 23, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-28, hdui 0.14.2.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-28, hdui 0.14.3.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -239,7 +239,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Menu buttons (pills) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 95 |  |
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
 | B | Menu cursor (six frames; faithful and crystal styles) | drawn | fitted to Square Enix's (from your install, not shipped); its fine detail the game's, enlarged |  | code | 62 | on purpose: crystal style: light and glints added; decided: as is for now (2026-10-27): may be reworked later |
-| B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
+| B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 77 | decided: redrawn as the game's shading (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |

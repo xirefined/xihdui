@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3 (2026-10-28)
+
+- The submenu triangles (and the red ones beside "Locked") redrawn as the game's: an even fill, one darker column
+  along the back, the slanted sides half as bright as the fill, every edge smoothed. They had a gradient darkening
+  toward the back, a black outline, and hard, stepped edges.
+
 ## 0.14.2 (2026-10-28)
 
 - The distance row: with an icon in the Target window's title row (a player's), the window stopped growing at the

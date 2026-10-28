@@ -149,29 +149,29 @@ def edge_rgb(p, x0, y0, x1, y1):
     return a[..., :3][m].mean(0) / 255 if m.any() else DARK
 
 # --- triangles (the icons sheet) -----------------------------------------------------------------------------------
-def triangle(sh, p, back, top, bot, tip, edge=0.4):
-    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y): the game's fill (lighter
-    at the top), darker toward the back in a smooth gradient, a dark edge on the slanted sides"""
+def poly_aa(S, x0, y0, w, h, pts, n=4):
+    """poly, its edges smoothed (drawn n times finer, averaged)"""
+    m = poly(S * n, x0, y0, w, h, pts)
+    return m.reshape(h * S, n, w * S, n).mean((1, 3))
+
+def triangle(sh, p, back, top, bot, tip, edge=0.5):
+    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: an even
+    fill, one darker column along the back, and the slanted sides' edge half as bright as the fill (the game's
+    sides are half-covered texels over black); every edge smoothed"""
     S = sh.S; x0, x1 = min(back, tip[0]) - 1, max(back, tip[0]) + 1; y0, y1 = top - 1, bot + 1
     W, H = int(x1 - x0), int(y1 - y0)
-    out = poly(S, x0, y0, W, H, [(back, top), tip, (back, bot)])
+    out = poly_aa(S, x0, y0, W, H, [(back, top), tip, (back, bot)])
     d = 1 if tip[0] > back else -1
     L = tip[0] - back; hh = (bot - top) / 2
     k = edge * np.hypot(L, hh) / hh                          # the tip moves in this far for an edge `edge` wide
-    inner = poly(S, x0, y0, W, H, [(back, top + edge * np.hypot(L, hh) / L), (tip[0] - d * k, tip[1]), (back, bot - edge * np.hypot(L, hh) / L)])
+    inner = poly_aa(S, x0, y0, W, H, [(back, top + edge * np.hypot(L, hh) / L), (tip[0] - d * k, tip[1]), (back, bot - edge * np.hypot(L, hh) / L)])
     X, Y = grid(S, x0, y0, W, H)
-    xs = slice(min(back, tip[0]) + 0, max(back, tip[0]))
-    ix0, ix1 = (back + 2, back + 6) if d > 0 else (back - 6, back - 2)     # the fill, clear of the edges and stripe
-    fill_top = mean_rgb(p, ix0, int(top + hh) - 3, ix1, int(top + hh))
-    fill_bot = mean_rgb(p, ix0, int(top + hh), ix1, int(top + hh) + 3)
-    t = np.clip((Y - top) / (bot - top), 0, 1)[..., None]
-    fill = fill_top * (1 - t) + fill_bot * t
-    stripe_c = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
-    # darker toward the back, in one smooth gradient along the whole triangle, back to tip (the game's one darker
-    # column at the back, enlarged, was a hard line)
-    w = (np.clip(1 - np.abs(X - back) / abs(L), 0, 1) ** 2 * 0.9)[..., None]
-    fill = fill * (1 - w) + stripe_c * w
-    rgba = layers((out, DARK), (inner, fill))
+    ix0, ix1 = (back + 2, back + 6) if d > 0 else (back - 6, back - 2)     # the fill, clear of the edges and column
+    fill = mean_rgb(p, ix0, int(top + hh) - 2, ix1, int(top + hh) + 2)
+    col = mean_rgb(p, back if d > 0 else back - 1, int(top) + 1, back + 1 if d > 0 else back, int(bot) - 1)
+    # the back column: one texel wide, its inner side softened over a third of a texel
+    w = np.clip((1 - np.abs(X - back)) / 0.33, 0, 1)[..., None]
+    rgba = layers((out, fill * 0.5), (inner, fill * (1 - w) + col * w))
     sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
     sh.put(rgba, x0, y0)
 
