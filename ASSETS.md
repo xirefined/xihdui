@@ -63,6 +63,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
 | Kenney's Input Prompts (`builder\ui\prompts`, with their licence) | CC0 |
 | The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
+| The HD security token and the PlayOnline logo (`builder\ui\art\token.png`, `playonline.png`) | Square Enix's (below) |
 | README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
 
 | Made on the player's PC (never shipped, never committed) | From |
@@ -82,8 +83,13 @@ The game's textures are read from its DAT files by their names (`tools\game_refs
 cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
 them to the graphics card. A few exist only in the game's memory (the big font's sheet, which the game builds; the
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
-in `hdui_harvest.txt`), and the next build uses it. Two pieces come from pictures the project's author supplied and
-are never in a release: the security token and the PlayOnline logo keep the game's art there.
+in `hdui_harvest.txt`), and the next build uses it.
+
+Two pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
+product pictures on its support site, and a larger copy of the PlayOnline logo. Both are Square Enix's; xihdui is
+free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for either to be
+taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from
+the pictures when they are in `fonts\out\ref`).
 
 `tools\assetcheck.py` scores each HD asset against the game's, at the game's size (the Match column below).
 
@@ -128,7 +134,7 @@ Words used in the "made" column:
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by hdui on an even ring, a little smaller and apart |
-| The PlayOnline logo | provided | a larger copy of the logo supplied by the project's author, its trademark sign left out, white with the game's dark edge |
+| The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |
 | GEO and RUN (on a second sheet) | font | Rockwell Bold; the Japanese option labels around them enlarged |
 | Everything else on the sheet | enlarged | |
 
@@ -168,7 +174,7 @@ Words used in the "made" column:
 | "Prev" and "Next" (the parts sheet's lettering) | font | Monotype Corsiva, light letters with a thin dark outline as the compass letters, each word fitted to the game's word's box (`ui\hud.py` prev_next) |
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The rest of the small icon sheet (nation crests, GM sign, mentor leaf, ...) | enlarged | |
-| Security token (the title screen's "Secured") | provided | two product pictures of the token supplied by the project's author (not shipped, read from `fonts\out\ref`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
+| Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
 
 ## Fonts
@@ -221,14 +227,14 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW) | installed font | no | 100 (font) |  |
 | A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Rockwell Bold Italic, Rockwell Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 91 (font) |  |
 | A | Male and female signs on the window title sheet | font | Segoe UI Symbol (Microsoft) | installed font | no | n/a |  |
-| A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's) supplied by the project's author |  | no | 7 | decided: as is (2026-10-27) |
+| A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Rockwell Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 94 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
-| A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's) supplied by the project's author |  | no | 80 | decided: as is (2026-10-27) |
+| A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | n/a |  |
 | B | The fraction slash (33/50) | drawn | a stroke as thick as the digits' stems |  | code | n/a |  |
 | B | The four "Downloading data" dots | drawn | discs at the game's centres, sizes and shade |  | code | n/a |  |

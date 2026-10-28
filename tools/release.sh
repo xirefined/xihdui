@@ -4,10 +4,13 @@
 #   xihdui.lua, hdui_core.lua, hdui_ui.lua, xihdui-<version>.dll    the addon and its DLL (xihdui's own code, MIT)
 #   build.cmd, builder/                                             the build: its Python scripts, Kenney's Input Prompts
 #                                                                   (CC0) and the marbled glass ball (CC BY 3.0)
+#                                                                   and the HD security token and PlayOnline logo
+#                                                                   (Square Enix's, ui/art: ASSETS.md)
 #   fonts/README.txt                                                where a player may put font files instead of
 #                                                                   installing them
 #   README.md, ASSETS.md, TECHNICAL.md, LICENSE
-# Nothing made from the game's files or from a font: each player's build.cmd makes those (README.md, ASSETS.md).
+# Nothing else made from the game's files, nothing from a font: each player's build.cmd makes those (README.md,
+# ASSETS.md).
 # The zip is checked for anything that must not be in it (a .bin, a .tex, a font, fonts/out) before it is kept.
 # Then, on Windows: powershell -File tools\release_test.ps1 (unzips it into a clean folder and builds there).
 #   bash tools/release.sh

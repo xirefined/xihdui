@@ -1,6 +1,8 @@
 """The security token on the title screen (the "Secured" mark: a 64x64 sheet, the token in its top half, texels
-0-63 by 1-29, drawn at about half opacity and doubled) in HD, from two pictures of the token the user supplied
-(Square Enix's product pictures: not committed, read from fonts\\out\\ref like the game's own files). The first, a
+0-63 by 1-29, drawn at about half opacity and doubled) in HD, from two pictures of the token (Square Enix's
+product pictures, from its support site's security token FAQ: not committed, read from fonts\\out\\ref like the
+game's own files). Its result is committed and shipped as ui\\art\\token.png, which a build without the pictures
+uses. The first, a
 front view with its LCD empty, is the token; a red arrow drawn across it (a label's pointer) is covered with the
 same place in the second (a larger view with a number on its LCD and a phone behind it), scaled and moved onto
 the first where they match best. The flat background is taken away, and the silver end of its stub and the key

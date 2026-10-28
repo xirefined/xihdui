@@ -1,5 +1,5 @@
 """Everything on the window title sheet (menu2fon) besides the title letters, drawn again for HD: the PlayOnline logo
-(from a larger copy of it, playonline.png beside the reference sheet, when there is one), the four dots of
+(from a larger copy of it, ui\\art\\playonline.png), the four dots of
 "Downloading data" (and other waits), the male and female signs, the two sets of rank letters
 (J E F G D ?) and the italic digits beside them, and the job and race abbreviations with their digits, slash and
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
@@ -258,12 +258,11 @@ elif __name__ == '__main__':
             disc[..., :3] *= np.where(m[..., None] > 0.5, min(1.0, shade / FILL), 1.0)
             sh.put(disc, cx - n / 2, cy - n / 2)
         done.append('the four dots')
-    # the PlayOnline logo: the larger copy's shape (its trademark sign left out), fitted to the game's, white with
-    # the game's dark edge
-    logo = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'playonline.png')
+    # the PlayOnline logo: the larger copy's shape (ui\art\playonline.png: its trademark sign left out, cropped),
+    # fitted to the game's, white with the game's dark edge
+    logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art', 'playonline.png')
     if os.path.exists(logo):
         la = np.asarray(Image.open(logo).convert('RGBA')).astype(np.float32)[..., 3] / 255
-        la[47:, 232:] = 0                                   # the TM, below the e's right end
         ys, xs = np.nonzero(la > 0.05)
         la = la[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         x0, y0, x1, y1 = ink_box(A, 0, 19, 0, 72)

@@ -18,7 +18,7 @@ small pictures stretched to fit. No game file is changed.
 
 ## Requirements
 
-- Windows, with [Ashita v4](https://www.ashitaxi.com/)
+- [Ashita v4](https://www.ashitaxi.com/)
 - [Python](https://www.python.org/downloads/) 3.10 or later, for the one-time build (below)
 - Some fonts: the build tells you which, and every one but one has a free choice
 
@@ -44,6 +44,14 @@ fonts you chose last time, and reloads xihdui when it's done.
 
 A few of the game's pictures (the chat log's letters, some window pieces) only exist while the game runs. xihdui
 saves each one the first time you see it and tells you; type `/xh build` then to make their HD versions.
+
+**Linux, Steam Deck and macOS:** it uses nothing Windows-only beyond what Ashita itself needs, so it should work
+wherever Ashita v4 runs, including under Wine, Proton or CrossOver. It hasn't been tested there yet; if you try it,
+please say how it went in an [issue](https://github.com/petreman/xihdui/issues). To build there, either install
+Windows Python inside the game's Wine prefix and run `build.cmd` as above (`/xh build` then works too), or run your
+system's Python 3 (with numpy and Pillow) on the builder directly, from the addon folder:
+`python3 builder/tools/build.py --game <the game folder in the prefix> --install . --work build`. The build only
+looks for installed fonts in Windows' font folders, so put the font files in the addon's `fonts` folder.
 
 ## Fonts
 
@@ -86,11 +94,13 @@ Use it at your own risk.
 - **Code: AI-written.** All of xihdui's code was written by Claude (Anthropic's Claude Code), directed, checked in
   game and approved by the project's author.
 - **Art: no AI image generation, no AI upscaling.** Every picture is made by that code from human-made sources:
-  fonts, the game's own art (read from your install, never shipped), and pictures people made and licensed. Each
+  fonts, the game's own art (read from your install), and pictures people made. The release ships two of Square
+  Enix's pictures ready-made, the security token and the PlayOnline logo; the rest of the game's art is never
+  shipped. Each
   piece is rated and checked against the game's own; the details are in [ASSETS.md](ASSETS.md).
 
 ## Licence and credits
 
 MIT (see [LICENSE](LICENSE)), by petreman. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage
-(CC BY 3.0). What ships and what is built on your PC, with every source: [ASSETS.md](ASSETS.md). How xihdui works,
+(CC BY 3.0). The security token and PlayOnline logo are Square Enix's. What ships and what is built on your PC, with every source: [ASSETS.md](ASSETS.md). How xihdui works,
 how to build it from source and how it is tested: [TECHNICAL.md](TECHNICAL.md).

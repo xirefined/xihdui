@@ -243,10 +243,13 @@ def run(a):
         pairs += [ref('buttons'), U('buttons')]
         if tb: pairs += [ref('titlebutton'), U('titlebutton')]
     photos = [w('ref', 'token_photo.jpg'), w('ref', 'token_photo2.jpg')]
-    if hasref('token') and all(os.path.exists(p) for p in photos):     # the security token: from pictures the user supplied
-        if not fresh([U('token')], [uip('securetoken'), ref('token')] + photos):
+    token = os.path.join(here, '..', 'ui', 'art', 'token.png')          # the security token, made from Square Enix's
+    if hasref('token') and all(os.path.exists(p) for p in photos):     # pictures by ui\securetoken.py; with them
+        if not fresh([U('token')], [uip('securetoken'), ref('token')] + photos):   # beside the refs it is made again
             py(uip('securetoken'), ref('token'), *photos, U('token'))
         pairs += [ref('token'), U('token')]
+    elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
+        pairs += [ref('token'), token]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
         py(uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
         pairs += [ref('icons128'), U('icons128')]

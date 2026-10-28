@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.8 (2026-10-28)
+
+- A release ships the HD security token and the PlayOnline logo ready-made (`ui\art\token.png`,
+  `ui\art\playonline.png`, Square Enix's: ASSETS.md); a player's build used to leave both as the game's. A
+  developer's build still makes the token again from the pictures in `fonts\out\ref` when they are there.
+
 ## 0.14.7 (2026-10-28)
 
 - "Replace with distance" showed only the title with a Network numbers size other than 1: the code that sizes the
@@ -758,7 +764,7 @@ Tools
 ## 0.8.59
 
 - The title screen's security token ("Secured") in HD: from the token's own product pictures (supplied, not
-  committed: `fonts\outef	oken_photo.jpg` and `token_photo2.jpg`), its LCD empty, without its key ring, the
+  committed: `fonts\out\ref\token_photo.jpg` and `token_photo2.jpg`), its LCD empty, without its key ring, the
   label's arrow drawn across the first picture covered from the second (fitted onto it), its edge smooth
   (`ui\securetoken.py`).
 
