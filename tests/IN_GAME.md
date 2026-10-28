@@ -12,6 +12,16 @@ show the same screen, with a note of what ended each run of letters. (`/xh log` 
 - `/xh` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
   reload.
 
+## A release's build (0.14.0: tools\release_test.ps1 covers it up to the game)
+
+- With no HD files in the addon folder: `/addon load xihdui` says the files are not built yet and changes nothing.
+- `/xh build`: a window opens and builds (asking only for fonts not chosen yet); when it ends xihdui says so and
+  reloads itself, now in HD. A build that fails leaves its window open and xihdui says it stopped.
+- After the first load with `hdui_harvest.txt` there: open the chat log, a window of type 1 and 3 (Config), stand on
+  the title screen and the character list: xihdui says it saved the game's textures (`ref\bigfont.tex`, the
+  windows' pieces). `/xh build` again: the chat log and those windows then in HD.
+- Files built by an older version: a note at load to build again.
+
 ## Names (a town: many players and NPCs)
 
 - Names are sharp at all distances; outlines are whole (no flat edges at the sides).

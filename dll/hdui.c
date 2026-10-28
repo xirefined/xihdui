@@ -346,11 +346,28 @@ static double now_ms(void) {
 /* the counter now, for times measured from a moment kept as a counter value (help_since) */
 static int64_t now_ticks(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!g_qpf.QuadPart) { QueryPerformanceFrequency(&g_qpf); g_q0 = t; } return t.QuadPart; }
 
+/* the textures to save for the next build when the game binds them (hdui_harvest.txt, tools\game_refs.py: those
+ * only in the game's memory, as the big font's sheet), each saved once to <dir>\<name>.tex */
+typedef struct { uint32_t w, h, fmt; uint64_t hash; char name[32]; int done; } want_t;
+static want_t g_want[32];
+static int g_nwant;
+static char g_want_dir[MAX_PATH];
+static int save_tex(IDirect3DTexture8 *tx, const char *path);
+static void harvest(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d, uint64_t h) {
+    for (int i = 0; i < g_nwant; i++) {
+        want_t *w = &g_want[i];
+        if (w->done || w->w != d->Width || w->h != d->Height || w->fmt != (uint32_t)d->Format || w->hash != h) continue;
+        char path[MAX_PATH];
+        CreateDirectoryA(g_want_dir, NULL);
+        snprintf(path, sizeof path, "%s\\%s.tex", g_want_dir, w->name);
+        w->done = save_tex(t, path) == 0 ? 1 : 2;      /* (tried once either way) */
+    }
+}
 static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b);
 static IDirect3DBaseTexture8 *replacement(IDirect3DBaseTexture8 *b) { g_t_repl++; return replacement_impl(b); }
 static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     g_repl_idx = -1;
-    if (!g_nrepl || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
+    if ((!g_nrepl && !g_nwant) || !b || IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return NULL;
     D3DSURFACE_DESC d;
     if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)b, 0, &d))) return NULL;
     int slot = RSLOT(b), at = g_rslot[slot] - 1;
@@ -363,11 +380,13 @@ static IDirect3DBaseTexture8 *replacement_impl(IDirect3DBaseTexture8 *b) {
     for (int i = at + 1; i < g_nrcache; i++)        /* (the same address again, another texture now: a later entry) */
         if (g_rcache[i].t == b && g_rcache[i].w == d.Width && g_rcache[i].h == d.Height && g_rcache[i].fmt == (uint32_t)d.Format)
             { g_repl_idx = g_rcache[i].idx; return g_rcache[i].idx >= 0 ? (IDirect3DBaseTexture8 *)g_repl[g_rcache[i].idx].hd : NULL; }
-    int idx = -1, cand = 0;
+    int idx = -1, cand = 0, wanted = 0;
     for (int i = 0; i < g_nrepl; i++) if (g_repl[i].w == d.Width && g_repl[i].h == d.Height && g_repl[i].fmt == (uint32_t)d.Format) cand = 1;
-    if (cand && d.Pool != D3DPOOL_DEFAULT) {
+    for (int i = 0; i < g_nwant; i++) if (!g_want[i].done && g_want[i].w == d.Width && g_want[i].h == d.Height && g_want[i].fmt == (uint32_t)d.Format) wanted = 1;
+    if ((cand || wanted) && d.Pool != D3DPOOL_DEFAULT) {
         uint64_t h = tex_hash((IDirect3DTexture8 *)b, &d);
         g_stats_repl_checked++; g_repl_last_hash = h;
+        if (wanted) harvest((IDirect3DTexture8 *)b, &d, h);
         for (int i = 0; i < g_nrepl && idx < 0; i++)
             if (g_repl[i].w == d.Width && g_repl[i].h == d.Height && g_repl[i].fmt == (uint32_t)d.Format && g_repl[i].hash == h) idx = i;
     }
@@ -473,15 +492,18 @@ static void dump_tex(IDirect3DBaseTexture8 *t) {
     for (int i = 0; i < g_ndumped; i++) if (g_dumped[i] == t) return;
     if (g_ndumped == 2048) return;
     g_dumped[g_ndumped++] = t;
-    IDirect3DTexture8 *tx = (IDirect3DTexture8 *)t;
-    D3DSURFACE_DESC d;
-    if (FAILED(IDirect3DTexture8_GetLevelDesc(tx, 0, &d)) || d.Pool == D3DPOOL_DEFAULT || d.Width > 4096 || d.Height > 4096) return;
-    D3DLOCKED_RECT lr;
-    if (FAILED(IDirect3DTexture8_LockRect(tx, 0, &lr, NULL, D3DLOCK_READONLY))) return;
-    int dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT2 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT4 || d.Format == D3DFMT_DXT5;
-    uint32_t rows = dxt ? (d.Height + 3) / 4 : d.Height, hdr[5] = { d.Width, d.Height, (uint32_t)d.Format, (uint32_t)lr.Pitch, rows };
     char path[MAX_PATH];
     snprintf(path, sizeof path, "%s\\tex\\%p.tex", g_cap_dir, (void *)t);
+    save_tex((IDirect3DTexture8 *)t, path);
+}
+/* one texture's level 0 to a .tex (as dump_tex's): 0 when written */
+static int save_tex(IDirect3DTexture8 *tx, const char *path) {
+    D3DSURFACE_DESC d;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc(tx, 0, &d)) || d.Pool == D3DPOOL_DEFAULT || d.Width > 4096 || d.Height > 4096) return -1;
+    D3DLOCKED_RECT lr;
+    if (FAILED(IDirect3DTexture8_LockRect(tx, 0, &lr, NULL, D3DLOCK_READONLY))) return -1;
+    int dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT2 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT4 || d.Format == D3DFMT_DXT5;
+    uint32_t rows = dxt ? (d.Height + 3) / 4 : d.Height, hdr[5] = { d.Width, d.Height, (uint32_t)d.Format, (uint32_t)lr.Pitch, rows };
     FILE *f = fopen(path, "wb");
     if (f) {
         fwrite("HDTX", 1, 4, f); fwrite(hdr, 4, 5, f);
@@ -489,6 +511,7 @@ static void dump_tex(IDirect3DBaseTexture8 *t) {
         fclose(f);
     }
     IDirect3DTexture8_UnlockRect(tx, 0);
+    return f ? 0 : -1;
 }
 static void cap_tex(DWORD stage, IDirect3DBaseTexture8 *t) {
     if (!g_cap || g_own) return;
@@ -2629,6 +2652,15 @@ static int big_placed(float y0, float gx, float *nx) {
     return 1;
 }
 
+/* How much of a big-font row cut at its top by its window's clip is drawn (clip: how far, in screen px, the clip's top
+ * is below the row's; h: the row's height): whole while only the empty texels above its capitals are cut, then
+ * fading evenly as more of it goes, gone once two thirds are (only its tails would be left). Faded, not cut off at
+ * once: the chat log's top line, scrolling away a pixel at a time, popped out and back (it flickered). */
+static float big_fade(float clip, float h) {
+    float f = 1 - (clip / h - 0.15f) / (0.67f - 0.15f);
+    return f >= 1 ? 1 : f <= 0 ? 0 : f;
+}
+
 /* a big-font letter's tail below its window's clip (the bottom row): the viewport opened down while it is drawn,
  * put back after (g_tail_vp_set) */
 static D3DVIEWPORT8 g_tail_vp; static int g_tail_vp_set;
@@ -2714,13 +2746,14 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             /* (each letter sampled half an HD texel inside its cell: a letter whose ink reaches its cell's edge, the
              * g's bowl, does not show at the edge of its neighbour's quad, now that quads land anywhere) */
             if (!g_hdart) goto big_done;              /* (no art: the game's letter, as it is) */
-            /* a row the window's clip cuts into at its top (more than the empty texels above its capitals: the chat log as
-             * its window shrinks): not drawn at all, so its letters' tails, lower in the HD sheet, do not reach into the
-             * row below; a row with only its empty top clipped is the top visible line, and stays */
-            D3DVIEWPORT8 vp; int have_vp = 0;
+            /* a row the window's clip cuts into at its top (the chat log's top line as it scrolls away, or as its window
+             * shrinks): faded out as it goes (big_fade), so the tails left when only its lower part shows, lower in the
+             * HD sheet, never hang over the row below; a row with only its empty top clipped is the top visible line */
+            D3DVIEWPORT8 vp; int have_vp = 0; float fade = 1;
             if (g_big_hd) {
                 g_own++; have_vp = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
-                if (have_vp && (float)vp.Y - q[0].y > 0.4f * h) return D3D_OK;   /* (also one wholly above: drawn lower, its tails would show) */
+                if (have_vp) fade = big_fade((float)vp.Y - q[0].y, h);
+                if (fade <= 0) return D3D_OK;          /* (also one wholly above: drawn lower, its tails would show) */
             }
             /* a row inside the window's clip whose letter, drawn lower for its tail, reaches below it (the bottom row's
              * g, p, q): the clip opened down to the tail while it is drawn (a row the clip cuts into at its bottom
@@ -2743,6 +2776,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                     c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
                 }
                 c[i].x += shift; c[i].y += lift;
+                if (fade < 1) c[i].c = (c[i].c & 0xffffff) | (DWORD)((c[i].c >> 24) * fade) << 24;
             }
             data = c;
         big_done:;
@@ -2753,10 +2787,12 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
              * the font's spacing it moves with the line: to where the font's pen is after the letter before it, and
              * the letters after it keep the game's gap from it. */
             int k = bt_last;
-            if (g_big_hd) {                             /* (in a row cut at its top, as the row's letters: not drawn) */
+            float fade = 1;                             /* (in a row cut at its top, as the row's letters: faded) */
+            if (g_big_hd) {
                 D3DVIEWPORT8 vp;
                 g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
-                if (ok && (float)vp.Y - g_bt[k].y0 > 0.4f * g_bt[k].w) { g_bt_last = k; return D3D_OK; }
+                if (ok) fade = big_fade((float)vp.Y - g_bt[k].y0, g_bt[k].w);
+                if (fade <= 0) { g_bt_last = k; return D3D_OK; }
             }
             if (g_bt[k].code != BIG_ICON) {
                 float pen = g_bt[k].nx + big_step(g_bt[k].code, ' ', g_bt[k].w);
@@ -2764,9 +2800,12 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             }
             float shift = g_bt[k].nx - g_bt[k].gx;
             g_bt_last = k;
-            if (shift != 0) {
+            if (shift != 0 || fade < 1) {
                 static vtx_t c[4]; memcpy(c, q, sizeof c);
-                for (int i = 0; i < 4; i++) c[i].x += shift;
+                for (int i = 0; i < 4; i++) {
+                    c[i].x += shift;
+                    if (fade < 1) c[i].c = (c[i].c & 0xffffff) | (DWORD)((c[i].c >> 24) * fade) << 24;
+                }
                 data = c;
             }
         }
@@ -3944,6 +3983,33 @@ EXPORT int hdui_textures(const char *path) {
     fclose(f);
     return g_nrepl;
 }
+
+/* hdui_harvest.txt (tools\game_refs.py): the game's textures to save for the next build, '<name> <width> <height>
+ * <format> <hash in hex>' a line, each to <dir>\<name>.tex the first time the game binds it (one already there is
+ * left out). Returns how many are waited for; path NULL stops it. */
+EXPORT int hdui_harvest(const char *path, const char *dir) {
+    g_nwant = 0;
+    if (!path || !dir) return 0;
+    FILE *f = fopen(path, "r");
+    if (!f) return -1;
+    snprintf(g_want_dir, sizeof g_want_dir, "%s", dir);
+    char line[256];
+    while (g_nwant < (int)(sizeof g_want / sizeof g_want[0]) && fgets(line, sizeof line, f)) {
+        want_t w = { 0 };
+        unsigned long long h;
+        if (line[0] == '#' || sscanf(line, "%31s %u %u %u %llx", w.name, &w.w, &w.h, &w.fmt, &h) != 5) continue;
+        w.hash = h;
+        char have[MAX_PATH];
+        snprintf(have, sizeof have, "%s\\%s.tex", dir, w.name);
+        if (GetFileAttributesA(have) != INVALID_FILE_ATTRIBUTES) continue;
+        g_want[g_nwant++] = w;
+    }
+    fclose(f);
+    rcache_release();                                  /* (textures already looked at are looked at again) */
+    return g_nwant;
+}
+/* how many textures hdui_harvest has saved since it was given its list */
+EXPORT int hdui_harvested(void) { int n = 0; for (int i = 0; i < g_nwant; i++) n += g_want[i].done == 1; return n; }
 
 /* for the tests: out[3] = replacements bound, textures checked against them, the last hash computed (low 32 bits) */
 EXPORT void hdui_debug_repl(double *out) { out[0] = g_stats_repl; out[1] = g_stats_repl_checked; out[2] = (double)(uint32_t)g_repl_last_hash; out[3] = g_stats_repl_drawn; }

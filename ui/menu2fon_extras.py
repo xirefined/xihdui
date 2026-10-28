@@ -18,20 +18,13 @@ K = 4                # HD sheet texels per game texel
 SS = 4               # drawn at K*SS, then reduced
 AMAX = 136           # the game's opaque (its alpha is doubled when drawn)
 FILL, EDGE = 0.93, 0.06
-WIN = os.environ.get('WINDIR', r'C:\Windows') + '\\Fonts\\'
-USER = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Microsoft', 'Windows', 'Fonts') + '\\'
-
-def font_file(*names):
-    for n in names:
-        for d in (USER, WIN, os.path.join(here, '..', 'fonts', 'out', 'extfonts') + '\\'):
-            if os.path.exists(d + n): return d + n
-    return None
-
-ROCKB = font_file('ROCKB.TTF')
-SYM = font_file('seguisym.ttf')
-NIMB = font_file('NimbusSanL-Bold.ttf')
-NIMR = font_file('NimbusSanL-Regu.ttf')
-NIMBI = font_file('NimbusSanL-BoldItal.ttf')
+# the fonts chosen for the build (tools\fontroles.py), each None when there is none (that piece stays the game's)
+from fontroles import path as font_for
+ROCKB = font_for('abbrev')
+SYM = font_for('symbols')
+NIMB = font_for('labels')
+NIMR = font_for('regular')
+NIMBI = font_for('menu')
 
 S = K * SS
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.14.0 (2026-10-28)
+
+- A release you can install: `xihdui-<version>.zip` (`tools/release.sh`) holds the addon, the DLL and a builder,
+  nothing made from the game or from a font. The player runs `build.cmd` once (Python 3.10+ with numpy and Pillow;
+  no WSL, no MinGW): it makes the HD files from their own copy of the game and the fonts they choose, and puts them
+  in the addon folder. `/xh build` runs it from the game (with the fonts chosen last time) and reloads when done.
+- The fonts are chosen, part by part (`tools/fontroles.py`): the font xihdui is made with, a free alternative, another
+  font of the player's (untested), or none (that part keeps the game's letters). The build recommends what is
+  installed (the made-with font first). Font files may also go in the addon's `fonts\` folder. Kept in `fonts.json`.
+- The game's textures come from its DAT files (`tools/game_refs.py`: 26 of them, by name, byte for byte as a capture
+  saved them), not from captures. Those only in the game's memory (the big font's sheet, window pieces in a second
+  format, fastdxt's uncompressed copies) are saved by the DLL the first time the game binds them (`hdui_harvest`,
+  into `ref\`, listed in `hdui_harvest.txt`), for the next build.
+- Without its HD files xihdui changes nothing and says how to build them; files built by another version are still
+  read, with a note to build again (`hdui_build.txt`).
+- `fonts\build_all.ps1` runs the same build (`tools/build.py`), then the DLL and the tests: its output is unchanged
+  (checked: the same .bin files, byte for byte). `-MenuFont` is gone (`-Fonts ask` chooses the fonts again).
+- `tools/release_test.ps1`: the zip unzipped into an empty folder, built there with a given Python and only free fonts,
+  then the native tests on the result.
+- `tools/wrappers.ps1`: the native tests on every Direct3D 8 players use (Windows', DXVK, d3d8to9, dgVoodoo2 on
+  Direct3D 11 and 12), each printing which `d3d8.dll` ran. All pass. dgVoodoo's created `D3DSBT_ALL` state blocks
+  keep no textures (with or without xihdui), so the two state-block checks now expect what the device does by itself.
+- The README is for players (what it does, install, fonts, commands); how it works, the build, the layout and the
+  tests moved to TECHNICAL.md.
+- The chat log's top line fades out as it scrolls away, instead of vanishing in one frame (it flickered).
+
 ## 0.13.0 (2026-10-28)
 
 - Renamed **xihdui** (the suite's names: xiperf, xihdui, ximap, xirange). The addon is `xihdui` (in

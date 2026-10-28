@@ -1,0 +1,350 @@
+"""Builds xihdui's HD files on this PC, from the player's own copy of the game and the fonts they choose: none of them
+can be shipped (they are made from Square Enix's textures and from fonts, several of them commercial).
+  1. the fonts: for each role (tools\\fontroles.py) the font xihdui is made with, a free alternative, another font of
+     the player's (untested), or none (that piece stays the game's). Asked once, kept in <work>\\fonts.json; the font
+     installed is recommended (the made-with one first)
+  2. the game's textures, read from its DAT files (tools\\game_refs.py), and those the DLL has saved from the game's
+     memory (the addon's ref folder)
+  3. every step of the old fonts\\build_all.ps1 asset half, each run only when what it makes is missing or older than
+     what it is made from (the fits take about six minutes the first time)
+  4. hdui_sheet.bin, hdui_glyphs.bin and, when they could be made, hdui_textures.bin, hdui_bigfont.bin,
+     hdui_help.bin, copied into the addon folder (--install), with hdui_harvest.txt and hdui_build.txt
+usage: build.py [--game <folder>] [--work <folder>] [--install <addon folder>] [--fonts ask|saved|recommended|free]
+                [--force] [--skip-fits] [--check]
+  --fonts ask          ask for every font (the default the first time); saved: the last answers (asks only for a role
+                       not answered yet); recommended: the recommended font for every role, without asking
+  --fonts free         the free alternatives only (none where there is none): the release test
+  --check              also score every HD picture against the game's (tools\\assetcheck.py; the project's own build)
+Run from the release by build.cmd (which passes --install to the addon folder it is in)."""
+import argparse, glob, json, os, re, shutil, subprocess, sys, time
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.dirname(here)
+fontsdir = os.path.join(root, 'fonts')
+sys.path.insert(0, here)
+
+def say(*a): print(*a, flush=True)
+
+def version():
+    """xihdui's version: the repo's addon\\xihdui.lua, or the release's builder\\VERSION"""
+    for p in (os.path.join(root, 'addon', 'xihdui.lua'), os.path.join(root, 'VERSION')):
+        if os.path.exists(p):
+            m = re.search(r"addon\.version\s*=\s*'(\d+\.\d+\.\d+)'" if p.endswith('.lua') else r'(\d+\.\d+\.\d+)', open(p, encoding='utf-8').read())
+            if m: return m.group(1)
+    return '?'
+VERSION = version()
+
+def need_libraries():
+    """numpy and Pillow, offered to be installed with pip when missing"""
+    try:
+        import numpy, PIL
+        return
+    except ImportError: pass
+    say('The build needs two Python libraries, numpy and Pillow, which are not installed.')
+    if sys.stdin.isatty() and input('Install them now (python -m pip install numpy pillow)? [y/N] ').strip().lower() == 'y':
+        if subprocess.run([sys.executable, '-m', 'pip', 'install', 'numpy', 'pillow']).returncode == 0: return
+    raise SystemExit('install them with: python -m pip install numpy pillow')
+
+# --- where the game is -----------------------------------------------------------------------------------------------
+def is_game(d):
+    return d and os.path.exists(os.path.join(d, 'SquareEnix', 'FINAL FANTASY XI', 'ROM', '119', '51.DAT'))
+
+def find_game(given, addon):
+    """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui); else local.ps1
+    beside the repo's README ($game = '...'); else ask"""
+    if given: return given
+    if addon:
+        g = os.path.abspath(os.path.join(addon, '..', '..', '..'))
+        if is_game(g): return g
+    lp = os.path.join(root, 'local.ps1')
+    if os.path.exists(lp):
+        m = re.search(r"\$game\s*=\s*'([^']+)'", open(lp, encoding='utf-8-sig').read())
+        if m: return m.group(1)
+    if sys.stdin.isatty():
+        return input('Where is the game? (the folder with SquareEnix and ashita in it): ').strip().strip('"')
+    return 'C:\\Games\\FFXI'
+
+# --- the fonts -------------------------------------------------------------------------------------------------------
+def choose_fonts(saved_path, mode, extra_dirs):
+    """{role: path or None} and {role: 'made-with'|'alternative'|'other'|'none'}, asked or from the saved answers"""
+    found = fontroles.scan(extra_dirs)
+    saved = json.load(open(saved_path, encoding='utf-8')) if os.path.exists(saved_path) else {}
+    chosen = {}
+    ask_all = mode == 'ask'
+    auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
+    if mode in ('ask', 'saved') and any(ask_all or r.key not in saved for r in fontroles.ROLES):
+        if not auto:
+            say('\nxihdui draws its letters from fonts on your PC. For each, pick the font xihdui is made with, a free')
+            say('alternative, another font of yours (not tested: it may look wrong), or none (the game\'s own letters).')
+            say('A font counts as found when it is installed (or its file is in ' + (extra_dirs[0] if extra_dirs else 'a fonts folder') + ').')
+    for r in fontroles.ROLES:
+        mine, alt = fontroles.find(r.keys, found), (fontroles.find(r.alt_keys, found) if r.alt else None)
+        rec = ('made-with', mine) if mine else ('alternative', alt) if alt else None
+        if mode == 'free': rec = ('alternative', alt) if alt else None   # (the release test: the free fonts only)
+        old = saved.get(r.key)
+        if old and mode == 'saved' and (old['kind'] == 'none' or os.path.exists(old.get('path') or '')):
+            chosen[r.key] = old; continue
+        if auto:
+            if rec: chosen[r.key] = {'kind': rec[0], 'path': rec[1]}
+            elif r.required: raise SystemExit(f'no font for {r.draws}: install {r.font}' + (f' or {r.alt}' if r.alt else '') + ', or run build.cmd and pick one')
+            else: chosen[r.key] = {'kind': 'none', 'path': None}
+            continue
+        say(f'\n{r.draws}:')
+        opts = [('made-with', mine, f'{r.font} (xihdui is made with it)' + (f': found, {mine}' if mine else ': not found'))]
+        if r.alt: opts.append(('alternative', alt, f'{r.alt} (free, {r.alt_from})' + (f': found, {alt}' if alt else ': not found')))
+        opts.append(('other', None, 'another font file (not tested)'))
+        if not r.required: opts.append(('none', None, 'none: keep the game\'s own letters here'))
+        for i, (k, p, label) in enumerate(opts, 1):
+            say(f'  {i}. {label}' + ('   <- recommended' if rec and k == rec[0] else ''))
+        while True:
+            dflt = str(next(i for i, o in enumerate(opts, 1) if o[0] == rec[0])) if rec else ''
+            a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
+            if not a.isdigit() or not 1 <= int(a) <= len(opts): continue
+            k, p, _ = opts[int(a) - 1]
+            if k == 'other':
+                p = input('  the font file (.ttf or .otf): ').strip().strip('"')
+                if not os.path.exists(p): say('  not found'); continue
+            if k in ('made-with', 'alternative') and not p: say('  that font is not on this PC: install it first, or pick another'); continue
+            chosen[r.key] = {'kind': k, 'path': p}
+            break
+    os.makedirs(os.path.dirname(saved_path), exist_ok=True)
+    json.dump(chosen, open(saved_path, 'w', encoding='utf-8'), indent=1)
+    return {k: v['path'] for k, v in chosen.items()}, {k: v['kind'] for k, v in chosen.items()}
+
+# --- the steps -------------------------------------------------------------------------------------------------------
+class Build:
+    def __init__(s, a, fonts):
+        s.a, s.fonts, s.W = a, fonts, a.work
+        s.env = dict(os.environ, XIHDUI_FONTS=json.dumps(fonts))
+
+    def py(s, *args, quiet=True, show=None):
+        """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show`"""
+        r = subprocess.run([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env,
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode:
+            say(r.stdout[-3000:], r.stderr[-3000:])
+            raise SystemExit(f'{os.path.basename(str(args[0]))} failed')
+        for line in r.stdout.splitlines():
+            if not quiet or (show and re.search(show, line)): say('  ' + line)
+        return r.stdout
+
+    def w(s, *p): return os.path.join(s.W, *p)
+    def has(s, *p): return os.path.exists(s.w(*p))
+
+    def fresh(s, outs, ins):
+        """is everything in outs there and newer than everything in ins (missing inputs ignored)?"""
+        if s.a.force: return False
+        outs = [o if os.path.isabs(o) else os.path.join(fontsdir, o) for o in outs]
+        if not all(os.path.exists(o) for o in outs): return False
+        made = min(os.path.getmtime(o) for o in outs)
+        for i in ins:
+            if not i: continue
+            i = i if os.path.isabs(i) else os.path.join(fontsdir, i)
+            if os.path.exists(i) and os.path.getmtime(i) > made: return False
+        return True
+
+def run(a):
+    addon = os.path.abspath(a.install) if a.install else None
+    a.game = find_game(a.game, addon)
+    if not is_game(a.game): raise SystemExit(f'the game is not in {a.game} (no SquareEnix\\FINAL FANTASY XI\\ROM\\119\\51.DAT)')
+    a.work = os.path.abspath(a.work)
+    os.makedirs(a.work, exist_ok=True)
+    extra = [d for d in (os.path.join(addon, 'fonts') if addon else None, os.path.join(a.work, 'extfonts')) if d and os.path.isdir(d)]
+    fonts, kinds = choose_fonts(os.path.join(a.work, 'fonts.json'), a.fonts, extra)
+    t0 = time.time()
+    say(f'\nbuilding xihdui {VERSION}\'s HD files from {a.game}')
+    rom = os.path.join(a.game, 'SquareEnix', 'FINAL FANTASY XI', 'ROM')
+    dat = os.path.join(rom, '119', '51.DAT')
+    harvested = a.harvested or (os.path.join(addon, 'ref') if addon else None)
+    written, changed, missing = game_refs.extract(a.game, os.path.join(a.work, 'ref'), harvested)
+    say(f'  {len(written)} of the game\'s textures read' + (f'; changed by a game update (check them in game): {", ".join(changed)}' if changed else ''))
+    if missing: say(f'  not yet saved from the game\'s memory ({", ".join(missing)}): load xihdui in game and look around, then build again')
+    b = Build(a, fonts)
+    W, w, has, fresh, py = a.work, b.w, b.has, b.fresh, b.py
+    F = lambda k: fonts.get(k)
+    names, dmg, small = F('names'), F('damage'), F('menu')
+    lib = ['measure.py', 'small_font.py', 'small_render.py', 'ffxitex.py', 'otkern.py', os.path.join('..', 'tools', 'textures.py')]
+    # 1. the game's glyphs: nameplate cells (measure.py), the big damage digits (dmg_glyphs.py), the small font
+    say('  the game\'s letters')
+    if not fresh([w('glyphs.json')], [dat] + lib): py('measure.py', dat, W)
+    if not fresh([w('dmg', 'glyphs.json')], [dat, 'dmg_glyphs.py'] + lib): py('dmg_glyphs.py', dat, w('dmg'))
+    if not fresh([w('small_font.json')], [dat] + lib): py('small_font.py', dat, w('small_font.json'), w('small_font.png'))
+    # 2. per-glyph fits (the slow part), each against its font: a new font choice is a newer input
+    fj = os.path.join(a.work, 'fonts.json')
+    if not a.skip_fits and not fresh([w('glyph_fit.json'), w('hd4_cells.npz')], ['fit_glyphs.py', names, w('glyphs.json'), fj]):
+        say('  fitting the names\' letters (a few minutes)')
+        py('fit_glyphs.py', w('glyphs.json'), names, '0.0', '0.25', '2.4', W, show='mean|outline')
+    if not a.skip_fits and not fresh([w('glyph_fit_dmg.json'), w('hd4_cells_dmg.npz')], ['fit_glyphs.py', dmg, w('dmg', 'glyphs.json'), fj]):
+        say('  fitting the damage numbers\' digits')
+        py('fit_glyphs.py', w('dmg', 'glyphs.json'), dmg, '0.0', '0.25', '1.0', W, '--caps', '35', '--margin', '1.0', '1.0',
+           '--radius', '1.0', '--gradient', '1.0', '0.775', '--outlum', '0.0', '--prefix', '_dmg', show='mean|outline')
+    # 3. the HD sheet (draw-time swap) and the relayout glyph atlas
+    say('  the HD sheet and the glyph atlas')
+    if not fresh([w('hdui_sheet.bin')], ['build_hd_sheet.py', w('hd4_cells.npz'), w('hd4_cells_dmg.npz'), w('glyphs.json'), w('dmg', 'glyphs.json'), dat]):
+        py('build_hd_sheet.py', dat, w('hd4_cells.npz'), w('glyphs.json'), 'unused', w('atlas_preview.png'), '--atlas', w('hdui_sheet.bin'),
+           '--extra', w('hd4_cells_dmg.npz'), w('dmg', 'glyphs.json'))
+    ref = lambda n: w('ref', n + '.tex')
+    hasref = lambda n: os.path.exists(ref(n))
+    rock = F('titles')
+    # the window titles' letters (menu2fon): their sheet's map, read by the label and atlas steps below (set 4)
+    titles = hasref('menu2fon') and rock
+    if titles and not fresh([w('title_font.json')], ['title_font.py', ref('menu2fon')] + lib):
+        py('title_font.py', ref('menu2fon'), w('title_font.json'), w('title_font.png'))
+    # the title screen's button letters: a glyph set of their own (set 5: upright Nimbus Sans L Bold)
+    labfont = F('labels')
+    labels = titles and hasref('titlelabels') and labfont
+    if labels and not fresh([w('label_font.json')], ['label_font.py', 'title_font.py', ref('titlelabels')]):
+        py('label_font.py', ref('titlelabels'), w('label_font.json'), w('label_font.png'))
+    # set 7, the text-input sheet the macro book's and palette's buttons are lettered from
+    macro = labels and hasref('wordtool')
+    if macro and not fresh([w('macro_font.json')], ['wordtool_font.py', w('label_font.json'), ref('wordtool')]):
+        py('wordtool_font.py', ref('wordtool'), w('label_font.json'), w('macro_font.json'))
+    # the character list's information (World, Race, Job, the name): MistralMN, set 6
+    infofont = F('charinfo')
+    info = labels and hasref('charinfo') and infofont
+    if info and not fresh([w('charinfo_font.json')], ['charinfo_font.py', ref('charinfo')]):
+        py('charinfo_font.py', ref('charinfo'), w('charinfo_font.json'), w('charinfo_font.png'))
+    prompts = glob.glob(os.path.join(root, 'ui', 'prompts', '*.png'))
+    atlas_in = prompts + ['make_glyph_atlas.py', w('glyphs.json'), w('glyph_fit.json'), w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'),
+                          w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py',
+                          names, dmg, small, rock, labfont, infofont, fj] + lib + ([w('macro_font.json')] if macro else [])
+    if not fresh([w('hdui_glyphs.bin')], atlas_in):
+        # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
+        # information; 7, the macro book's and palette's buttons (each needs the one before: they are numbered)
+        args = ['--set', w('glyphs.json'), w('glyph_fit.json'), names, '19', 'names', '--set', w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'), dmg, '35', 'none',
+                '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'game', '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'natural']
+        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94']
+        if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
+        if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
+        if info: args += ['--titles', w('macro_font.json') if macro else w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
+        py('make_glyph_atlas.py', w('hdui_glyphs.bin'), w('glyph_atlas_preview.png'), *args)
+        py('preview_names.py', dat, w('hdui_glyphs.json'), w('hdui_glyphs.bin'), w('names_preview.png'), 'sqex', '1.5', '3')
+    # 4. HD replacements for the game's textures (hdui_textures.bin), each from its texture in ref\
+    say('  the HD pictures')
+    os.makedirs(w('ui'), exist_ok=True)
+    U = lambda n: w('ui', n + '.png')
+    uip = lambda n: os.path.join('..', 'ui', n + '.py')
+    pairs = []
+    if titles:
+        trock = f'{rock}@upright=6'
+        if not os.path.exists(w('title_fit.json')) or (not a.skip_fits and not fresh([w('title_fit.json')], ['fit_small.py', w('title_font.json'), fj] + lib)):
+            py('fit_small.py', w('title_font.json'), trock, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean')
+        caps = glob.glob(w('captures', '*.txt'))
+        if caps: py('title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
+        py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
+        py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'))     # the rest of the sheet: abbreviations, dots, signs, rank letters
+        pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
+        if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
+            py(uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'))
+            pairs += [ref('georun'), U('georun')]
+    if hasref('buttons'):                                                # the menu buttons, the game's shading in HD
+        tb = ['--title', ref('titlebutton'), U('titlebutton')] if hasref('titlebutton') else []
+        py(uip('buttons'), ref('buttons'), U('buttons'), w('ui', 'buttons_preview.png'), *tb, show='pieces')
+        pairs += [ref('buttons'), U('buttons')]
+        if tb: pairs += [ref('titlebutton'), U('titlebutton')]
+    photos = [w('ref', 'token_photo.jpg'), w('ref', 'token_photo2.jpg')]
+    if hasref('token') and all(os.path.exists(p) for p in photos):     # the security token: from pictures the user supplied
+        if not fresh([U('token')], [uip('securetoken'), ref('token')] + photos):
+            py(uip('securetoken'), ref('token'), *photos, U('token'))
+        pairs += [ref('token'), U('token')]
+    if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
+        py(uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
+        pairs += [ref('icons128'), U('icons128')]
+    if labels:                                                           # the title screen's letters: hdui draws them (set 5)
+        py('label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
+        pairs += ['text5:' + ref('titlelabels'), U('titlelabels')]
+        if info and hasref('wordtool'): pairs += ['text7:' + ref('wordtool'), U('titlelabels')]
+        if info:                                                         # the character list's information (set 6)
+            py('charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
+            pairs += ['text6:' + ref('charinfo'), U('charinfo')]
+    # the big font (the chat log, the Help line): its whole sheet, Japanese too, at 2x
+    rodin, bigl = F('kana'), F('biglatin')
+    if hasref('bigfont') and rodin:
+        if not fresh([w('bigfont_map.json')], ['bigfont_map.py', ref('bigfont'), rodin]):
+            py('bigfont_map.py', ref('bigfont'), rodin, w('bigfont_map.json'))
+        if not fresh([U('bigfont'), w('hdui_bigfont.bin')], ['bigfont_hd.py', w('bigfont_map.json'), ref('bigfont'), os.path.join('..', 'tools', 'textures.py'), 'otkern.py', rodin, bigl]):
+            py('bigfont_hd.py', ref('bigfont'), w('bigfont_map.json'), rodin, U('bigfont'), w('hdui_bigfont.bin'), *([bigl] if bigl else []))
+        pairs += ['dxt5:' + ref('bigfont'), U('bigfont')]
+    cors = F('chancery')
+    if hasref('compass') and cors:                                       # the compass letters
+        py(uip('compass'), ref('compass'), cors, U('compass'), w('ui', 'compass_preview.png'))
+        pairs += [ref('compass'), U('compass')]
+    w1 = {'win1bg': 'background', 'hline': 'line', 'hcorner': 'line', 'win1side': 'clear',   # window type 1, recreated
+          'background': 'background', 'hframe': 'line', 'corner': 'line', 'vframe': 'clear', # (its pieces in two formats)
+          'win3bg': 'background'}                                                            # window type 3's stripes
+    w1args = [f'{k}:{ref(n)}' for n, k in w1.items() if hasref(n)]
+    if w1args:
+        py(uip('window1'), w('ui'), *w1args)
+        for n in w1:
+            if hasref(n): pairs += [ref(n), U(n)]
+        for n in ('corner', 'hcorner'):                                  # the corners' copies for the game's faded draws
+            if hasref(n): py(uip('window1'), w('ui'), 'faded:' + ref(n)); pairs += ['faded:' + ref(n), U(n + '_faded')]
+    for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
+                    ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
+                    ('bracket', 'at_open'), ('bracket', 'at_close')):    # HUD pieces (ui\hud.py)
+        mark = {'bars': 'bars:', 'scroll': 'scroll:', 'markers': 'markers:'}.get(kind, '')
+        if hasref(n): py(uip('hud'), kind, ref(n), U(n)); pairs += [mark + ref(n), U(n)]
+    if hasref('bars'): py(uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
+    if hasref('scroll'): py(uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
+    if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
+        py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal'); pairs += ['cursor:' + ref('cursor'), U('cursor')]
+        py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful'); pairs += ['extra:' + ref('cursor'), U('cursor_faithful')]
+    # a texture the game made uncompressed (fastdxt's no-compression switch) has other bytes: its saved copy
+    # ref\<name>_u.tex gets the same HD picture
+    more = []
+    for i in range(0, len(pairs), 2):
+        m = re.match(r'^([a-z0-9]+:)?(.+)\.tex$', pairs[i])
+        if m and os.path.exists(m.group(2) + '_u.tex'): more += [(m.group(1) or '') + m.group(2) + '_u.tex', pairs[i + 1]]
+    pairs += more
+    if pairs: py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
+    if a.check and pairs:
+        # every piece checked against the game's at the game's size (docs\ASSET_RULES.md)
+        py(os.path.join('..', 'tools', 'assetcheck.py'), w('ref'), w('ui'), w('assetcheck'), quiet=False)
+    # the game's help lines (ROM\165\75.DAT) and the big font's advances, for the Help line drawn whole
+    hdat = os.path.join(rom, '165', '75.DAT')
+    if os.path.exists(hdat):
+        game_addon = addon or (os.path.dirname(os.path.abspath(harvested)) if harvested else None)   # (/xh capture's)
+        caps = glob.glob(os.path.join(game_addon, 'captures', '*', 'capture.txt')) if game_addon else []
+        caps += glob.glob(w('captures', '*.txt'))
+        if caps and not fresh([w('bigfont_adv.json')], [os.path.join('..', 'tools', 'bigfont_advances.py')] + caps):
+            py(os.path.join('..', 'tools', 'bigfont_advances.py'), w('bigfont_adv.json'), *caps)
+        if not fresh([w('hdui_help.bin')], [os.path.join('..', 'tools', 'help_index.py'), hdat, w('bigfont_adv.json'), ref('bigfont')]):
+            py(os.path.join('..', 'tools', 'help_index.py'), w('hdui_help.bin'), hdat, w('bigfont_adv.json'), ref('bigfont'))
+    game_refs.harvest_list(w('hdui_harvest.txt'))
+    with open(w('hdui_build.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(f'version {VERSION}\n')
+        for r in fontroles.ROLES: f.write(f'font {r.key} {kinds[r.key]} {fonts.get(r.key) or "-"}\n')
+        for n in missing: f.write(f'missing {n}\n')
+    built = [n for n in ('hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_bigfont.bin', 'hdui_help.bin') if has(n)]
+    say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
+    if addon:
+        os.makedirs(addon, exist_ok=True)
+        for n in built + ['hdui_harvest.txt', 'hdui_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))
+        say(f'installed into {addon} (in game: /addon reload xihdui)')
+    untested = [r.draws for r in fontroles.ROLES if kinds[r.key] == 'other']
+    if untested: say('untested fonts (another font of yours) for: ' + '; '.join(untested))
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description='Builds xihdui\'s HD files from your game and fonts.')
+    ap.add_argument('--game'); ap.add_argument('--work', default=os.path.join(fontsdir, 'out'))
+    ap.add_argument('--install'); ap.add_argument('--fonts', choices=['ask', 'saved', 'recommended', 'free'], default='saved')
+    ap.add_argument('--force', action='store_true'); ap.add_argument('--skip-fits', action='store_true')
+    ap.add_argument('--check', action='store_true')
+    ap.add_argument('--harvested', help='where the DLL saved the game\'s textures (default: <install>\\ref)')
+    ap.add_argument('--from-game', action='store_true', help=argparse.SUPPRESS)   # (/xh build: tells the addon when done)
+    a = ap.parse_args()
+    result = 'ok'
+    try:
+        need_libraries()
+        global fontroles, game_refs
+        import fontroles, game_refs
+        run(a)
+    except KeyboardInterrupt: result = 'stopped'
+    except SystemExit as e:
+        if e.code not in (None, 0): result = str(e.code)
+    except Exception as e:
+        import traceback; traceback.print_exc(); result = f'{type(e).__name__}: {e}'
+    if result != 'ok': say(f'\nthe build stopped: {result}')
+    if a.from_game and a.install:
+        with open(os.path.join(a.install, 'hdui_build_done.txt'), 'w', encoding='utf-8') as f: f.write(result + '\n')
+    sys.exit(0 if result == 'ok' else 1)

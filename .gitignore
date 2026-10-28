@@ -11,3 +11,5 @@ dll/dxvk/
 # this PC's own paths (local.ps1: $game = '<the game folder>')
 local.ps1
 .claude/
+# the release zip (tools\release.sh)
+build/

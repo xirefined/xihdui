@@ -1,2 +1,4 @@
 # shell scripts run under WSL bash: keep LF everywhere
 *.sh text eol=lf
+# batch files: CRLF (cmd.exe)
+*.cmd text eol=crlf

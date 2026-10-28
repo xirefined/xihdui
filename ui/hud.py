@@ -108,7 +108,7 @@ def glassy(rgb, X, Y, shape, ridges, sil, glint_at=None):
     return out.clip(0, 1)
 
 def faithful_face(p, S, x0, y0, W, H, facets, detail=0.8):
-    """a piece's faces as the game's (as the menu cursor's faithful style, ui\cursor.py): each facet a curved colour
+    """a piece's faces as the game's (as the menu cursor's faithful style, ui\\cursor.py): each facet a curved colour
     surface fitted to the game's texels on it, plus the game's own detail there (its texels enlarged smoothly, less
     the fitted surface enlarged the same way), so its shading and texture are the game's, only its edges crisp.
     facets: polygons in sheet texels. Returns the rgb image (S per texel) of the W x H area at (x0, y0)."""
@@ -231,12 +231,9 @@ def parts(p, sh):
     return done
 
 def corsiva():
-    """Monotype Corsiva (the compass letters' font, ui\\compass.py), where Windows keeps it, or None"""
-    for f in (os.path.join(os.environ.get('LOCALAPPDATA', ''), r'Microsoft\\Windows\\Fonts\\Monotype Corsiva Regular.ttf'),
-              os.path.join(os.environ.get('WINDIR', r'C:\\Windows'), r'Fonts\\MTCORSVA.TTF'),
-              os.path.join(here, '..', 'fonts', 'out', 'extfonts', 'Monotype Corsiva Regular.ttf')):
-        if os.path.exists(f): return f
-    return None
+    """the compass letters' font (Monotype Corsiva, or the one chosen for the build: tools\\fontroles.py), or None"""
+    from fontroles import path
+    return path('chancery')
 
 def prev_next(p, sh, font):
     """the parts sheet's "Prev" and "Next" (texels 1-33 x 36-47, 1-37 x 48-63: light letters, a dark outline, as the
@@ -715,7 +712,7 @@ def maparrow(p, sh):
     top = float(np.percentile(c[..., 3][c[..., 3] > 0], 50))
     A = np.clip(sub[..., 3] / max(top, 1e-3), 0, 1)
     tint = np.array([0x80, 0x31, 0x41], np.float32) / 255 * 2
-    mk = load(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'out', 'ref', 'markers.tex'))[0].astype(np.float32) / 255
+    mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
     red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
     base = np.clip(red / tint, 0, 1)
     lum = sub[..., :3].mean(-1)

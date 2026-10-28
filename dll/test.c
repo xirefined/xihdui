@@ -105,6 +105,13 @@ int main(int argc, char **argv) {
     IDirect3DDevice8 *dev = NULL;
     HRESULT hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev);
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
+    {   /* which Direct3D 8 runs the test: the d3d8.dll loaded (a wrapper beside the program wins the DLL search) and
+         * what it draws with under it (tools\wrappers.ps1) */
+        char p[MAX_PATH] = "?"; HMODULE m = GetModuleHandleA("d3d8.dll");
+        if (m) GetModuleFileNameA(m, p, sizeof p);
+        printf("d3d8.dll: %s; under it:%s%s%s%s\n", p, GetModuleHandleA("d3d9.dll") ? " d3d9" : "", GetModuleHandleA("d3d11.dll") ? " d3d11" : "",
+               GetModuleHandleA("d3d12.dll") ? " d3d12" : "", GetModuleHandleA("vulkan-1.dll") ? " vulkan" : "");
+    }
 
     /* the game's sheet as fastdxt's no-compression leaves it: A8R8G8B8, alpha from DXT3 (4 bits x 17) */
     IDirect3DTexture8 *font = NULL, *other = NULL, *fdxt = NULL;
@@ -618,6 +625,16 @@ int main(int argc, char **argv) {
     /* state blocks never hold hdui's textures: created and recorded while our sheet is bound, then hdui uninstalled
      * (its sheet freed), they must bring back the game's (DXVK's d3d8 blocks keep plain pointers: ours would crash) */
     {
+        /* (what this Direct3D 8 does by itself: dgVoodoo's created D3DSBT_ALL blocks keep no textures, so applying one
+         * leaves stage 0 as it is; Windows', DXVK's and d3d8to9's bring the texture back) */
+        DWORD probe = 0; int keeps;
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &probe);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
+        IDirect3DDevice8_ApplyStateBlock(dev, probe);
+        keeps = bound(dev) == (IDirect3DBaseTexture8 *)font;
+        IDirect3DDevice8_DeleteStateBlock(dev, probe);
+        if (!keeps) printf("      (this Direct3D 8's created blocks keep no textures: a created block leaves stage 0 as it is)\n");
         CHECK(install(dev, argv[2], argv[3]) == 0, "install for the state blocks");
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
         IDirect3DBaseTexture8 *hdnow = bound(dev);
@@ -631,7 +648,8 @@ int main(int argc, char **argv) {
         CHECK(uninstall() == 0, "uninstall (the HD sheet let go of)");
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
         IDirect3DDevice8_ApplyStateBlock(dev, sb_all);
-        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "a created block brings back the game's sheet, not ours (%p)", (void *)bound(dev));
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)(keeps ? font : other) && bound(dev) != hdnow,
+              "a created block brings back the game's sheet, not ours (or, keeping no textures, leaves the game's) (%p)", (void *)bound(dev));
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)other);
         IDirect3DDevice8_ApplyStateBlock(dev, sb_rec);
         CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "a recorded block brings back the game's sheet, not ours (%p)", (void *)bound(dev));

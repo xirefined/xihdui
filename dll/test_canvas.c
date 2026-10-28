@@ -233,6 +233,12 @@ int main(int argc, char **argv) {
     D3DPRESENT_PARAMETERS pp0 = pp;
     HRESULT hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev);
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
+    {   /* which Direct3D 8 runs the test (as test.c) */
+        char p[MAX_PATH] = "?"; HMODULE m = GetModuleHandleA("d3d8.dll");
+        if (m) GetModuleFileNameA(m, p, sizeof p);
+        printf("d3d8.dll: %s; under it:%s%s%s%s\n", p, GetModuleHandleA("d3d9.dll") ? " d3d9" : "", GetModuleHandleA("d3d11.dll") ? " d3d11" : "",
+               GetModuleHandleA("d3d12.dll") ? " d3d12" : "", GetModuleHandleA("vulkan-1.dll") ? " vulkan" : "");
+    }
     img = malloc((size_t)BW * BH * 4);
 
     make_canvas();
@@ -349,12 +355,24 @@ int main(int argc, char **argv) {
      * shadow is bound again and must be on our books, so Reset (which needs our DEFAULT-pool shadow unbound) works */
     {
         DWORD tok = 0;
+        /* (what this Direct3D 8 does by itself, with two plain textures: dgVoodoo's created D3DSBT_ALL blocks keep no
+         * textures, so applying one leaves stage 0 as it is) */
+        IDirect3DTexture8 *plain = NULL; IDirect3DBaseTexture8 *pt = NULL;
+        IDirect3DDevice8_CreateTexture(dev, 8, 8, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &plain);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)plain);
+        IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &tok);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)stripes);
+        IDirect3DDevice8_ApplyStateBlock(dev, tok);
+        IDirect3DDevice8_GetTexture(dev, 0, &pt); if (pt) IDirect3DBaseTexture8_Release(pt);
+        int keeps = pt == (IDirect3DBaseTexture8 *)plain;
+        IDirect3DDevice8_DeleteStateBlock(dev, tok); IDirect3DDevice8_SetTexture(dev, 0, NULL); IDirect3DTexture8_Release(plain);
+        if (!keeps) printf("      (this Direct3D 8's created blocks keep no textures: a created block leaves stage 0 as it is)\n");
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)canvas);          /* the shadow, in its place */
         IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &tok);
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)stripes);
         IDirect3DDevice8_ApplyStateBlock(dev, tok);
         IDirect3DBaseTexture8 *t = NULL; IDirect3DDevice8_GetTexture(dev, 0, &t); if (t) IDirect3DBaseTexture8_Release(t);
-        CHECK(t == (IDirect3DBaseTexture8 *)canvas, "state block captured with the shadow, applied: GetTexture gives the game its canvas");
+        CHECK(t == (IDirect3DBaseTexture8 *)(keeps ? canvas : stripes), "state block captured with the shadow, applied: GetTexture gives the game its canvas (or, keeping no textures, what it bound)");
         IDirect3DDevice8_DeleteStateBlock(dev, tok);
         IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;   /* (no unbind first) */
         IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(bbz);

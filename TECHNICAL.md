@@ -1,0 +1,98 @@
+# xihdui: technical notes
+
+How xihdui works, how it is built and tested. For installing and using it, see [README.md](README.md); for every
+asset's source, licence and score, [ASSETS.md](ASSETS.md).
+
+## How it works
+
+xihdui is an Ashita v4 addon (`addon\`, LuaJIT) that loads a native DLL (`dll\`, C, built with MinGW). The DLL hooks
+the game's Direct3D 8 device (its vtable, after checking each slot) and changes what is drawn, never a game file:
+
+- **Names and damage numbers**: the game draws them letter by letter from a 256x256 font sheet. The DLL swaps in an
+  HD copy of that sheet (`hdui_sheet.bin`) on full-size targets, and relays out whole runs of letters from an HD
+  glyph atlas (`hdui_glyphs.bin`) with the font's own spacing (advance widths and kerning) or Square Enix's.
+- **Menus**: the game draws its interface into a small render target and stretches it to the screen. The DLL
+  (`dll\canvas.c`) redirects that target to one 4x larger and scales the game's draws into it, so menu letters
+  (relaid out from the atlas's small-font sets) and pictures land at full resolution.
+- **Pictures**: each game texture xihdui replaces is recognised by its size, format and an FNV-1a hash of its first
+  level (`tex_hash`); the HD picture (`hdui_textures.bin`) is bound in its place on the canvas. Some sheets are
+  marked so the DLL draws their letters itself (window titles, the title screen's buttons, the character list).
+- **The big font** (the chat log, the Help line): its 2048x4096 sheet replaced by a 2x one (DXT5), its letters'
+  widths and kerning in `hdui_bigfont.bin`; the Help line is drawn whole and scrolled on xihdui's own clock, from the
+  game's help lines (`hdui_help.bin`).
+- **State blocks**: the game's state blocks never capture xihdui's textures (`hk_CreateStateBlock`,
+  `hk_CaptureStateBlock`), and `GetTexture` answers with what the game bound.
+- Exports keep their `hdui_` names (other addons call `hdui_targettext` and friends). A crash recorder
+  (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
+
+## The build: what is made on the player's PC
+
+`tools\build.py` makes every HD file; a release's `build.cmd` runs it, and so does the project's own
+`fonts\build_all.ps1`. Each step runs only when what it makes is missing or older than what it is made from.
+
+1. **Fonts** (`tools\fontroles.py`): twelve roles (names, damage numbers, the menu font, window titles, the big
+   font's Latin and kana, ...). For each, the made-with font, a free alternative, another font (untested) or none.
+   Installed fonts are found by their family and style names (Pillow), in the user's and Windows' font folders and
+   the addon's `fonts\` folder. The answers are kept in `<work>\fonts.json` and handed to the scripts in
+   `XIHDUI_FONTS`.
+2. **The game's textures** (`tools\game_refs.py`): 26 are read from the DAT files by their texture names
+   (ROM\119\51.DAT, 119\50, 0\13, 0\14), byte for byte as the game hands them to the graphics card (DXT1/DXT3), and
+   written as a capture saves them (`ref\<name>.tex`); each hash is checked against the one xihdui was made with (a
+   different one, after a game update, is still used and listed). Eight exist only in the game's memory (the big
+   font's sheet, the windows' pieces in A1R5G5B5, fastdxt's uncompressed copies): the build writes their sizes and
+   hashes to `hdui_harvest.txt`, the DLL (`hdui_harvest`) saves each the first time the game binds it into the addon's
+   `ref\`, and the next build copies those in.
+3. **The letters**: the game's glyph cells measured from 51.DAT (`fonts\measure.py`, `dmg_glyphs.py`,
+   `small_font.py`), each font fitted to them (`fit_glyphs.py`, the slow step), then the HD sheet
+   (`build_hd_sheet.py`) and the glyph atlas (`make_glyph_atlas.py`, sets 0-7).
+4. **The pictures**: each drawn by its script in `ui\` (buttons, cursor, bars, windows, compass, ...) from its game
+   texture, then packed (`tools\build_textures.py`).
+5. **Install**: the .bin files, `hdui_harvest.txt` and `hdui_build.txt` (the version and the fonts used) copied into
+   the addon folder. With `--from-game` (`/xh build`) it writes `hdui_build_done.txt`, which the addon waits for
+   before reloading.
+
+`build.py --help` lists its options (`--fonts ask|saved|recommended|free`, `--force`, `--skip-fits`, `--check`).
+
+## Layout
+
+- `addon/` the Ashita addon: entry point, settings model, settings window
+- `dll/` the native part (Direct3D 8 hooks, the menu canvas), its build script, test harnesses and a capture replayer
+- `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
+- `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
+- `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`), the texture packer, the Help line
+  index, capture and asset checks, the release script and its tests, the remote control script
+- `tests/` the addon's tests (LuaJIT) and the in-game checklist
+- `docs/` how assets are made and judged; `research/` notes from investigations
+
+## Building from source
+
+`fonts\build_all.ps1 -Install` runs `tools\build.py` into `fonts\out`, builds the DLL (`dll\build.sh` in WSL), runs
+every test, and copies the result into the game's `ashita\addons\xihdui`. It needs Python 3 with numpy and Pillow,
+and WSL with `i686-w64-mingw32-gcc` and `luajit`. The game is taken to be in `C:\Games\FFXI`; if yours is elsewhere,
+put `$game = '<your game folder>'` in a `local.ps1` beside the README (never committed). `-Fonts ask` chooses the
+fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits. Everything built stays in `fonts\out` and is
+never committed.
+
+## Releases
+
+- `wsl -e bash tools/release.sh` builds the DLL and packs `build\release\xihdui-<version>.zip`: the addon, the DLL,
+  `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the docs. It refuses any .bin, .tex, font
+  or capture.
+- `powershell -File tools\release_test.ps1 -Python <python.exe> -Fonts <folder>` unzips it into an empty folder,
+  runs its `build.cmd` there with the given Python (e.g. python.org's embeddable one with only numpy and Pillow) and
+  only the free fonts given as files (`-Recommended`: this PC's fonts), checks what it made, and runs the native
+  tests on the result.
+
+## Tests
+
+- `dll\test.exe` (names, damage numbers, relayout, state blocks, Reset) and `dll\test_canvas.exe` (the 4x canvas):
+  native harnesses on a real device in a hidden window. `build_all.ps1` runs them on Windows' Direct3D 8 and the
+  game's DXVK.
+- `tools\wrappers.ps1` runs both on every Direct3D 8 players use, each beside a copy of the programs: Windows' own,
+  DXVK (on Vulkan), d3d8to9 (on Direct3D 9) and dgVoodoo2 (on Direct3D 11 and 12); each test prints which
+  `d3d8.dll` ran and what it drew with. All pass. One difference, handled: dgVoodoo's created `D3DSBT_ALL` state
+  blocks keep no textures (applying one leaves stage 0 as it is), so the state-block checks expect what the device
+  does by itself and only check that xihdui's own texture never comes back.
+- `tests\run.ps1`: the addon's Lua tests under LuaJIT, with a mock DLL and a mock imgui.
+- `tests\IN_GAME.md`: what only the game can show.
+- `dll\replay_cap.exe` draws a frame recorded by `/xh capture` again through xihdui, offline.

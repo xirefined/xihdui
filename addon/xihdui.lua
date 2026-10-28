@@ -8,13 +8,18 @@
 *   /xh sqex | reset       Square Enix's look in HD | xihdui's defaults
 *   /xh on | off           HD text on or off
 *
-* Files in this folder: xihdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off), hdui_sheet.bin and
-* hdui_glyphs.bin (built by the repo's fonts\build_all.ps1), hdui_core.lua (settings), hdui_ui.lua (window).
+*   /xh build              builds the HD files again (build.cmd, with the fonts chosen last time), then reloads
+*
+* Files in this folder: xihdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off),
+* hdui_core.lua (settings), hdui_ui.lua (window), build.cmd and builder\ (the build). Made on this PC by build.cmd
+* (never shipped: they come from the game's files and your fonts): hdui_sheet.bin and hdui_glyphs.bin (needed),
+* hdui_textures.bin, hdui_bigfont.bin, hdui_help.bin, hdui_harvest.txt, hdui_build.txt; ref\ (the game's textures
+* xihdui saves from its memory for the next build) and build\ (the build's work).
 --]]
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.13.0';
+addon.version   = '0.14.0';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -63,6 +68,8 @@ ffi.cdef[[
     void hdui_canvas_stats(double* out);
     int hdui_capture(const char* path, int frames);
     int hdui_fontdump(const char* path);
+    int hdui_harvest(const char* path, const char* dir);
+    int hdui_harvested(void);
 ]]
 
 local lib = nil;
@@ -218,9 +225,54 @@ end
 local function help()
     say('Type /xh to open the settings window. Commands:');
     say('/xh status, /xh on | off (xihdui as a whole), /xh sqex (Square Enix\'s look in HD), /xh reset (xihdui\'s defaults)');
+    say('/xh build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui');
     say('/xh capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
         say(('/xh %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
+    end
+end
+
+local function exists(p) local f = io.open(p, 'rb'); if (f == nil) then return false; end f:close(); return true; end
+
+-- the version that built the HD files (hdui_build.txt's first line, written by the build), or nil
+local function built_version()
+    local f = io.open(dir .. '\\hdui_build.txt', 'r');
+    if (f == nil) then return nil; end
+    local v = (f:read('*l') or ''):match('^version%s+(%S+)');
+    f:close();
+    return v;
+end
+
+-- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
+-- it ends it writes hdui_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
+local building = false;
+local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
+local function start_build()
+    if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
+    os.remove(dir .. '\\hdui_build_done.txt');
+    os.execute(('start "xihdui build" /d "%s" build.cmd --from-game'):fmt(dir));
+    building = true;
+    say('Building xihdui\'s HD files in a window of their own (several minutes the first time); xihdui reloads when it is done.');
+end
+local function build_check()
+    if (building) then
+        local f = io.open(dir .. '\\hdui_build_done.txt', 'r');
+        if (f == nil) then return; end
+        local r = f:read('*l') or '';
+        f:close();
+        os.remove(dir .. '\\hdui_build_done.txt');
+        building = false;
+        if (r == 'ok') then
+            say('The build is done: reloading xihdui.');
+            AshitaCore:GetChatManager():QueueCommand(-1, '/addon reload xihdui');
+        else warn(('The build stopped: %s (its window says more).'):fmt(r)); end
+    end
+    if (lib ~= nil and harvest_wait > 0) then
+        local n = lib.hdui_harvested();
+        if (n > harvest_told) then
+            harvest_told = n;
+            say(('xihdui saved %d of the game\'s textures it can only get while the game runs; /xh build makes their HD versions.'):fmt(n));
+        end
     end
 end
 
@@ -229,6 +281,11 @@ ashita.events.register('load', 'load_cb', function ()
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
     if (not ok) then warn(('xihdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
     step('DLL loaded; installing');
+    -- the HD files are made on this PC (build.cmd): without them xihdui changes nothing
+    if (not exists(dir .. '\\hdui_sheet.bin') or not exists(dir .. '\\hdui_glyphs.bin')) then
+        warn('xihdui\'s HD files are not built yet, so the game is drawn as it is. Run build.cmd in the addon folder (or type /xh build), then /addon reload xihdui. See the README.');
+        return;
+    end
     local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
@@ -263,6 +320,13 @@ ashita.events.register('load', 'load_cb', function ()
         bf:close();
         if (lib.hdui_bigfont(dir .. '\\hdui_bigfont.bin') < 0) then warn('hdui_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
     end
+    -- the game's textures to save for the next build (those only in its memory: hdui_harvest.txt, from the build)
+    if (exists(dir .. '\\hdui_harvest.txt')) then harvest_wait = lib.hdui_harvest(dir .. '\\hdui_harvest.txt', dir .. '\\ref'); end
+    -- files built by another version: still read, but its HD files may be out of step
+    local built = built_version();
+    if (built ~= nil and built ~= addon.version) then
+        warn(('The HD files were built by xihdui %s: type /xh build (or run build.cmd) to build them for %s.'):fmt(built, addon.version));
+    end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
     say(('xihdui %s is on: names, damage numbers and menus in HD. Type /xh for the settings.'):fmt(addon.version));
@@ -282,8 +346,9 @@ end);
 
 -- /xh <cmd> [value]: args as from the command line (args[1] is '/xh')
 local function run(args)
-    if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     local cmd, value = (args[2] or ''):lower(), args[3];
+    if (cmd == 'build') then start_build(); return; end   -- (works when xihdui could not start: nothing built yet)
+    if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
         ui.open[1] = not ui.open[1];
@@ -410,5 +475,5 @@ ashita.events.register('d3d_present', 'present_cb', function ()
         if (boot_frames == 600 and bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     end
     remote_tick = remote_tick + 1;
-    if (remote_tick >= 30) then remote_tick = 0; remote(); end
+    if (remote_tick >= 30) then remote_tick = 0; remote(); build_check(); end
 end);

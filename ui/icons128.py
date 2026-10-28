@@ -48,7 +48,7 @@ def note(p, font):
 
 if __name__ == '__main__':
     p, kind = load(sys.argv[1])
-    font = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'seguisym.ttf')
+    font = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'seguisym.ttf')   # (the build passes the one chosen)
     hd = enlarged(p)
     x0, y0, w, h = NOTE
     hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)

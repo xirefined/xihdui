@@ -1,0 +1,48 @@
+# The release zip on a clean PC, as far as this one can be: build/release/xihdui-<version>.zip (tools/release.sh)
+# unzipped into an empty folder, its build.cmd run there with a given Python (one with nothing but numpy and Pillow:
+# a fresh python.org install) and only the free fonts (given as files in the addon's fonts folder, none installed),
+# then the native tests on what it made. Nothing is written to the game folder: the game is only read.
+#   powershell -File tools\release_test.ps1 -Python <python.exe> -Fonts <folder of free font files> [-Out <folder>]
+#     [-Recommended]   the fonts this PC has (the made-with ones where installed) instead of the free ones only
+param([Parameter(Mandatory)][string]$Python, [Parameter(Mandatory)][string]$Fonts, [string]$Out = '', [switch]$Recommended)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$game = 'C:\Games\FFXI'
+if (Test-Path (Join-Path $root 'local.ps1')) { . (Join-Path $root 'local.ps1') }
+$ver = ([regex]::Match((Get-Content (Join-Path $root 'addon\xihdui.lua') -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value
+$zip = Join-Path $root "build\release\xihdui-$ver.zip"
+if (-not (Test-Path $zip)) { throw "no $zip (run tools/release.sh first)" }
+if (-not $Out) { $Out = Join-Path $env:TEMP "xihdui-release-test" }
+if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
+Expand-Archive $zip $Out
+$addon = Join-Path $Out 'addons\xihdui'
+$fails = 0
+function check($ok, $what) { if ($ok) { "ok    $what" } else { "FAIL  $what"; $script:fails++ } }
+# 1. what the zip holds: nothing made from the game or a font
+$bad = Get-ChildItem $Out -Recurse -File | Where-Object { $_.Extension -in '.bin', '.tex', '.npz', '.ttf', '.otf', '.ttc', '.jpg' }
+check (-not $bad) "the zip holds no game-derived file and no font ($(@(Get-ChildItem $Out -Recurse -File).Count) files)"
+check (Test-Path "$addon\xihdui-$ver.dll") "the DLL"
+# 2. the build, as a player runs it (stdin not a console: no questions, the fonts picked as the mode says)
+Copy-Item (Join-Path $Fonts '*') (Join-Path $addon 'fonts')
+$env:XIHDUI_PYTHON = $Python
+$mode = if ($Recommended) { 'recommended' } else { 'free' }
+$t0 = Get-Date
+$log = Join-Path $Out 'build.log'
+cmd /c "echo.| `"$addon\build.cmd`" --from-game --game `"$game`" --fonts $mode > `"$log`" 2>&1"
+$code = $LASTEXITCODE
+Remove-Item Env:\XIHDUI_PYTHON
+Get-Content $log | Select-Object -Last 12
+check ($code -eq 0) "build.cmd ran ($([int]((Get-Date) - $t0).TotalSeconds) s, exit $code)"
+check ((Get-Content "$addon\hdui_build_done.txt" -ErrorAction SilentlyContinue) -eq 'ok') 'it told the game it was done (hdui_build_done.txt: ok)'
+foreach ($f in 'hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_help.bin', 'hdui_harvest.txt', 'hdui_build.txt') {
+    check (Test-Path "$addon\$f") "$f made"
+}
+check ((Get-Content "$addon\hdui_build.txt" -TotalCount 1) -eq "version $ver") "hdui_build.txt says $ver"
+# 3. the native tests on what it made (the release's own DLL)
+$dll = Join-Path $root 'dll'
+& (Join-Path $dll 'test.exe') "$addon\xihdui-$ver.dll" "$addon\hdui_sheet.bin" "$addon\hdui_glyphs.bin" | Select-String 'FAIL|passed'
+check ($LASTEXITCODE -eq 0) 'test.exe on the built files'
+& (Join-Path $dll 'test_canvas.exe') "$addon\xihdui-$ver.dll" | Select-String 'FAIL|passed'
+check ($LASTEXITCODE -eq 0) 'test_canvas.exe'
+"previews: $addon\build\names_preview.png, $addon\build\glyph_atlas_preview.png, $addon\build\ui"
+if ($fails) { "$fails failed"; exit 1 } else { 'release test passed' }

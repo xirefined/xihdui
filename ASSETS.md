@@ -52,10 +52,40 @@ How a piece is rated:
 | The tests (`tests\*.lua`, `tests\run.ps1`) | Claude (AI) | |
 | Design decisions, every visual judgement, what to change and when it was right | the project's author (human) | each change was looked at in game or in a replay and accepted or sent back |
 
-hdui ships none of the game's files and no font: the build reads them from your own install (`fonts\out\ref`, taken
-from a capture of your game; your installed fonts) and writes the HD versions next to them (`fonts\out\ui`), and none
-of those are committed. `tools\assetcheck.py` scores each HD asset against the game's, at the game's size (the
-Match column below).
+## What a release holds
+
+A release zip (`tools\release.sh`) holds only what xihdui may share; everything made from the game or from a font is
+made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy of the game and the fonts they choose.
+
+| In the release zip | Licence |
+|---|---|
+| The addon (`xihdui.lua`, `hdui_core.lua`, `hdui_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
+| The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
+| Kenney's Input Prompts (`builder\ui\prompts`, with their licence) | CC0 |
+| The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
+| README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
+
+| Made on the player's PC (never shipped, never committed) | From |
+|---|---|
+| `hdui_sheet.bin`, `hdui_glyphs.bin` (the letters; xihdui needs both) | the game's font sheet (ROM\119\51.DAT) and the fonts chosen |
+| `hdui_textures.bin` (the HD pictures) | the game's textures (below) and the fonts chosen |
+| `hdui_bigfont.bin` (the big font's spacing) | the big font's sheet (saved from the game's memory) and the fonts chosen |
+| `hdui_help.bin` (the Help line's text) | the game's help lines (ROM\165\75.DAT) |
+| `build\` (the build's work: the game's textures as read, fits, previews), `ref\` (textures saved from memory) | the game |
+
+Why no font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made with a
+font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and the
+pictures are made from Square Enix's textures. Free fonts could be shipped, but none is, so that every font is the
+player's choice.
+
+The game's textures are read from its DAT files by their names (`tools\game_refs.py`: menu2fon, the buttons, the
+cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
+them to the graphics card. A few exist only in the game's memory (the big font's sheet, which the game builds; the
+windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
+in `hdui_harvest.txt`), and the next build uses it. Two pieces come from pictures the project's author supplied and
+are never in a release: the security token and the PlayOnline logo keep the game's art there.
+
+`tools\assetcheck.py` scores each HD asset against the game's, at the game's size (the Match column below).
 
 ## How each piece is made
 
@@ -143,10 +173,12 @@ Words used in the "made" column:
 
 ## Fonts
 
-Every font the build renders letters from. None is shipped: the build reads each from your installed fonts. Many are
-commercial; anyone building hdui without one can use the free alternative listed (a suggestion, not yet built with or
-checked against the game: point its path in `fonts\build_all.ps1` at it, then run the native-size check, as
-[docs\ASSET_RULES.md](docs/ASSET_RULES.md) says).
+Every font the build renders letters from. None is shipped: the build reads each from your installed fonts (or the
+addon's `fonts\` folder). Many are commercial. `build.cmd` asks, part by part (`tools\fontroles.py`), for the font
+xihdui is made with, the free alternative listed, another font of yours (untested), or none (that part keeps the
+game's letters), and recommends the one you have. The free alternatives were built with and the result looked at
+(0.14.0's release test), but not fitted or scored against the game as the made-with fonts were: see
+[docs\ASSET_RULES.md](docs/ASSET_RULES.md) for that check.
 
 <!-- font table: written by tools\asset_table.py -->
 
