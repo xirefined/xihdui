@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 (2026-10-28)
+
+- The distance row: with an icon in the Target window's title row (a player's), the window stopped growing at the
+  icon, which starts above the window's top, so the name stayed down over the distance. The window now takes in
+  pieces from up to 20 above its top, and stops at anything below its bottom.
+
 ## 0.14.1 (2026-10-28)
 
 - Distance in the Target window (Menus, on by default): xirange's distance to your target in a row of its own, under

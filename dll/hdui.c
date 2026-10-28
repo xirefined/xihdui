@@ -2683,7 +2683,10 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
         if (!g_tt_text[0] || g_tw_frame == ~0u || g_frame - g_tw_frame > 1 || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f ||
             fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
         g_tw_live = 1;
-    } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 4 || y1 > b[3] + 4) { g_tw_live = 0; return q; }
+    } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 20 || y1 > b[3] + 4 || y0 > b[3] + 1) {
+        g_tw_live = 0; return q;                  /* (an icon in the title row starts 10 above the top: a player's
+                                                   * "?"; the window under it starts 2 below the bottom) */
+    }
     static vtx_t c[4]; memcpy(c, q, sizeof c);
     int top = fabsf(y0 - b[1]) < 0.6f;
     if (top && fabsf(y1 - b[3]) < 0.6f) {        /* the background, the wedges */
