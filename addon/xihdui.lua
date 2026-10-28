@@ -1,22 +1,22 @@
 --[[
-* hdui - HD text for FINAL FANTASY XI: nameplates, damage numbers and menus drawn again at full resolution, without
+* xihdui - HD text for FINAL FANTASY XI: nameplates, damage numbers and menus drawn again at full resolution, without
 * changing any game file.
 *
-*   /hdui                    opens the settings window
-*   /hdui status             what is in HD right now
-*   /hdui <setting> <value>  changes one setting (see /hdui help); remembered in hdui.cfg
-*   /hdui sqex | reset       Square Enix's look in HD | hdui's defaults
-*   /hdui on | off           HD text on or off
+*   /xh                    opens the settings window
+*   /xh status             what is in HD right now
+*   /xh <setting> <value>  changes one setting (see /xh help); remembered in xihdui.cfg
+*   /xh sqex | reset       Square Enix's look in HD | xihdui's defaults
+*   /xh on | off           HD text on or off
 *
-* Files in this folder: hdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off), hdui_sheet.bin and
+* Files in this folder: xihdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off), hdui_sheet.bin and
 * hdui_glyphs.bin (built by the repo's fonts\build_all.ps1), hdui_core.lua (settings), hdui_ui.lua (window).
 --]]
 
-addon.name      = 'hdui';
+addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.12.40';
+addon.version   = '0.13.0';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
-addon.link      = 'https://github.com/petreman/hdui';
+addon.link      = 'https://github.com/petreman/xihdui';
 
 require 'common';
 local chat  = require 'chat';
@@ -67,7 +67,7 @@ ffi.cdef[[
 
 local lib = nil;
 local dir = addon.path:gsub('[\\/]+$', '');
-local cfgpath = dir .. '\\hdui.cfg';
+local cfgpath = dir .. '\\xihdui.cfg';
 core.dir = dir;
 
 -- messages go to the chat log, and to the remote log while a remote command runs (see remote below)
@@ -136,7 +136,7 @@ end
 local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
-local dllname = ('hdui-%s.dll'):fmt(addon.version);
+local dllname = ('xihdui-%s.dll'):fmt(addon.version);
 -- (every version up to this one's minor, 0.0.0 to 0.<minor>.199, but this one: no list to keep by hand)
 local function remove_old_dlls()
     local major, minor = addon.version:match('^(%d+)%.(%d+)');
@@ -144,14 +144,14 @@ local function remove_old_dlls()
     for mi = 0, minor do
         for pa = 0, 199 do
             local v = ('%d.%d.%d'):fmt(major, mi, pa);
-            if (v ~= addon.version) then os.remove(('%s\\hdui-%s.dll'):fmt(dir, v)); end
+            if (v ~= addon.version) then os.remove(('%s\\xihdui-%s.dll'):fmt(dir, v)); end
         end
     end
 end
 
--- What is in HD right now, in plain sentences (for /hdui status and the bottom of the settings window).
+-- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
 local function status()
-    if (lib == nil) then return { 'hdui is not running.' }; end
+    if (lib == nil) then return { 'xihdui is not running.' }; end
     local s, c = ffi.new('double[11]'), ffi.new('double[24]');
     lib.hdui_stats(s);
     lib.hdui_canvas_stats(c);
@@ -162,14 +162,14 @@ local function status()
         lines[#lines + 1] = 'The game\'s font sheet has not been drawn yet; it will be once a name is on screen.';
     end
     if (core.values.active ~= 'on') then
-        lines[#lines + 1] = 'hdui is off: the game is drawn as if hdui were not loaded.';
+        lines[#lines + 1] = 'xihdui is off: the game is drawn as if xihdui were not loaded.';
     elseif (c[2] == 1 and c[5] > 0) then
         lines[#lines + 1] = ('Menus are drawn at %dx%d instead of %dx%d.'):fmt(c[5], c[6], c[3], c[4]);
     else
         lines[#lines + 1] = 'The menu canvas has not been seen yet; it will be found when the game next draws its menus.';
     end
     if (c[22] > 0) then
-        lines[#lines + 1] = ('The menu canvas hit %d problems; /hdui canvaslog records two frames to look into them.'):fmt(c[22]);
+        lines[#lines + 1] = ('The menu canvas hit %d problems; /xh canvaslog records two frames to look into them.'):fmt(c[22]);
     end
     return lines;
 end
@@ -216,35 +216,35 @@ local function update_names()
 end
 
 local function help()
-    say('Type /hdui to open the settings window. Commands:');
-    say('/hdui status, /hdui on | off (hdui as a whole), /hdui sqex (Square Enix\'s look in HD), /hdui reset (hdui\'s defaults)');
-    say('/hdui capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text hdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
+    say('Type /xh to open the settings window. Commands:');
+    say('/xh status, /xh on | off (xihdui as a whole), /xh sqex (Square Enix\'s look in HD), /xh reset (xihdui\'s defaults)');
+    say('/xh capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
-        say(('/hdui %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
+        say(('/xh %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
     end
 end
 
 ashita.events.register('load', 'load_cb', function ()
     step('load'); remove_old_dlls(); step('old DLLs removed');
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
-    if (not ok) then warn(('hdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
+    if (not ok) then warn(('xihdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
     step('DLL loaded; installing');
     local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
         core.load(cfgpath); core.apply_all(lib);
-        say('hdui was still running; its settings have been applied again.');
+        say('xihdui was still running; its settings have been applied again.');
         return;
     end
     if (r ~= 0) then
-        warn(('hdui could not start: %s.'):fmt(core.install_errors[r] or ('error %d'):fmt(r)));
+        warn(('xihdui could not start: %s.'):fmt(core.install_errors[r] or ('error %d'):fmt(r)));
         return;
     end
     step(('installed: %d'):fmt(r));
     lib = l;
-    -- (older hdui copies still loaded from a reload are switched off by the install; only ones from before 0.11.0
+    -- (older xihdui copies still loaded from a reload are switched off by the install; only ones from before 0.11.0
     -- cannot be)
-    if (lib.hdui_old_copies() > 0) then warn('An hdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
+    if (lib.hdui_old_copies() > 0) then warn('An xihdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
     -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
     local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
     if (tf ~= nil) then
@@ -265,24 +265,24 @@ ashita.events.register('load', 'load_cb', function ()
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
-    say(('hdui %s is on: names, damage numbers and menus in HD. Type /hdui for the settings.'):fmt(addon.version));
+    say(('xihdui %s is on: names, damage numbers and menus in HD. Type /xh for the settings.'):fmt(addon.version));
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
     if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     if (lib == nil) then return; end
     if (lib.hdui_uninstall() == 1) then
-        -- another addon hooked the game's graphics after hdui: unhooking would cut it out, so hdui stays in place,
+        -- another addon hooked the game's graphics after xihdui: unhooking would cut it out, so xihdui stays in place,
         -- doing nothing, until it is loaded again
-        say('hdui is off. Another addon hooked the game\'s graphics after it, so hdui stays in place doing nothing; loading it again turns it back on.');
+        say('xihdui is off. Another addon hooked the game\'s graphics after it, so xihdui stays in place doing nothing; loading it again turns it back on.');
     end
     lib = nil;
 end);
 
 
--- /hdui <cmd> [value]: args as from the command line (args[1] is '/hdui')
+-- /xh <cmd> [value]: args as from the command line (args[1] is '/xh')
 local function run(args)
-    if (lib == nil) then warn('hdui is not running (see the message from when it loaded).'); return; end
+    if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     local cmd, value = (args[2] or ''):lower(), args[3];
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
@@ -303,24 +303,24 @@ local function run(args)
         core.reset_values();
         core.apply_all(lib);
         save();
-        say('Back to hdui\'s defaults.');
+        say('Back to xihdui\'s defaults.');
     elseif (cmd == 'log') then
         local p = dir .. '\\frames.log';
         if (lib.hdui_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
     elseif (cmd == 'perf') then
         local o = ffi.new('double[4]'); lib.hdui_perf(o);
-        say(('hdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
+        say(('xihdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
     elseif (cmd == 'capture') then
         local p = ('%s\\captures\\%s\\capture.txt'):fmt(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
         local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation
         if (lib.hdui_capture(p, n) == 0) then
             say(('Recording everything the game draws in the next %s to %s (and the text it reads to text.txt beside it).'):fmt(n == 1 and 'frame' or n .. ' frames', p));
         else warn(('Could not open %s.'):fmt(p)); end
-    elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /hdui helplog off
+    elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /xh helplog off
         if (value == 'off') then lib.hdui_helplog(nil); say('Help line log stopped.');
         else
             local p = dir .. '\\helplog.txt';
-            if (lib.hdui_helplog(p) == 0) then say(('Logging what the Help line does to %s (/hdui helplog off to stop).'):fmt(p)); else warn('Could not open helplog.txt.'); end
+            if (lib.hdui_helplog(p) == 0) then say(('Logging what the Help line does to %s (/xh helplog off to stop).'):fmt(p)); else warn('Could not open helplog.txt.'); end
         end
     elseif (cmd == 'fontdump') then             -- (research) the game's fonts as they are in memory, to fontdump.txt
         local p = dir .. '\\fontdump.txt';
@@ -332,7 +332,7 @@ local function run(args)
     elseif (core.by_key[cmd] ~= nil) then
         if (value == nil) then
             local s = core.by_key[cmd];
-            say(('%s is %s. Change it with /hdui %s <value>.'):fmt(s.label, s.words(core.values[cmd]), cmd));
+            say(('%s is %s. Change it with /xh %s <value>.'):fmt(s.label, s.words(core.values[cmd]), cmd));
             return;
         end
         local said, why = core.set(lib, cmd, value);
@@ -340,20 +340,22 @@ local function run(args)
         save();
         say(said);
     else
-        warn(('There is no /hdui %s. Type /hdui help for the list.'):fmt(cmd));
+        warn(('There is no /xh %s. Type /xh help for the list.'):fmt(cmd));
     end
 end
 
 ashita.events.register('command', 'command_cb', function (e)
     local args = e.command:args();
-    if (#args == 0 or args[1]:lower() ~= '/hdui') then return; end
+    if (#args == 0) then return; end
+    local c = args[1]:lower();
+    if (c ~= '/xihdui' and c ~= '/xh' and c ~= '/hdui') then return; end   -- (/hdui: its name before 0.13)
     e.blocked = true;
     run(args);
 end);
 
 --[[
-* remote: for working on hdui with the game open. A line written to remote.txt in this folder is run as a /hdui
-* command ("capture", "menuspacing 1.5", ...); "reload" reloads hdui (to pick up a new build), "screenshot" takes a
+* remote: for working on xihdui with the game open. A line written to remote.txt in this folder is run as a /xh
+* command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up a new build), "screenshot" takes a
 * screenshot. Nothing else is accepted. What each command says goes to remote.log. The file is checked twice a
 * second and deleted once read.
 --]]
@@ -367,17 +369,17 @@ local function remote()
     os.remove(dir .. '\\remote.txt');
     local out = io.open(dir .. '\\remote.log', 'a');
     for _, line in ipairs(lines) do
-        local cmd = line:gsub('^%s*/hdui%s*', ''):gsub('%s+$', '');
+        local cmd = line:gsub('^%s*/x?i?hdui%s*', ''):gsub('^%s*/xh%s*', ''):gsub('%s+$', '');
         if (cmd ~= '') then
             sink = {};
             if (cmd == 'reload') then
-                AshitaCore:GetChatManager():QueueCommand(-1, '/addon reload hdui');
-                sink[1] = 'reloading hdui';
+                AshitaCore:GetChatManager():QueueCommand(-1, '/addon reload xihdui');
+                sink[1] = 'reloading xihdui';
             elseif (cmd == 'screenshot') then
                 AshitaCore:GetChatManager():QueueCommand(-1, '/screenshot');
                 sink[1] = 'screenshot taken';
             else
-                local args = { '/hdui' };
+                local args = { '/xihdui' };
                 for w in cmd:gmatch('%S+') do args[#args + 1] = w; end
                 local ok, err = pcall(run, args);
                 if (not ok) then sink[#sink + 1] = 'error: ' .. tostring(err); end

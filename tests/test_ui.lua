@@ -100,7 +100,7 @@ t.case('open: every tab and every setting draws, Begin/End balanced, Indent bala
     t.eq(im.begun, 1); t.eq(im.ended, 1); t.eq(im.depth, 0, 'Indent/Unindent balanced')
     for _, tb in ipairs(ui.TABS) do t.ok(has(im, 'tab', tb.name), 'tab ' .. tb.name) end
     t.eq(im.wrapdepth, 0, 'PushTextWrapPos/PopTextWrapPos balanced'); t.eq(im.tipdepth, 0, 'tooltips ended')
-    t.ok(has(im, 'checkbox', 'hdui on##active'), 'the on/off switch')
+    t.ok(has(im, 'checkbox', 'xihdui on##active'), 'the on/off switch')
     t.ok(has(im, 'head', 'Letter spacing'), 'section titles')
     t.ok(has(im, 'radio', 'Square Enix\'s##spacing'), 'name spacing radio')
     t.ok(has(im, 'slider', 'Extra space##spacing'), 'name spacing slider (font spacing is the default)')
@@ -179,7 +179,7 @@ t.case('clicks change settings, reach the DLL and save', function ()
     local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
     im.clicks['Square Enix\'s##spacing'] = true
     im.clicks['Size##size'] = 1.33
-    im.clicks['hdui on##active'] = false
+    im.clicks['xihdui on##active'] = false
     ui.render(im, e)
     t.eq(core.values.spacing, 'sqex'); t.eq(core.values.size, '1.35', 'size snaps to 0.05 steps')
     t.eq(core.values.active, 'off'); t.eq(e.saves, 1, 'saved once, after the changes')
@@ -230,7 +230,7 @@ t.case('the preset and defaults buttons', function ()
     local im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s look##hdui_sqex'] = true
     ui.render(im, e)
     for k, v in pairs(core.preset_sqex) do t.eq(core.values[k], v, 'preset ' .. k) end
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['hdui\'s defaults##hdui_defaults'] = true
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['xihdui\'s defaults##hdui_defaults'] = true
     ui.render(im, e)
     for _, s in ipairs(core.settings) do t.eq(core.values[s.key], s.default, 'default ' .. s.key) end
 end)

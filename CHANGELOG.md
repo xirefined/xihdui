@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 (2026-10-28)
+
+- Renamed **xihdui** (the suite's names: xiperf, xihdui, ximap, xirange). The addon is `xihdui` (in
+  `addons\xihdui`), its DLL `xihdui-<version>.dll`, its settings `xihdui.cfg`. Commands: `/xihdui`, or `/xh` for
+  short; `/hdui` still answers. For addons that call it, nothing else changed: the exports keep their `hdui_` names,
+  and so do the shared state (`Local\hdui_state_<pid>`) and the asset files (`hdui_*.bin`).
+- To move over: load `xihdui` instead of `hdui` (scripts\<your script>.txt), and copy `addons\hdui\hdui.cfg` to
+  `addons\xihdui\xihdui.cfg` to keep your settings.
+
 ## 0.12.40
 
 - A crash recorder (`dll\crashrec.c`), for crashes that leave nothing behind (the game crashed at login on 10-26 and

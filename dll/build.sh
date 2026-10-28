@@ -1,14 +1,14 @@
 #!/bin/bash
-# Builds hdui-<version>.dll (32-bit, for FFXI) and its tests (run on Windows):
-#   ./test.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin     nameplates, damage numbers, relayout
-#   ./test_canvas.exe hdui-<v>.dll                               the 4x menu canvas
-#   ./replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
+# Builds xihdui-<version>.dll (32-bit, for FFXI) and its tests (run on Windows):
+#   ./test.exe xihdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin     nameplates, damage numbers, relayout
+#   ./test_canvas.exe xihdui-<v>.dll                               the 4x menu canvas
+#   ./replay_cap.exe xihdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 v="${1:-0.0.0}"
 # (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels)
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -o "$here/hdui-$v.dll" "$here/hdui.c" "$here/canvas.c" "$here/crashrec.c"
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -o "$here/xihdui-$v.dll" "$here/hdui.c" "$here/canvas.c" "$here/crashrec.c"
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32 -lwinmm
-echo "built $here/hdui-$v.dll, test.exe, test_canvas.exe and replay_cap.exe"
+echo "built $here/xihdui-$v.dll, test.exe, test_canvas.exe and replay_cap.exe"

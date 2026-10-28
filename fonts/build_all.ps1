@@ -4,7 +4,7 @@
 #                                   the fonts, the step before), so a build after a small change takes a minute or two
 #   .\build_all.ps1 -Force          every step again (the fits take about six minutes)
 #   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date
-#   .\build_all.ps1 -Install        also copy the DLL, the addon and the atlases into the game's addons\hdui folder
+#   .\build_all.ps1 -Install        also copy the DLL, the addon and the atlases into the game's addons\xihdui folder
 # Inputs: ROM/119/51.DAT (read only), Helvetica Condensed Oblique, Bold Oblique and Black Oblique (licensed copies
 # in the per-user font folder). Outputs: out\ (fits, previews, hdui_sheet.bin, hdui_glyphs.bin): local only,
 # never committed (they are made from the game's files and licensed fonts).
@@ -20,10 +20,10 @@ $names = "$fonts\Helvetica Condensed Oblique.otf"
 $dmg = "$fonts\Helvetica Condensed Bold Oblique.otf"
 # the menu font (labels, buttons): Nimbus Sans L Bold Italic (URW, a Helvetica squeezed to the game's width)
 $small = if ($MenuFont) { $MenuFont } elseif (Test-Path "$fonts\NimbusSanL-BoldItal.ttf") { "$fonts\NimbusSanL-BoldItal.ttf" } else { "$here\out\extfonts\NimbusSanL-BoldItal.ttf" }
-$addon = "$game\ashita\addons\hdui"
+$addon = "$game\ashita\addons\xihdui"
 $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
-$lua = Join-Path $root 'addon\hdui.lua'
+$lua = Join-Path $root 'addon\xihdui.lua'
 foreach ($f in $dat, $names, $dmg, $small) { if (-not (Test-Path $f)) { throw "missing: $f" } }
 Push-Location $here
 try {
@@ -164,7 +164,7 @@ try {
             $mark = if ($hk[0] -eq 'bars') { 'bars:' } elseif ($hk[0] -eq 'scroll') { 'scroll:' } elseif ($hk[0] -eq 'markers') { 'markers:' } else { '' }   # (the bars' sheet marked: hdui draws their fill as tall as their caps)
             if (Test-Path out\ref\$($hk[1]).tex) { py ..\ui\hud.py $hk[0] out\ref\$($hk[1]).tex out\ui\$($hk[1]).png | Out-Null; $pairs += @("${mark}out\ref\$($hk[1]).tex", "out\ui\$($hk[1]).png") }
         }
-        if (Test-Path out\ref\bars.tex) {                  # the bars' clean style (/hdui barstyle clean): the fill the track's whole height
+        if (Test-Path out\ref\bars.tex) {                  # the bars' clean style (/xh barstyle clean): the fill the track's whole height
             py ..\ui\hud.py bars_clean out\ref\bars.tex out\ui\bars_clean.png | Out-Null; $pairs += @('extra:out\ref\bars.tex', 'out\ui\bars_clean.png')
         }
         if (Test-Path out\ref\scroll.tex) {                # (and the scroll bars': no glass tube round the thumb)
@@ -172,7 +172,7 @@ try {
         }
         if (Test-Path out\ref\cursor.tex) {                # the menu cursor, its six frames (ui\cursor.py): crystal
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor.png crystal | Out-Null; $pairs += @('cursor:out\ref\cursor.tex', 'out\ui\cursor.png')
-            # (and the faithful style, the game's facets without the crystal's light: /hdui cursorstyle faithful)
+            # (and the faithful style, the game's facets without the crystal's light: /xh cursorstyle faithful)
             py ..\ui\cursor.py out\ref\cursor.tex out\ui\cursor_faithful.png faithful | Out-Null; $pairs += @('extra:out\ref\cursor.tex', 'out\ui\cursor_faithful.png')
         }
         # A texture the game made uncompressed (fastdxt's no-compression switch, on before the game loaded it) has other
@@ -199,33 +199,33 @@ try {
             py ..\tools\help_index.py out\hdui_help.bin $hdat out\bigfont_adv.json out\ref\bigfont.tex
         }
     }
-    # 4. the DLL and its tests (version from hdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
+    # 4. the DLL and its tests (version from xihdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
     if ($LASTEXITCODE) { throw 'build failed' }
-    & (Join-Path $dll 'test.exe') (Join-Path $dll "hdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
+    & (Join-Path $dll 'test.exe') (Join-Path $dll "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'tests failed' }
-    & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "hdui-$Version.dll") | Select-String 'FAIL|passed'
+    & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "xihdui-$Version.dll") | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'canvas tests failed' }
     # the same native tests on the game's own DXVK (its d3d8.dll/d3d9.dll next to the test programs win the DLL search)
     $game = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
     if (Test-Path "$game\d3d8.dll") {
         $dx = Join-Path $dll 'dxvk'
         New-Item -ItemType Directory -Force $dx | Out-Null
-        Get-ChildItem $dx -Filter 'hdui-*.dll' | Where-Object Name -ne "hdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
-        Copy-Item "$game\d3d8.dll", "$game\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "hdui-$Version.dll") $dx -Force
+        Get-ChildItem $dx -Filter 'xihdui-*.dll' | Where-Object Name -ne "xihdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
+        Copy-Item "$game\d3d8.dll", "$game\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll") $dx -Force
         $env:DXVK_LOG_LEVEL = 'none'
-        & (Join-Path $dx 'test.exe') (Join-Path $dx "hdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        & (Join-Path $dx 'test.exe') (Join-Path $dx "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
         if ($LASTEXITCODE) { throw 'tests failed on DXVK' }
-        & (Join-Path $dx 'test_canvas.exe') (Join-Path $dx "hdui-$Version.dll") | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        & (Join-Path $dx 'test_canvas.exe') (Join-Path $dx "xihdui-$Version.dll") | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
         if ($LASTEXITCODE) { throw 'canvas tests failed on DXVK' }
     }
     & (Join-Path $root 'tests\run.ps1')
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
-        $files = @((Join-Path $dll "hdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
-        "installed hdui $Version to $addon (/addon reload hdui in game)"
+        "installed xihdui $Version to $addon (/addon reload xihdui in game)"
         if (Test-Path out\assetcheck\scores.json) { py ..\tools\asset_table.py ..\ASSETS.md out\assetcheck\scores.json $Version }   # (ASSETS.md's tier table, this release's scores)
     }
 } finally { Pop-Location }

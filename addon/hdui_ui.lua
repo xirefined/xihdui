@@ -1,5 +1,5 @@
 --[[
-* hdui_ui - the settings window (/hdui opens it), in tabs: General (on or off, presets), Names (names, near walls,
+* hdui_ui - the settings window (/xh opens it), in tabs: General (on or off, presets), Names (names, near walls,
 * damage numbers), Text (letter spacing, symbols, words), Menus (look, motion), Button hints,
 * Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
 * tooltip, a sentence a line. Changes apply at once and are saved. Drawn with Ashita's imgui binding; `imgui` is
@@ -26,7 +26,7 @@ end
 ui.open = { false };
 
 -- set through the core and remember the result for the status line; saved once nothing is being dragged (a slider
--- changes the setting every frame it moves, and hdui.cfg would be written as often)
+-- changes the setting every frame it moves, and xihdui.cfg would be written as often)
 local function set(env, key, value)
     local said = env.core.set(env.lib, key, value);
     if (said ~= nil) then
@@ -267,7 +267,7 @@ local function draw_preview(imgui, env)
     imgui.PopItemWidth();
     tip(imgui, 'Type any number to see it drawn. As in battle, at its size on your screen.');
     local id = env.preview ~= nil and env.preview(c[1] ~= '' and c[1] or '0', PREVIEW_W, PREVIEW_H) or nil;
-    if (id ~= nil) then imgui.Image(id, { PREVIEW_W, PREVIEW_H }); else note(imgui, 'The preview shows once hdui is running.'); end
+    if (id ~= nil) then imgui.Image(id, { PREVIEW_W, PREVIEW_H }); else note(imgui, 'The preview shows once xihdui is running.'); end
 end
 
 -- a title: the game's, or any text typed in
@@ -297,7 +297,7 @@ local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, s
 -- { key, label } (the label as the window shows it there; the core's, fuller, is for the chat log).
 ui.TABS = {
     { name = 'General', note = 'Changes apply at once and are saved.', sections = {
-        { title = 'hdui', keys = { { 'active', 'hdui on' } } },
+        { title = 'xihdui', keys = { { 'active', 'xihdui on' } } },
         { title = 'Presets', presets = true },
     } },
     { name = 'Names', note = 'The names over characters, and the numbers that pop up in battle.', sections = {
@@ -328,7 +328,7 @@ ui.TABS = {
         { title = 'Numbers and arrows', keys = { { 'nettext', 'Numbers' }, { 'netarrows', 'Arrows' }, { 'netsize', 'Size' },
                                                  { 'netfade', 'Fade with the window' } } },
     } },
-    { name = 'Status', status = true, note = 'What hdui is doing now.' },
+    { name = 'Status', status = true, note = 'What xihdui is doing now.' },
 };
 
 -- a setting drawn under its window label (the core's own table untouched)
@@ -342,19 +342,19 @@ local function draw_presets(imgui, env)
     end
     tip(imgui, 'The game\'s spacing, symbols and sizes, and names hidden by walls. In HD.');
     imgui.SameLine();
-    if (imgui.Button('hdui\'s defaults##hdui_defaults', { 0, 0 })) then
+    if (imgui.Button('xihdui\'s defaults##hdui_defaults', { 0, 0 })) then
         env.core.reset_values();
         env.core.apply_all(env.lib);
-        ui.last = 'Back to hdui\'s defaults.';
+        ui.last = 'Back to xihdui\'s defaults.';
         ui.dirty = true;
     end
-    tip(imgui, 'Every setting back to hdui\'s default.');
+    tip(imgui, 'Every setting back to xihdui\'s default.');
 end
 
 local function draw_tab(imgui, env, tb)
     note(imgui, tb.note);
     local core = env.core;
-    if (tb.name ~= 'General' and not tb.status and core.values.active ~= 'on') then note(imgui, 'hdui is off (General): these wait until it is on.'); end
+    if (tb.name ~= 'General' and not tb.status and core.values.active ~= 'on') then note(imgui, 'xihdui is off (General): these wait until it is on.'); end
     if (tb.status) then
         head(imgui, 'Now');
         if (env.status ~= nil) then for _, line in ipairs(env.status()) do imgui.TextWrapped(lit(line)); end end
@@ -386,7 +386,7 @@ end
 function ui.render(imgui, env)
     if (not ui.open[1]) then return; end
     imgui.SetNextWindowSize({ 470, 560 }, ImGuiCond_FirstUseEver or 4);
-    if (imgui.Begin(('hdui %s###hdui_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
+    if (imgui.Begin(('xihdui %s###hdui_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
         if (imgui.BeginTabBar('##hdui_tabs', 0)) then
             for _, tb in ipairs(ui.TABS) do
                 if (imgui.BeginTabItem(tb.name .. '##hdui_tab_' .. tb.name, nil)) then

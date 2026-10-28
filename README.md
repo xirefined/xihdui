@@ -1,4 +1,4 @@
-# hdui
+# xihdui
 
 HD text and interface for FINAL FANTASY XI on Ashita v4: nameplates, damage numbers, menus, windows, the HUD and
 the title screens drawn again at full resolution, instead of the game's low-resolution art stretched to the screen.
@@ -13,19 +13,19 @@ No game files are changed; everything happens at draw time.
   compass and the HUD's art in HD
 - The big font (the chat log, the Help line, Japanese included) redrawn at 2x from the game's own fonts
   (Latin from Nimbus Sans L Condensed Bold, Japanese from Rodin DB: FOT-Rodin Pro DB must be installed to build)
-- The Help line (and the title screens' bottom line) scrolled smoothly by hdui's own clock, with a fade
+- The Help line (and the title screens' bottom line) scrolled smoothly by xihdui's own clock, with a fade
   (`helpscroll revamped`), or the game's own scroll (`classic`)
 - Menu hints ("+ : Sort") show the controller button bound to them (Xbox, PlayStation or Switch letters), or a
   Numpad + keycap, switching as you use the keyboard or a controller
 - The title and character screens: their buttons, letters, character information, icons and security token in HD
 - The network window can be hidden, its numbers fading with it, the Help window taking its place
-- A settings window (`/hdui`), with a preset for Square Enix's look
+- A settings window (`/xh`), with a preset for Square Enix's look
 
 ## How AI was used
 
-hdui is open about where AI was used, piece by piece.
+xihdui is open about where AI was used, piece by piece.
 
-- **Code: AI-written.** All of hdui's code (the DLL, the addon, the build and its tools) was written by Claude
+- **Code: AI-written.** All of xihdui's code (the DLL, the addon, the build and its tools) was written by Claude
   (Anthropic's Claude Code), directed, checked in game and approved by the project's author.
 - **Art: no AI image generation, no AI upscaling.** Every picture is made by that code from human-made sources: fonts
   from type foundries, the game's own art (read from your install, never shipped), and pictures people made and
@@ -60,6 +60,6 @@ The game is taken to be in `C:\Games\FFXI`; if yours is elsewhere, put `$game = 
 
 ## Commands
 
-`/hdui` opens the settings. `/hdui status`, `/hdui help`, `/hdui sqex`, `/hdui reset`, `/hdui on|off` (hdui as a whole), and
-`/hdui <setting> <value>` for each setting (`/hdui help` lists them). `/hdui capture [frames]` records what the game
-draws, for looking into a problem. Settings are kept in `hdui.cfg`.
+`/xh` opens the settings. `/xh status`, `/xh help`, `/xh sqex`, `/xh reset`, `/xh on|off` (xihdui as a whole), and
+`/xh <setting> <value>` for each setting (`/xh help` lists them). `/xh capture [frames]` records what the game
+draws, for looking into a problem. Settings are kept in `xihdui.cfg`.

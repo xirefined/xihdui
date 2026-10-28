@@ -149,8 +149,8 @@ local function apply_size(style)
     return function (lib, v) lib.hdui_style(style, -1, -1000, tonumber(v)); end
 end
 
--- The settings, in the order the window and the status message show them. `key` is the name in hdui.cfg and in
--- the command (/hdui <key> <value>). Keys no longer used (enabled, layout, canvas, smooth before 0.11.0) are ignored.
+-- The settings, in the order the window and the status message show them. `key` is the name in xihdui.cfg and in
+-- the command (/xh <key> <value>). Keys no longer used (enabled, layout, canvas, smooth before 0.11.0) are ignored.
 core.settings = {
     -- General
     { key = 'active', group = 'General', label = 'hdui enabled', default = 'on', check = check_onoff,
@@ -333,8 +333,8 @@ function core.apply_all(lib)
     for _, s in ipairs(core.settings) do s.apply(lib, core.values[s.key]); end
 end
 
--- hdui.cfg: one key=value per line. Unknown keys and bad values are ignored (the default stays).
-core.loaded = {};                                -- the keys hdui.cfg had
+-- xihdui.cfg: one key=value per line. Unknown keys and bad values are ignored (the default stays).
+core.loaded = {};                                -- the keys xihdui.cfg had
 function core.load(path)
     local f = io.open(path, 'r');
     if (f == nil) then return false; end

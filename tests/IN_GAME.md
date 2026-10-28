@@ -2,14 +2,14 @@
 
 The harnesses cover the native code on Windows' own Direct3D 8 and on the game's DXVK, and the addon's Lua offline.
 What only the game can show is listed here. After a change, go through the parts it touches; take a screenshot of
-anything that looks wrong (`/screenshot`), and `/hdui capture` while it is on screen: it records every call the
+anything that looks wrong (`/screenshot`), and `/xh capture` while it is on screen: it records every call the
 game makes for one frame (addons\hdui\capture.txt), which `dll\replay_cap.exe` makes again through hdui offline to
-show the same screen, with a note of what ended each run of letters. (`/hdui log` and `/hdui canvaslog` record less.)
+show the same screen, with a note of what ended each run of letters. (`/xh log` and `/xh canvaslog` record less.)
 
 ## Load
 
-- `/addon reload hdui`: one message, "hdui <version> is on: ...". `/hdui status` reads as plain sentences.
-- `/hdui` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
+- `/addon reload hdui`: one message, "hdui <version> is on: ...". `/xh status` reads as plain sentences.
+- `/xh` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
   reload.
 
 ## Names (a town: many players and NPCs)
@@ -28,13 +28,13 @@ show the same screen, with a note of what ended each run of letters. (`/hdui log
 
 - Party list, chat, the command and battle menus: sharp, nothing missing or offset, the cursor where it should be.
 - Windows over windows (open the main menu over the chat), scrolling the chat log, the map: all as before.
-- `/hdui canvas off` and on: the game's way and back, with no leftovers.
-- Party list names: Square Enix's spacing by default; try `/hdui menuspacing 1`.
+- `/xh canvas off` and on: the game's way and back, with no leftovers.
+- Party list names: Square Enix's spacing by default; try `/xh menuspacing 1`.
 - Party list and status digits on one baseline (1163: the 6 level with the 1s and the 3).
-- Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/hdui menuspacing 1`
+- Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/xh menuspacing 1`
   changes their spacing (numbers stay right-aligned, long button labels stay inside their button).
-- `/hdui glyphs natural` and back: the + square or tall; (D-11) and 21:30 by the map in the digits' font.
-- `/hdui menufont names` and back: labels and buttons in the nameplate font, then bold again.
+- `/xh glyphs natural` and back: the + square or tall; (D-11) and 21:30 by the map in the digits' font.
+- `/xh menufont names` and back: labels and buttons in the nameplate font, then bold again.
 - Button labels: the shadow soft, the label sitting in its button. Party names cut short end in a proper "…".
 - In a fight with names readable near walls: damage numbers never hidden behind a name.
 - The settings window: every tab, every tooltip reads well; the Menus tab's notice with menus at full resolution off.
