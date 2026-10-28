@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.4 (2026-10-28)
+
+- The distance row under a long name: the second line of a name the game wraps ("Auction / Counter") stayed down,
+  over the distance. The name's letters now go up a row wherever they start, and the distance goes under the
+  name's last line (measured the frame before).
+- A window stacked right above the Target window (the spell's MP cost and recast) goes up a row with it, so the
+  grown window no longer covers it; so does one stacked above that.
+
 ## 0.14.3 (2026-10-28)
 
 - The submenu triangles (and the red ones beside "Locked") redrawn as the game's: an even fill, one darker column

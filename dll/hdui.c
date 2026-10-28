@@ -154,6 +154,10 @@ static unsigned g_tt_frame = ~0u;                /* the frame the row was last d
 static float g_tw[4]; static unsigned g_tw_frame = ~0u;
 static float g_twc[4]; static unsigned g_twc_frame = ~0u;
 static int g_tw_live;
+static int g_ta_live; static float g_ta[4], g_ta_top;   /* the window above being moved; the top of the stack moved */
+static unsigned g_tw_grew = ~0u;                  /* the frame the Target window last grew in */
+static float g_tw_ny, g_tw_ny_prev;               /* the name's lowest letter top, below the window's top (0: none) */
+static float g_twc_ny; static int g_twc_target;   /* the same for the window being drawn; its title was "Target" */
 static void help_frame(void);
 static void trow_frame(void);
 static void net_frame(void) {                    /* at Present: this frame's extent is next frame's anchor */
@@ -2205,7 +2209,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
     if (g_canvas_pass && target_title(n)) {
         float cx = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f, ty = g_run[0].bl + (g_tw_live ? TROW_H : 0);
         if (g_twc_frame == g_frame && cx > g_twc[0] && cx < g_twc[2] && ty > g_twc[1] - 4 && ty < g_twc[1] + 12) {
-            memcpy(g_tw, g_twc, sizeof g_tw); g_tw_frame = g_frame;
+            memcpy(g_tw, g_twc, sizeof g_tw); g_tw_frame = g_frame; g_twc_target = 1;
         }
         tt = g_tw_live && g_tt_text[0];
     }
@@ -2447,8 +2451,10 @@ done:
     g_run_dir = 0;
     g_in_flush = 0;
     /* the distance row: a run of its own, from where the name starts (5 in from the window's left), on the name's
-     * baseline as the game drew it (22 below the window's top) before it went up a row, and a pixel lower */
-    if (tt && (g_nrun = target_text_run(g_tw[0] + 5, g_tw[2] - 5, g_tw[1] + 23, tt_v)) > 0) {
+     * last line's baseline as the game drew it (its letters' tops 12 below the window's top, the baseline 10 below
+     * that; a long name's second line 18) before it went up a row, and a pixel lower */
+    float tt_bl = g_tw[1] + (g_tw_ny_prev > 0 ? g_tw_ny_prev : 12) + 11;
+    if (tt && (g_nrun = target_text_run(g_tw[0] + 5, g_tw[2] - 5, tt_bl, tt_v)) > 0) {
         g_run_dir = -1; g_why = "distance row";
         flush_impl(d);
         g_tt_frame = g_frame;
@@ -2674,25 +2680,41 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
  * Pieces from its top: the background and the wedges either side, the window's height, reach up a row (the
  * background's texels kept a pixel each: its texture is tiled); the rest from its top down to above the HP bar (the
  * borders, corners, the shading at the sides, the title, the name) go up a row, and the corners and the shading, which
- * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). */
+ * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). The
+ * name's letters go up wherever they start (a long name's second line starts lower; its lowest top is noted for the
+ * next frame's distance row, under it). A window drawn after it, stacked right above it in its column (the spell's
+ * MP cost and recast, 2 above its top), goes up a row whole, and so does one stacked above that. */
 static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
     float x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[2].y, w = x1 - x0, h = y1 - y0;
-    if (w > 100 && w < 130 && h > 38 && h < 50) { g_twc[0] = x0; g_twc[1] = y0; g_twc[2] = x1; g_twc[3] = y1; g_twc_frame = g_frame; }
+    if (w > 100 && w < 130 && h > 38 && h < 50) {
+        if (g_twc_target) g_tw_ny = g_twc_ny;      /* (the window before it was the Target window: its name kept) */
+        g_twc[0] = x0; g_twc[1] = y0; g_twc[2] = x1; g_twc[3] = y1; g_twc_frame = g_frame; g_twc_ny = 0; g_twc_target = 0;
+    }
     const float *b = g_tw;
+    static vtx_t c[4]; memcpy(c, q, sizeof c);
+    /* the game's letters in this window (kept if its title is "Target"): their lowest top, from the window's top */
+    int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 27;
+    if (name) g_twc_ny = fmaxf(g_twc_ny, y0 - g_twc[1]);
     if (!g_tw_live) {
+        /* a window above it: its background (as wide as it, in its column) ending 2 above the stack's top */
+        if (g_tw_grew == g_frame && !g_ta_live && fabsf(x0 - b[0]) < 0.6f && fabsf(x1 - b[2]) < 0.6f && h > 16 && fabsf(y1 + 2 - g_ta_top) < 2.5f) {
+            g_ta[0] = x0; g_ta[1] = y0; g_ta[2] = x1; g_ta[3] = y1; g_ta_top = y0; g_ta_live = 1;
+        } else if (g_ta_live && (x0 < g_ta[0] - 14 || x1 > g_ta[2] + 14 || y0 < g_ta[1] - 20 || y1 > g_ta[3] + 4 || y0 > g_ta[3] + 1 || !(y0 == y0)))
+            g_ta_live = 0;
+        if (g_ta_live) { for (int i = 0; i < 4; i++) c[i].y -= TROW_H; return c; }
         if (!g_tt_text[0] || g_tw_frame == ~0u || g_frame - g_tw_frame > 1 || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f ||
             fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
-        g_tw_live = 1;
+        g_tw_live = 1; g_tw_grew = g_frame; g_ta_top = b[1]; g_ta_live = 0;
     } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 20 || y1 > b[3] + 4 || y0 > b[3] + 1) {
-        g_tw_live = 0; return q;                  /* (an icon in the title row starts 10 above the top: a player's
+        g_tw_live = 0;                            /* (an icon in the title row starts 10 above the top: a player's
                                                    * "?"; the window under it starts 2 below the bottom) */
+        return target_grow(d, q);                 /* (perhaps the window above's background) */
     }
-    static vtx_t c[4]; memcpy(c, q, sizeof c);
     int top = fabsf(y0 - b[1]) < 0.6f;
     if (top && fabsf(y1 - b[3]) < 0.6f) {        /* the background, the wedges */
         float dv = x0 > b[0] - 0.6f && x1 < b[2] + 0.6f ? (q[2].v - q[0].v) / h * TROW_H : 0;
         for (int i = 0; i < 2; i++) { c[i].y -= TROW_H; c[i].v -= dv; }
-    } else if (y1 <= b[1] + 27) {                 /* (the HP bar starts 29 below the top; the name's cells end 25 below) */
+    } else if (y1 <= b[1] + 27 || name) {         /* (the HP bar starts 29 below the top; the name's cells end 25 below) */
         for (int i = 0; i < 4; i++) c[i].y -= TROW_H;
         if (top && h >= 16) {
             vtx_t f[4]; memcpy(f, q, sizeof f);
@@ -2716,7 +2738,9 @@ typedef struct {
 static void trow_frame(void) {
     static HANDLE map; static const volatile xr_block_t *blk; static unsigned tries;
     static uint32_t last; static double changed;
-    g_tw_live = 0; g_tt_text[0] = 0;
+    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0;
+    if (g_twc_target) g_tw_ny = g_twc_ny;
+    g_tw_ny_prev = g_tw_ny; g_tw_ny = 0; g_twc_target = 0; g_twc_ny = 0;
     if (!g_trow_on) return;
     if (!blk) {                                  /* (xirange not loaded yet: looked for again every second or so) */
         if (tries++ % 60) return;
