@@ -120,8 +120,9 @@ if opt.get('lights') == 'bands':
         o = bpy.data.objects.new(name, l); scene.collection.objects.link(o); o.location = loc
         d = c - o.location; o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     top, bot = float(opt.get('top', 3)), float(opt.get('bottom', 1.2))
-    strip('xi_top', k * top / 3, 8 * r, 1.2 * r, (c.x, c.y - 2.2 * r, c.z + 6 * r))
-    strip('xi_bottom', k * bot / 3, 8 * r, 3 * r, (c.x, c.y - 3 * r, c.z - 5 * r))
+    th, bh = float(opt.get('topsize', 1.2)), float(opt.get('bottomsize', 3))   # (their heights: wider, broader bands)
+    strip('xi_top', k * top / 3, 8 * r, th * r, (c.x, c.y - 2.2 * r, c.z + 6 * r))
+    strip('xi_bottom', k * bot / 3, 8 * r, bh * r, (c.x, c.y - 3 * r, c.z - 5 * r))
     light('xi_front', f * float(opt.get('front', 1.0)), 12 * r, (c.x, c.y - 8 * r, c.z))
 else:
     light('xi_key', k, 4 * r, (c.x - 4 * r, c.y - 5 * r, c.z + 4 * r))

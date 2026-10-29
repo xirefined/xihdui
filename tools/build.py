@@ -334,12 +334,13 @@ def run(a):
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
         if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
-    # the item badges (Aug, Rare, Ex, Tmp): rendered balls with the game's letters drawn again printed on them
-    # (ui\art\badges), in each badge's colours; no font
-    if hasref('itemgenr'):
-        passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))
-        mk([U('itemgenr')], uip('badges'), ref('itemgenr'), 'pixel', U('itemgenr'), ins=passes + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py')])
-        pairs += [ref('itemgenr'), U('itemgenr')]
+    # the item badges (itemgenr: Aug, Rare, Ex, Tmp; itm2genr: Alt, Rare, Ex, Tmp): rendered balls with the game's
+    # letters drawn again printed on them (ui\art\badges), in each badge's colours; no font
+    passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))
+    for sheet in ('itemgenr', 'itm2genr'):
+        if hasref(sheet):
+            mk([U(sheet)], uip('badges'), ref(sheet), 'pixel', U(sheet), sheet, ins=passes + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py')])
+            pairs += [ref(sheet), U(sheet)]
     # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
     # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
     flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)

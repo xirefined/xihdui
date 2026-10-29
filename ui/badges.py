@@ -1,12 +1,14 @@
-"""The item badges (Aug, Rare, Ex, Tmp: the small balls in an item's description; 119/51.DAT "itemgenr", four 16x16
-cells) at 4x, drawn as xihdui's other coloured balls are: the marbled glass ball (ui\\hud.py's sphere_ball,
-ui\\art\\sphere.png) in each badge's own colours, and its word lettered as xihdui's other small letters are
-(ui\\menu2fon_extras.py's outlined: a fill and a round outline), in the big font's Latin letters (the biglatin font
-role, Nimbus Sans L Bold Condensed), the fill and the outline the game's letters' own colours.
-usage: badges.py <itemgenr.tex> <font> <out.png>"""
+"""The item badges (the small balls in an item's description: 119/51.DAT "itemgenr", Aug, Rare, Ex and Tmp, and
+"itm2genr", Alt, Rare, Ex and Tmp; four 16x16 cells each) at 4x. With 'pixel' (the build's): each from its renders
+(ui\\render_badges.ps1, ui\\art\\badges: Blender's own sphere with the game's badge letters drawn again printed on it
+under a soft coat), coloured from the player's game, the game ball's dark rim round it. With a font: the ball
+picture ui\\art\\badge_ball.png, tinted as the colour balls are (ui\\hud.py's sphere_ball), the word in that font laid
+over it, outlined as xihdui's other small letters are (ui\\menu2fon_extras.py's outlined), lit as the ball is.
+usage: badges.py <itemgenr.tex|itm2genr.tex> <font|pixel> <out.png> [itemgenr|itm2genr]
+       badges.py --masks <font|pixel> <dir>   (the words' masks, for ui\\render_badges.ps1)"""
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools')); sys.path.insert(0, here)
@@ -15,7 +17,10 @@ from hud import sphere_ball
 import menu2fon_extras as mx
 
 K, SS = mx.K, mx.SS; S = mx.S                 # (drawn at S per texel, reduced to K)
-CELLS = [((0, 0), 'Aug'), ((16, 0), 'Rare'), ((0, 16), 'Ex'), ((16, 16), 'Tmp')]
+# the game's two badge sheets (119/51.DAT), each four 16x16 cells: itemgenr's first is Aug, itm2genr's Alt
+SHEETS = {'itemgenr': [((0, 0), 'Aug'), ((16, 0), 'Rare'), ((0, 16), 'Ex'), ((16, 16), 'Tmp')],
+          'itm2genr': [((0, 0), 'Alt'), ((16, 0), 'Rare'), ((0, 16), 'Ex'), ((16, 16), 'Tmp')]}
+WORDS = sorted({t for cells in SHEETS.values() for _, t in cells})
 E = lambda k, d: float(os.environ.get('BADGE_' + k, d))
 CAP = E('CAP', 5.3)                           # the letters' cap height, texels
 ROOM = E('ROOM', 11.5)                        # the widest a word may be, outline and all, texels (clear of the rim)
@@ -25,6 +30,11 @@ RIM = E('RIM', 0.85)                          # and their outline
 SHADE = E('SHADE', 0.4)                      # how much of the ball's light and shade falls on them
 GLINT = E('GLINT', 0.5)                       # and of its glint (all of it hides the letters at the game's size)
 INSET = 0.0                                   # the ball to its cell's edge, as the game's (by score: 72.1, 61.8 at 0.2)
+RIMDARK = E('RIMDARK', 0.55)                  # its rim: the game's edge texels this much darker
+BLUR = E('BLUR', 0.6)                         # the game ball's colours enlarged this soft, texels
+LTOP = E('LTOP', 0.0)                         # the letters' top: this far from their outline's colour to their own
+COAT = E('COAT', 0.5)                         # the coat's reflections (the game brightens badges: all of them read as a milky haze)
+RIMW = E('RIMW', 0.7)                         # and this wide, texels
 PIXEL = E('PIXEL', 0.625)                     # the pixel letters' pixel, texels (10 of the drawing's: square)
 # the ball: Blender's own sphere, lit for a label (ui\blender_ball.py lights=bands: a band of light along its top, a
 # glow low down, its middle even for the word), tinted each badge's colours as the colour balls' picture is
@@ -46,6 +56,8 @@ GLYPHS = {
     'x': ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
     'm': ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
     'p': ['....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...'],
+    'l': ['#', '#', '#', '#', '#', '#', '#'],
+    't': ['.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#'],
 }
 
 def pixel_word(text):
@@ -68,13 +80,16 @@ def split(cell):
     their fill (the most coloured) and their outline (the darkest)"""
     a = cell.astype(np.float32) / 255
     op = a[..., 3] > 0.5
+    if op.all():                                  # (a sheet with no see-through (itm2genr): drawn added to the window,
+        op = a[..., :3].max(-1) > 0.08            #  its black adds nothing; the ball is where it is not black)
+        a = a.copy(); a[..., 3] = op
     rgb, lum = a[..., :3], a[..., :3].mean(-1)
     yy, xx = np.mgrid[0:16, 0:16] + 0.5 - 8
     deep = 8 - np.hypot(xx, yy) > 1.6             # (well inside: not the ball's own outline)
     med = np.array([[np.median(lum[max(0, y - 2):y + 3, max(0, x - 2):x + 3][op[max(0, y - 2):y + 3, max(0, x - 2):x + 3]])
                      for x in range(16)] for y in range(16)])
     sat = rgb.max(-1) - rgb.min(-1)
-    word = op & deep & ((lum < med - 0.12) | (sat > 0.32))
+    word = op & deep & (lum < med - 0.12)         # (darker than round it: a light-blue ball is coloured too)
     wp = rgb[word]
     fill = wp[np.argsort(wp.max(1) - wp.min(1))[-max(1, len(wp) // 6):]].mean(0)
     edge = wp[np.argsort(wp.mean(1))[:max(1, len(wp) // 5)]].mean(0)
@@ -138,25 +153,49 @@ def rendered(cell, text):
     if any(v is None for v in (z, b, f, e)): return None
     clean, fill, edge = split(cell)
     op = clean[..., 3] > 0.5
-    body = np.median(clean[op][:, :3], 0)
-    lit = b + f + e - 3 * z                       # (the light a white ball would take)
-    gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the badge's own colour, as sphere_ball's)
-    out = z[..., None] + gain * (lin(body) * (b - z)[..., None] + lin(fill) * (f - z)[..., None] + lin(edge) * (e - z)[..., None])
-    rgb = srgb(out).clip(0, 1)
     A = np.asarray(Image.open(os.path.join(PASSES, 'alpha.png')).convert('RGBA'), np.float32)[..., 3] / 255
     bb = Image.fromarray((A * 255).astype(np.uint8)).point(lambda v: 255 if v > 8 else 0).getbbox()   # (to the ball's edge)
+    R = A.shape[0]
+    # the ball's colour, point by point: the game ball's own (its word painted out, its outline and the corners filled
+    # from inside), smoothly enlarged, so its light lies where the game's does; the render adds its shading
+    pad = np.pad(op, 1)
+    inner = op & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    col = clean[..., :3].copy(); known = inner.copy()
+    for _ in range(16):
+        s = np.zeros_like(col); n = np.zeros(op.shape)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            kk = np.roll(np.roll(known, dy, 0), dx, 1); s += np.roll(np.roll(col, dy, 0), dx, 1) * kk[..., None]; n += kk
+        new = ~known & (n > 0); col[new] = s[new] / n[new][:, None]; known = known | new
+    def soft(m, sd):                              # (a Gaussian blur, sd pixels: PIL's takes no float pictures)
+        r = max(1, int(3 * sd)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / max(sd, 1e-3)) ** 2); k /= k.sum()
+        m = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode='edge'), k, 'valid'), 0, m)
+        return np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode='edge'), k, 'valid'), 1, m)
+    up = lambda m: soft(np.asarray(Image.fromarray(m.astype(np.float32), 'F').resize((bb[2] - bb[0], bb[3] - bb[1]), Image.BICUBIC)),
+                        BLUR * (bb[2] - bb[0]) / 16)
+    body = np.zeros((R, R, 3), np.float32)
+    for i in range(3): body[bb[1]:bb[3], bb[0]:bb[2], i] = up(lin(col[..., i]))
+    # the letters, as the game's: their outline's colour at their top, their own below (their rows from the fill pass)
+    rows = np.nonzero((f - z).max(1) > 0.1)[0]
+    t = np.clip((np.arange(R) - rows.min()) / max(1, rows.max() - rows.min()), 0, 1)[:, None, None] if len(rows) else 1
+    lfill = lin(edge) + (lin(fill) - lin(edge)) * np.clip(LTOP + (1 - LTOP) * t, 0, 1)
+    lit = b + f + e - 3 * z                       # (the light a white ball would take)
+    gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the game's own colour, as sphere_ball's)
+    out = COAT * z[..., None] + gain * (body * (b - z)[..., None] + lfill * (f - z)[..., None] + lin(edge) * (e - z)[..., None])
+    rgb = srgb(out).clip(0, 1)
     n = 16 * S
     big = lambda m: np.asarray(Image.fromarray(m.astype(np.float32), 'F').crop(bb).resize((n, n), Image.LANCZOS))
     rgb = np.stack([big(rgb[..., i]) for i in range(3)], -1); A = big(A).clip(0, 1)
     # the rim: the game ball's darker edge texels, a touch darker, about half a texel (sphere_ball's)
     pad = np.pad(op, 1)
     ring = op & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
-    ev = clean[ring][:, :3]; ev = ev[np.argsort(ev.mean(1))][:max(1, len(ev) // 3)]
-    rcol = ev.mean(0) * 0.75
+    ev = clean[ring][:, :3]; ev = ev[np.argsort(ev.mean(1))][:max(1, len(ev) // 6)]   # (its darkest: the game draws badges brightened, and only its near-black rim stays dark)
+    rcol = ev.mean(0) * RIMDARK
     X, Y = np.meshgrid((np.arange(n) + 0.5) / S, (np.arange(n) + 0.5) / S)
-    inside = 8 - np.hypot(X - 8, Y - 8); w = 0.5
+    inside = 8 - np.hypot(X - 8, Y - 8); w = RIMW
     t = np.clip(1 - (inside - 0.25 * w) / (0.75 * w), 0, 1); t = t * t * (3 - 2 * t)
     rgb = rgb * (1 - t[..., None]) + rcol * t[..., None]
+    if (cell[..., 3] > 127).all():                # (an added sheet: black and solid round the ball, as the game's)
+        return np.dstack([rgb * A[..., None], np.ones_like(A)])
     return np.dstack([rgb, A])
 
 def badge(cell, text, font_path):
@@ -199,12 +238,13 @@ def masks(text, font_path, out_dir):
 if __name__ == '__main__':
     if sys.argv[1] == '--masks':
         os.makedirs(sys.argv[3], exist_ok=True)
-        for _, text in CELLS: masks(text, sys.argv[2], sys.argv[3])
+        for text in WORDS: masks(text, sys.argv[2], sys.argv[3])
         sys.exit()
     ref, font_path, out = sys.argv[1:4]
     rgba, _ = load(ref)
     sheet = np.zeros((rgba.shape[0] * K, rgba.shape[1] * K, 4), np.float32)
-    for (x, y), text in CELLS:
+    cells = SHEETS.get(sys.argv[4] if len(sys.argv) > 4 else os.path.splitext(os.path.basename(ref))[0], SHEETS['itemgenr'])
+    for (x, y), text in cells:
         sheet[y * K:(y + 16) * K, x * K:(x + 16) * K] = badge(rgba[y:y + 16, x:x + 16], text, font_path)
     Image.fromarray((sheet * 255).round().clip(0, 255).astype(np.uint8), 'RGBA').save(out)
     print('badges ->', out)

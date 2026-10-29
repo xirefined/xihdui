@@ -16,14 +16,14 @@ New-Item -ItemType Directory -Force $out, $masks | Out-Null
 python -I (Join-Path $ui 'badges.py') --masks pixel $masks
 if ($LASTEXITCODE) { throw 'badges.py --masks failed' }
 $look = @('size=256', 'sphere=1', 'metallic=0', 'lights=bands', 'samples=128', 'world=0.3,0.4', 'roughness=0.6',
-          'coat=0.4', 'coatrough=0.2', 'top=4', 'bottom=3', 'front=1.0', 'marble=0.2', 'bump=0.03')
+          'coat=0.4', 'coatrough=0.3', 'top=5', 'bottom=4', 'topsize=3', 'bottomsize=4.5', 'front=1.0', 'marble=0.2', 'bump=0.03')
 function render($file, [string[]]$more) {
     & $Blender --background --disable-autoexec --factory-startup --python (Join-Path $ui 'blender_ball.py') -- (Join-Path $out $file) @look @more | Out-Null
     if ($LASTEXITCODE) { throw "rendering $file failed" }
 }
 render 'zero.png' @('albedo=zero')
 render 'alpha.png' @('albedo=ball', 'rgba=1')
-foreach ($w in 'Aug', 'Rare', 'Ex', 'Tmp') {
+foreach ($w in 'Alt', 'Aug', 'Ex', 'Rare', 'Tmp') {
     foreach ($p in 'ball', 'fill', 'edge') { render "$w`_$p.png" @("albedo=$p", "masks=$(Join-Path $masks $w)") }
 }
 "rendered into $out"
