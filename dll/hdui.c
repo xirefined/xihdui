@@ -928,7 +928,7 @@ static void help_learn_at(float d) {
     }
 }
 static int help_code(const hglyph_t *g) {
-    int cx = (int)floorf(fminf(g->u0, g->u1) * 64 + 0.5f), cy = (int)floorf(fminf(g->v0, g->v1) * 128 + 0.5f);   /* (2048 x 4096, 32-texel cells) */
+    int cx = (int)(fminf(g->u0, g->u1) * 64 + 0.5f), cy = (int)(fminf(g->v0, g->v1) * 128 + 0.5f);   /* (2048 x 4096, 32-texel cells; never negative) */
     return cy * 64 + cx + 32;
 }
 static void help_glyph_for(hglyph_t *g, int code, const hglyph_t *like, float off) {

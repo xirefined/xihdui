@@ -26,7 +26,9 @@ static cr_state_fn g_cr_state;               /* hdui's own textures, for the rep
 
 void cr_note(int kind, const void *a, uint32_t b, uint32_t c) {
     if (kind == CR_PRESENT) g_cr_frame++;
-    cr_event_t *e = &g_cr[(uint32_t)InterlockedIncrement(&g_crn) % CR_N];
+    /* (a plain increment: the device's calls all come from the game's one render thread, and a locked one cost a tenth
+     * of hdui's time in a frame; at worst an event is overwritten) */
+    cr_event_t *e = &g_cr[(uint32_t)++g_crn % CR_N];
     e->frame = g_cr_frame; e->kind = kind; e->a = a; e->b = b; e->c = c;
 }
 

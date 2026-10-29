@@ -523,7 +523,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
                 if (g_subst[0] && g_fixhalf && covers_screen(data, nv, stride)) {
                     uint8_t *b = scratch(0, (size_t)nv * stride);
                     int whole = 1;
-                    for (UINT i = 0; i < nv && b; i++) { const float *p = (const float *)((const uint8_t *)data + (size_t)i * stride); if (p[0] != floorf(p[0]) || p[1] != floorf(p[1])) whole = 0; }
+                    for (UINT i = 0; i < nv && b; i++) { const float *p = (const float *)((const uint8_t *)data + (size_t)i * stride); if (p[0] != (float)(int)p[0] || p[1] != (float)(int)p[1]) whole = 0; }   /* (whole: a truncating cast, not floorf, a call per vertex) */
                     if (b && whole) {
                         memcpy(b, data, (size_t)nv * stride);
                         for (UINT i = 0; i < nv; i++) { float *p = (float *)(b + (size_t)i * stride); p[0] -= 0.5f; p[1] -= 0.5f; }
