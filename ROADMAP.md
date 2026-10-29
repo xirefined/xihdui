@@ -1,55 +1,40 @@
 # Roadmap
 
-Where each remaining piece of the game's UI stands, and how it will be done. Texture names and offsets are in
-`xi-interp\research_notes\FFXI fonts\ui_textures_dive.md` (ROM/119/51.DAT unless noted).
+Where the game's UI stands in xihdui, and what is next. How each piece is made, and its score against the game's,
+is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fonts\ui_textures_dive.md`
+(ROM/119/51.DAT unless noted).
 
 ## Done
 
-- The window titles ("Status", "Network", "Say", "Help"...): the game spells them letter by letter from
-  `menu menu2fon`; that sheet is redrawn at 4x with each title letter fitted from Rockwell Bold Italic
-  (`fonts\title_font.py`, `fonts\fit_small.py`, `ui\titles.py`) and bound in place of the game's
-  (`hdui_textures.bin`, `tools\build_textures.py`). The job and race abbreviations on the same sheet are only
-  enlarged so far.
-- The network numbers: smaller (`netsize`) or hidden (`nettext off`).
+- **Text**: names, damage numbers, menu letters, the big font (chat log, Help line), the window titles, the compass
+  letters, the job and race abbreviations, "Locked" and "Downloading data..." (the titles' sheet), the character
+  list's information and the character creator's stats.
+- **Windows and menus**: window type 1 (background and frame), the menu buttons and pills, the menu cursor, the
+  HP/MP/TP bars, the scroll bars, the Network window (its title renamed, its numbers smaller or hidden).
+- **The Help line**: drawn by xihdui from the game's help strings, with its own smooth scroll.
+- **Balls and icons**: the days' balls, the map's markers, the auto-translate brackets, the 128 and 256 icon sheets,
+  the security token, the title screen's buttons and letters.
+- **Button hints**: "+ : Sort" and the character creator's "Change View" with a controller button or keyboard key.
 
 ## Next
 
-- **Compass letters**: `menu news` (32x32: N E / W S, 16x16 each), a chancery italic tinted by the game. Monotype
-  Corsiva (installed: MTCORSVA.TTF) is the first candidate, fitted the same way as the titles; then a replacement
-  sheet like menu2fon's.
-- **"Locked"** and **"Downloading data..."**: no texture of their own; most likely letters of menu2fon (the titles'
-  font), so the title work may already cover them. A capture with a monster locked on, and one while zoning,
-  settle it.
-- **The job and race abbreviations** on menu2fon (WAR, BLU, Hum...): the same fit, letter by letter.
-- **Network title**: renaming it ("Distance") means drawing other letters where the game draws N-e-t-w-o-r-k:
-  hdui can remap the letters it is given (the same hook that relays out menu text). Moving the distance addon's
-  text into the box is that addon's setting, not hdui's.
+- **Item badges** (Aug, Alt, Rare, Ex, Tmp, both sheets): rendered balls with the game's letters drawn again
+  printed on them, on branch `glass-badges`, waiting for approval.
+- **Metal end caps** for the bars and the scroll bars' knob, from a rendered metal ball: branch `metal-caps`,
+  waiting for review.
+- **The nations' crests**: HD from flag pictures the player supplies (docs/flags.md); none ship.
+- **UI scale**: shown on the General page and in `/xh status`. Changing it needs the game restarted (it is Ashita's
+  boot file's menu resolution); a setting that writes it for the next start is waiting for a decision.
 
-## Menu buttons, faithfully (done in 0.5.9: ui\buttons.py; the larger menu b1n is next)
+## Parked
 
-`menu buttonto` (64x64, DXT1) holds the pill pieces: round end caps and straight middles, grey with a vertical
-shading gradient; the game tints them blue, orange or grey per state. `menu b1n` (128x128) is the game's own
-larger pill. The plan, all programmatic:
-
-1. Measure the gradient: the brightness of every row of the pill (top highlight, the band below it, the dark lower
-   half, the rim), and the end caps' radius, from the game's texels (`fonts\out\ref\buttons.tex` from a capture).
-2. Model it: a capsule (straight sides, round ends) whose brightness down its height follows the measured curve
-   (a few linear segments or a spline fitted to it), with the rim as an outline of measured width and shade.
-3. Render it at 4x with analytic anti-aliasing (signed distance to the capsule), keeping the texture's layout so
-   the game's UVs still land on the right pieces; compare reduced to 1x against the game's texels (the fit score,
-   as for the fonts); iterate until it matches.
-4. Bind it in place of the game's (`hdui_textures.bin`). `menu b1n` is a second reference for the shape.
-
-## Window type 1
-
-The background (horizontal stripes, 128x128) and the frame pieces (32x32) are axis-aligned pixel art: in the
-replay of a capture, smooth filtering of an exact 4x copy changed almost nothing visible, as the game already draws
-them close to 1:1 on the 4x canvas. The difference, if any, is at the frame's rounded corners and the title bars'
-glow: those come next, made the same way as the buttons (measured, modelled, rendered).
+- **The Target window's side wedges**: the game draws them with the small red flag squeezed to 10x44. Plan: their
+  own picture for that shape, used only at that size.
 
 ## Known issues
 
 - The EXP-up status icon looks cut off on the menu canvas: a capture with it showing will say which texture and
   quad draw it (tools\textures.py) and whether the canvas clips it.
 - Status icons (paused).
-- Job Mastery stars: hiding them (the Nameplate plugin's hidestars) needs a capture showing how the game draws them.
+- Job Mastery stars: hiding them needs a capture showing how the game draws them.
+- The campaign map: not started.

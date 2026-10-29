@@ -8,7 +8,8 @@
 #                                                                   (Square Enix's, ui/art: ASSETS.md)
 #   fonts/README.txt                                                where a player may put font files instead of
 #                                                                   installing them
-#   README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, docs/commands.md, docs/fonts.md
+#   README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, docs/*.md (every relative link in them checked: one to a
+#   file not in the zip stops the packing)
 # Nothing else made from the game's files, nothing from a font: each player's build.cmd makes those (README.md,
 # ASSETS.md).
 # The zip is checked for anything that must not be in it (a .bin, a .tex, a font, fonts/out) before it is kept.
@@ -27,11 +28,22 @@ files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.
          (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
-         ('docs/commands.md', 'docs/commands.md'), ('docs/fonts.md', 'docs/fonts.md'), ('docs/flags.md', 'docs/flags.md')]   # (the README links them)
+         ]
+files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
 for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]
 files += [('LICENSE', 'builder/LICENSE')]
+# every relative link in the packed Markdown files is to a packed file (or the fonts folder the zip makes)
+import re
+names = {n for _, n in files} | {'fonts/README.txt'}
+for src, name in files:
+    if not name.endswith('.md'): continue
+    for link in re.findall(r'\]\(([^)#\s]+)', open(os.path.join(here, src), encoding='utf-8').read()):
+        if re.match(r'[a-z]+:', link): continue
+        target = os.path.normpath(os.path.join(os.path.dirname(name), link)).replace(os.sep, '/').rstrip('/')
+        if target not in names and not any(n.startswith(target + '/') for n in names):
+            sys.exit(f'{name} links {link}, which is not in the zip')
 FONTS_README = ('Fonts xihdui\'s build may use without installing them: put their .ttf or .otf files here, then run\r\n'
                 'build.cmd. Nothing in this folder is ever shared; see ASSETS.md for which fonts xihdui uses.\r\n')
 banned = ('.bin', '.tex', '.npz', '.ttf', '.otf', '.ttc', '.jpg', '.log', '.dxvk-cache')

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.14.21 (2026-10-29)
+
+- The crash recorder keeps its list of the last events in a long session: past 2^31 events (646,000 frames on the
+  test server) its count went negative and the report listed none.
+- The release zip holds every page in `docs\`, and packing stops if a page links a file the zip leaves out (it had
+  left out `docs\ASSET_RULES.md`, which ASSETS.md links).
+
+## 0.14.20 (2026-10-29)
+
+- "Downloading data...": the ellipsis meets its word instead of reading as "data ...", and the line stays evenly
+  between the loading circles.
+
+## 0.14.19 (2026-10-29)
+
+- Two hot spots cut: the crash recorder's event note and the canvas's whole-pixel test. 1-2% less time in device
+  calls a frame (the Status screen 1.722 to 1.686 ms median on DXVK).
+
+## 0.14.18 (2026-10-29)
+
+- A button's label never runs past the end of its button ("MasterLevels" in the Status menu did, with "Split
+  run-together words" off). The DLL's word-split default is off, as the setting's is.
+
+## 0.14.17 (2026-10-29)
+
+- The character creator's "Change View" hint, as on PS2: the right stick pressed on a controller, Numpad 5 on the
+  keyboard, following the hint settings. "Press the + Key to" reads "Press <key> key to" or "Press <button> button
+  to". Setting: Button hints > Character creator > Change View hint.
+
+## 0.14.16 (2026-10-29)
+
+- The character creator in HD: its stat names and colon, "Press <key> to" with the key as a menu hint's, and the
+  slanted line from the name's box drawn again.
+
 ## 0.14.15 (2026-10-29)
 
 - The game's code is found by its bytes in FFXiMain.dll's executable sections, used only when found exactly once
