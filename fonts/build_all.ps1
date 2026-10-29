@@ -32,6 +32,7 @@ try {
     $opts = @('--work', (Join-Path $here 'out'), '--game', $game, '--fonts', $Fonts, '--harvested', "$addon\ref", '--check')
     if ($Force) { $opts += '--force' }
     if ($SkipFits) { $opts += '--skip-fits' }
+    $opts += @('--flags', "$addon\flags")      # (the nations' flag pictures, as a player's build.cmd finds them)
     py ..\tools\build.py @opts
     # 4. the DLL and its tests (version from xihdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }

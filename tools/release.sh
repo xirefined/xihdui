@@ -27,7 +27,7 @@ files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.
          (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
-         ('docs/commands.md', 'docs/commands.md'), ('docs/fonts.md', 'docs/fonts.md')]   # (the README links them)
+         ('docs/commands.md', 'docs/commands.md'), ('docs/fonts.md', 'docs/fonts.md'), ('docs/flags.md', 'docs/flags.md')]   # (the README links them)
 for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]

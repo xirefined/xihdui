@@ -331,6 +331,20 @@ def run(a):
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
         if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
+    # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
+    # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
+    flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)
+    if flagdir and os.path.isdir(flagdir):
+        sys.path.insert(0, os.path.join(here, '..', 'ui'))
+        import crests
+        made = []
+        for n, nation in (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'),
+                          ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord')):
+            pics = crests.pictures(flagdir, nation)
+            if not hasref(n) or not pics: continue
+            mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=pics)
+            pairs += [ref(n), U(n)]; made.append(nation)
+        say(f'  nations\' crests from your flag pictures: {", ".join(made) if made else "none found in " + flagdir}')
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
     # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel)
     t7 = 'text7:' + ref('wordtool')
@@ -395,6 +409,7 @@ if __name__ == '__main__':
     ap.add_argument('--install'); ap.add_argument('--fonts', choices=['ask', 'saved', 'recommended', 'free'], default='saved')
     ap.add_argument('--force', action='store_true'); ap.add_argument('--skip-fits', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--flags', help='a folder of nation flag pictures for the crests (default: <install>\\flags)')
     ap.add_argument('--harvested', help='where the DLL saved the game\'s textures (default: <install>\\ref)')
     ap.add_argument('--from-game', action='store_true', help=argparse.SUPPRESS)   # (/xh build: tells the addon when done)
     a = ap.parse_args()

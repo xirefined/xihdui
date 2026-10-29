@@ -73,6 +73,7 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 ## Good to know
 
 - Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2. Linux/Wine: untested; reports welcome.
+- HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
   in this order:
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
