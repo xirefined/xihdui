@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.14.10 (2026-10-29)
+
+From a review of the whole suite:
+
+- An unloaded or switched-off xihdui no longer hides xirange's distance for good: xirange asks every xihdui loaded
+  whether it drew the distance (`hdui_targetrow`), and a copy unhooked by an unload stopped counting frames, so it
+  kept answering "drawn". Uninstalling, or turning xihdui off, now answers "not drawn".
+- "Replace with distance" with the Network window hidden: the distance went nowhere (the window's text is dropped,
+  and the option also turned the Target window's row off). With the window hidden the row is drawn, and the option
+  is greyed out in the settings.
+- The Network window's distance counts as drawn for xirange only while the window shows (faded out, xirange shows
+  its own).
+- The crash recorder records crashes in xihdui's own DLL again (it looked for `hdui-*.dll` only, since 0.13's
+  rename); its report says xihdui.
+- The menu canvas: a larger one found in place of the first gives back the stages still showing the first's
+  picture.
+- A new copy turns the older ones off only once its own HD files have loaded (files that fail to load left nothing
+  running).
+- The settings window: a change made as it closed is saved; its sliders, boxes and first size grow with the text
+  (imguiscale's scale). The damage number preview is not cached blank when memory runs short.
+- `/xh build` while a build runs says so, rather than starting a second one.
+- Old DLLs are found by listing the addon folder (thousands of file deletes at each load before).
+- The distance's and the retitled Network window's letters looked up by character from tables made at load, not by
+  searching the glyph table for each letter every frame.
+- "xihdui enabled", and xihdui's name in comments where hdui and minimapnative were left.
+
 ## 0.14.9 (2026-10-28)
 
 - The submenu triangles (and the red pair beside "Locked") fitted to the game's texels by the native-size check: their

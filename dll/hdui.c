@@ -97,7 +97,8 @@ static int g_net_fade;                           /* the numbers and arrows only 
 static int g_net_dist; static char g_xr_text[24]; static DWORD g_xr_c;
 static int g_net_dist_run;                       /* drawing the distance in it now */
 static int g_run_centre_dot;                     /* the run being drawn is a distance: its period centred */
-static int net_dist(void) { return g_net_dist && g_xr_text[0]; }
+static int g_net_window = 1;                     /* 0: hidden */
+static int net_dist(void) { return g_net_dist && g_net_window && g_xr_text[0]; }   /* (the window hidden: the Target window's row) */
 static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's numbers and arrows */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
@@ -136,14 +137,14 @@ static int net_inside(float x0, float y0, float x1, float y1, float top) {
      * at all, while still drawing what is in it */
     const float *p = g_net_prev;
     return p[2] > p[0] && x0 >= p[0] - 3.0f && x1 <= p[2] + 3.0f && y0 >= p[1] - 3.0f && y1 <= p[3] + 3.0f;
-}static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
+}
+static int net_moving(void) { return g_net_size != 1.0f || !g_net_arrows; }
 /* with netfade on, how opaque the contents are: as the window's background is this frame (drawn before them), against
  * its alpha while shown (0x31), so they fade in and out with the window; 0 when it is not drawn */
 static float net_alpha(void) { return !g_net_fade ? 1.0f : fminf(1.0f, g_nbox_a / (float)0x31); }
 static void fade_c(DWORD *c, float f) { *c = (*c & 0xffffff) | (DWORD)((*c >> 24) * f + 0.5f) << 24; }
 /* The network window can be hidden, the Help window to its left widened into its place, and given another title.
  * Its box is its background quad (the top one in the top right: the window below it starts lower), seen last frame. */
-static int g_net_window = 1;                     /* 0: hidden */
 static char g_net_title[32];                     /* its title, or "" for the game's */
 static int g_retitled; static float g_title_cx, g_title_extra;   /* the run being drawn is the title retitled: centred
                                                                       * here, the game's tightening of each gap */
@@ -1049,6 +1050,9 @@ static glyph_t g_gl[1024]; static int g_ngl;
  * top, where a period sits: italic letters lean, so their ink higher up says little about the gap to one): the first
  * column and one past the last (atlas pixels from its left; l >= r: none), measured as the atlas is loaded */
 static int16_t g_inkl[sizeof g_gl / sizeof g_gl[0]], g_inkr[sizeof g_gl / sizeof g_gl[0]];
+/* by character (ASCII), for text hdui writes itself (the distance, a window's new title): set 0's cells and its
+ * punctuation, and the window titles' letters; -1 none (filled as the glyphs are loaded) */
+static int16_t g_s0cell[128], g_s0punct[128], g_titlecp[128];
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
 static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 /* controller face buttons in the menu font (make_glyph_atlas.py PROMPTS: codepoint 0xF7A0 + button: A, B, X, Y,
@@ -2039,13 +2043,11 @@ static int net_retitle(int n) {
     vtx_t tm = f->v[0];
     release_run(n);
     int m = 0; float pen = 0;
-    int gn = -1;                                 /* the title's 'n': a space is half its width */
-    for (int i = 0; i < g_ngl && gn < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == 'n') gn = i;
+    int gn = g_titlecp['n'];                     /* the title's 'n': a space is half its width */
     float space = gn >= 0 ? g_gl[gn].cw * sx * 0.55f : 0;
     for (const char *c = net_dist() ? "Distance" : g_net_title; *c && m < MAXRUN; c++) {
         if (*c == ' ') { pen += space > 0 ? space : 3.0f; continue; }
-        int gi = -1;
-        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == SET_TITLE && g_gl[i].cp == (unsigned char)*c) gi = i;
+        int gi = (unsigned char)*c < 128 ? g_titlecp[(unsigned char)*c] : -1;
         if (gi < 0) continue;
         const glyph_t *G = &g_gl[gi];
         if (G->cw <= 0 && gn >= 0) G = &g_gl[gn];   /* (no cell of the game's: placed as an 'n' would be) */
@@ -2077,14 +2079,12 @@ static int target_title(int n) {
  * Returns the run's length; *start: its left end. */
 static int target_text_build(const char *text, float s, float right, float bl, vtx_t tm, float *start) {
     float pen = right;
-    int m = 0, g0 = -1;                          /* (set 0's '0': a space is half its width) */
-    for (int i = 0; i < g_ngl && g0 < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == '0') g0 = i;
+    int m = 0, g0 = g_s0cell['0'];               /* (set 0's '0': a space is half its width) */
     for (int c = (int)strlen(text) - 1; c >= 0 && m < MAXRUN; c--) {
         unsigned ch = (unsigned char)text[c];
         if (ch == ' ') { pen -= g0 >= 0 ? (g_gl[g0].cw / 2) * s * 0.5f : 2 * s; continue; }
-        int gi = -1;                             /* (a letter's cell; else a punctuation mark's: the period) */
-        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL && g_gl[i].cp == ch) gi = i;
-        for (int i = 0; i < g_ngl && gi < 0; i++) if (g_gl[i].set == 0 && g_gl[i].kind == K_PUNCT && g_gl[i].cp == ch) gi = i;
+        if (ch >= 128) continue;                 /* (a letter's cell; else a punctuation mark's: the period) */
+        int gi = g_s0cell[ch] >= 0 ? g_s0cell[ch] : g_s0punct[ch];
         if (gi < 0) continue;
         const glyph_t *G = &g_gl[gi];
         elem_t *e = &g_run[m++];
@@ -2512,7 +2512,7 @@ done:
     if (netd && (g_nrun = net_dist_run(tt_v)) > 0) {   /* the distance in the network window, after its title */
         g_run_dir = -1; g_why = "distance (network window)";
         g_net_dist_run = g_run_centre_dot = 1; flush_impl(d); g_net_dist_run = g_run_centre_dot = 0;
-        g_tt_frame = g_frame;
+        if (net_alpha() >= 0.2f) g_tt_frame = g_frame;   /* (faded out with the window: not shown, so xirange shows it) */
     }
 }
 
@@ -2840,7 +2840,7 @@ static void trow_frame(void) {
     if (t - changed > 500 || !(b.flags & 1) || !b.t_index) return;
     b.t_text[23] = 0;
     snprintf(g_xr_text, sizeof g_xr_text, "%s", b.t_text); g_xr_c = b.t_argb;
-    if (g_trow_on && !g_net_dist) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
+    if (g_trow_on && !(g_net_dist && g_net_window)) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
 }
 
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
@@ -3828,9 +3828,9 @@ static void patch(int i, void *fn) {
     VirtualProtect(&g_vtbl[i], sizeof(void *), old, &old);
 }
 /* --- leaving a chain cleanly ----------------------------------------------------------------------------------
- * When another hook was put into a slot after ours (minimapnative's, say), the vtable points at it and it calls ours:
+ * When another hook was put into a slot after ours (ximap's, say), the vtable points at it and it calls ours:
  * unpatching would cut it out, so hdui used to stay in its chain as a pass-through until the game restarted (each
- * reload left one more: a hop on every call). Our own addons (hdui, minimapnative, xiperf) share a small protocol
+ * reload left one more: a hop on every call). Our own addons (xihdui, ximap, xiperf) share a small protocol
  * instead, two exports each DLL answers for its own hook functions:
  *   int xi_chain_next(void *hook, void **next)    1 and the function that hook calls next, or 0 (not one of ours)
  *   int xi_chain_relink(void *hook, void *next)   1 once that hook calls next instead, or 0
@@ -3912,6 +3912,13 @@ static int load_glyphs(const char *path) {
     for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < g_ngl; i++)
             if (g_gl[i].set == 0 && g_gl[i].cp < 128 && g_cp0[g_gl[i].cp] < 0 && (pass || g_gl[i].res == 2)) g_cp0[g_gl[i].cp] = (int16_t)i;
+    memset(g_s0cell, 0xff, sizeof g_s0cell); memset(g_s0punct, 0xff, sizeof g_s0punct); memset(g_titlecp, 0xff, sizeof g_titlecp);
+    for (int i = g_ngl - 1; i >= 0; i--) {           /* (backwards: the first of each wins, as the searches did) */
+        unsigned cp = g_gl[i].cp; if (cp >= 128) continue;
+        if (g_gl[i].set == 0 && g_gl[i].kind == K_CELL) g_s0cell[cp] = (int16_t)i;
+        if (g_gl[i].set == 0 && g_gl[i].kind == K_PUNCT) g_s0punct[cp] = (int16_t)i;
+        if (g_gl[i].set == SET_TITLE) g_titlecp[cp] = (int16_t)i;
+    }
     g_cp0_ellipsis = -1;
     for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == 0 && g_gl[i].cp == 0x2026) g_cp0_ellipsis = i;
     g_cp0_fslash = -1;
@@ -4043,11 +4050,11 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)hdui_install, &self);
-    retire_others();
     g_dev = dev;
     int e = load_atlas(atlas);
     if (!e && glyphs) e = load_glyphs(glyphs);
     if (e) { release_textures(); g_dev = NULL; return e; }
+    retire_others();                               /* (only now: files that fail to load leave the older copy running) */
     IDirect3DSurface8 *s = NULL;
     if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(g_dev, 0, D3DBACKBUFFER_TYPE_MONO, &s)) && s) { g_bb_w = surface_width(s); IDirect3DSurface8_Release(s); }
     if (SUCCEEDED(IDirect3DDevice8_GetRenderTarget(g_dev, &s)) && s) { g_rt_full = surface_width(s) >= g_bb_w; IDirect3DSurface8_Release(s); }
@@ -4086,6 +4093,8 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
  * out); our hooks and the canvas just pass everything through until the next install. */
 EXPORT int hdui_uninstall(void) {
     cr_uninstall();
+    g_tt_frame = ~0u;                              /* (the distance not drawn from now: this copy's frames stop counting
+                                                    * once it is unhooked, and xirange asks every copy loaded) */
     if (!g_dev) return -1;
     wfx_apply(0);                                  /* (the game's Window Effect as it was) */
     state_write(0);
@@ -4218,6 +4227,7 @@ EXPORT void hdui_active(int on) {
         hdui_canvas_enable(0);
         wfx_apply(0);
         g_active = 0;
+        g_tt_frame = ~0u;                          /* (the distance: not drawn, for xirange) */
         if (g_dev) state_write(0);
     } else {
         g_nhf = 0; g_nbf[0] = g_nbf[1] = 0; g_bf_frame = ~0u;   /* (the Help line's and the bottom line's letters) */
@@ -4336,9 +4346,10 @@ EXPORT void *hdui_preview(const char *text, int W, int H) {
     if (g_prev && key == g_prev_key && W == g_prev_w && H == g_prev_h) return g_prev;
     if (g_prev && (W != g_prev_w || H != g_prev_h)) { IDirect3DTexture8_Release(g_prev); g_prev = NULL; }
     if (!g_prev && FAILED(IDirect3DDevice8_CreateTexture(g_dev, W, H, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g_prev))) { g_prev = NULL; return NULL; }
-    g_prev_w = W; g_prev_h = H; g_prev_key = key;
+    g_prev_w = W; g_prev_h = H;
     float *img = malloc(sizeof(float) * 3 * W * H);
-    if (!img) return g_prev;
+    if (!img) return g_prev;                       /* (the key not taken: drawn when there is memory) */
+    g_prev_key = key;
     for (int i = 0; i < W * H; i++) { img[i * 3] = 0.13f; img[i * 3 + 1] = 0.13f; img[i * 3 + 2] = 0.16f; }
     /* the number as a run of the game's cells, at the game's size, its baseline near the bottom */
     float sc = 2.83f * (g_bb_w ? g_bb_w : 3840) / 3840.0f;

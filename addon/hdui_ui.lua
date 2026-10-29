@@ -4,7 +4,7 @@
 * Distance, Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
 * tooltip, a sentence a line. Changes apply at once and are saved. Drawn with Ashita's imgui binding; `imgui` is
 * passed in so the window can be tested with a stand-in (tests\test_ui.lua). Laid out and worded as
-* minimapnative's window is (/mmn), so the two read alike.
+* ximap's window is (/xm), so the two read alike.
 --]]
 
 local ui = {};
@@ -12,7 +12,9 @@ local ui = {};
 local SPACING_MIN, SPACING_MAX = -2.0, 8.0
 local SIZE_MIN, SIZE_MAX = 0.5, 3.0
 local DEPTH_MAX = 10.0
-local W = 210                                    -- (sliders' width)
+local W = 210                                    -- (sliders' width, at ImGui's own text size: see px)
+-- a width in pixels, as much wider as the text is set larger than ImGui's own 13 (imguiscale's scale)
+local function px(imgui, n) return math.floor(n * imgui.GetFontSize() / 13 + 0.5); end
 local HEAD = { 0.95, 0.80, 0.45, 1.0 }           -- (sections' titles: the game's gold)
 
 -- widget state lives in tables (imgui writes into them); kept per setting between frames
@@ -104,7 +106,7 @@ local function draw_choice(imgui, env, s, choices)
 end
 
 local function fslider(imgui, label, c, lo, hi, fmt)
-    imgui.PushItemWidth(W);
+    imgui.PushItemWidth(px(imgui, W));
     local ch = imgui.SliderFloat(label, c, lo, hi, fmt);
     imgui.PopItemWidth();
     return ch;
@@ -264,7 +266,7 @@ end
 local PREVIEW_W, PREVIEW_H = 480, 160;
 local function draw_preview(imgui, env)
     local c = cell('dmgpreview', '1234');
-    imgui.PushItemWidth(120);
+    imgui.PushItemWidth(px(imgui, 120));
     if (imgui.InputText('Number##dmgpreview', c, 9)) then c[1] = c[1]:gsub('[^%d]', ''); end
     imgui.PopItemWidth();
     tip(imgui, 'Type any number to see it drawn. As in battle, at its size on your screen.');
@@ -282,7 +284,7 @@ local function draw_title(imgui, env, s)
     if (imgui.RadioButton('The game\'s (Network)##' .. s.key, v == 'game')) then set(env, s.key, 'game'); c[1] = ''; end
     tip(imgui, 'The game\'s own title.');
     imgui.SameLine();
-    imgui.PushItemWidth(W - 40);
+    imgui.PushItemWidth(px(imgui, W - 40));
     if (imgui.InputText('##' .. s.key, c, 32)) then
         ui.title_editing = true;
         set(env, s.key, c[1] ~= '' and c[1] or 'game');
@@ -389,8 +391,9 @@ end
 -- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
 -- preview = function (text, w, h): the damage number preview's texture id for imgui.Image, or nil }
 function ui.render(imgui, env)
+    if (ui.dirty and not ui.open[1]) then env.save(); ui.dirty = false; end   -- (a change made as the window closed)
     if (not ui.open[1]) then return; end
-    imgui.SetNextWindowSize({ 470, 560 }, ImGuiCond_FirstUseEver or 4);
+    imgui.SetNextWindowSize({ px(imgui, 470), px(imgui, 560) }, ImGuiCond_FirstUseEver or 4);
     if (imgui.Begin(('xihdui %s###hdui_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
         if (imgui.BeginTabBar('##hdui_tabs', 0)) then
             for _, tb in ipairs(ui.TABS) do

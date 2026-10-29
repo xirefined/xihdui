@@ -1,4 +1,4 @@
-/* hdui - the crash recorder.
+/* xihdui - the crash recorder.
  *
  * What hdui did just before a crash, for finding one that leaves nothing else behind (a texture used after it was
  * freed, inside DXVK's d3d8.dll): a ring of the last CR_N events (textures bound, by the game and by hdui; textures
@@ -81,7 +81,7 @@ int cr_write(EXCEPTION_POINTERS *ep, const char *why) {
     snprintf(path, sizeof path, "%s.txt", base);
     FILE *t = fopen(path, "w");
     if (t) {
-        fprintf(t, "hdui crash report, %04u-%02u-%02u %02u:%02u:%02u, %s\n", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, why);
+        fprintf(t, "xihdui crash report, %04u-%02u-%02u %02u:%02u:%02u, %s\n", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, why);
         if (!(ok & 1)) fprintf(t, "(no minidump: %s, error %lu)\n", mdw ? "MiniDumpWriteDump failed" : "no dbghelp.dll", (unsigned long)dump_err);
         if (ep) {
             const EXCEPTION_RECORD *er = ep->ExceptionRecord; const CONTEXT *c = ep->ContextRecord;
@@ -120,12 +120,13 @@ int cr_write(EXCEPTION_POINTERS *ep, const char *why) {
     return ok;
 }
 
-/* the handler: an access violation in d3d8.dll, d3d9.dll or an hdui DLL, the first one only; it is not handled */
+/* the handler: an access violation in d3d8.dll, d3d9.dll or an xihdui DLL, the first one only; it is not handled */
 static LONG CALLBACK cr_handler(EXCEPTION_POINTERS *ep) {
     if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
     char mod[MAX_PATH]; uintptr_t off;
     cr_where(ep->ExceptionRecord->ExceptionAddress, mod, sizeof mod, &off);
-    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "hdui", 4)) return EXCEPTION_CONTINUE_SEARCH;
+    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "hdui", 4) && _strnicmp(mod, "xihdui", 6))
+        return EXCEPTION_CONTINUE_SEARCH;         /* (xihdui-<v>.dll since 0.13; hdui-<v>.dll before) */
     if (InterlockedExchange(&g_cr_written, 1)) return EXCEPTION_CONTINUE_SEARCH;
     cr_write(ep, "access violation");
     return EXCEPTION_CONTINUE_SEARCH;

@@ -120,7 +120,7 @@ local function check_depth(v)
     return nil, 'how many yalms a name may sit inside a wall and still show (0 to 10), off, or all';
 end
 
--- which names show in the scene (hdui.lua sends the DLL the names to hide, hdui_hidenames)
+-- which names show in the scene (xihdui.lua sends the DLL the names to hide, hdui_hidenames)
 core.NAME_MODES = { 'all', 'none', 'hideself', 'hidepc', 'hidepcself', 'hidenpc', 'hidenpcself' };
 local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but your own', hidepc = 'no players\'',
     hidepcself = 'no players\', nor your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', nor your own' };
@@ -153,13 +153,13 @@ end
 -- the command (/xh <key> <value>). Keys no longer used (enabled, layout, canvas, smooth before 0.11.0) are ignored.
 core.settings = {
     -- General
-    { key = 'active', group = 'General', label = 'hdui enabled', default = 'on', check = check_onoff,
+    { key = 'active', group = 'General', label = 'xihdui enabled', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on' or 'off'; end },
     -- Names
     { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
       apply = function (lib, v)
-          core.names_sent = nil;                 -- (hdui.lua sends the names to hide again, for this mode)
+          core.names_sent = nil;                 -- (xihdui.lua sends the names to hide again, for this mode)
           if (lib ~= nil) then lib.hdui_hidenames(v == 'none' and 1 or 0, ''); end
       end,
       words = function (v) return MODE_WORDS[v] or v; end },
@@ -281,6 +281,7 @@ local NEEDS = {
     promptbutton = function (v) return v.prompts ~= 'keyboard'; end,
     promptkey = function (v) return v.prompts ~= 'controller'; end,
     nettitle = function (v) return v.netwindow == 'on'; end,
+    netdist = function (v) return v.netwindow == 'on'; end,
     netsize = function (v) return v.nettext == 'on' or v.netarrows == 'on'; end,
 };
 -- whether a setting has an effect now
@@ -321,8 +322,8 @@ function core.set(lib, key, value)
 end
 
 -- What the menu hint's "+" shows: the button (its place on the pad, 0 bottom, 1 right, 2 left, 3 top) or -1 for the
--- "+". core.prompt_bound: the place bound in the game's gamepad settings (hdui.lua reads them), or nil;
--- core.pad_in_use: the last input was the controller's (hdui.lua follows the input).
+-- "+". core.prompt_bound: the place bound in the game's gamepad settings (xihdui.lua reads them), or nil;
+-- core.pad_in_use: the last input was the controller's (xihdui.lua follows the input).
 core.prompt_bound = nil;
 core.pad_in_use = false;
 function core.prompt_place()

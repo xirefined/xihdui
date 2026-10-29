@@ -19,7 +19,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.14.9';
+addon.version   = '0.14.10';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -146,8 +146,17 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 local dllname = ('xihdui-%s.dll'):fmt(addon.version);
--- (every version up to this one's minor, 0.0.0 to 0.<minor>.199, but this one: no list to keep by hand)
+-- (the folder's xihdui-*.dll but this one; where Ashita cannot list it, every version up to this one's minor, 0.0.0 to
+-- 0.<minor>.199)
 local function remove_old_dlls()
+    local ok, files = pcall(ashita.fs.get_dir, dir, '.*.dll', true);   -- (a regular expression; this one's own is there)
+    if (ok and type(files) == 'table' and #files > 0) then
+        for _, f in ipairs(files) do
+            local name = f:match('[^\\/]+$') or f;
+            if (name:lower():match('^xihdui%-[%d%.]+%.dll$') and name ~= dllname) then os.remove(dir .. '\\' .. name); end
+        end
+        return;
+    end
     local major, minor = addon.version:match('^(%d+)%.(%d+)');
     major, minor = tonumber(major) or 0, tonumber(minor) or 0;
     for mi = 0, minor do
@@ -250,6 +259,7 @@ end
 local building = false;
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
 local function start_build()
+    if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
     if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
     os.remove(dir .. '\\hdui_build_done.txt');
     os.execute(('start "xihdui build" /d "%s" build.cmd --from-game'):fmt(dir));
