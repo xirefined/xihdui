@@ -229,7 +229,7 @@ int main(int argc, char **argv) {
             uint32_t *b = h ? MapViewOfFile(h, FILE_MAP_WRITE | FILE_MAP_READ, 0, 0, 4096) : NULL;
             if (b) {
                 b[0] = 0x474E5258; b[1] = 1; b[2] = 0; b[3] = 1;   /* magic, version, seq, frame */
-                b[4] = 1; b[6] = c; memcpy(b + 7, t, sizeof t);   /* the target: index, (distance), colour, text */
+                b[4] = t[0] ? 1 : 0; b[6] = c; memcpy(b + 7, t, sizeof t);   /* the target (targetrow= alone: none): index, colour, text */
                 b[23] = 1;                                         /* flags: "Controlled by xihdui" */
                 g_xr = b;
             }

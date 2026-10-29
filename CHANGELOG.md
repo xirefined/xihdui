@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.13 (2026-10-29)
+
+- "Replace with distance" holds with no target: the window stays titled "Distance" and empty while xirange runs (it
+  went back to "Network" and its numbers). Only with xirange not running is it the Network window again.
+- With "Fade with the window" off, the distance shows once the window has faded out, where the game draws its
+  numbers then (it was placed by the window's box, which is gone a moment after the window).
+- The regression gate: a region with no approved image is never approved by itself (an older build run first had
+  set the standard, its bug included): the build stops until it is looked at and approved. A replay that hangs
+  fails its case after 120 s. New cases: the Network window faded out, with "Fade with the window" on and off, and
+  with no target (0.14.12 fails them).
+
 ## 0.14.12 (2026-10-29)
 
 - "Replace with distance": the distance comes and goes with the Network window, as its numbers do: drawn in their

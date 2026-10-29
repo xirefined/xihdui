@@ -40,7 +40,10 @@ def replay(dll, cap, settings, dst):
     cmd = [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(out, 'hdui_sheet.bin'), os.path.join(out, 'hdui_glyphs.bin'),
            cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(out, 'hdui_textures.bin'),
            'bigfont=' + os.path.join(out, 'hdui_bigfont.bin')] + settings
-    r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.join(root, 'dll'))
+    try:                                           # (a replay that hangs fails its case, never the whole build's wait)
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.join(root, 'dll'), timeout=120)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f'replay of {cap} did not finish in 120 s')
     shots = sorted(glob.glob(dst[:-4] + '*.bmp'))
     if r.returncode or not shots: raise RuntimeError(f'replay failed ({r.returncode}): {r.stdout[-400:]} {r.stderr[-400:]}')
     return np.asarray(Image.open(shots[-1]).convert('RGB'))
@@ -92,9 +95,10 @@ def main():
             for rname, box in c['regions'].items():
                 cur = region(img, box)
                 ap_path = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
-                if a.accept or not os.path.exists(ap_path):
-                    if not a.accept: new.append(f'{tag}/{rname}')
-                    Image.fromarray(cur).save(ap_path); continue
+                if a.accept: Image.fromarray(cur).save(ap_path); continue
+                if not os.path.exists(ap_path):            # (never approved by itself: whatever DLL ran first would set
+                    new.append(f'{tag}/{rname}')          # the standard, a bug included; it waits to be looked at)
+                    Image.fromarray(cur).save(os.path.join(reg, 'report', f'{tag}_{rname}_new.png')); continue
                 ok_img = np.asarray(Image.open(ap_path).convert('RGB'))
                 frac, mean = compare(cur, ok_img)
                 if frac > 0.005 or mean > 1.5:
@@ -104,12 +108,16 @@ def main():
                         Image.fromarray(np.concatenate([ok_img, cur, diff], 1)).save(os.path.join(reg, 'report', f'{tag}_{rname}.png'))
     print(f'regress: {ran} replays of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
           (f'; skipped (no capture): {", ".join(missing)}' if missing else ''))
-    for n in new: print(f'  NEW  {n} (no approved image: this one recorded)')
     if a.accept: print('  approved images recorded in', os.path.join(reg, 'approved')); return 0
+    for n in new: print(f'  NEW  {n}: no approved image (this build\'s is in the report, *_new.png)')
     for tag, rname, frac, mean, why in fails:
         print(f'  CHANGED {tag}/{rname}: {frac * 100:.2f}% of pixels, mean {mean:.2f} ({why})')
+    if new and not fails:
+        print(f'regress: {len(new)} region(s) have no approved image: the build stops until they are looked at and '
+              f'approved (regress.py --dll <dll> --cfg <cfg> --accept)')
+        return 3
     if fails:
-        print(f'regress: {len(fails)} region(s) changed: the build stops. Look at fonts\\out\\regress\\report (approved | new | '
+        print(f'regress: {len(fails)} region(s) changed' + (f' and {len(new)} new' if new else '') + ': the build stops. Look at fonts\\out\\regress\\report (approved | new | '
               f'difference); if the change is wanted and approved, run regress.py --dll <dll> --cfg <cfg> --accept')
         return 3
     print('regress: no region changed')

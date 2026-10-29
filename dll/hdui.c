@@ -95,11 +95,19 @@ static int g_net_fade;                           /* the numbers and arrows only 
 /* "Replace with distance": the window titled "Distance", xirange's distance in place of its numbers and arrows, while
  * xirange shares one (g_xr_text: its text, "" for none; read at each Present, see trow_frame) */
 static int g_net_dist; static char g_xr_text[24]; static DWORD g_xr_c;
+static int g_xr_live;                            /* xirange running, "Controlled by xihdui" (a target or not) */
 static int g_net_dist_run;                       /* drawing the distance in it now */
 static unsigned g_net_dist_frame = ~0u;          /* the frame it was drawn in */
+static float g_netnum[4]; static unsigned g_netnum_frame = ~0u;   /* where the game drew the numbers (left, top, right,
+                                                                   * bottom), the frame: the window not drawn, the
+                                                                   * distance goes there */
+static float g_netnum_prev[4]; static unsigned g_netnum_prev_frame = ~0u;   /* the whole of last frame's (all three
+                                                                             * runs: this frame's is whole only after
+                                                                             * the last) */
 static int g_run_centre_dot;                     /* the run being drawn is a distance: its period centred */
 static int g_net_window = 1;                     /* 0: hidden */
-static int net_dist(void) { return g_net_dist && g_net_window && g_xr_text[0]; }   /* (the window hidden: the Target window's row) */
+static int net_dist(void) { return g_net_dist && g_net_window && g_xr_live; }   /* (no target: titled Distance, empty; the window
+                                                                                 * hidden: the Target window's row) */
 static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's numbers and arrows */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
@@ -2118,12 +2126,16 @@ static int target_text_run(float left, float right, float bl, vtx_t tm) {
  * below its title line), a size and a half of the names' letters times the numbers' size setting, narrower if it
  * would not fit; fading with the window as the numbers would (netfade) */
 static int net_dist_run(vtx_t tm) {
-    float ax, ay, wx, wy;
+    float ax, ay, wx, wy, room;
     const float *b = nbox();
-    if (!b || !net_place(&ax, &ay, &wx, &wy)) return 0;
+    if (b && net_place(&ax, &ay, &wx, &wy)) room = b[2] - b[0] - 12;
+    else if (g_netnum_frame == g_frame) {          /* (the window not drawn for a while: where the game's numbers are) */
+        const float *nb = g_netnum_prev_frame + 1 == g_frame ? g_netnum_prev : g_netnum;
+        wx = (nb[0] + nb[2]) * 0.5f; wy = (nb[1] + nb[3]) * 0.5f - 1.2f; room = nb[2] - nb[0] + 24;
+    } else return 0;
     DWORD a = (DWORD)((g_xr_c >> 24) * net_alpha()), r = (g_xr_c >> 16) & 255, gg = (g_xr_c >> 8) & 255, bb = g_xr_c & 255;
     tm.c = a << 24 | (r >> 1) << 16 | (gg >> 1) << 8 | bb >> 1;
-    float s = 1.5f * g_net_size, start = 0, room = b[2] - b[0] - 12;
+    float s = 1.5f * g_net_size, start = 0;
     int m = target_text_build(g_xr_text, s, 0, wy + 4.5f * s, tm, &start);
     if (m && -start > room && room > 0) { s *= room / -start; m = target_text_build(g_xr_text, s, 0, wy + 4.5f * s, tm, &start); }
     for (int i = 0; i < m; i++) for (int k = 0; k < 4; k++) g_run[i].v[k].x += wx + start * 0.5f - start;
@@ -2427,6 +2439,8 @@ static void flush_impl(IDirect3DDevice8 *d) {
                                                                                      * distance xihdui draws in it is not a number) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
+            if (g_netnum_frame != g_frame) { g_netnum[0] = nl; g_netnum[1] = nt; g_netnum[2] = nr; g_netnum[3] = nb; g_netnum_frame = g_frame; }
+            else { g_netnum[0] = fminf(g_netnum[0], nl); g_netnum[1] = fminf(g_netnum[1], nt); g_netnum[2] = fmaxf(g_netnum[2], nr); g_netnum[3] = fmaxf(g_netnum[3], nb); }
             if (net_dist()) netd = 1;                /* (the numbers come every frame, the window shown or not: the
                                                       * distance in their place) */
             if (!net_shown() || fa <= 0) goto done;
@@ -2813,7 +2827,7 @@ typedef struct {
 static void trow_frame(void) {
     static HANDLE map; static const volatile xr_block_t *blk; static unsigned tries;
     static uint32_t last; static double changed;
-    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0; g_xr_text[0] = 0;
+    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0; g_xr_text[0] = 0; g_xr_live = 0;
     /* the windows stacked above the Target window this frame, each 2 above the one below, for the next */
     g_nabove = 0;
     for (float top = g_tw[1]; g_nabove < MAXCOL; ) {
@@ -2845,7 +2859,9 @@ static void trow_frame(void) {
     if (!ok) return;
     double t = now_ms();
     if (b.frame != last) { last = b.frame; changed = t; }
-    if (t - changed > 500 || !(b.flags & 1) || !b.t_index) return;
+    if (t - changed > 500 || !(b.flags & 1)) return;
+    g_xr_live = 1;
+    if (!b.t_index) return;
     b.t_text[23] = 0;
     snprintf(g_xr_text, sizeof g_xr_text, "%s", b.t_text); g_xr_c = b.t_argb;
     if (g_trow_on && !(g_net_dist && g_net_window)) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
@@ -3792,6 +3808,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     macro_frame();
     state_write(1);
     cap("F\n");
+    if (g_netnum_frame == g_frame) { memcpy(g_netnum_prev, g_netnum, sizeof g_netnum_prev); g_netnum_prev_frame = g_frame; }
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
         double t = now_ms(), a = 0.02;

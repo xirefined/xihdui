@@ -19,6 +19,12 @@
   {"name": "net_distance", "capture": "target_spell", "settings": ["netdist=on", "targetrow=12.19,ff50e050"],
    "why": "0.14.6: Replace with distance, hidden by the numbers' size setting", "regions": {"network": [860, 0, 1010, 50], "target": [860, 400, 1010, 530]}},
   {"name": "net_hidden", "capture": "target_spell", "settings": ["netwindow=off", "netdist=on", "targetrow=12.19,ffffffff"],
-   "why": "0.14.9: Replace with distance with the Network window hidden showed it nowhere", "regions": {"target": [860, 400, 1010, 530], "network": [860, 0, 1010, 50]}}
+   "why": "0.14.9: Replace with distance with the Network window hidden showed it nowhere", "regions": {"target": [860, 400, 1010, 530], "network": [860, 0, 1010, 50]}},
+  {"name": "net_faded", "capture": "net_faded", "settings": ["netdist=on", "netfade=on", "targetrow=12.19,ff50e050"],
+   "why": "0.14.11: the Network window faded out: the distance fades with it (xirange draws none of its own)", "regions": {"network": [860, 0, 1010, 50]}},
+  {"name": "net_faded_nofade", "capture": "net_faded", "settings": ["netdist=on", "netfade=off", "targetrow=12.19,ff50e050"],
+   "why": "0.14.11: Fade with the window off: the distance always shows, as the game's numbers do", "regions": {"network": [860, 0, 1010, 50]}},
+  {"name": "net_no_target", "capture": "target_spell", "settings": ["netdist=on", "targetrow="],
+   "why": "0.14.12: Replace with distance and no target: titled Distance, empty (it went back to Network)", "regions": {"network": [860, 0, 1010, 50]}}
  ]
 }
