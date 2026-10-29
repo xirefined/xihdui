@@ -40,6 +40,8 @@ DAT_REFS = {
     'acre':        ('119/51', 'menu    acre    ', 16036041134974457580),
     'adcre':       ('119/51', 'menu    adcre   ', 5906454882472684112),
     'mcre':        ('119/51', 'menu    mcre    ', 12797850011671878824),
+    'itemgenr':    ('119/51', 'menu    itemgenr', 15480193027282109180),   # the item badges: Aug, Rare, Ex, Tmp
+    'itm2genr':    ('119/51', 'menu    itm2genr', 3639015286481911317),    # and the other sheet: Alt, Rare, Ex, Tmp
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'icons128':    ('0/13',   'menu    ustats  ', 10205985846898825367),

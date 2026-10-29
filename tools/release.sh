@@ -30,7 +30,7 @@ files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*'):
+for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]
 files += [('LICENSE', 'builder/LICENSE')]
