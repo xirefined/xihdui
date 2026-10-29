@@ -1,6 +1,8 @@
 # xihdui's native tests (dll\test.exe: names, damage numbers, relayout; dll\test_canvas.exe: the 4x menu canvas) on
 # the Direct3D 8s players use, each in a folder of its own (build\wrappers\<name>) beside copies of the programs and the
 # DLL (a d3d8.dll next to the program wins the DLL search). Each test prints which d3d8.dll ran and what it drew with.
+# With an unpacked FFXiMain.dll image ($image in local.ps1, or XIHDUI_IMAGE; never committed) dll\test_code.exe runs
+# too, at both of the game's load addresses: the game's code found by its bytes, and when it has moved.
 #   windows    Windows' own Direct3D 8
 #   dxvk       the game's DXVK (its d3d8.dll and d3d9.dll), when the game has it
 #   d3d8to9    crosire's d3d8to9: Direct3D 8 on Windows' Direct3D 9
@@ -17,6 +19,7 @@ if (Test-Path (Join-Path $root 'local.ps1')) { . (Join-Path $root 'local.ps1') }
 $ver = ([regex]::Match((Get-Content (Join-Path $root 'addon\xihdui.lua') -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value
 $dll = Join-Path $root 'dll'; $out = Join-Path $root 'fonts\out'; $dl = Join-Path $root 'build\wrappers\dl'
 $sheet = Join-Path $out 'hdui_sheet.bin'; $glyphs = Join-Path $out 'hdui_glyphs.bin'
+if (-not $image) { $image = $env:XIHDUI_IMAGE }
 $fails = 0
 function run($name, $files) {
     $d = Join-Path $root "build\wrappers\$name"
@@ -26,16 +29,23 @@ function run($name, $files) {
         if (-not (Test-Path $files[$k])) { "${name}: no $($files[$k]): skipped"; return }
         Copy-Item $files[$k] (Join-Path $d $k)
     }
-    Copy-Item (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$ver.dll") $d
+    Copy-Item (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll 'test_code.exe'), (Join-Path $dll "xihdui-$ver.dll") $d
     $env:DXVK_LOG_LEVEL = 'none'
     Push-Location $d   # (dgVoodoo reads its dgVoodoo.conf from the current folder or the program's)
     try {
         $a = & "$d\test.exe" "$d\xihdui-$ver.dll" $sheet $glyphs 2>&1 | Out-String; $ca = $LASTEXITCODE
         $b = & "$d\test_canvas.exe" "$d\xihdui-$ver.dll" 2>&1 | Out-String; $cb = $LASTEXITCODE
+        $c = ''; $cc = 0
+        if ($image -and (Test-Path $image)) {
+            foreach ($at in '10000000', '0E8E0000') {
+                $c += & "$d\test_code.exe" "$d\xihdui-$ver.dll" $image $at 2>&1 | Out-String; if ($LASTEXITCODE) { $cc = $LASTEXITCODE }
+            }
+        }
     } finally { Pop-Location }
-    Set-Content (Join-Path $d 'test.log') ($a + $b) -Encoding utf8
+    Set-Content (Join-Path $d 'test.log') ($a + $b + $c) -Encoding utf8
     $which = ([regex]::Match($a, 'd3d8\.dll: (.*)')).Groups[1].Value.Trim()
-    foreach ($r in @(@('test', $a, $ca), @('test_canvas', $b, $cb))) {
+    $runs = @(@('test', $a, $ca), @('test_canvas', $b, $cb)); if ($c) { $runs += ,@('test_code', $c, $cc) }
+    foreach ($r in $runs) {
         $n = ([regex]::Matches($r[1], '(?m)^ok ')).Count
         if ($r[2] -eq 0) { "${name}: $($r[0]) all passed ($n checks)" }
         else { "${name}: $($r[0]) FAILED (exit $($r[2]))"; $r[1] -split "`n" | Where-Object { $_ -match 'FAIL|failed' } | Select-Object -First 15 | ForEach-Object { "  $_" }; $script:fails++ }

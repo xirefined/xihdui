@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.15 (2026-10-29)
+
+- The game's code is found by its bytes in FFXiMain.dll's executable sections, used only when found exactly once
+  (`ffx_find`, as xiperf's `xi_find`): a game update that only moves the Window Effect's code no longer switches it
+  off, and code found twice is never patched (the old search took the first match anywhere in the image). The font
+  dump finds the game's font table through its getter instead of at 2026-10-05's address.
+- `dll\test_code.exe`: on the unpacked 2026-10-05 image, at both load addresses, the Window Effect in and out
+  exactly, again with the code moved 0x35 bytes, and refused (nothing written) on a changed byte or a pattern there
+  twice. `tools\wrappers.ps1` runs it beside the other tests on all five Direct3D 8s when given the image.
+
 ## 0.14.14 (2026-10-29)
 
 - `hdui_distance_on()`: 1 while xihdui shows xirange's distance at all (installed, on, its Target window row or the

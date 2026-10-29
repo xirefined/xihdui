@@ -3684,33 +3684,71 @@ __attribute__((used)) static float __cdecl wfx_steps(void) {
 __attribute__((naked)) static void wfx_stub(void) {
     __asm__ volatile ("push %%edx\n\tcall %P0\n\tpop %%edx\n\tret" :: "i"(wfx_steps));
 }
-/* a byte pattern ("8B 0D ?? ..") in FFXiMain's image, or NULL */
-static uint8_t *wfx_find(const char *pat) {
-    HMODULE m = GetModuleHandleA("FFXiMain.dll");
-    if (!m) return NULL;
-    const IMAGE_DOS_HEADER *dh = (const IMAGE_DOS_HEADER *)m;
-    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)((const uint8_t *)m + dh->e_lfanew);
-    size_t size = nt->OptionalHeader.SizeOfImage;
-    int16_t pv[64]; int n = 0;
-    for (const char *c = pat; *c && n < 64; ) {
-        while (*c == ' ') c++;
-        if (!*c) break;
-        if (c[0] == '?') pv[n++] = -1; else { unsigned v; sscanf(c, "%2x", &v); pv[n++] = (int16_t)v; }
-        c += 2;
+/* --- finding the game's code: by its bytes, not at a fixed address ------------------------------------------------
+ * ffx_find(pattern): where a pattern of hex bytes ("?" any byte: "8B 0D ?? ?? ?? ?? D9 41 28") is in FFXiMain.dll's
+ * executable sections, when it is there exactly once; else NULL (not there: a game update changed that code; more
+ * than once: not sure which), and the feature that wanted it stays off, nothing written. "?" only for the bytes that
+ * change with where the code sits (absolute addresses, calls out of the function); offsets and constants match. So a
+ * game update that only moves the code leaves every feature working. Data addresses are read from the instruction
+ * found. (As xiperf's xi_find, copied.) The image is the game's module, or the one hdui_code_image gave (tests). */
+static uint8_t *g_ffx_img;
+static uint8_t *ffx_image(void) { return g_ffx_img ? g_ffx_img : (uint8_t *)GetModuleHandleA("FFXiMain.dll"); }
+/* the pattern as bytes and a mask (1: must match); its length, or 0 if it is not a pattern */
+static int ffx_parse(const char *pat, uint8_t *v, uint8_t *m, int max) {
+    int n = 0;
+    for (const char *p = pat; *p; ) {
+        if (*p == ' ') { p++; continue; }
+        if (n == max) return 0;
+        if (*p == '?') { v[n] = 0; m[n++] = 0; p += p[1] == '?' ? 2 : 1; continue; }
+        int h = 0;
+        for (int k = 0; k < 2; k++, p++) {
+            char c = *p;
+            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+            if (d < 0) return 0;
+            h = h * 16 + d;
+        }
+        v[n] = (uint8_t)h; m[n++] = 1;
     }
-    const uint8_t *b = (const uint8_t *)m;
-    for (size_t i = 0x1000; i + n < size; i++) {
-        int k = 0;
-        while (k < n && (pv[k] < 0 || b[i + k] == pv[k])) k++;
-        if (k == n) return (uint8_t *)b + i;
-    }
-    return NULL;
+    return n;
 }
+/* how often the pattern is in [at, at + len) (counting stops at 2), and where the first one is */
+static int ffx_count(uint8_t *at, size_t len, const uint8_t *v, const uint8_t *m, int n, uint8_t **first) {
+    int c = 0;
+    if (len < (size_t)n) return 0;
+    for (uint8_t *p = at, *end = at + len - n; p <= end && c < 2; p++) {
+        p = memchr(p, v[0], end - p + 1);
+        if (!p) break;
+        int i = 1;
+        while (i < n && (!m[i] || p[i] == v[i])) i++;
+        if (i == n && !c++) *first = p;
+    }
+    return c;
+}
+static uint8_t *ffx_find(const char *pat) {
+    uint8_t v[256], m[256], *f = NULL, *g, *b = ffx_image();
+    int n = ffx_parse(pat, v, m, 256), c = 0;
+    if (!n || !m[0] || !b || IsBadReadPtr(b, 0x400) || b[0] != 'M' || b[1] != 'Z') return NULL;
+    uint32_t pe = *(const uint32_t *)(b + 0x3c);
+    if (pe > 0x300 || memcmp(b + pe, "PE\0\0", 4)) return NULL;
+    const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(b + pe);
+    const IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    for (int i = 0; i < nt->FileHeader.NumberOfSections && c < 2; i++) {
+        uint8_t *at = b + sec[i].VirtualAddress;
+        size_t len = sec[i].Misc.VirtualSize;
+        if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) || !len) continue;
+        if (IsBadReadPtr(at, len)) return NULL;
+        c += ffx_count(at, len, v, m, n, c ? &g : &f);
+    }
+    return c == 1 ? f : NULL;
+}
+/* Window Effect: N's store ("neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax": 25 or 0), and the two
+ * places that take steps away (the time call, another call, then "sub [esi+0x26], ax; cmp [esi+0x26], bp; jge" when
+ * opening, "sub [esi+0x64], ax; jmp" when closing) */
 static void wfx_find_all(void) {
     if (g_wfx_site[0]) return;                     /* (found; N alone found: the sites looked for again) */
-    uint8_t *g = wfx_find("F7 D8 1B C0 24 E7 83 C0 19 A3");
-    uint8_t *o = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 26 66 39 6E 26 7D 04");
-    uint8_t *c = wfx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 64 EB");
+    uint8_t *g = ffx_find("F7 D8 1B C0 24 E7 83 C0 19 A3");
+    uint8_t *o = ffx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 26 66 39 6E 26 7D 04");
+    uint8_t *c = ffx_find("E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 66 29 46 64 EB");
     if (!g) return;
     g_wfx_n = *(int **)(g + 10);
     if (o && c) {
@@ -3796,6 +3834,18 @@ static void wfx_frame(void) {
 }
 /* the Window Effect's speed (1 the game's) */
 EXPORT void hdui_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
+/* (tests, test_code.c) the game's code looked for in the image at img (an unpacked FFXiMain.dll, mapped and relocated)
+ * from now on, found again; then the Window Effect's two places on or off there. 1: hdui's at both places; 0: the
+ * game's (or not found); -1: refused (hdui's still in, at the image before) */
+EXPORT int hdui_code_image(void *img, int on) {
+    if (img != g_ffx_img) {
+        if (g_wfx_on) return -1;
+        g_ffx_img = img; g_wfx_n = NULL; g_wfx_time = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL;
+    }
+    if (!g_wfx_on) { g_wfx_n = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL; }   /* (looked for again: the code may have moved) */
+    wfx_apply(on);
+    return g_wfx_on;
+}
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     cr_note(CR_PRESENT, NULL, g_frame, 0);
@@ -4598,18 +4648,20 @@ EXPORT int hdui_bigfont(const char *path) {
 }
 
 /* the text hdui reads, run by run, to a file (see g_textf), until called again with NULL */
-/* (research, for the game's own text layout) the game's fonts as they are in memory, to a file: FFXiMain 2026-10-05
- * keeps 18 font pointers at 0x10662e50 (0x101c8c30 returns one); a font's first word points to its shapes, one per
+/* (research, for the game's own text layout) the game's fonts as they are in memory, to a file: FFXiMain keeps 18
+ * font pointers in a table (2026-10-05: at 0x10662e50; its getter, found by its bytes, at 0x101c8c30); a font's first word points to its shapes, one per
  * character from 0x20 (140, two-byte specials in 95 and 96); a shape's box is four shorts at +0x20 (x0 x1 y0 y1)
  * and its parts a list at +0x4 (node: next, ..., part at +0x10, skip flag at +0x14). For each shape: its box, and
  * its first part's bytes from +0x40 to +0xd0. Read with ReadProcessMemory, so a wrong guess fails, not crashes.
  * Returns the shapes written, or -1. Changes nothing. */
 static int rd(uintptr_t at, void *out, size_t n) { SIZE_T got = 0; return at && ReadProcessMemory(GetCurrentProcess(), (LPCVOID)at, out, n, &got) && got == n; }
 EXPORT int hdui_fontdump(const char *path) {
-    HMODULE m = GetModuleHandleA("FFXiMain.dll");
-    FILE *f = m ? fopen(path, "w") : NULL;
+    /* (the table through its getter: "mov eax, [esp+4]; test eax, eax; jl; cmp eax, 18; jge; mov eax, [eax*4+table];
+     * ret; xor eax, eax; ret") */
+    const uint8_t *get = ffx_find("8B 44 24 04 85 C0 7C 0D 83 F8 12 7D 08 8B 04 85 ?? ?? ?? ?? C3 33 C0 C3");
+    FILE *f = get ? fopen(path, "w") : NULL;
     if (!f) return -1;
-    uintptr_t base = (uintptr_t)m, fonts = base + (0x10662e50 - 0x10000000);
+    uintptr_t base = (uintptr_t)ffx_image(), fonts = *(const uint32_t *)(get + 16);
     fprintf(f, "# FFXiMain at %p, fonts at %p\n", (void *)base, (void *)fonts);
     int n = 0;
     for (int fi = 0; fi < 18; fi++) {

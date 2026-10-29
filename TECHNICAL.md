@@ -22,6 +22,7 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   game's help lines (`hdui_help.bin`).
 - **State blocks**: the game's state blocks never capture xihdui's textures (`hk_CreateStateBlock`,
   `hk_CaptureStateBlock`), and `GetTexture` answers with what the game bound.
+- **The game's code**: only the Window Effect touches FFXiMain.dll's code (below).
 - Exports keep their `hdui_` names (xirange calls `hdui_targetrow`; its distance comes from its shared block,
   `Local\xirange_<pid>`, read at each Present). A crash recorder
   (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
@@ -84,6 +85,29 @@ never committed.
   only the free fonts given as files (`-Recommended`: this PC's fonts), checks what it made, and runs the native
   tests on the result.
 
+## Finding the game's code
+
+Where xihdui reads or changes FFXiMain.dll, it finds the code with `ffx_find` (`dll\hdui.c`, copied from xiperf's
+`xi_find`): a pattern of hex bytes, `?` for any byte, searched in the image's executable sections. Only a pattern
+found exactly once is used; none, or two or more, and that feature stays off and nothing is written. The `?` bytes
+are the ones that change with where the code sits (calls out of the function); offsets and constants must match, so a
+pattern still matching means the same instructions. Data addresses are read from the instruction found. A game update
+that only moves the code leaves them working; one that changes it switches that feature off (its code was not found
+in this FFXiMain.dll) until a new version.
+
+| What | Pattern (2026-10-05 address) | Then |
+|---|---|---|
+| Window Effect: N, its length in steps | `neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax` (0x199542) | N's address from the `mov` |
+| Window Effect: opening | the time call, another call, `sub [esi+0x26], ax; cmp [esi+0x26], bp; jge` (0x11966c) | the time call is the one replaced; its function must start `mov ecx, [object]; fld [ecx+0x28]`, the same for both |
+| Window Effect: closing | the time call, another call, `sub [esi+0x64], ax; jmp` (0x1177a2) | as above |
+| The font table (`hdui_fontdump`, research) | its getter: `mov eax, [esp+4]; test; jl; cmp eax, 18; jge; mov eax, [eax*4+table]; ret` (0x1c8c30) | the table's address from the getter |
+
+`dll\test_code.exe <dll> <unpacked FFXiMain image> [load address]` checks this on the real image (never committed;
+the 2026-10-05 build's), at both of the game's load addresses (0x10000000, 0x0E8E0000). The Window Effect goes in at
+both places and comes out leaving the code exactly as it was; then the same with the game's code moved 0x35 bytes
+up (as code added before it would); and it is refused, with nothing written, when a byte of what it looks for differs
+or a pattern is there twice.
+
 ## Tests
 
 - `dll\test.exe` (names, damage numbers, relayout, state blocks, Reset) and `dll\test_canvas.exe` (the 4x canvas):
@@ -93,7 +117,8 @@ never committed.
   DXVK (on Vulkan), d3d8to9 (on Direct3D 9) and dgVoodoo2 (on Direct3D 11 and 12); each test prints which
   `d3d8.dll` ran and what it drew with. All pass. One difference, handled: dgVoodoo's created `D3DSBT_ALL` state
   blocks keep no textures (applying one leaves stage 0 as it is), so the state-block checks expect what the device
-  does by itself and only check that xihdui's own texture never comes back.
+  does by itself and only check that xihdui's own texture never comes back. Given an unpacked FFXiMain.dll image
+  (`$image` in `local.ps1`, or `XIHDUI_IMAGE`) it runs `dll\test_code.exe` too ([above](#finding-the-games-code)).
 - `tests\run.ps1`: the addon's Lua tests under LuaJIT, with a mock DLL and a mock imgui.
 - `tests\IN_GAME.md`: what only the game can show.
 - `dll\replay_cap.exe` draws a frame recorded by `/xh capture` again through xihdui, offline.

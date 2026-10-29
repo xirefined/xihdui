@@ -80,9 +80,10 @@ where to get the free ones: [ASSETS.md](ASSETS.md#fonts).
 
 ## Game updates
 
-xihdui checks the game's code before changing anything and stays out of whatever it doesn't recognise, so after a
-game update that changes those parts, they switch off until a new version. After updating xihdui, run `build.cmd`
-(or `/xh build`) again.
+The one place xihdui changes the game's code (the Window Effect's speed) is found by the code's own bytes, not at a
+fixed address, so it keeps working when a game update only moves that code. If an update changes the code itself,
+xihdui doesn't find it and leaves it alone: windows open at the game's own speed until a new version. After a game update or
+updating xihdui, run `build.cmd` (or `/xh build`) again.
 
 ## Square Enix's terms
 
