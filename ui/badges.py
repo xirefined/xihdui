@@ -19,7 +19,7 @@ CELLS = [((0, 0), 'Aug'), ((16, 0), 'Rare'), ((0, 16), 'Ex'), ((16, 16), 'Tmp')]
 E = lambda k, d: float(os.environ.get('BADGE_' + k, d))
 CAP = E('CAP', 5.3)                           # the letters' cap height, texels
 ROOM = E('ROOM', 11.5)                        # the widest a word may be, outline and all, texels (clear of the rim)
-OUTLINE = E('OUTLINE', 0.6)                   # their outline, texels
+OUTLINE = E('OUTLINE', 0.6)                   # their outline, texels (thinner, they fade at the game's size)
 INK = E('INK', 1.0)                           # how opaque their fill is (the ball shows a little through)
 RIM = E('RIM', 0.85)                          # and their outline
 SHADE = E('SHADE', 0.4)                      # how much of the ball's light and shade falls on them
@@ -117,13 +117,57 @@ def lettered(text, font_path, fill, edge):
     x0 = (n - m.shape[1]) // 2
     sy = max(0, -y0); dy = max(0, y0); h = min(m.shape[0] - sy, n - dy)
     out[dy:dy + h, x0:x0 + m.shape[1]] = m[sy:sy + h]
+    if fill is None: return out                   # (the bare word: masks())
     g = mx.outlined(out, OUTLINE)                 # (white fill, dark outline: their brightness says which)
     t = ((g[..., 0] - mx.EDGE) / (mx.FILL - mx.EDGE)).clip(0, 1)[..., None]
     a = g[..., 3:4] * (RIM + (INK - RIM) * t)     # (the outline the more see-through)
     return np.dstack([edge + (fill - edge) * t, a[..., 0]])
 
+PASSES = os.path.join(here, 'art', 'badges')     # (the rendered badges: ui\blender_ball.py albedo=, README there)
+lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+srgb = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055)
+
+def rendered(cell, text):
+    """the badge from its renders, the word printed on the ball under its coat: the colour passes added up in this
+    badge's colours (the ball's, its letters' fill and outline), then the game ball's dark rim round it, as the
+    colour balls have. None when the renders are not there"""
+    def rd(n):
+        p = os.path.join(PASSES, n + '.png')
+        return np.asarray(Image.open(p), np.float32) / 65535 if os.path.exists(p) else None
+    z, b, f, e = rd('zero'), rd(text + '_ball'), rd(text + '_fill'), rd(text + '_edge')
+    if any(v is None for v in (z, b, f, e)): return None
+    clean, fill, edge = split(cell)
+    op = clean[..., 3] > 0.5
+    body = np.median(clean[op][:, :3], 0)
+    lit = b + f + e - 3 * z                       # (the light a white ball would take)
+    gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the badge's own colour, as sphere_ball's)
+    out = z[..., None] + gain * (lin(body) * (b - z)[..., None] + lin(fill) * (f - z)[..., None] + lin(edge) * (e - z)[..., None])
+    rgb = srgb(out).clip(0, 1)
+    A = np.asarray(Image.open(os.path.join(PASSES, 'alpha.png')).convert('RGBA'), np.float32)[..., 3] / 255
+    bb = Image.fromarray((A * 255).astype(np.uint8)).point(lambda v: 255 if v > 8 else 0).getbbox()   # (to the ball's edge)
+    n = 16 * S
+    big = lambda m: np.asarray(Image.fromarray(m.astype(np.float32), 'F').crop(bb).resize((n, n), Image.LANCZOS))
+    rgb = np.stack([big(rgb[..., i]) for i in range(3)], -1); A = big(A).clip(0, 1)
+    # the rim: the game ball's darker edge texels, a touch darker, about half a texel (sphere_ball's)
+    pad = np.pad(op, 1)
+    ring = op & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    ev = clean[ring][:, :3]; ev = ev[np.argsort(ev.mean(1))][:max(1, len(ev) // 3)]
+    rcol = ev.mean(0) * 0.75
+    X, Y = np.meshgrid((np.arange(n) + 0.5) / S, (np.arange(n) + 0.5) / S)
+    inside = 8 - np.hypot(X - 8, Y - 8); w = 0.5
+    t = np.clip(1 - (inside - 0.25 * w) / (0.75 * w), 0, 1); t = t * t * (3 - 2 * t)
+    rgb = rgb * (1 - t[..., None]) + rcol * t[..., None]
+    return np.dstack([rgb, A])
+
 def badge(cell, text, font_path):
-    """the ball, and the word in it: lit as the ball is (its light and shade over the letters, its glint over them)"""
+    """the ball, and the word in it: from its renders (the pixel letters, rendered()), or else lit as the ball is (its
+    light and shade over the letters, its glint over them)"""
+    out = rendered(cell, text) if font_path == 'pixel' else None
+    if out is not None:
+        pm = out.copy(); pm[..., :3] *= pm[..., 3:]
+        small = np.stack([np.asarray(Image.fromarray(pm[..., i].astype(np.float32), 'F').resize((16 * K, 16 * K), Image.BOX)) for i in range(4)], -1)
+        small[..., :3] = np.where(small[..., 3:] > 1e-4, small[..., :3] / np.maximum(small[..., 3:], 1e-4), 0)
+        return small.clip(0, 1)
     clean, fill, edge = split(cell)
     ball = sphere_ball(clean, S, 16, INSET, picture=BALL)
     w = lettered(text, font_path, fill, edge)
@@ -141,7 +185,22 @@ def badge(cell, text, font_path):
     small[..., :3] = np.where(small[..., 3:] > 1e-4, small[..., :3] / np.maximum(small[..., 3:], 1e-4), 0)
     return small.clip(0, 1)
 
+def masks(text, font_path, out_dir):
+    """the word's two masks for its render (ui\\blender_ball.py masks=): <word>_fill.png, its letters, and
+    <word>_edge.png, their outline round them, each a 16-texel square at S per texel, the ball filling it"""
+    m = lettered(text, font_path, None, None)
+    g = mx.outlined(m, OUTLINE)
+    t = ((g[..., 0] - mx.EDGE) / (mx.FILL - mx.EDGE)).clip(0, 1)
+    A = (g[..., 3] / 0.9).clip(0, 1)              # (outlined's outline is 0.9 opaque: here the print is solid)
+    fill, edge = A * t, A * (1 - t)
+    for name, a in (('fill', fill), ('edge', edge)):
+        Image.fromarray((a * 255).round().astype(np.uint8)).save(os.path.join(out_dir, f'{text}_{name}.png'))
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--masks':
+        os.makedirs(sys.argv[3], exist_ok=True)
+        for _, text in CELLS: masks(text, sys.argv[2], sys.argv[3])
+        sys.exit()
     ref, font_path, out = sys.argv[1:4]
     rgba, _ = load(ref)
     sheet = np.zeros((rgba.shape[0] * K, rgba.shape[1] * K, 4), np.float32)

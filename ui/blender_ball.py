@@ -47,6 +47,49 @@ if 'tint' in opt:                                          # (glass's colour: wh
 if float(opt.get('coat', 0)) > 0:                          # (a clear coat: an enamel's crisp gloss over its colour)
     p.inputs['Coat Weight'].default_value = float(opt['coat'])
     p.inputs['Coat Roughness'].default_value = float(opt.get('coatrough', 0.05))
+# a word printed on the ball under its coat (masks=<prefix>: <prefix>_fill.png and _edge.png, the ball's width
+# across, seen from the front), and its colour given as passes (albedo=zero|ball|fill|edge: that part white, the rest
+# black), which ui\badges.py adds up in each badge's colours (light is linear in a surface's colour). marble= a faint
+# marbling in the ball's own colour, bump= a faint unevenness, so it is not a perfect plastic
+if opt.get('albedo'):
+    nt = mat.node_tree; L = nt.links.new
+    def node(kind, **kw):
+        n = nt.nodes.new(kind)
+        for k, v in kw.items(): setattr(n, k, v)
+        return n
+    def op(kind, a, b=None, c=None):
+        n = node('ShaderNodeMath', operation=kind)
+        for i, v in enumerate((a, b, c)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: L(v, n.inputs[i])
+        return n.outputs[0]
+    tc = node('ShaderNodeTexCoord'); sep = node('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'], sep.inputs[0])
+    uv = node('ShaderNodeCombineXYZ')
+    L(op('MULTIPLY_ADD', sep.outputs[0], 0.5, 0.5), uv.inputs[0]); L(op('MULTIPLY_ADD', sep.outputs[2], 0.5, 0.5), uv.inputs[1])
+    front = op('LESS_THAN', sep.outputs[1], 0.0)
+    def mask(name):
+        if not opt.get('masks'): return None
+        t = node('ShaderNodeTexImage', interpolation='Closest', extension='CLIP')
+        t.image = bpy.data.images.load(f"{opt['masks']}_{name}.png"); t.image.colorspace_settings.name = 'Non-Color'
+        L(uv.outputs[0], t.inputs['Vector'])
+        return op('MULTIPLY', t.outputs['Color'], front)
+    fm, em = mask('fill'), mask('edge')
+    zero = op('MULTIPLY', front, 0.0)
+    fm = fm or zero; em = em or zero
+    ballm = op('MAXIMUM', op('SUBTRACT', op('SUBTRACT', 1.0, fm), em), 0.0)
+    nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = float(opt.get('marblescale', 2.5))
+    nz.inputs['Detail'].default_value = 6; nz.inputs['Distortion'].default_value = 3.0
+    L(tc.outputs['Object'], nz.inputs['Vector'])
+    mb = float(opt.get('marble', 0.0))
+    marb = op('MULTIPLY_ADD', op('SUBTRACT', nz.outputs['Fac'], 0.5), 2 * mb, 1.0)   # (1 +- marble)
+    part = {'zero': zero, 'ball': op('MULTIPLY', ballm, marb), 'fill': fm, 'edge': em}[opt['albedo']]
+    gray = node('ShaderNodeCombineXYZ')
+    for i in range(3): L(part, gray.inputs[i])
+    L(gray.outputs[0], p.inputs['Base Color'])
+    if float(opt.get('bump', 0)) > 0:
+        bp = node('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(opt['bump'])
+        L(nz.outputs['Fac'], bp.inputs['Height']); L(bp.outputs['Normal'], p.inputs['Normal'])
 
 # camera: orthographic, square on, the ball filling the frame
 import mathutils
@@ -128,6 +171,9 @@ scene.cycles.film_transparent_glass = opt.get('clearglass', '0') == '1'   # (gla
 scene.render.resolution_x = scene.render.resolution_y = size; scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_mode = 'RGBA'
 scene.view_settings.view_transform = 'Standard'          # (no filmic tone curve: the colours as given)
+if opt.get('albedo') and opt.get('rgba') != '1':           # (the colour passes: linear, 16-bit grey; rgba=1: the ball's outline)
+    scene.view_settings.view_transform = 'Raw'; scene.render.image_settings.color_depth = '16'
+    scene.render.image_settings.color_mode = 'BW'
 if lp in ('u', 'v', 'one'):                                # (the coordinates: linear, 16-bit grey (what PIL reads), nothing else lit)
     scene.view_settings.view_transform = 'Raw'; scene.render.image_settings.color_depth = '16'
     if True:

@@ -334,9 +334,11 @@ def run(a):
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
         if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
-    # the item badges (Aug, Rare, Ex, Tmp): the colour balls' marbled ball, lettered in the big font's Latin letters
-    if hasref('itemgenr') and F('biglatin'):
-        mk([U('itemgenr')], uip('badges'), ref('itemgenr'), F('biglatin'), U('itemgenr'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py', os.path.join('art', 'sphere.png'))])
+    # the item badges (Aug, Rare, Ex, Tmp): rendered balls with the game's letters drawn again printed on them
+    # (ui\art\badges), in each badge's colours; no font
+    if hasref('itemgenr'):
+        passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))
+        mk([U('itemgenr')], uip('badges'), ref('itemgenr'), 'pixel', U('itemgenr'), ins=passes + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py')])
         pairs += [ref('itemgenr'), U('itemgenr')]
     # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
     # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
