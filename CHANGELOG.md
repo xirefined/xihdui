@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.9 (2026-10-28)
+
+- The submenu triangles (and the red pair beside "Locked") fitted to the game's texels by the native-size check: their
+  outlines, a dark edge on the slanted sides and a darker back column, as the game's, searched on the check's own
+  score. 93.0, from 73.0 (0.14.7); the pair share their shading, each outline is its own sprite's.
+- The build stops when a piece's native-size score falls: each score is recorded in `tools\asset_scores.json`, and
+  one more than half a point below it stops `assetcheck.py` (and so the build) before anything is installed;
+  `assetcheck.py <ref> <hd> <out> --accept` records new scores, once the change is approved.
+- The texture packer stops on two main pictures for one game texture (the DLL only ever uses the first, so the
+  second never shows): the triangles' sheet is also the title letters' sheet, which hid every triangle redraw until
+  0.14.6. `dup:` marks a known one; the chat's green bracket ball is the compass dot's texture (waiting on a
+  decision: the compass dot's picture is the one used for both).
+- A piece's check can name the picture shipped for it (the triangles': `wordtool`, the merged sheet).
+- docs\ASSET_RULES.md: check every change before it is shown or installed, fit by the check's score, raise
+  trade-offs while making a piece.
+
 ## 0.14.8 (2026-10-28)
 
 - A release ships the HD security token and the PlayOnline logo ready-made (`ui\art\token.png`,

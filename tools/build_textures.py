@@ -11,7 +11,7 @@ A ref given as extra:<ref.tex> (after that ref's own entry) is another picture t
 (the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as markers:<ref.tex> is the map markers' sheet (hdui draws its balls upright). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
 fill as tall as their caps). A ref given as dxt5:<ref.tex> packs its HD image as one level of DXT5 blocks instead of
 a mip chain (a picture too large to keep uncompressed: the big font's sheet at 2x, which the game draws at its size).
-usage: build_textures.py <out.bin> [text<N>:|faded:|extra:|dxt5:|keep:]<ref.tex> <hd.png> [...]
+usage: build_textures.py <out.bin> [dup:][text<N>:|faded:|extra:|dxt5:|keep:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
 levels, then each level's BGRA rows (levels with 0x100 set: one level of DXT5 blocks)."""
 import struct, sys
@@ -87,7 +87,10 @@ if __name__ == '__main__':
     assert len(pairs) % 2 == 0
     with open(out, 'wb') as f:
         f.write(b'HDR2' + struct.pack('<I', len(pairs) // 2))
+        primary = {}                                      # (texture -> its main picture: the DLL uses the first)
         for ref, png in zip(pairs[0::2], pairs[1::2]):
+            dup = ref.startswith('dup:')                  # (a known second picture for a texture: see below)
+            if dup: ref = ref[4:]
             text = -1; packed = ref.startswith('dxt5:')
             if packed: ref = ref[5:]
             keep = ref.startswith('keep:')                # (its colour kept under its clear texels: see mips)
@@ -107,6 +110,16 @@ if __name__ == '__main__':
             elif ref.startswith('markers:'):
                 ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
             w, h, fmt, hsh = ref_hash(ref)
+            # two main pictures for one of the game's textures (two of its names, one texture): the DLL only ever uses
+            # the first, so the second never shows, unnoticed (the red triangles, 2026-10-28). Stop, unless it is marked
+            # dup: (known, and waiting on the project author's decision). Other styles (faded:, extra:) are not main.
+            if text not in (101, 102):
+                k = (w, h, fmt, hsh)
+                if k in primary and not dup:
+                    sys.exit(f'build_textures: {ref} is the same texture as {primary[k][0]}: {png} would never be used '
+                             f'({primary[k][1]} is). Make one picture for both, or mark the pair dup: in tools\\build.py.')
+                if k in primary: print(f'  (dup: {png} is never used: {primary[k][1]} is, for the same texture)')
+                primary.setdefault(k, (ref, png))
             im = np.asarray(Image.open(png).convert('RGBA'))
             levels = [dxt5(im)] if packed else mips(im, keep)
             f.write(struct.pack('<3IQi3I', w, h, fmt, hsh, text, im.shape[1], im.shape[0], len(levels) | (0x100 if packed else 0)))

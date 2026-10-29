@@ -70,7 +70,8 @@ PIECES = [
     P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + '; its fine detail the game\'s, enlarged', '', 'code',
       [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design='crystal style: light and glints added', decision='as is for now (2026-10-27): may be reworked later'),
     P('triangles', 'Submenu triangles (and the red ones beside "Locked")', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
-      [('icons256', (240, 80, 256, 108), 'art')], decision='redrawn as the game\'s shading (2026-10-28)'),
+      [('icons256', (240, 80, 256, 108), 'art', 'wordtool')],   # (the picture the game gets: tools\build.py, wordtool)
+      decision='fitted to the game\'s texels by the check, 93 (2026-10-28)'),
     P('flags', 'Red flags beside the target window and the menus', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], decision='as is (2026-10-27)'),
     P('brackets', 'The chat log\'s auto-translate brackets (a green and a red ball)', 'B', 'drawn',

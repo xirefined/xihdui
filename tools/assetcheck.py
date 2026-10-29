@@ -10,8 +10,10 @@ A region (x0,y0,x1,y1 in game texels) checks just that part (a piece drawn again
 enlarged). Writes <name>.png per check beside the report: the game's, ours reduced, and their difference (x4).
 With no names, every check in tools\asset_registry.py is run: report.md and scores.json in the out folder (the scores
 go into ASSETS.md's tier table, tools\asset_table.py), and each check under the pass mark is listed for the project
-author to decide on.
-usage: assetcheck.py <ref folder> <hd folder> <out folder> [name[:x0,y0,x1,y1] ...]"""
+author to decide on. Each score is held to the one recorded in tools\asset_scores.json (committed): one that falls by
+more than half a point stops the build, so a piece made worse is never installed unnoticed; --accept records this
+run's scores there instead (after the change was shown to the project author and approved).
+usage: assetcheck.py <ref folder> <hd folder> <out folder> [--accept | name[:x0,y0,x1,y1] ...]"""
 import os, sys, glob
 import numpy as np
 from PIL import Image
@@ -85,7 +87,7 @@ def picture(g, o, amax, path, scale):
     im = np.repeat(np.repeat(im, scale, 0), scale, 1)
     Image.fromarray((im * 255).clip(0, 255).astype(np.uint8)).save(path)
 
-def run_registry(ref_dir, hd_dir, out):
+def run_registry(ref_dir, hd_dir, out, accept=False):
     """every check in the registry: report.md, scores.json and a picture per check"""
     import json
     from asset_registry import PIECES, PASS
@@ -113,18 +115,34 @@ def run_registry(ref_dir, hd_dir, out):
             if not ok: flagged.append((pc, label, score, detail))
             lines.append('| %s | %s | %.1f | %s | %s | %s |' % (pc['piece'], label, score, 'pass' if ok else 'FLAG', detail, pc['design']))
     json.dump(scores, open(os.path.join(out, 'scores.json'), 'w'), indent=1)
+    base_path = os.path.join(here, 'asset_scores.json')
+    base = json.load(open(base_path)) if os.path.exists(base_path) else {}
+    flat = {c['check']: c['score'] for v in scores.values() for c in v}
+    drops = [(k, base[k], v) for k, v in flat.items() if k in base and v < base[k] - 0.5]
+    ups = [(k, base[k], v) for k, v in flat.items() if k in base and v > base[k] + 0.5]
+    new = [k for k in flat if k not in base]
     with open(os.path.join(out, 'report.md'), 'w', encoding='utf-8') as f:
         f.write('# Native-size check (pass mark %d)\n\n| Piece | Check | Score | | Detail | On purpose |\n|---|---|---|---|---|---|\n' % PASS)
         f.write('\n'.join(lines) + '\n')
     print('assetcheck: %d checks, %d under the pass mark (%d)' % (sum(len(v) for v in scores.values()), len(flagged), PASS))
+    for k, b, v in ups: print('  UP   %-34s %5.1f -> %5.1f' % (k, b, v))
+    for k in new: print('  NEW  %-34s %5.1f (no recorded score)' % (k, flat[k]))
     for pc, label, score, detail in flagged:
         print('  FLAG %-34s %5.1f  %s%s%s' % (label, score, detail, '; on purpose: ' + pc['design'] if pc['design'] else '',
                                            '; decided: ' + pc['decision'] if pc['decision'] else ''))
+    if accept:
+        json.dump(dict(sorted(flat.items())), open(base_path, 'w'), indent=1)
+        print('  scores recorded in', base_path)
+    elif drops:
+        for k, b, v in drops: print('  DROP %-34s %5.1f -> %5.1f' % (k, b, v))
+        print('assetcheck: %d score%s fell (above): the build stops. Fix the piece, or show the change to the project '
+              'author and, approved, run assetcheck.py <ref> <hd> <out> --accept' % (len(drops), '' if len(drops) == 1 else 's'))
+        sys.exit(3)
 
 if __name__ == '__main__':
-    if len(sys.argv) == 4:
+    if len(sys.argv) == 4 or sys.argv[4:] == ['--accept']:
         os.makedirs(sys.argv[3], exist_ok=True)
-        run_registry(*sys.argv[1:4]); sys.exit(0)
+        run_registry(*sys.argv[1:4], accept=sys.argv[4:] == ['--accept']); sys.exit(0)
     ref_dir, hd_dir, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
     want = sys.argv[4:]

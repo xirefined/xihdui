@@ -286,6 +286,9 @@ def run(a):
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
                     ('bracket', 'at_open'), ('bracket', 'at_close')):    # HUD pieces (ui\hud.py)
         mark = {'bars': 'bars:', 'scroll': 'scroll:', 'markers': 'markers:', 'icons': 'keep:'}.get(kind, '')
+        # (the chat's green bracket ball is the compass dot's texture: the compass dot's picture is the one used, the
+        # bracket's never is; waiting on the project author's decision, 2026-10-28)
+        if n == 'at_open': mark = 'dup:'
         if hasref(n): py(uip('hud'), kind, ref(n), U(n)); pairs += [mark + ref(n), U(n)]
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
     # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel)
@@ -295,6 +298,7 @@ def run(a):
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
         im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
+        i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
     if hasref('bars'): py(uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
     if hasref('scroll'): py(uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style

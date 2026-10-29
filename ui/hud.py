@@ -154,30 +154,34 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
     m = poly(S * n, x0, y0, w, h, pts)
     return m.reshape(h * S, n, w * S, n).mean((1, 3))
 
-def triangle(sh, p, back, top, bot, tip):
-    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), in the game's fill, with
-    no darker back column (drawn at either edge of its quad, it made the pair look unlike) and no darker edge. Hard
-    edged: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole (a stepped
-    outline); the fill's colour runs on under the clear texels, so filtering at the edge finds it, not black."""
-    S = sh.S; x0, x1 = min(back, tip[0]) - 1, max(back, tip[0]) + 1; y0, y1 = top - 1, bot + 1
-    W, H = int(x1 - x0), int(y1 - y0)
-    out = poly_aa(S, x0, y0, W, H, [(back, top), tip, (back, bot)])
-    hh = (bot - top) / 2
-    ix0, ix1 = (back + 2, back + 6) if tip[0] > back else (back - 6, back - 2)   # the fill, clear of the edges
+def triangle(sh, p, back, top, bot, tip, edge, edge_k, col_w, col_k):
+    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: its fill,
+    a dark edge `edge` texels wide on the slanted sides (edge_k times the fill: the game's half-covered texels, over
+    black), and a darker column col_w texels either side of the back (col_k times the fill). Hard edged, at the HD
+    sheet's own texels: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole."""
+    K = sh.K; x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
+    W, H = x1 - x0, y1 - y0
+    d = 1 if tip[0] > back else -1
+    L = abs(tip[0] - back); hh = (bot - top) / 2; hyp = np.hypot(L, hh)
+    out = poly_aa(K, x0, y0, W, H, [(back, top), tip, (back, bot)])
+    inner = poly_aa(K, x0, y0, W, H, [(back, top + edge * hyp / L), (tip[0] - d * edge * hyp / hh, tip[1]), (back, bot - edge * hyp / L)])
+    X, _ = grid(K, x0, y0, W, H)
+    ix0, ix1 = (int(back) + 2, int(back) + 6) if d > 0 else (int(back) - 6, int(back) - 2)   # the fill, clear of the edges
     fill = mean_rgb(p, ix0, int(top + hh) - 2, ix1, int(top + hh) + 2)
-    rgba = np.dstack([np.broadcast_to(fill, out.shape + (3,)), (out >= 0.5).astype(np.float32)])
-    sh.clear(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
-    sh.put(rgba, x0, y0)
-    K = sh.K                                                 # (put leaves clear texels black: the fill's colour there)
-    r = sh.a[int(round((y0 + 0.5) * K)):int(round((y1 - 0.5) * K)), int(round((x0 + 0.5) * K)):int(round((x1 - 0.5) * K))]
-    r[r[..., 3] == 0, :3] = fill
+    col = (np.abs(X - back) < col_w)[..., None]
+    rgb = np.where((inner >= 0.5)[..., None], np.where(col, fill * col_k, fill), fill * edge_k)
+    r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]                   # (its own texels only: the pair's boxes share a row)
+    m = out >= 0.5
+    r[m] = np.dstack([rgb, np.ones(m.shape, np.float32)])[m]
 
 def icons(p, sh):
-    """the submenu triangles: the right-pointing one drawn, the left one its mirror image (the red pair beside "Locked"
-    are these two, side by side, so they must match)"""
-    triangle(sh, p, 243, 95.0, 107.0, (253.0, 101.0))         # right
-    K = sh.K                                                  # left: rows 95-107 mirrored about x 248 into rows 82-94
-    sh.a[82 * K:94 * K, 242 * K:254 * K] = sh.a[95 * K:107 * K, 242 * K:254 * K][:, ::-1]
+    """the submenu triangles (and the red pair beside "Locked"), fitted to the game's texels by the native-size check
+    (tools\assetcheck.py's score, searched over the outline and the shading: 94.4 and 93.9, from 69.5 and 76.5). Each
+    outline is its own sprite's (the game's two are not mirror images); the shading is the pair's, so they match."""
+    shade = dict(edge=0.58, edge_k=0.0, col_w=0.56, col_k=0.30)
+    sh.a[80 * sh.K:108 * sh.K, 240 * sh.K:256 * sh.K] = 0    # (the game's, enlarged, gone: clear, black under it)
+    triangle(sh, p, 243.16, 94.81, 107.46, (254.06, 101.15), **shade)   # right
+    triangle(sh, p, 252.99, 81.93, 94.51, (242.08, 88.09), **shade)     # left
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------

@@ -51,6 +51,19 @@ Claude working on it, or a contributor. The tiers and every current piece are in
   difference made on purpose is described there too (`design`), but is still decided on.
 - **In the game's own scene.** Replay a capture of the screen it appears on (`dll\replay_cap.exe`) and look at the
   piece at screen size, next to the game's.
+- **Before it is shown or installed, every time it changes.** Run the check on the piece and compare its score with
+  the one before: a change is reported with both scores and the side-by-side, never on looks alone. A piece that is
+  fitted (its outline, its shading) is fitted by the check's own score, searched, not by eye.
+- **No score falls unnoticed.** Each check's score is recorded in `tools\asset_scores.json`. The build stops when one
+  falls more than half a point below it; the new score is recorded (`assetcheck.py ... --accept`) only after the
+  change, with its scores, has been shown to the project author and approved.
+- **The picture checked is the one the game gets.** One game texture can have two names (the submenu triangles' sheet
+  is also the title letters' sheet; the chat's green bracket ball is the compass dot): the DLL uses only the first
+  picture for a texture. The packer stops on a second main picture for one texture (`dup:` marks a known one waiting
+  on a decision), and a piece's check names the picture that is shipped.
+- **Concerns are raised while making a piece, not after.** Where a piece cannot match the game without a trade-off
+  (accuracy against the pair matching, a sharp edge against the game's stepped one), the choice, with the scores of
+  each way, goes to the project author before the piece is finished.
 
 ## Recording a piece
 
