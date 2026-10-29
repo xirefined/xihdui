@@ -209,9 +209,9 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 20, B 24, C 7, D 0, F 0.
+Pieces by tier: S 0, A 21, B 24, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.21.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.22.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -232,6 +232,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
+| A | Item badges (Aug, Rare, Ex, Tmp) | drawn | rendered in Blender (Blender's own sphere, ui\render_badges.ps1); the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges | 78 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; **under the pass mark: for review** |
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 94 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
@@ -271,7 +272,11 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 
 ### Under the pass mark
 
-None waiting for a decision.
+Each waits for the project author's decision (rework, or keep as is), recorded in `tools\asset_registry.py`.
+
+| Piece | Check | Match | Detail | On purpose |
+|---|---|---|---|---|
+| Item badges (Aug, Rare, Ex, Tmp) | itemgenr | 78.4 | shape 93.0%, alpha 27.8, colour 30.7 | the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim |
 
 <!-- end of tier table -->
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.22 (2026-10-29)
+
+- The item badges in HD: Aug, Rare, Ex and Tmp, and the other sheet's Alt, Rare, Ex and Tmp. Each is a rendered ball
+  (Blender's own sphere, `ui\render_badges.ps1`) with the game's badge letters, drawn again pixel by pixel, printed on
+  it under a soft clear coat; coloured from your game's own badge at build time (its light where the game's is), its
+  dark rim round it. No font needed. Gate cases item_badges and item_badges_alt.
+- The UI scale is shown on the General page and in `/xh status`, with where it is set.
+- A DLL that will not load says whether it is missing or blocked, and what to do.
+- The first build is about 2 minutes shorter: the names' and damage numbers' fits run together.
+
 ## 0.14.21 (2026-10-29)
 
 - The crash recorder keeps its list of the last events in a long session: past 2^31 events (646,000 frames on the
