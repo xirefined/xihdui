@@ -25,16 +25,27 @@ K = 3840 / 1010                                   # (menu canvas units to the 4K
 CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspacing', 'labelspacing': 'labelspacing',
        'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'barstyle': 'barstyle', 'cursorstyle': 'cursorstyle',
        'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
-       'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace'}
+       'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace', 'size': 'size', 'dmgsize': 'dmgsize',
+       'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed'}
+HINTS = ('prompts', 'promptstyle', 'promptbutton', 'promptkey', 'viewhint')   # (passed together: prompt= and viewhint=)
 
 def user_settings(cfg):
     """the player's settings as replay arguments, and the ones the replayer cannot take (not covered)"""
-    args, skipped = [], []
+    args, skipped, hint = [], [], {}
     for line in open(cfg, encoding='utf-8', errors='replace'):
         if '=' not in line: continue
         k, v = (x.strip() for x in line.split('=', 1))
         if k in CFG: args.append(f'{CFG[k]}={v}')
+        elif k in HINTS: hint[k] = v
         elif k not in ('active', 'targetrow'): skipped.append(k)
+    # the button hints, as the addon sends them (hdui_core.lua apply_prompt): in a replay no input has come, so "auto"
+    # is the keyboard's; a controller's button by its place ("auto": as bound, taken as the bottom one)
+    if hint:
+        pad = hint.get('prompts', 'auto') == 'controller'
+        place = -1 if not pad else {'bottom': 0, 'right': 1, 'left': 2, 'top': 3}.get(hint.get('promptbutton', 'auto'), 0)
+        style = {'xbox': 0, 'playstation': 1, 'switch': 2}.get(hint.get('promptstyle', 'xbox'), 0)
+        args.append(f'prompt={place},{style},{0 if hint.get("promptkey") == "plain" else 1}')
+        args.append(f'viewhint={0 if hint.get("viewhint") == "off" else 1},{1 if pad else 0}')
     return args, skipped
 
 def replay(dll, cap, settings, dst):

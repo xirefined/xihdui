@@ -3,7 +3,8 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size and dmgsize (numbers),
+ * shape (true|game), netarrows (on|off), winspeed (a number), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -278,6 +279,17 @@ int main(int argc, char **argv) {
         if (netfade && !strcmp(k, "netfade")) netfade(!strcmp(v, "on"));
         void (*wordspace)(int) = (void *)GetProcAddress(m, "hdui_wordspace");
         if (wordspace && !strcmp(k, "wordspace")) wordspace(!strcmp(v, "on"));
+        /* (the rest of the player's settings the gate passes: tools\regress.py CFG) */
+        if (style && !strcmp(k, "size")) style(0, -1, -1000, (float)atof(v));       /* the names' size */
+        if (style && !strcmp(k, "dmgsize")) style(1, -1, -1000, (float)atof(v));    /* the damage numbers' */
+        void (*shape)(int) = (void *)GetProcAddress(m, "hdui_shape");
+        if (shape && !strcmp(k, "shape")) shape(!strcmp(v, "true"));
+        void (*netarrows)(int) = (void *)GetProcAddress(m, "hdui_netarrows");
+        if (netarrows && !strcmp(k, "netarrows")) netarrows(!strcmp(v, "on"));
+        void (*winspeed)(float) = (void *)GetProcAddress(m, "hdui_winspeed");
+        if (winspeed && !strcmp(k, "winspeed")) winspeed((float)atof(v));
+        void (*viewhint)(int, int) = (void *)GetProcAddress(m, "hdui_viewhint");
+        if (viewhint && !strcmp(k, "viewhint")) { int on = 1, pad = 0; sscanf(v, "%d,%d", &on, &pad); viewhint(on, pad); }   /* on,pad */
         void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
         void (*barstyle)(int) = (void *)GetProcAddress(m, "hdui_barstyle");
