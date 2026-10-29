@@ -236,7 +236,9 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
     for name, g in S.items():
         ix, iy, iw, ih = g['ink']
         ch = char_of(name)
-        if len(ch) != 1 and name not in SYMS: continue         # (the title sheet's abbreviations: not letters of a font)
+        # (the title sheet's abbreviations: not letters of a font; but a sheet's words marked as such, written in it
+        # whole: the character creator's STR, DEX)
+        if len(ch) != 1 and name not in SYMS and not g.get('word'): continue
         cp = ord(ch) if len(ch) == 1 and name not in SYMS and not name.startswith(('tiny', 'small')) else next(private)
         fill, ox, oy, sq, adv = font.glyph(name, mode)
         ys_, xs_ = np.nonzero(fill > 0.002)                    # trimmed first: the outline is measured per pixel

@@ -209,9 +209,9 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 20, B 23, C 7, D 0, F 0.
+Pieces by tier: S 0, A 20, B 24, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.14.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.16.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -248,6 +248,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
+| B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | n/a | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
 | B | HP/MP/TP bars: the fill in a glass tube (and the windows' title bar gradient) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | on purpose: the clean style (/hdui barstyle clean): no tube, the fill the track's whole height |

@@ -724,9 +724,31 @@ def maparrow(p, sh):
     shade = np.clip(lum / max(med, 1e-3), 0.8, 1.2)                  # (the game's light and shade, gently)
     sh.a[y0 * sh.K:y1 * sh.K, x0 * sh.K:x1 * sh.K] = np.dstack([np.clip(base[None, None, :] * shade[..., None], 0, 1), A])
     return ["the player's map arrowhead, opaque, the ball's red"]
+def slant(p, sh):
+    """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
+    0-29 a line down at 45 degrees, three texels across (dark, light, dark), its rows 30-31 a level piece (light over
+    dark) the game leaves out (its quad stops at row 30: enlarged smoothly, that piece showed as a pale edge below).
+    Drawn again: the line anti-aliased, its light core and dark edges the game's colours, cut square at rows 0 and
+    30; the level piece the game's, hard edged, apart from it"""
+    a = p.astype(np.float32) / 255
+    dark = mean_rgb(p, 0, 0, 1, 1)                                  # (row 0: dark, light, dark from its left)
+    light = mean_rgb(p, 1, 0, 2, 1)
+    S = sh.S
+    X, Y = grid(S, 0, 0, 32, 30)
+    d = np.abs(X - Y - 1.0) / np.sqrt(2)                            # (from the line through the light texels' centres)
+    half, core = 1.5 / np.sqrt(2), 0.5 / np.sqrt(2)                # (three texels across, one of them light)
+    aa = 1.0 / S * 1.5
+    outer = np.clip((half - d) / aa + 0.5, 0, 1); inner = np.clip((core - d) / aa + 0.5, 0, 1)
+    line = layers((outer, dark), (inner, light))
+    sh.clear(0, 0, 32, 32)
+    sh.put(line, 0, 0)
+    sh.a[30 * sh.K:31 * sh.K] = np.concatenate([np.broadcast_to(light, (sh.K, 32 * sh.K, 3)), np.ones((sh.K, 32 * sh.K, 1))], -1)
+    sh.a[31 * sh.K:32 * sh.K] = np.concatenate([np.broadcast_to(dark, (sh.K, 32 * sh.K, 3)), np.ones((sh.K, 32 * sh.K, 1))], -1)
+    return ["the character creator's slanted line"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8)}
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8),
+         'slant': (slant, 8)}
 
 if __name__ == '__main__':
     kind, ref, out = sys.argv[1:4]

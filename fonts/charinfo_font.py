@@ -13,6 +13,26 @@ from textures import load
 
 # each row: its letters' band (tops to their baseline and descenders) and its letters in order
 ROWS = [((139, 153), '0123456789ABCDEFGHIJKLM'), ((155, 173), 'NOPQRSTUVWXYZabcdefghijk'), ((171, 189), 'lmnopqrstuvwxyz')]
+# and the row of the character creator's stats above them, each a picture of a whole word (gaps of 3 or more between):
+# the game draws STR, DEX, AGI and INT, and the colon, from it (VIT, MND and CHR in letters: the row's are the old STA,
+# WIS and CHA); glyphs of their own, written whole
+WORDS = ((123, 137), ['STR', 'DEX', 'STA', 'AGI', 'WIS', 'INT', 'CHA', ':'])
+
+def find_words(ink):
+    (y0, y1), names = WORDS
+    band = ink[y0:y1]
+    xs = np.nonzero(band.any(axis=0))[0]
+    runs, s, p = [], xs[0], xs[0]
+    for x in xs[1:]:
+        if x - p > 2: runs.append((s, p)); s = x
+        p = x
+    runs.append((s, p))
+    if len(runs) != len(names): return []
+    out = []
+    for name, (s, e) in zip(names, runs):
+        ys = np.nonzero(band[:, s:e + 1].any(axis=1))[0]
+        out.append((name, (int(s), y0 + int(ys.min()), int(e - s + 1), int(ys.max() - ys.min() + 1))))
+    return out
 
 def find(rgba):
     ink = rgba[..., 3] > 40
@@ -52,7 +72,12 @@ if __name__ == '__main__':
         for ch, (x, y, w, h) in zip(chars, boxes):
             glyphs[ch] = dict(ink=[int(x) - 1, int(y) - 1, int(w) + 2, int(h) + 2], fill=[int(x), int(y), int(w), int(h)], row=ri,
                               mask=ink[y:y + h, x:x + w].astype(int).tolist())
-    for ri in range(len(rows)):                        # each row's baseline: the most common bottom of its letters
+    words = find_words(ink)
+    if not words: print('  the stats row does not match: skipped')
+    for name, (x, y, w, h) in words:
+        glyphs[name] = dict(ink=[x - 1, y - 1, w + 2, h + 2], fill=[x, y, w, h], row=len(rows), word=len(name) > 1,
+                            mask=ink[y:y + h, x:x + w].astype(int).tolist())
+    for ri in range(len(rows) + 1):                    # each row's baseline: the most common bottom of its letters
         bottoms = [g['fill'][1] + g['fill'][3] for g in glyphs.values() if g['row'] == ri]
         if not bottoms: continue
         base = max(set(bottoms), key=bottoms.count)

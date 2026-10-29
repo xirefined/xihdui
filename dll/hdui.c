@@ -1077,6 +1077,13 @@ static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap
 static float g_hint_colon_x, g_hint_colon_bl; static unsigned g_hint_colon_frame = ~0u;
 /* and its key (drawn before its colon): where it ends and its baseline */
 static float g_hint_key_x, g_hint_key_bl; static unsigned g_hint_key_frame = ~0u;
+/* the character creator's "Press the + Key to generate a random name.": drawn "Press <key> to ...", the key as a menu
+ * hint's. The game draws "+Key" first, then "Press the", then "to": the "+Key" run where the game put it (its left and
+ * right, its baseline, the game's space before it), where "Press" ends as drawn and where the key ends (each the frame
+ * before, for the runs drawn ahead of it) */
+static float g_kp_x0, g_kp_x1, g_kp_bl, g_kp_gap = 4; static unsigned g_kp_frame = ~0u;
+static float g_kp_press; static unsigned g_kp_press_frame = ~0u;
+static float g_kp_end; static unsigned g_kp_end_frame = ~0u;
 /* the menus' labels as drawn (this frame and the last): where the game starts each, its baseline and ours, for a
  * hint's key and colon to sit on the middle of the capitals of the label after them ("+ : Sort") */
 typedef struct { float x, bl, base; unsigned frame; } hint_label_t;
@@ -1150,6 +1157,11 @@ typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t 
 /* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
  * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];
+/* a menu run's letters are s (spaces aside) */
+static int run_says(int n, const char *s) {
+    for (int i = 0; i < n; i++, s++) if (!*s || g_run[i].g < 0 || g_gl[g_run[i].g].cp != (unsigned char)*s) return 0;
+    return !*s;
+}
 static int g_run_dir;   /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
 static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
@@ -2270,6 +2282,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
     } else {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
+        unsigned char hid[MAXRUN] = { 0 };                 /* (left out: "the + Key", see g_kp_x0) */
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
         /* the distance's period: a pixel of space either side of its ink, the digits after it drawn in to it (the
          * letter spacing, set for words, left it standing apart; and a 1's ink starts well into its advance) */
@@ -2411,6 +2424,41 @@ static void flush_impl(IDirect3DDevice8 *d) {
             g_hint_key_x = g_run[0].v[1].x; g_hint_key_bl = g_run[0].bl; g_hint_key_frame = g_frame;
             if (pg >= 0) art_run = 1;
         }
+        /* the character creator's "Press the + Key to": the key in place of "the + Key" (see g_kp_x0) */
+        int small_run = g_canvas_pass && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL &&
+                        (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1);
+        int kp_recent = g_kp_frame != ~0u && g_kp_frame + 1 >= g_frame;
+        if (small_run && g_hdart && n == 4 && run_says(n, "+Key")) {
+            int si = g_gl[g_run[0].g].set - SET_SMALL;
+            int pg = g_prompt >= 0 ? g_prompt_gl[si][PROMPT_BUTTON[g_prompt_style][g_prompt]] : g_prompt_key ? g_prompt_gl[si][8] : -1;
+            g_kp_x0 = g_run[0].v[0].x; g_kp_x1 = g_run[n - 1].v[1].x; g_kp_bl = g_run[0].bl; g_kp_frame = g_frame;
+            if (pg >= 0) {
+                const glyph_t *G = &g_gl[pg]; float k = 1.0f / g_R;
+                gd[0] = pg; es[0] = ey[0];
+                for (int i = 1; i < n; i++) hid[i] = 1;
+                /* after "Press" as drawn, a space of the game's; else where the game's "+" is */
+                if (g_kp_press_frame != ~0u && g_kp_press_frame + 1 >= g_frame) px[0] = g_kp_press + g_kp_gap + G->ox * k * es[0];
+                int hg = cap_glyph(g_gl[g_run[0].g].set);   /* (on the middle of the text's capitals, as a hint's key) */
+                if (hg >= 0) { const glyph_t *H = &g_gl[hg]; dy0 = ((G->oy - G->is[3] * 0.5f) - (H->oy - H->is[3] * 0.5f)) * k * ey[0]; }
+                g_kp_end = px[0] + (G->is[2] - G->ox) * k * es[0]; g_kp_end_frame = g_frame;
+                g_skew = 0; art_run = 1;
+            }
+        } else if (small_run && g_hdart && kp_recent && n > 3 && gd[n - 4] >= 0 && gd[n - 1] >= 0 && gd[n - 2] >= 0 && gd[n - 3] >= 0 &&
+                   g_gl[gd[n - 1]].cp == 'e' && g_gl[gd[n - 2]].cp == 'h' && g_gl[gd[n - 3]].cp == 't' && fabsf(g_run[0].bl - g_kp_bl) < 3 &&
+                   g_run[n - 1].v[1].x <= g_kp_x0 + 0.5f && g_run[n - 1].v[1].x > g_kp_x0 - 12) {
+            /* "Press the": without "the"; where "Press" ends as drawn, for the key */
+            float k = 1.0f / g_R;
+            g_kp_gap = fmaxf(2.0f, g_kp_x0 - g_run[n - 1].v[1].x);
+            for (int i = n - 3; i < n; i++) hid[i] = 1;
+            const glyph_t *L = &g_gl[gd[n - 4]];
+            g_kp_press = px[n - 4] + (L->is[2] - L->ox) * k * es[n - 4]; g_kp_press_frame = g_frame;
+        } else if (small_run && g_hdart && kp_recent && g_kp_end_frame != ~0u && g_kp_end_frame + 1 >= g_frame && gd[0] >= 0 &&
+                   fabsf(g_run[0].bl - g_kp_bl) < 3 && g_run[0].v[0].x >= g_kp_x1 - 0.5f && g_run[0].v[0].x < g_kp_x1 + 12) {
+            /* "to" after it: as far from the key as the game's from its "Key" */
+            float k = 1.0f / g_R; const glyph_t *F = &g_gl[gd[0]];
+            float sh = g_kp_end + (g_run[0].v[0].x - g_kp_x1) - (px[0] - F->ox * k * es[0]);
+            for (int i = 0; i < n; i++) px[i] += sh;
+        }
         if (!art_run) {                               /* (as the game drew them: its vertices, its states) */
             after_draw(d, s); memset(&s, 0, sizeof s);
             /* (the Help window's title, the network window hidden: moved as far as its window grew, as in layout_menu) */
@@ -2471,7 +2519,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
             for (int layer = 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
                 for (int i = 0; i < n; i++) {
                     const elem_t *e = &g_run[i];
-                    if (e->g < 0) continue;
+                    if (e->g < 0 || hid[i]) continue;
                     const glyph_t *g = &g_gl[gd[i]];
                     if (g->kind == K_SPACE) continue;
                     const uint16_t *sl = layer ? g->fs : g->is;

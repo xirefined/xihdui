@@ -284,7 +284,7 @@ def run(a):
             if hasref(n): py(uip('window1'), w('ui'), 'faded:' + ref(n)); pairs += ['faded:' + ref(n), U(n + '_faded')]
     for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
-                    ('bracket', 'at_open'), ('bracket', 'at_close')):    # HUD pieces (ui\hud.py)
+                    ('bracket', 'at_open'), ('bracket', 'at_close'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
         mark = {'bars': 'bars:', 'scroll': 'scroll:', 'markers': 'markers:', 'icons': 'keep:'}.get(kind, '')
         # (the chat's green bracket ball is the compass dot's texture: the compass dot's picture is the one used, the
         # bracket's never is; waiting on the project author's decision, 2026-10-28)

@@ -31,6 +31,7 @@ DAT_REFS = {
     'georun':      ('119/51', 'menu    mn10font', 669005522663218938),
     'titlebutton': ('119/51', 'menu    b1n     ', 13827757375616536554),
     'titlelabels': ('119/51', 'menu    keytophd', 9502893458228401517),
+    'slant':       ('119/51', 'menu    slant   ', 17345869841950789831),
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'icons128':    ('0/13',   'menu    ustats  ', 10205985846898825367),
