@@ -1,8 +1,8 @@
 {
  "_about": "Replay cases for tools\\regress.py: each a capture in fonts\\out\\regress\\captures\\<capture> (not committed: game content), replayed with these settings, and these regions (menu canvas units, 1010x568) compared with the approved images. 'whole' is the whole screen, compared smaller. Each case also runs with the player's own settings (xihdui.cfg) unless user is false.",
  "cases": [
-  {"name": "char_creator", "capture": "char_creator", "why": "0.14.16: the character creator: STR, DEX, AGI, INT (the sheet's word pictures) in HD; \"Press the + Key\" as the key; the slanted line's pale edge",
-   "regions": {"hint": [95, 100, 270, 140], "stats": [50, 210, 115, 330], "slant": [55, 55, 95, 92]}},
+  {"name": "char_creator", "capture": "char_creator", "why": "0.14.16: the character creator: STR, DEX, AGI, INT (the sheet's word pictures) in HD; \"Press the + Key\" as the key; the slanted line's pale edge; 0.14.17: the Change View hint, as on PS2",
+   "regions": {"hint": [95, 100, 270, 140], "stats": [50, 210, 115, 330], "slant": [55, 55, 95, 92], "view": [840, 530, 980, 566]}},
   {"name": "port_bastok", "capture": "port_bastok", "why": "0.14.4: a square full-screen effect taken for the menu canvas (menus not HD)",
    "regions": {"whole": null, "chat": [20, 500, 1120, 568], "map": [15, 255, 205, 495]}},
   {"name": "title_screen", "capture": "title_screen", "why": "the title screen's buttons and letters",

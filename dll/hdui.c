@@ -1072,6 +1072,18 @@ static int g_cp0_ellipsis = -1;             /* and its ellipsis */
 static int16_t g_prompt_gl[2][9];                 /* (8: the Numpad + keycap) */
 #define PROMPT_KEY_CP 0xF7B0
 static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap for the "+", else the game's "+" */
+/* the character creator's "Change View" hint, as the PS2 version drew it (the PC version has none): the camera's
+ * button, the right stick pressed (make_glyph_atlas.py VIEW_PROMPTS: 0xF7C0 + style: Xbox's, PlayStation's R3, Switch's),
+ * else the keyboard's Numpad 5 (0xF7C8), in both small-font sets [set][style; 3 the key]; on, the controller in use
+ * (hdui_viewhint), the frame drawn; and while the key's run is drawn */
+#define VIEW_CP 0xF7C0
+#define VIEW_KEY_CP 0xF7C8
+#define VIEW_KEY_K 1.5f                   /* (the key's size: a hint's times this, as tall as the script's capitals) */
+static int16_t g_view_gl[2][4];
+static int g_view_on = 1, g_view_pad; static unsigned g_view_frame = ~0u; static int g_view_key_run;
+static int16_t g_info_cp[128];                    /* set 6's letters by character (the hint's words), -1 none */
+static int g_s3plus = -1;                         /* the menu font's "+" (set 3: a cell to stand the key in) */
+static int16_t g_smallcp[2][128];                /* the menu font's letters by character (sets 2, 3), -1 none */
 /* the colon of a menu hint (drawn after its key): where its ink starts, its baseline, and when (the key is drawn
  * against it, as the frame before) */
 static float g_hint_colon_x, g_hint_colon_bl; static unsigned g_hint_colon_frame = ~0u;
@@ -1082,7 +1094,7 @@ static float g_hint_key_x, g_hint_key_bl; static unsigned g_hint_key_frame = ~0u
  * right, its baseline, the game's space before it), where "Press" ends as drawn and where the key ends (each the frame
  * before, for the runs drawn ahead of it) */
 static float g_kp_x0, g_kp_x1, g_kp_bl, g_kp_gap = 4; static unsigned g_kp_frame = ~0u;
-static float g_kp_press; static unsigned g_kp_press_frame = ~0u;
+static float g_kp_press, g_kp_press_base; static unsigned g_kp_press_frame = ~0u;   /* (and the line's baseline as drawn) */
 static float g_kp_end; static unsigned g_kp_end_frame = ~0u;
 /* the menus' labels as drawn (this frame and the last): where the game starts each, its baseline and ours, for a
  * hint's key and colon to sit on the middle of the capitals of the label after them ("+ : Sort") */
@@ -1799,7 +1811,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             last_our_r += shift;
         }
     }
-    if (last_lab) {                                       /* remembered, for a run that may follow it */
+    if (last_lab && !g_view_key_run) {                    /* remembered, for a run that may follow it (not the Change
+                                                          * View hint's key: drawn after its words) */
         follow_t *F = &g_follow[g_followi++ & (NFOLLOW - 1)];
         F->c = g_run[n - 1].v[0].c; F->frame = g_frame; F->base = base; F->game_l = first_gl; F->game_r = last_game_r; F->our_r = last_our_r;
     }
@@ -2156,6 +2169,7 @@ static int net_dist_run(vtx_t tm) {
 
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush_impl(IDirect3DDevice8 *d);
+static void view_hint(IDirect3DDevice8 *d, vtx_t tm);
 static void flush(IDirect3DDevice8 *d) {
     double t = now_ms();
     /* (a macro name taken over from the big font: drawn as the game draws its own macros' names, added by their alpha
@@ -2258,6 +2272,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
     /* the Target window's title: the window it is in (the background drawn just before it, round its middle) noted
      * for the next frame; with the window grown, the distance row drawn after the title, under where the name is */
     int tt = 0; vtx_t tt_v = g_run[0].v[0];
+    /* the character creator's "Face 7 Hair B Size M" (set 6): the Change View hint drawn after it, once a frame */
+    int vh = g_canvas_pass && g_hdart && g_view_on && n >= 4 && g_run[0].g >= 0 && g_gl[g_run[0].g].set == SET_INFO;
+    for (int i = 0; vh && i < 4; i++) vh = g_run[i].g >= 0 && g_gl[g_run[i].g].cp == (unsigned char)"Face"[i];
     if (g_canvas_pass && target_title(n)) {
         float cx = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f, ty = g_run[0].bl + (g_tw_live ? TROW_H : 0);
         if (g_twc_frame == g_frame && cx > g_twc[0] && cx < g_twc[2] && ty > g_twc[1] - 4 && ty < g_twc[1] + 12) {
@@ -2388,7 +2405,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * the quantity's + and - above and below a number in the sell menu, a plus and nothing more) */
         int lone_hint = n == 1 && g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > g_run[0].v[0].x &&
                         g_hint_colon_x - g_run[0].v[1].x < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3;
-        if (g_canvas_pass && (lone_hint || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
+        if (g_canvas_pass && !g_view_key_run && (lone_hint || with_colon) && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == '+' &&
             (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1)) {
             int si = g_gl[g_run[0].g].set - SET_SMALL;
             /* (the controller's button; else the keyboard's key, Numpad +, as a keycap; else the game's "+") */
@@ -2424,6 +2441,20 @@ static void flush_impl(IDirect3DDevice8 *d) {
             g_hint_key_x = g_run[0].v[1].x; g_hint_key_bl = g_run[0].bl; g_hint_key_frame = g_frame;
             if (pg >= 0) art_run = 1;
         }
+        /* the Change View hint's key (view_hint): the camera's button or key in the "+"'s place, centred on its cell,
+         * a little larger than a hint's (beside the creator's larger script) */
+        if (g_view_key_run && gd[0] >= 0) {
+            int si = g_gl[g_run[0].g].set - SET_SMALL;
+            int vg = si >= 0 && si < 2 ? g_view_gl[si][g_view_pad ? g_prompt_style : 3] : -1;
+            if (vg >= 0) {
+                const glyph_t *G = &g_gl[vg]; const vtx_t *q = g_run[0].v; float k = 1.0f / g_R;
+                gd[0] = vg; ey[0] *= VIEW_KEY_K; es[0] = ey[0];
+                float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
+                px[0] = cx + (G->ox - G->is[2] * 0.5f) * k * es[0];
+                dy0 = cy - (base - (G->oy - G->is[3] * 0.5f) * k * ey[0]);
+                g_skew = 0; art_run = 1;
+            } else hid[0] = 1;
+        }
         /* the character creator's "Press the + Key to": the key in place of "the + Key" (see g_kp_x0) */
         int small_run = g_canvas_pass && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL &&
                         (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1);
@@ -2434,13 +2465,36 @@ static void flush_impl(IDirect3DDevice8 *d) {
             g_kp_x0 = g_run[0].v[0].x; g_kp_x1 = g_run[n - 1].v[1].x; g_kp_bl = g_run[0].bl; g_kp_frame = g_frame;
             if (pg >= 0) {
                 const glyph_t *G = &g_gl[pg]; float k = 1.0f / g_R;
+                /* the letters' spacing as laid out ("Key"), for the word after the key */
+                float sp = gd[1] >= 0 && gd[2] >= 0 ? (px[2] - px[1]) - g_gl[gd[1]].adv * es[1] : 0;
                 gd[0] = pg; es[0] = ey[0];
-                for (int i = 1; i < n; i++) hid[i] = 1;
                 /* after "Press" as drawn, a space of the game's; else where the game's "+" is */
-                if (g_kp_press_frame != ~0u && g_kp_press_frame + 1 >= g_frame) px[0] = g_kp_press + g_kp_gap + G->ox * k * es[0];
+                /* (and on the line's baseline: the game draws "+Key" a pixel above "Press the") */
+                if (g_kp_press_frame != ~0u && g_kp_press_frame + 1 >= g_frame) { px[0] = g_kp_press + g_kp_gap + G->ox * k * es[0]; base = g_kp_press_base; }
                 int hg = cap_glyph(g_gl[g_run[0].g].set);   /* (on the middle of the text's capitals, as a hint's key) */
                 if (hg >= 0) { const glyph_t *H = &g_gl[hg]; dy0 = ((G->oy - G->is[3] * 0.5f) - (H->oy - H->is[3] * 0.5f)) * k * ey[0]; }
-                g_kp_end = px[0] + (G->is[2] - G->ox) * k * es[0]; g_kp_end_frame = g_frame;
+                /* then the word: the keyboard's "Key" (the game's), a controller's "button" (letters of the same set,
+                 * in the run's place), a space after the key */
+                float pen = px[0] + (G->is[2] - G->ox) * k * es[0] + g_kp_gap;
+                const char *word = g_prompt >= 0 ? "button" : "key";
+                int nw = (int)strlen(word), ok = 1;
+                for (int j = 0; j < nw && ok; j++) ok = g_smallcp[si][(unsigned char)word[j]] >= 0;
+                if (!ok) { for (int i = 1; i < n; i++) hid[i] = 1; pen -= g_kp_gap; }
+                else {
+                    float s1 = es[1], y1 = ey[1];
+                    for (int j = 0; j < nw; j++) {
+                        int i = 1 + j;
+                        if (i >= n) { g_run[i] = g_run[n - 1]; hid[i] = 0; }
+                        g_run[i].g = gd[i] = g_smallcp[si][(unsigned char)word[j]]; es[i] = s1; ey[i] = y1;
+                        px[i] = pen; pen += g_gl[gd[i]].adv * es[i] + sp;
+                    }
+                    for (int i = 1 + nw; i < n; i++) hid[i] = 1;
+                    if (1 + nw > n) n = 1 + nw;
+                    pen -= sp;
+                }
+                /* (the game's colour for the key's words is a yellowish one: the rest of the hint's, white) */
+                for (int i = 0; i < n; i++) for (int v = 0; v < 4; v++) g_run[i].v[v].c = (g_run[i].v[v].c & 0xff000000) | 0x808080;
+                g_kp_end = pen; g_kp_end_frame = g_frame;
                 g_skew = 0; art_run = 1;
             }
         } else if (small_run && g_hdart && kp_recent && n > 3 && gd[n - 4] >= 0 && gd[n - 1] >= 0 && gd[n - 2] >= 0 && gd[n - 3] >= 0 &&
@@ -2451,7 +2505,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
             g_kp_gap = fmaxf(2.0f, g_kp_x0 - g_run[n - 1].v[1].x);
             for (int i = n - 3; i < n; i++) hid[i] = 1;
             const glyph_t *L = &g_gl[gd[n - 4]];
-            g_kp_press = px[n - 4] + (L->is[2] - L->ox) * k * es[n - 4]; g_kp_press_frame = g_frame;
+            g_kp_press = px[n - 4] + (L->is[2] - L->ox) * k * es[n - 4]; g_kp_press_base = base; g_kp_press_frame = g_frame;
         } else if (small_run && g_hdart && kp_recent && g_kp_end_frame != ~0u && g_kp_end_frame + 1 >= g_frame && gd[0] >= 0 &&
                    fabsf(g_run[0].bl - g_kp_bl) < 3 && g_run[0].v[0].x >= g_kp_x1 - 0.5f && g_run[0].v[0].x < g_kp_x1 + 12) {
             /* "to" after it: as far from the key as the game's from its "Key" */
@@ -2584,6 +2638,66 @@ done:
             g_net_dist_run = g_run_centre_dot = 1; flush_impl(d); g_net_dist_run = g_run_centre_dot = 0;
         }
     }
+    if (vh && g_view_frame != g_frame) { g_view_frame = g_frame; view_hint(d, tt_v); }
+}
+
+/* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
+ * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
+ * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
+#define VIEW_RIGHT 960.0f
+#define VIEW_BL 553.0f
+static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
+    static const char text[] = "Change View";
+    int gc = g_info_cp['C'];
+    if (gc < 0 || g_s3plus < 0) return;
+    float w = 0;
+    for (const char *c = text; *c; c++) {
+        int gi = *c == ' ' ? -1 : g_info_cp[(unsigned char)*c];
+        w += gi < 0 ? 6 : g_gl[gi].cw - 1;
+    }
+    float pen = VIEW_RIGHT - w, start = pen; int m = 0;
+    for (const char *c = text; *c && m < MAXRUN; c++) {
+        int gi = *c == ' ' ? -1 : g_info_cp[(unsigned char)*c];
+        if (gi < 0) { pen += 6; continue; }
+        const glyph_t *G = &g_gl[gi];
+        elem_t *e = &g_run[m++];
+        e->g = gi; e->tex = NULL; e->aref = 0; e->bl = VIEW_BL;
+        float x0 = pen, x1 = pen + G->cw, y0 = VIEW_BL - G->base, y1 = y0 + G->ch;
+        float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
+        e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
+        e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
+        e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1; e->v[2].u = u0; e->v[2].v = v1;
+        e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1; e->v[3].u = u1; e->v[3].v = v1;
+        pen = x1 - 1;
+    }
+    if (!m) return;
+    /* (the game draws the line it follows in its panel's viewport: the whole canvas while the hint is drawn) */
+    D3DVIEWPORT8 vp0, vp; IDirect3DDevice8_GetViewport(d, &vp0);
+    D3DSURFACE_DESC rd; IDirect3DSurface8 *rt = NULL;
+    vp = vp0;
+    if (SUCCEEDED(IDirect3DDevice8_GetRenderTarget(d, &rt)) && rt) {
+        if (SUCCEEDED(IDirect3DSurface8_GetDesc(rt, &rd))) { vp.X = 0; vp.Y = 0; vp.Width = rd.Width; vp.Height = rd.Height; }
+        IDirect3DSurface8_Release(rt);
+    }
+    g_own++; IDirect3DDevice8_SetViewport(d, &vp); g_own--;
+    g_nrun = m; g_run_dir = 0; g_why = "change view hint"; flush_impl(d);
+    /* the key: centred on the capitals' middle, its outline 4 left of the words */
+    const glyph_t *P = &g_gl[g_s3plus], *C = &g_gl[gc];
+    float cy = VIEW_BL - (C->base - 1) * 0.5f, kw = P->cw * VIEW_KEY_K;
+    elem_t *e = &g_run[0];
+    e->g = g_s3plus; e->tex = NULL; e->aref = 0;
+    float x1 = start - 4, x0 = x1 - kw, y0 = cy - P->ch * 0.5f, y1 = cy + P->ch * 0.5f;
+    e->bl = y1;
+    e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0;
+    e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0;
+    e->v[2] = tm; e->v[2].x = x0; e->v[2].y = y1;
+    e->v[3] = tm; e->v[3].x = x1; e->v[3].y = y1;
+    /* (the "+"'s own cell on its sheet: a run is measured by its cells, and the next run on the line follows it) */
+    float u0 = P->cx / 256.0f, u1 = (P->cx + P->cw) / 256.0f, v0 = P->cy / 256.0f, v1 = (P->cy + P->ch) / 256.0f;
+    e->v[0].u = u0; e->v[0].v = v0; e->v[1].u = u1; e->v[1].v = v0; e->v[2].u = u0; e->v[2].v = v1; e->v[3].u = u1; e->v[3].v = v1;
+    g_nrun = 1; g_run_dir = 0; g_why = "change view key";
+    g_view_key_run = 1; flush_impl(d); g_view_key_run = 0;
+    g_own++; IDirect3DDevice8_SetViewport(d, &vp0); g_own--;
 }
 
 /* a letter of the Help line (the big font, in the Help window's band, left of the network window): noted, and the
@@ -4053,6 +4167,16 @@ static int load_glyphs(const char *path) {
     for (int i = 0; i < g_ngl; i++)
         if ((g_gl[i].set == SET_SMALL || g_gl[i].set == SET_SMALL + 1) && g_gl[i].cp == PROMPT_KEY_CP)
             g_prompt_gl[g_gl[i].set - SET_SMALL][8] = (int16_t)i;
+    memset(g_view_gl, 0xff, sizeof g_view_gl); memset(g_info_cp, 0xff, sizeof g_info_cp); memset(g_smallcp, 0xff, sizeof g_smallcp); g_s3plus = -1;
+    for (int i = 0; i < g_ngl; i++) {
+        const glyph_t *G = &g_gl[i];
+        if ((G->set == SET_SMALL || G->set == SET_SMALL + 1) && G->cp >= VIEW_CP && G->cp < VIEW_CP + 3) g_view_gl[G->set - SET_SMALL][G->cp - VIEW_CP] = (int16_t)i;
+        if ((G->set == SET_SMALL || G->set == SET_SMALL + 1) && G->cp == VIEW_KEY_CP) g_view_gl[G->set - SET_SMALL][3] = (int16_t)i;
+        if (G->set == SET_INFO && G->kind == K_SMALL && G->res != 2 && G->cp < 128 && G->cw > 0) g_info_cp[G->cp] = (int16_t)i;
+        if (G->set == SET_SMALL + 1 && G->kind == K_SMALL && G->res != 2 && G->cp == '+' && G->cw > 0) g_s3plus = i;
+        if ((G->set == SET_SMALL || G->set == SET_SMALL + 1) && G->kind == K_SMALL && G->res != 2 && G->cp < 128 && G->cw > 0 &&
+            g_smallcp[G->set - SET_SMALL][G->cp] < 0) g_smallcp[G->set - SET_SMALL][G->cp] = (int16_t)i;
+    }
     memset(g_apos, 0xff, sizeof g_apos); memset(g_flat_desc, 0, sizeof g_flat_desc);
     for (int c = 0; c < 128; c++) g_m7[c] = -1;  /* set 7's letters by character: the label sheet's (not the text-input grid's) */
     for (int i = 0; i < g_ngl; i++)
@@ -4583,6 +4707,8 @@ EXPORT void hdui_prompt(int place, int style, int keycap) {
     g_prompt = place >= 0 && place < 4 ? place : -1; g_prompt_style = style >= 0 && style < 3 ? style : 0;
     g_prompt_key = keycap ? 1 : 0;
 }
+/* the character creator's Change View hint: on; the controller's button (1) or the keyboard's key (0) */
+EXPORT void hdui_viewhint(int on, int pad) { g_view_on = on ? 1 : 0; g_view_pad = pad ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {
     if ((on ? 1 : 0) != g_net_window) g_hline_q = now_ticks();   /* (the Help window's width changes: its line starts again) */

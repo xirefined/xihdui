@@ -233,6 +233,9 @@ core.settings = {
     { key = 'promptkey', group = 'Button hints', label = 'Keyboard key', default = 'keycap', check = check_promptkey,
       apply = function (lib, v) core.apply_prompt(lib); end,
       words = function (v) return v == 'keycap' and 'a Numpad + keycap' or 'the game\'s +'; end },
+    { key = 'viewhint', group = 'Button hints', label = 'Change View hint', default = 'on', check = check_onoff,
+      apply = function (lib, v) core.apply_prompt(lib); end,
+      words = function (v) return v == 'on' and 'shown in the character creator (as on PS2: R3, or Numpad 5)' or 'off'; end },
     -- Distance: xirange's distance to the target, drawn by xihdui
     { key = 'targetrow', group = 'Distance', label = 'Distance in the Target window', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_targetrowon(v == 'on' and 1 or 0); end,
@@ -335,6 +338,9 @@ end
 function core.apply_prompt(lib)
     if (lib ~= nil) then
         lib.hdui_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptkey == 'plain' and 0 or 1);
+        local v = core.values;
+        local pad = v.prompts == 'controller' or (v.prompts == 'auto' and core.pad_in_use);
+        lib.hdui_viewhint(v.viewhint == 'on' and 1 or 0, pad and 1 or 0);
     end
 end
 

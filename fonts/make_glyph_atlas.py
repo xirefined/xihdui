@@ -165,6 +165,11 @@ PROMPTS = ['xbox_button_a', 'xbox_button_b', 'xbox_button_x', 'xbox_button_y',
 PROMPT_CP = 0xF7A0
 # and the keyboard's key for it, Numpad + (Kenney's numpad plus keycap): codepoint 0xF7B0
 PROMPT_KEY, PROMPT_KEY_CP = 'keyboard_numpad_plus', 0xF7B0
+# the camera's ("Change View" in the character creator, as the PS2 version showed it): the right stick pressed, by
+# style (Xbox's, PlayStation's R3, Switch's) from 0xF7C0, and the keyboard's key, Numpad 5 (Kenney's 5 keycap: it has no
+# numpad 5 of its own), 0xF7C8
+VIEW_PROMPTS, VIEW_CP = ['xbox_stick_r_press', 'playstation_button_r3', 'switch_stick_r_press'], 0xF7C0
+VIEW_KEY, VIEW_KEY_CP = 'keyboard_5', 0xF7C8
 
 KEY_SIDE = 86                  # the keycap's side on Kenney's 128 canvas (the buttons are 96 across; a square looks larger)
 
@@ -188,6 +193,15 @@ def square_key(im):
     out.paste(sqi, ((im.size[0] - KEY_SIDE) // 2, (im.size[1] - KEY_SIDE) // 2))
     return out
 
+def fit_key(im):
+    """an ordinary (square) keycap of Kenney's at KEY_SIDE, centred on the canvas: as large as the Numpad + made square"""
+    a = np.asarray(im)
+    ys, xs = np.nonzero(a[..., 3] > 20)
+    k = Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 'RGBA').resize((KEY_SIDE, KEY_SIDE), Image.LANCZOS)
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    out.paste(k, ((im.size[0] - KEY_SIDE) // 2, (im.size[1] - KEY_SIDE) // 2))
+    return out
+
 def prompt_glyphs(setno, cap, base, RADIUS, FILL, OUTL):
     pdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ui', 'prompts')
     items = []
@@ -195,12 +209,14 @@ def prompt_glyphs(setno, cap, base, RADIUS, FILL, OUTL):
                                                                #  1.35 capitals tall, in line with the text)
     size = max(4, int(round(D * R)))
     for style, suffix in enumerate(('',)):
-        for pos, name in enumerate(PROMPTS + [PROMPT_KEY]):
-            cp = PROMPT_CP + style * 8 + pos if pos < len(PROMPTS) else PROMPT_KEY_CP + style
+        names = [(PROMPT_CP + style * 8 + i, n) for i, n in enumerate(PROMPTS)] + [(PROMPT_KEY_CP + style, PROMPT_KEY)]
+        names += [(VIEW_CP + i, n) for i, n in enumerate(VIEW_PROMPTS)] + [(VIEW_KEY_CP, VIEW_KEY)]
+        for pos, (cp, name) in enumerate(names):
             path = os.path.join(pdir, name + suffix + '.png')
             if not os.path.exists(path): continue
             src = Image.open(path).convert('RGBA')
             if name == PROMPT_KEY: src = square_key(src)
+            if name == VIEW_KEY: src = fit_key(src)
             a = np.asarray(src.resize((size, size), Image.LANCZOS), np.float32)[..., 3] / 255
             m = 2 * R
             fill = np.zeros((size + 2 * m, size + 2 * m), np.float32)
@@ -335,6 +351,10 @@ if SMALLS:
     for n, s in enumerate(SMALLS):
         items += build_small(len(SETS) + n, *s)
 
+# (glyphs added since a release packed last, so every other glyph keeps its slot: a slot moved samples its neighbours
+# a little differently, and the replay gate sees the whole set change)
+LATE = set(range(VIEW_CP, VIEW_CP + len(VIEW_PROMPTS))) | {VIEW_KEY_CP}
+items = [it for it in items if it['cp'] not in LATE] + [it for it in items if it['cp'] in LATE]
 AW = 2048
 x = y = rowh = 0
 for it in items:

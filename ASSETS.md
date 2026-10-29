@@ -120,7 +120,7 @@ Words used in the "made" column:
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
-| Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle). Drawn as glyphs of the menu font (its colour and outline) |
+| Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle); for the character creator's Change View hint, the right stick pressed (Xbox, PlayStation R3, Switch) and the 5 key (Kenney has no Numpad 5). Drawn as glyphs of the menu font (its colour and outline) |
 | The Help line and the title screens' bottom line (the big font) | game's | drawn by hdui on its own clock (scrolling evenly, holding, fading), in the letters below; a closing quote is the opening one turned half round |
 | The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in xi-interp's research_notes\hdui\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the user's installed copy and is not shipped |
 
@@ -211,7 +211,7 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 Pieces by tier: S 0, A 20, B 24, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.16.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-29, hdui 0.14.17.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|

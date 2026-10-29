@@ -326,6 +326,7 @@ ui.TABS = {
         { title = 'Which to show', keys = { { 'prompts', 'Show' } } },
         { title = 'Controller', keys = { { 'promptstyle', 'Style' }, { 'promptbutton', 'Button' } } },
         { title = 'Keyboard', keys = { { 'promptkey', 'Key' } } },
+        { title = 'Character creator', keys = { { 'viewhint', 'Change View hint' } } },
     } },
     { name = 'Distance', note = 'xirange\'s distance to your target (in xirange: "Controlled by xihdui").', sections = {
         { title = 'Where', keys = { { 'targetrow', 'In the Target window' } } },
