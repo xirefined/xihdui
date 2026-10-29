@@ -43,8 +43,6 @@ ROLES = [
          'github.com/ArtifexSoftware/urw-base35-fonts (AGPL with a font exception)'),
     Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
-    Role('badge', 'the item badges (Rare, Ex, Aug, Tmp) on their glass balls', 'Final Fantasy 3/6 Font',
-         ['finalfantasy36fontregular']),
 ]
 BY_KEY = {r.key: r for r in ROLES}
 
