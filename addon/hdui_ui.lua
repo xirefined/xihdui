@@ -303,6 +303,7 @@ ui.TABS = {
     { name = 'General', note = 'Changes apply at once and are saved.', sections = {
         { title = 'xihdui', keys = { { 'active', 'xihdui on' } } },
         { title = 'Presets', presets = true },
+        { title = 'UI scale', info = 'uiscale' },
     } },
     { name = 'Names', note = 'The names over characters, and the numbers that pop up in battle.', sections = {
         { title = 'Which names', keys = { { 'namemode', 'Names shown' } } },
@@ -373,6 +374,8 @@ local function draw_tab(imgui, env, tb)
     for _, sec in ipairs(tb.sections) do
         head(imgui, sec.title);
         if (sec.presets) then draw_presets(imgui, env);
+        elseif (sec.info) then   -- (lines to read, not settings: env[sec.info] gives them)
+            if (env[sec.info] ~= nil) then for _, line in ipairs(env[sec.info]()) do note(imgui, line); end end
         else
             if (sec.note) then note(imgui, sec.note); end
             for _, k in ipairs(sec.keys) do
