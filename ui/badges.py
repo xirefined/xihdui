@@ -23,8 +23,8 @@ SHEETS = {'itemgenr': [((0, 0), 'Aug'), ((16, 0), 'Rare'), ((0, 16), 'Ex'), ((16
 WORDS = sorted({t for cells in SHEETS.values() for _, t in cells})
 E = lambda k, d: float(os.environ.get('BADGE_' + k, d))
 CAP = E('CAP', 5.3)                           # the letters' cap height, texels
-ROOM = E('ROOM', 11.5)                        # the widest a word may be, outline and all, texels (clear of the rim)
-OUTLINE = E('OUTLINE', 0.6)                   # their outline, texels (thinner, they fade at the game's size)
+ROOM = E('ROOM', 13.0)                        # the widest a word may be, outline and all, texels (clear of the rim)
+OUTLINE = E('OUTLINE', 0.0)                   # their outline, texels (none: solid dark letters read best in game)
 INK = E('INK', 1.0)                           # how opaque their fill is (the ball shows a little through)
 RIM = E('RIM', 0.85)                          # and their outline
 SHADE = E('SHADE', 0.4)                      # how much of the ball's light and shade falls on them
@@ -32,10 +32,12 @@ GLINT = E('GLINT', 0.5)                       # and of its glint (all of it hide
 INSET = 0.0                                   # the ball to its cell's edge, as the game's (by score: 72.1, 61.8 at 0.2)
 RIMDARK = E('RIMDARK', 0.55)                  # its rim: the game's edge texels this much darker
 BLUR = E('BLUR', 0.6)                         # the game ball's colours enlarged this soft, texels
+LIGHT = E('LIGHT', 0.0)                       # the letters toward their own lighter colour (0: all the dark one, the game's
+                                              #  darkest letter pixels: dark stays dark when the game brightens badges)
 LTOP = E('LTOP', 0.0)                         # the letters' top: this far from their outline's colour to their own
 COAT = E('COAT', 0.5)                         # the coat's reflections (the game brightens badges: all of them read as a milky haze)
 RIMW = E('RIMW', 0.7)                         # and this wide, texels
-PIXEL = E('PIXEL', 0.625)                     # the pixel letters' pixel, texels (10 of the drawing's: square)
+PIXEL = E('PIXEL', 0.7)                       # the pixel letters' pixel, texels (11 of the drawing's: square)
 # the ball: Blender's own sphere, lit for a label (ui\blender_ball.py lights=bands: a band of light along its top, a
 # glow low down, its middle even for the word), tinted each badge's colours as the colour balls' picture is
 _b = Image.open(os.path.join(here, 'art', 'badge_ball.png')).convert('RGBA')
@@ -45,7 +47,7 @@ BALL = np.asarray(_b.crop(_b.getchannel('A').point(lambda v: 255 if v > 8 else 0
 # pixel, a tail of two below the line; '#' is a pixel
 GLYPHS = {
     'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-    'R': ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+    'R': ['###.', '#..#', '#..#', '###.', '#.#.', '#..#', '#..#'],   # (four wide: Rare as big as the others)
     'E': ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
     'T': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
     'u': ['....', '....', '#..#', '#..#', '#..#', '#..#', '.###'],
@@ -177,7 +179,7 @@ def rendered(cell, text):
     # the letters, as the game's: their outline's colour at their top, their own below (their rows from the fill pass)
     rows = np.nonzero((f - z).max(1) > 0.1)[0]
     t = np.clip((np.arange(R) - rows.min()) / max(1, rows.max() - rows.min()), 0, 1)[:, None, None] if len(rows) else 1
-    lfill = lin(edge) + (lin(fill) - lin(edge)) * np.clip(LTOP + (1 - LTOP) * t, 0, 1)
+    lfill = lin(edge) + (lin(fill) - lin(edge)) * LIGHT * np.clip(LTOP + (1 - LTOP) * t, 0, 1)
     lit = b + f + e - 3 * z                       # (the light a white ball would take)
     gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the game's own colour, as sphere_ball's)
     out = COAT * z[..., None] + gain * (body * (b - z)[..., None] + lfill * (f - z)[..., None] + lin(edge) * (e - z)[..., None])

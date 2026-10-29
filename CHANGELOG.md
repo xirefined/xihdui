@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.23 (2026-10-29)
+
+- The item badges' words easier to read in game: solid dark letters (the game's darkest letter colour, no outline),
+  a touch bigger, and "Rare" as big as the others (a narrower R).
+- The nations' crests: fuzzyren's Jeuno and Adoulin flags were passed over for their bare emblems (their corners are
+  soft or rounded); the framed flag is picked by how much of its frame it fills.
+
 ## 0.14.22 (2026-10-29)
 
 - The item badges in HD: Aug, Rare, Ex and Tmp, and the other sheet's Alt, Rare, Ex and Tmp. Each is a rendered ball
