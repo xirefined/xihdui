@@ -80,8 +80,17 @@ def write_tex(path, w, h, fmt, level0):
     """a capture's .tex: 'HDTX', u32 width, height, format, pitch, rows, then the rows (a row of 4x4 blocks)"""
     bs = 8 if fmt == 0x31545844 else 16
     pitch, rows = ((w + 3) // 4) * bs, (h + 3) // 4
-    with open(path, 'wb') as f:
-        f.write(b'HDTX' + struct.pack('<5I', w, h, fmt, pitch, rows) + level0)
+    data = b'HDTX' + struct.pack('<5I', w, h, fmt, pitch, rows) + level0
+    write_if_changed(path, data)
+
+def write_if_changed(path, data):
+    """the file written only if its bytes differ (what is made from it is dated by it: rewriting it unchanged would
+    have every picture made from it made again)"""
+    try:
+        with open(path, 'rb') as f:
+            if f.read() == data: return
+    except OSError: pass
+    with open(path, 'wb') as f: f.write(data)
 
 def tex_hash(path):
     """(width, height, format, hash) of a .tex, as tools\\build_textures.py's ref_hash"""
@@ -108,7 +117,7 @@ def extract(game, ref, harvested=None):
     for n, (w, h, fmt, want) in HARVEST.items():
         src = os.path.join(harvested, n + '.tex') if harvested else None
         if src and os.path.exists(src) and tex_hash(src) == (w, h, fmt, want):
-            shutil.copyfile(src, os.path.join(ref, n + '.tex')); written.append(n)
+            write_if_changed(os.path.join(ref, n + '.tex'), open(src, 'rb').read()); written.append(n)
         elif not os.path.exists(os.path.join(ref, n + '.tex')):
             missing.append(n)
     return written, changed, missing

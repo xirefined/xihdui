@@ -108,7 +108,11 @@ def choose_fonts(saved_path, mode, extra_dirs):
             chosen[r.key] = {'kind': k, 'path': p}
             break
     os.makedirs(os.path.dirname(saved_path), exist_ok=True)
-    json.dump(chosen, open(saved_path, 'w', encoding='utf-8'), indent=1)
+    text = json.dumps(chosen, indent=1)
+    try: same = open(saved_path, encoding='utf-8').read() == text
+    except OSError: same = False
+    if not same: open(saved_path, 'w', encoding='utf-8').write(text)   # (written only when the choice changed: every
+                                                                        # step made from the fonts is dated by it)
     return {k: v['path'] for k, v in chosen.items()}, {k: v['kind'] for k, v in chosen.items()}
 
 # --- the steps -------------------------------------------------------------------------------------------------------
@@ -118,9 +122,12 @@ class Build:
         s.env = dict(os.environ, XIHDUI_FONTS=json.dumps(fonts))
 
     def py(s, *args, quiet=True, show=None):
-        """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show`"""
+        """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show` (and, with
+        XIHDUI_TIMES set, how long it took)"""
+        t0 = time.time()
         r = subprocess.run([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env,
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] ' + ' '.join(os.path.basename(str(a)) for a in args[:3]))
         if r.returncode:
             say(r.stdout[-3000:], r.stderr[-3000:])
             raise SystemExit(f'{os.path.basename(str(args[0]))} failed')
@@ -302,8 +309,9 @@ def run(a):
     if hasref('bars'): py(uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
     if hasref('scroll'): py(uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
-        py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal'); pairs += ['cursor:' + ref('cursor'), U('cursor')]
-        py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful'); pairs += ['extra:' + ref('cursor'), U('cursor_faithful')]
+        if not fresh([U('cursor')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal')   # (half a minute each)
+        if not fresh([U('cursor_faithful')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful')
+        pairs += ['cursor:' + ref('cursor'), U('cursor'), 'extra:' + ref('cursor'), U('cursor_faithful')]
     # a texture the game made uncompressed (fastdxt's no-compression switch) has other bytes: its saved copy
     # ref\<name>_u.tex gets the same HD picture
     more = []

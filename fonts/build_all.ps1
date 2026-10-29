@@ -7,10 +7,14 @@
 #   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date
 #   .\build_all.ps1 -Install        also copy the DLL, the addon and the HD files into the game's addons\xihdui folder
 #   .\build_all.ps1 -Fonts ask      choose the fonts again (tools\fontroles.py; kept in out\fonts.json)
+#   .\build_all.ps1 -Cases a,b      while testing one thing: the replay gate runs only these cases (tools\regress_cases.json),
+#                                   and approved images are not taken; a full build (no -Cases) before committing
+#   .\build_all.ps1 -Reload         after -Install, reload xihdui in the open game (tools\remote.ps1)
+# (XIHDUI_TIMES=1: how long each step of tools\build.py takes)
 # Inputs: the game's DAT files (read only), the textures the DLL saved from the game's memory (addons\xihdui\ref), the
 # fonts chosen. Outputs: out\ (fits, previews, ref\, ui\, the .bin files): local only, never committed (they are made
 # from the game's files and from fonts).
-param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved')
+param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 # where the game is: C:\Games\FFXI unless local.ps1 (beside this repo's README, never committed) sets $game
@@ -57,14 +61,24 @@ try {
         # (ximap's newest installed DLL, for the cases replayed with ximap over xihdui: the suite as loaded)
         $xm = Get-ChildItem "$game\ashita\addons\ximap\ximap-*.dll" -ErrorAction SilentlyContinue | Sort-Object { [version]($_.BaseName -replace '^ximap-', '') } | Select-Object -Last 1
         $xa = if ($xm) { @('--ximap', $xm.FullName) } else { @() }
+        if ($Cases) { $xa += @('--only', $Cases); "the replay gate: only $Cases (a full build before committing)" }
         python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg" @xa
         if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }
     }
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
+        # (the same version again, loaded by the open game: a loaded DLL can be renamed, not overwritten; moved aside,
+        # the new one copied in, and the reload loads it. Earlier ones moved aside go once the game lets them go)
+        Get-ChildItem $addon -Filter 'xihdui-*.dll.old*' -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item $_.FullName -Force -ErrorAction Stop } catch {} }
+        $inst = Join-Path $addon "xihdui-$Version.dll"
+        if (Test-Path $inst) {
+            try { [IO.File]::Open($inst, 'Open', 'ReadWrite', 'None').Close() }
+            catch { Rename-Item $inst "xihdui-$Version.dll.old$([DateTime]::Now.ToString('HHmmss'))" }
+        }
         $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin, out\hdui_harvest.txt, out\hdui_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed xihdui $Version to $addon (/addon reload xihdui in game)"
         if (Test-Path out\assetcheck\scores.json) { py ..\tools\asset_table.py ..\ASSETS.md out\assetcheck\scores.json $Version }   # (ASSETS.md's tier table, this release's scores)
+        if ($Reload) { & (Join-Path $root 'tools\remote.ps1') 'reload' }
     }
 } finally { Pop-Location }

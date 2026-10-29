@@ -2645,7 +2645,8 @@ done:
  * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
  * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
 #define VIEW_RIGHT 960.0f
-#define VIEW_BL 553.0f
+#define VIEW_BL 550.5f        /* (its ink, the key's and the words', 538.8-558: centred between the help window's
+                               * bottom, 524.6 with its glow, and the screen's, 568) */
 static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     static const char text[] = "Change View";
     int gc = g_info_cp['C'];
