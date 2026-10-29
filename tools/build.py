@@ -231,22 +231,31 @@ def run(a):
     os.makedirs(w('ui'), exist_ok=True)
     U = lambda n: w('ui', n + '.png')
     uip = lambda n: os.path.join('..', 'ui', n + '.py')
+    # an art step only when something it is made from changed: the files named in its arguments, the art scripts
+    # (any of them: they share helpers) and tools	extures.py. A build with nothing changed then makes nothing again.
+    art_deps = glob.glob(os.path.join(here, '..', 'ui', '*.py')) + [os.path.join(here, 'textures.py')]
+    def isfile(x): return isinstance(x, str) and os.path.isfile(x if os.path.isabs(x) else os.path.join(fontsdir, x))
+    def mk(outs, *args, show=None, ins=()):
+        made = lambda x: x in outs or 'preview' in os.path.basename(x)      # (a preview it writes is an output too)
+        if not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins)): py(*args, show=show)
     pairs = []
     if titles:
         trock = f'{rock}@upright=6'
         if not os.path.exists(w('title_fit.json')) or (not a.skip_fits and not fresh([w('title_fit.json')], ['fit_small.py', w('title_font.json'), fj] + lib)):
             py('fit_small.py', w('title_font.json'), trock, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean')
         caps = glob.glob(w('captures', '*.txt'))
-        if caps: py('title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
-        py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
-        py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'))     # the rest of the sheet: abbreviations, dots, signs, rank letters
+        if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
+        # (the two write one picture, the second over the first: made again together)
+        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), rock, 'titles.py'] + art_deps):
+            py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
+            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'))     # the rest of the sheet: abbreviations, dots, signs, rank letters
         pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
         if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
-            py(uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'))
+            mk([U('georun')], uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'), ins=[F('abbrev')])
             pairs += [ref('georun'), U('georun')]
     if hasref('buttons'):                                                # the menu buttons, the game's shading in HD
         tb = ['--title', ref('titlebutton'), U('titlebutton')] if hasref('titlebutton') else []
-        py(uip('buttons'), ref('buttons'), U('buttons'), w('ui', 'buttons_preview.png'), *tb, show='pieces')
+        mk([U('buttons')] + ([U('titlebutton')] if tb else []), uip('buttons'), ref('buttons'), U('buttons'), w('ui', 'buttons_preview.png'), *tb, show='pieces')
         pairs += [ref('buttons'), U('buttons')]
         if tb: pairs += [ref('titlebutton'), U('titlebutton')]
     photos = [w('ref', 'token_photo.jpg'), w('ref', 'token_photo2.jpg')]
@@ -258,14 +267,14 @@ def run(a):
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += [ref('token'), token]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        py(uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
         pairs += [ref('icons128'), U('icons128')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
-        py('label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
+        mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
         pairs += ['text5:' + ref('titlelabels'), U('titlelabels')]
         if info and hasref('wordtool'): pairs += ['text7:' + ref('wordtool'), U('titlelabels')]
         if info:                                                         # the character list's information (set 6)
-            py('charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
+            mk([U('charinfo')], 'charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
             pairs += ['text6:' + ref('charinfo'), U('charinfo')]
     # the big font (the chat log, the Help line): its whole sheet, Japanese too, at 2x
     rodin, bigl = F('kana'), F('biglatin')
@@ -277,18 +286,18 @@ def run(a):
         pairs += ['dxt5:' + ref('bigfont'), U('bigfont')]
     cors = F('chancery')
     if hasref('compass') and cors:                                       # the compass letters
-        py(uip('compass'), ref('compass'), cors, U('compass'), w('ui', 'compass_preview.png'))
+        mk([U('compass')], uip('compass'), ref('compass'), cors, U('compass'), w('ui', 'compass_preview.png'))
         pairs += [ref('compass'), U('compass')]
     w1 = {'win1bg': 'background', 'hline': 'line', 'hcorner': 'line', 'win1side': 'clear',   # window type 1, recreated
           'background': 'background', 'hframe': 'line', 'corner': 'line', 'vframe': 'clear', # (its pieces in two formats)
           'win3bg': 'background'}                                                            # window type 3's stripes
     w1args = [f'{k}:{ref(n)}' for n, k in w1.items() if hasref(n)]
     if w1args:
-        py(uip('window1'), w('ui'), *w1args)
+        if not fresh([U(n) for n in w1 if hasref(n)], [ref(n) for n in w1 if hasref(n)] + art_deps): py(uip('window1'), w('ui'), *w1args)
         for n in w1:
             if hasref(n): pairs += [ref(n), U(n)]
         for n in ('corner', 'hcorner'):                                  # the corners' copies for the game's faded draws
-            if hasref(n): py(uip('window1'), w('ui'), 'faded:' + ref(n)); pairs += ['faded:' + ref(n), U(n + '_faded')]
+            if hasref(n): mk([U(n + '_faded')], uip('window1'), w('ui'), 'faded:' + ref(n), ins=[ref(n)]); pairs += ['faded:' + ref(n), U(n + '_faded')]
     for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
                     ('bracket', 'at_open'), ('bracket', 'at_close'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
@@ -296,18 +305,19 @@ def run(a):
         # (the chat's green bracket ball is the compass dot's texture: the compass dot's picture is the one used, the
         # bracket's never is; waiting on the project author's decision, 2026-10-28)
         if n == 'at_open': mark = 'dup:'
-        if hasref(n): py(uip('hud'), kind, ref(n), U(n)); pairs += [mark + ref(n), U(n)]
+        # (maparrow also reads markers.tex beside its own)
+        if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
     # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel)
     t7 = 'text7:' + ref('wordtool')
     if t7 in pairs and hasref('icons256'):
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
-        im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
+        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256')]): im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
-    if hasref('bars'): py(uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
-    if hasref('scroll'): py(uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
+    if hasref('bars'): mk([U('bars_clean')], uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
+    if hasref('scroll'): mk([U('scroll_clean')], uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
         if not fresh([U('cursor')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal')   # (half a minute each)
         if not fresh([U('cursor_faithful')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful')
@@ -319,10 +329,17 @@ def run(a):
         m = re.match(r'^([a-z0-9]+:)?(.+)\.tex$', pairs[i])
         if m and os.path.exists(m.group(2) + '_u.tex'): more += [(m.group(1) or '') + m.group(2) + '_u.tex', pairs[i + 1]]
     pairs += more
-    if pairs: py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
-    if a.check and pairs:
+    pair_files = [re.sub(r'^[a-z0-9]+:', '', x) for x in pairs]   # (each with its mark: "keep:", "text4:"...)
+    tex_in = pair_files + [os.path.join(here, 'build_textures.py'), os.path.join(here, 'textures.py')]
+    if pairs and not fresh([w('hdui_textures.bin')], tex_in): py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
+    # (the asset check when a picture, a reference or the check itself changed: its scores file is its output)
+    chk_in = tex_in + [os.path.join(here, n) for n in ('assetcheck.py', 'asset_registry.py', 'asset_scores.json')]
+    if a.check and pairs and not fresh([w('assetcheck', 'scores.json')], chk_in):
         # every piece checked against the game's at the game's size (docs\ASSET_RULES.md)
-        py(os.path.join('..', 'tools', 'assetcheck.py'), w('ref'), w('ui'), w('assetcheck'), quiet=False)
+        try: py(os.path.join('..', 'tools', 'assetcheck.py'), w('ref'), w('ui'), w('assetcheck'), quiet=False)
+        except SystemExit:                                 # (failed: no scores left behind, or the next build would
+            if os.path.exists(w('assetcheck', 'scores.json')): os.remove(w('assetcheck', 'scores.json'))   # skip it)
+            raise
     # the game's help lines (ROM\165\75.DAT) and the big font's advances, for the Help line drawn whole
     hdat = os.path.join(rom, '165', '75.DAT')
     if os.path.exists(hdat):

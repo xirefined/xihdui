@@ -99,7 +99,7 @@ def main():
         if skipped: print('regress: your settings the replayer cannot take (not covered):', ', '.join(skipped))
     os.makedirs(os.path.join(reg, 'run'), exist_ok=True); os.makedirs(os.path.join(reg, 'approved'), exist_ok=True)
     os.makedirs(os.path.join(reg, 'report'), exist_ok=True)
-    fails, new, ran, missing, t0 = [], [], 0, [], time.time()
+    fails, new, ran, missing, t0, jobs = [], [], 0, [], time.time(), []
     for c in cases:
         cap = os.path.join(reg, 'captures', c['capture'], 'capture.txt')
         if not os.path.exists(cap): missing.append(c['name']); continue
@@ -113,7 +113,13 @@ def main():
         for vname, vargs in variants:
             if vname == 'user' and c.get('user') is False: continue
             tag = f"{c['name']}_{vname}"
-            img = replay(a.dll, cap, vargs + c.get('settings', []) + extra, os.path.join(reg, 'run', tag + '.bmp'))
+            jobs.append((c, tag, cap, vargs + c.get('settings', []) + extra))
+    # the replays, several at once (each its own process and files; they share nothing), then compared in order
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        futs = [pool.submit(replay, a.dll, cap, args, os.path.join(reg, 'run', tag + '.bmp')) for c, tag, cap, args in jobs]
+        for (c, tag, cap, args), fut in zip(jobs, futs):
+            img = fut.result()
             ran += 1
             for rname, box in c['regions'].items():
                 cur = region(img, box)
