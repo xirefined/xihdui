@@ -132,6 +132,12 @@ def main():
         print(f'regress: {len(fails)} region(s) changed' + (f' and {len(new)} new' if new else '') + ': the build stops. Look at fonts\\out\\regress\\report (approved | new | '
               f'difference); if the change is wanted and approved, run regress.py --dll <dll> --cfg <cfg> --accept')
         return 3
+    # (a case that could not run is not a pass: the suite cases went unrun in every build for a day, unnoticed, when
+    # the build stopped finding ximap; a run of chosen cases (--only) may leave the others out)
+    if missing and not a.only:
+        print(f'regress: no region changed, but {len(missing)} case(s) did not run ({", ".join(missing)}): the build '
+              f'stops. Give it what they need (--ximap <ximap dll>, the capture in fonts\\out\\regress\\captures)')
+        return 4
     print('regress: no region changed')
     return 0
 

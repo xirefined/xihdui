@@ -42,12 +42,14 @@ try {
     & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "xihdui-$Version.dll") | Select-String 'FAIL|passed'
     if ($LASTEXITCODE) { throw 'canvas tests failed' }
     # the same native tests on the game's own DXVK (its d3d8.dll/d3d9.dll next to the test programs win the DLL search)
-    $game = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
-    if (Test-Path "$game\d3d8.dll") {
+    # (FINAL FANTASY XI's folder: its own name, so $game stays the game's for the steps after; reusing $game here
+    # sent the gate's ximap lookup into this folder, and the suite cases were skipped in every build)
+    $ffxi = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
+    if (Test-Path "$ffxi\d3d8.dll") {
         $dx = Join-Path $dll 'dxvk'
         New-Item -ItemType Directory -Force $dx | Out-Null
         Get-ChildItem $dx -Filter 'xihdui-*.dll' | Where-Object Name -ne "xihdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
-        Copy-Item "$game\d3d8.dll", "$game\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll") $dx -Force
+        Copy-Item "$ffxi\d3d8.dll", "$ffxi\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll") $dx -Force
         $env:DXVK_LOG_LEVEL = 'none'
         & (Join-Path $dx 'test.exe') (Join-Path $dx "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
         if ($LASTEXITCODE) { throw 'tests failed on DXVK' }
