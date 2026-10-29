@@ -386,6 +386,13 @@ int main(int argc, char **argv) {
             unsigned (*trow)(void) = (void *)GetProcAddress(m, "hdui_targetrow");
             unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
             CHECK(trowon && trow, "hdui_targetrowon, hdui_targetrow exported");
+            /* whether xihdui shows the distance at all (xirange then never draws its own): with the row on, yes, a
+             * Target window on screen or not; with it off (and the Network window's off), no */
+            int (*dist_on)(void) = (void *)GetProcAddress(m, "hdui_distance_on");
+            if (trowon && dist_on) {
+                trowon(1); int on1 = dist_on(); trowon(0); int on0 = dist_on();
+                CHECK(on1 == 1 && on0 == 0, "hdui_distance_on: %d with the row on, %d with it off", on1, on0);
+            } else CHECK(0, "hdui_distance_on exported");
             CHECK(ttext && ttext("12.34", 0xff50e050, 50, -2, 0.85f) == ~0u && GetProcAddress(m, "hdui_targetside") != NULL,
                   "hdui_targettext, hdui_targetside kept for xirange 0.1 (never drawn)");
             if (trowon && trow) {

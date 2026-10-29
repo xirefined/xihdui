@@ -4499,6 +4499,10 @@ EXPORT void hdui_targetrowon(int on) { g_trow_on = on != 0; }
 /* "Replace with distance" in the network window (see g_net_dist): on or off */
 EXPORT void hdui_netdist(int on) { g_net_dist = on != 0; }
 
+/* 1 while xihdui shows xirange's distance (installed, on, with the Target window's row or the Network window's
+ * Distance on): xirange then draws none of its own, whether or not a window that shows it is on screen; 0 else */
+EXPORT int hdui_distance_on(void) { return g_dev && g_active && !g_soft && (g_trow_on || (g_net_dist && g_net_window)); }
+
 /* frames since the distance was last drawn, in its row or the network window (0 or 1: drawn; more: not, so
  * xirange draws its own) */
 EXPORT unsigned hdui_targetrow(void) { return g_tt_frame == ~0u ? ~0u : g_frame - g_tt_frame; }

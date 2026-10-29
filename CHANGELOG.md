@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.14 (2026-10-29)
+
+- `hdui_distance_on()`: 1 while xihdui shows xirange's distance at all (installed, on, its Target window row or the
+  Network window's Distance on), whether or not a window that shows it is on screen. xirange 0.2.3 asks it, and while
+  it says 1 draws none of its own number: with a target but no Target window up, xirange had stood in. Tested.
+
 ## 0.14.13 (2026-10-29)
 
 - "Replace with distance" holds with no target: the window stays titled "Distance" and empty while xirange runs (it
