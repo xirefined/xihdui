@@ -1591,6 +1591,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
     int named = 0;
     for (int i = 0; i < n; i++) if (g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL) named = 1;
     float adv[MAXRUN], kn[MAXRUN], gap[MAXRUN], tpx[MAXRUN];
+    float ell_shift = 0;                     /* (an ellipsis's gap closed: the run moved right by it, see the end) */
     int small[MAXRUN] = { 0 };                                  /* a label-font glyph drawn as itself */
     for (int i = 0; i < n; i++) {
         const elem_t *e = &g_run[i];
@@ -1609,6 +1610,10 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             g_gl[g_run[i - 1].g].cp < 128 && islower(g_gl[g_run[i - 1].g].cp) && g_gl[g_run[i + 1].g].cp < 128 && islower(g_gl[g_run[i + 1].g].cp))
             for (int k2 = 0; k2 < g_ngl; k2++) if (g_gl[k2].set == g->set && g_gl[k2].cp == 'l' && g_gl[k2].kind == g->kind) { dg = k2; break; }
         if (si >= 0 && g->cp == 0x2026) gap[i] = 0;      /* a shortened name's ellipsis meets its last letter */
+        /* and in the menus' text ("Downloading data…"): the game leaves its narrow word gap (2 pixels) before it,
+         * which in HD letters reads as a space ("data …"); against the letter, as the ellipsis is set in type */
+        if (si < 0 && g->cp == 0x2026 && gap[i] > 0 && gap[i] <= 3.0f * sx && i && g_run[i - 1].g >= 0 &&
+            g_gl[g_run[i - 1].g].cp < 128 && isalnum(g_gl[g_run[i - 1].g].cp)) { ell_shift += gap[i]; gap[i] = 0; }
         const glyph_t *G = &g_gl[dg];
         float s = si < 0 ? sx : rsx, t = si < 0 ? sy : rsy;   /* a stand-in from set 0: the cells' scale */
         gd[i] = dg; es[i] = s * size; ey[i] = t * size;
@@ -1860,6 +1865,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float w = G->fs[2] * k * es[i];
         px[i] = (ar + bl) * 0.5f - w * 0.5f + G->ox * k * es[i];
     }
+    /* (an ellipsis's gap closed: the whole run moved right by it, so the word comes to the ellipsis, which stays
+     * about where the game had it: the run evenly between what the game drew either side, the loading line's circles) */
+    for (int i = 0; ell_shift != 0 && i < n; i++) px[i] += ell_shift;
     return base;
 }
 

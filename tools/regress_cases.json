@@ -1,6 +1,8 @@
 {
  "_about": "Replay cases for tools\\regress.py: each a capture in fonts\\out\\regress\\captures\\<capture> (not committed: game content), replayed with these settings, and these regions (menu canvas units, 1010x568) compared with the approved images. 'whole' is the whole screen, compared smaller. Each case also runs with the player's own settings (xihdui.cfg) unless user is false.",
  "cases": [
+  {"name": "downloading", "capture": "downloading", "why": "0.14.20: \"Downloading data\" with its ellipsis against the word, not a space after it (the test server)",
+   "regions": {"help": [380, 15, 640, 42]}},
   {"name": "lsb_menu", "capture": "lsb_menu", "why": "the main menu's commands and the Help line (the test server, 2026-10-29)",
    "regions": {"commands": [835, 15, 1010, 255], "help": [0, 0, 830, 42]}},
   {"name": "lsb_status", "capture": "lsb_status", "why": "the Status window (stats, EXP) and the Status submenu (the test server, 2026-10-29)",
