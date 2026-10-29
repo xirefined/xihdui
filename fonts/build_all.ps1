@@ -51,6 +51,12 @@ try {
         if ($LASTEXITCODE) { throw 'canvas tests failed on DXVK' }
     }
     & (Join-Path $root 'tests\run.ps1')
+    # 5. the replay regression gate (tools\regress.py): the captures in out\regress replayed through this build, with
+    # the default settings and yours, against the approved images; a changed region stops the build here
+    if (Test-Path out\regress\captures) {
+        python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg"
+        if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }
+    }
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
         $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin, out\hdui_harvest.txt, out\hdui_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName

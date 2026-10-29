@@ -96,6 +96,7 @@ static int g_net_fade;                           /* the numbers and arrows only 
  * xirange shares one (g_xr_text: its text, "" for none; read at each Present, see trow_frame) */
 static int g_net_dist; static char g_xr_text[24]; static DWORD g_xr_c;
 static int g_net_dist_run;                       /* drawing the distance in it now */
+static unsigned g_net_dist_frame = ~0u;          /* the frame it was drawn in */
 static int g_run_centre_dot;                     /* the run being drawn is a distance: its period centred */
 static int g_net_window = 1;                     /* 0: hidden */
 static int net_dist(void) { return g_net_dist && g_net_window && g_xr_text[0]; }   /* (the window hidden: the Target window's row) */
@@ -2426,6 +2427,8 @@ static void flush_impl(IDirect3DDevice8 *d) {
                                                                                      * distance xihdui draws in it is not a number) */ {
             net_seen(nl, nr, nt, nb);
             float fa = net_alpha();
+            if (net_dist()) netd = 1;                /* (the numbers come every frame, the window shown or not: the
+                                                      * distance in their place) */
             if (!net_shown() || fa <= 0) goto done;
             if (fa < 1) for (int i = 0; i < n; i++) for (int v = 0; v < 4; v++) fade_c(&g_run[i].v[v].c, fa);
             float ax, ay, wx, wy;
@@ -2509,10 +2512,15 @@ done:
         g_run_centre_dot = 1; flush_impl(d); g_run_centre_dot = 0;
         g_tt_frame = g_frame;
     }
-    if (netd && (g_nrun = net_dist_run(tt_v)) > 0) {   /* the distance in the network window, after its title */
-        g_run_dir = -1; g_why = "distance (network window)";
-        g_net_dist_run = g_run_centre_dot = 1; flush_impl(d); g_net_dist_run = g_run_centre_dot = 0;
-        if (net_alpha() >= 0.2f) g_tt_frame = g_frame;   /* (faded out with the window: not shown, so xirange shows it) */
+    /* the distance in the network window, once a frame (after its title, or in place of its numbers, which the game
+     * draws every frame, the window shown or not): faded with the window as the numbers are (netfade), else always
+     * shown; either way it is xihdui's, so xirange draws none of its own */
+    if (netd && g_net_dist_frame != g_frame) {
+        g_net_dist_frame = g_frame; g_tt_frame = g_frame;
+        if (net_alpha() > 0 && (g_nrun = net_dist_run(tt_v)) > 0) {
+            g_run_dir = -1; g_why = "distance (network window)";
+            g_net_dist_run = g_run_centre_dot = 1; flush_impl(d); g_net_dist_run = g_run_centre_dot = 0;
+        }
     }
 }
 

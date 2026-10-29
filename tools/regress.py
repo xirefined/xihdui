@@ -1,0 +1,119 @@
+"""The replay regression gate: every case in tools\\regress_cases.json replayed through a build of the DLL
+(dll\\replay_cap.exe), with the default settings and with the player's own (an xihdui.cfg), and each region compared
+with the image approved for it. A region that changed stops the build (exit 3) before anything is installed; new
+images are approved (--accept) only after they have been looked at. The captures and the approved images are game
+content, so they live in fonts\\out\\regress (never committed); a case whose capture is missing is skipped, said so.
+
+A region fails when more than 0.5% of its pixels differ by more than 24 levels (of 255) in any channel, or its mean
+difference passes 1.5 levels. 'whole' (the whole screen) is compared at an eighth of the size. Each failure writes
+the approved image, the new one and their difference (x4) side by side into fonts\\out\\regress\\report.
+
+usage: regress.py --dll <xihdui-v.dll> [--cfg <xihdui.cfg>] [--accept] [--only <case>[,<case>...]]"""
+import argparse, glob, json, os, subprocess, sys, time
+import numpy as np
+from PIL import Image
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.dirname(here)
+out = os.path.join(root, 'fonts', 'out')
+reg = os.path.join(out, 'regress')
+K = 3840 / 1010                                   # (menu canvas units to the 4K back buffer)
+# the player's settings the replayer can take (xihdui.cfg key -> replay_cap's, and how the value is written)
+CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspacing', 'labelspacing': 'labelspacing',
+       'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'barstyle': 'barstyle', 'cursorstyle': 'cursorstyle',
+       'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
+       'netfade': 'netfade', 'netdist': 'netdist'}
+
+def user_settings(cfg):
+    """the player's settings as replay arguments, and the ones the replayer cannot take (not covered)"""
+    args, skipped = [], []
+    for line in open(cfg, encoding='utf-8', errors='replace'):
+        if '=' not in line: continue
+        k, v = (x.strip() for x in line.split('=', 1))
+        if k in CFG: args.append(f'{CFG[k]}={v}')
+        elif k not in ('active', 'targetrow'): skipped.append(k)
+    return args, skipped
+
+def replay(dll, cap, settings, dst):
+    """the capture replayed: the last frame's picture (a capture of several frames saves each)"""
+    for f in glob.glob(dst[:-4] + '*.bmp'): os.remove(f)
+    cmd = [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(out, 'hdui_sheet.bin'), os.path.join(out, 'hdui_glyphs.bin'),
+           cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(out, 'hdui_textures.bin'),
+           'bigfont=' + os.path.join(out, 'hdui_bigfont.bin')] + settings
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.join(root, 'dll'))
+    shots = sorted(glob.glob(dst[:-4] + '*.bmp'))
+    if r.returncode or not shots: raise RuntimeError(f'replay failed ({r.returncode}): {r.stdout[-400:]} {r.stderr[-400:]}')
+    return np.asarray(Image.open(shots[-1]).convert('RGB'))
+
+def region(img, box):
+    if box is None:                                # (the whole screen, an eighth the size: broad changes, not detail)
+        h, w = img.shape[0] // 8 * 8, img.shape[1] // 8 * 8
+        return img[:h, :w].reshape(h // 8, 8, w // 8, 8, 3).mean((1, 3)).astype(np.uint8)
+    x0, y0, x1, y1 = (int(round(v * K)) for v in box)
+    return img[y0:y1, x0:x1]
+
+def compare(a, b):
+    if a.shape != b.shape: return 1.0, 255.0
+    d = np.abs(a.astype(np.int16) - b.astype(np.int16)).max(-1)
+    return float((d > 24).mean()), float(d.mean())
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dll', required=True); ap.add_argument('--cfg'); ap.add_argument('--accept', action='store_true')
+    ap.add_argument('--only')
+    a = ap.parse_args()
+    a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
+    cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
+    if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
+    variants = [('default', [])]
+    # the player's settings as they were when the images were approved (the live file changes as they play): taken
+    # again on --accept; told of when the live ones differ
+    snap = os.path.join(reg, 'user.cfg')
+    if a.cfg and os.path.exists(a.cfg):
+        live = open(a.cfg, encoding='utf-8', errors='replace').read()
+        if a.accept or not os.path.exists(snap): open(snap, 'w', encoding='utf-8').write(live)
+        elif open(snap, encoding='utf-8', errors='replace').read() != live:
+            print('regress: your settings changed since the images were approved; checked with those (regress\\user.cfg)')
+    if os.path.exists(snap):
+        uargs, skipped = user_settings(snap)
+        variants.append(('user', uargs))
+        if skipped: print('regress: your settings the replayer cannot take (not covered):', ', '.join(skipped))
+    os.makedirs(os.path.join(reg, 'run'), exist_ok=True); os.makedirs(os.path.join(reg, 'approved'), exist_ok=True)
+    os.makedirs(os.path.join(reg, 'report'), exist_ok=True)
+    fails, new, ran, missing, t0 = [], [], 0, [], time.time()
+    for c in cases:
+        cap = os.path.join(reg, 'captures', c['capture'], 'capture.txt')
+        if not os.path.exists(cap): missing.append(c['name']); continue
+        for vname, vargs in variants:
+            if vname == 'user' and c.get('user') is False: continue
+            tag = f"{c['name']}_{vname}"
+            img = replay(a.dll, cap, vargs + c.get('settings', []), os.path.join(reg, 'run', tag + '.bmp'))
+            ran += 1
+            for rname, box in c['regions'].items():
+                cur = region(img, box)
+                ap_path = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
+                if a.accept or not os.path.exists(ap_path):
+                    if not a.accept: new.append(f'{tag}/{rname}')
+                    Image.fromarray(cur).save(ap_path); continue
+                ok_img = np.asarray(Image.open(ap_path).convert('RGB'))
+                frac, mean = compare(cur, ok_img)
+                if frac > 0.005 or mean > 1.5:
+                    fails.append((tag, rname, frac, mean, c.get('why', '')))
+                    if cur.shape == ok_img.shape:
+                        diff = np.clip(np.abs(cur.astype(np.int16) - ok_img.astype(np.int16)) * 4, 0, 255).astype(np.uint8)
+                        Image.fromarray(np.concatenate([ok_img, cur, diff], 1)).save(os.path.join(reg, 'report', f'{tag}_{rname}.png'))
+    print(f'regress: {ran} replays of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
+          (f'; skipped (no capture): {", ".join(missing)}' if missing else ''))
+    for n in new: print(f'  NEW  {n} (no approved image: this one recorded)')
+    if a.accept: print('  approved images recorded in', os.path.join(reg, 'approved')); return 0
+    for tag, rname, frac, mean, why in fails:
+        print(f'  CHANGED {tag}/{rname}: {frac * 100:.2f}% of pixels, mean {mean:.2f} ({why})')
+    if fails:
+        print(f'regress: {len(fails)} region(s) changed: the build stops. Look at fonts\\out\\regress\\report (approved | new | '
+              f'difference); if the change is wanted and approved, run regress.py --dll <dll> --cfg <cfg> --accept')
+        return 3
+    print('regress: no region changed')
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

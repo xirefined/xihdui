@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.12 (2026-10-29)
+
+- "Replace with distance": the distance comes and goes with the Network window, as its numbers do: drawn in their
+  place every frame (the game draws them every frame, the window shown or not), faded with the window when "Fade with
+  the window" is on, and always shown when it is off. xirange no longer draws its own while the window is hidden
+  (0.14.10 told it the distance was not shown once the window faded).
+- The replay regression gate (`tools\regress.py`, `tools\regress_cases.json`): the build replays a set of captures
+  (one for each screen that broke this week: Port Bastok's effect, the Target window with the spell box, a two-line
+  name, the title row's icon, the triangles beside Locked, the Network window's distance, the command menu, the
+  title screen) through the new DLL, with the default settings and the player's own, and compares each region with
+  the image approved for it. A changed region stops the build before anything is installed; `--accept` records new
+  images once they are approved. Run against this week's builds it stops each one at its bug. The captures and images
+  are game content: in `fonts\out\regress`, never committed.
+
 ## 0.14.11 (2026-10-29)
 
 - The old hdui addon loaded beside xihdui (`/addon load hdui`) no longer switches xihdui off: an older copy turns

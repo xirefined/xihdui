@@ -97,3 +97,10 @@ never committed.
 - `tests\run.ps1`: the addon's Lua tests under LuaJIT, with a mock DLL and a mock imgui.
 - `tests\IN_GAME.md`: what only the game can show.
 - `dll\replay_cap.exe` draws a frame recorded by `/xh capture` again through xihdui, offline.
+- `tools\regress.py`: the replay regression gate, run by the build before it installs. Each case in
+  `tools\regress_cases.json` (a capture in `fonts\out\regress\captures`, settings, regions) is replayed with the default
+  settings and with the player's (a snapshot of their xihdui.cfg, taken when the images were approved), and each
+  region compared with its approved image: more than 0.5% of its pixels changed by more than 24 levels, or a mean
+  change over 1.5, stops the build, with approved | new | difference pictures in `fonts\out\regress\report`.
+  `--accept` records the new images (after they are looked at and approved). A bug fixed is a case added: its
+  capture, the settings it needs, the region it shows in.

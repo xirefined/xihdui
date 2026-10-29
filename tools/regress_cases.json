@@ -1,0 +1,24 @@
+{
+ "_about": "Replay cases for tools\\regress.py: each a capture in fonts\\out\\regress\\captures\\<capture> (not committed: game content), replayed with these settings, and these regions (menu canvas units, 1010x568) compared with the approved images. 'whole' is the whole screen, compared smaller. Each case also runs with the player's own settings (xihdui.cfg) unless user is false.",
+ "cases": [
+  {"name": "port_bastok", "capture": "port_bastok", "why": "0.14.4: a square full-screen effect taken for the menu canvas (menus not HD)",
+   "regions": {"whole": null, "chat": [20, 500, 1120, 568], "map": [15, 255, 205, 495]}},
+  {"name": "title_screen", "capture": "title_screen", "why": "the title screen's buttons and letters",
+   "regions": {"whole": null, "buttons": [330, 300, 680, 400]}},
+  {"name": "command_menu", "capture": "command_menu", "why": "the submenu triangles, the menu buttons",
+   "regions": {"menu": [20, 260, 160, 380]}},
+  {"name": "locked", "capture": "locked", "why": "the red triangles beside Locked, the Target window's wedges",
+   "regions": {"target": [860, 440, 1010, 530], "locked": [900, 500, 975, 520]}},
+  {"name": "target_row", "capture": "target_spell", "settings": ["targetrow=12.19,ffffffff"],
+   "why": "the distance row; the spell box stacked above (drawn before the Target window); the period's spacing",
+   "regions": {"target": [860, 400, 1010, 530], "distance": [882, 484, 925, 498]}},
+  {"name": "two_line_name", "capture": "two_line_name", "settings": ["targetrow=8.40,ffffffff"],
+   "why": "0.14.3: a name the game wraps to two lines over the distance", "regions": {"target": [860, 440, 1010, 530]}},
+  {"name": "title_icon", "capture": "title_icon", "settings": ["targetrow=0.00,ffffffff"],
+   "why": "0.14.1: an icon in the title row stopped the window growing", "regions": {"target": [860, 440, 1010, 560]}},
+  {"name": "net_distance", "capture": "target_spell", "settings": ["netdist=on", "targetrow=12.19,ff50e050"],
+   "why": "0.14.6: Replace with distance, hidden by the numbers' size setting", "regions": {"network": [860, 0, 1010, 50], "target": [860, 400, 1010, 530]}},
+  {"name": "net_hidden", "capture": "target_spell", "settings": ["netwindow=off", "netdist=on", "targetrow=12.19,ffffffff"],
+   "why": "0.14.9: Replace with distance with the Network window hidden showed it nowhere", "regions": {"target": [860, 400, 1010, 530], "network": [860, 0, 1010, 50]}}
+ ]
+}
