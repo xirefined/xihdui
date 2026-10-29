@@ -98,7 +98,10 @@ def choose_fonts(saved_path, mode, extra_dirs):
             say(f'  {i}. {label}' + ('   <- recommended' if rec and k == rec[0] else ''))
         while True:
             dflt = str(next(i for i, o in enumerate(opts, 1) if o[0] == rec[0])) if rec else ''
-            a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
+            try: a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
+            except EOFError:   # (no one to answer: the recommended one, else none)
+                if not dflt and r.required: raise SystemExit(f'no font for {r.draws}: run build.cmd and pick one')
+                a = dflt or str(len(opts)); say(a)
             if not a.isdigit() or not 1 <= int(a) <= len(opts): continue
             k, p, _ = opts[int(a) - 1]
             if k == 'other':
@@ -331,6 +334,12 @@ def run(a):
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
         if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
+    # the item badges (Aug, Rare, Ex, Tmp): glass balls (ui\art\glass_ball.png) with their words in the badge font
+    # (ui\badges.py); without that font, the game's badges
+    glass = os.path.join(here, '..', 'ui', 'art', 'glass_ball.png')
+    if hasref('itemgenr') and F('badge') and os.path.exists(glass):
+        mk([U('itemgenr')], uip('badges'), ref('itemgenr'), glass, F('badge'), U('itemgenr'))
+        pairs += [ref('itemgenr'), U('itemgenr')]
     # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
     # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
     flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)
