@@ -115,10 +115,25 @@ def choose_fonts(saved_path, mode, extra_dirs):
                                                                         # step made from the fonts is dated by it)
     return {k: v['path'] for k, v in chosen.items()}, {k: v['kind'] for k, v in chosen.items()}
 
+def builder_fingerprint():
+    """a hash of the builder's own files: its scripts (tools, ui, fonts) and the pictures it ships (ui\\prompts,
+    ui\\art); not what it makes (out\\, build\\)"""
+    import hashlib
+    h = hashlib.sha256()
+    for top in ('tools', 'ui', 'fonts'):
+        for d, dirs, files in os.walk(os.path.join(root, top)):
+            dirs[:] = sorted(x for x in dirs if x not in ('out', 'build', '__pycache__'))
+            for n in sorted(files):
+                if n.endswith('.py') or (top == 'ui' and n.lower().endswith(('.png', '.jpg', '.json'))):
+                    p = os.path.join(d, n)
+                    h.update(os.path.relpath(p, root).replace(os.sep, '/').encode()); h.update(open(p, 'rb').read())
+    return h.hexdigest()
+
 # --- the steps -------------------------------------------------------------------------------------------------------
 class Build:
     def __init__(s, a, fonts):
         s.a, s.fonts, s.W = a, fonts, a.work
+        s.builder_changed = False
         s.env = dict(os.environ, XIHDUI_FONTS=json.dumps(fonts))
 
     def py(s, *args, quiet=True, show=None):
@@ -140,7 +155,7 @@ class Build:
 
     def fresh(s, outs, ins):
         """is everything in outs there and newer than everything in ins (missing inputs ignored)?"""
-        if s.a.force: return False
+        if s.a.force or s.builder_changed: return False
         outs = [o if os.path.isabs(o) else os.path.join(fontsdir, o) for o in outs]
         if not all(os.path.exists(o) for o in outs): return False
         made = min(os.path.getmtime(o) for o in outs)
@@ -167,6 +182,13 @@ def run(a):
     say(f'  {len(written)} of the game\'s textures read' + (f'; changed by a game update (check them in game): {", ".join(changed)}' if changed else ''))
     if missing: say(f'  not yet saved from the game\'s memory ({", ".join(missing)}): load xihdui in game and look around, then build again')
     b = Build(a, fonts)
+    # the builder itself (its scripts and the art it ships) by content, not by date: a release's files keep the dates
+    # stored in its zip, older than what the last build made, so after an update every step would look up to date.
+    # Changed since the last build that finished: every step made again
+    stamp, fp = os.path.join(a.work, 'builder.fingerprint'), builder_fingerprint()
+    try: b.builder_changed = open(stamp, encoding='utf-8').read().strip() != fp
+    except OSError: b.builder_changed = True
+    if b.builder_changed: say('  the builder changed since the last build (or there was none): every step is made again')
     W, w, has, fresh, py = a.work, b.w, b.has, b.fresh, b.py
     F = lambda k: fonts.get(k)
     names, dmg, small = F('names'), F('damage'), F('menu')
@@ -363,6 +385,7 @@ def run(a):
         os.makedirs(addon, exist_ok=True)
         for n in built + ['hdui_harvest.txt', 'hdui_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))
         say(f'installed into {addon} (in game: /addon reload xihdui)')
+    with open(stamp, 'w', encoding='utf-8') as f: f.write(fp + '\n')   # (only once everything was made)
     untested = [r.draws for r in fontroles.ROLES if kinds[r.key] == 'other']
     if untested: say('untested fonts (another font of yours) for: ' + '; '.join(untested))
 
