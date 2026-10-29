@@ -523,7 +523,7 @@ def scroll(p, sh, clean=False):
     cap = a[0:8, 48:56]
     ramp = ball_ramp(cap[cap[..., 3] > 0.5][:, :3])
     sh.clear(48, 0, 56, 8)
-    sh.put(np.rot90(ball(ramp, S, 8), -1).copy(), 48, 0)
+    sh.put(np.rot90(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), -1).copy(), 48, 0)   # (metal: by score, 89.3 against 85.1)
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
