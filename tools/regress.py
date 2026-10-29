@@ -28,6 +28,10 @@ CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspa
        'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace', 'size': 'size', 'dmgsize': 'dmgsize',
        'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed', 'namemode': 'namemode', 'top': 'top'}
 HINTS = ('prompts', 'promptstyle', 'promptbutton', 'promptkey', 'viewhint')   # (passed together: prompt= and viewhint=)
+# the settings a replay cannot take, and why (each case sets what it needs itself)
+NOT_REPLAYED = {'active': 'xihdui on or off: the gate replays it on',
+                'targetrow': "xirange's distance row: the cases that test it give their own text",
+                'macronames': "needs the player's macro files"}
 
 def user_settings(cfg):
     """the player's settings as replay arguments, and the ones the replayer cannot take (not covered)"""
@@ -79,6 +83,15 @@ def main():
     ap.add_argument('--dll', required=True); ap.add_argument('--cfg'); ap.add_argument('--accept', action='store_true')
     ap.add_argument('--only'); ap.add_argument('--ximap')
     a = ap.parse_args()
+    # every setting the addon has is replayed, or listed here as one that cannot be (a setting the gate could not
+    # replay hid a bug: "Split run-together words"). A new setting stops the build until it is one or the other.
+    import re
+    keys = re.findall(r"key = '([a-z0-9]+)'", open(os.path.join(root, 'addon', 'hdui_core.lua'), encoding='utf-8').read())
+    unmapped = [k for k in keys if k not in CFG and k not in HINTS and k not in NOT_REPLAYED]
+    if unmapped:
+        print(f'regress: settings the replayer is not given and not listed as unreplayable: {", ".join(unmapped)}. '
+              f'Add each to tools\\regress.py CFG (and replay_cap.c), or to NOT_REPLAYED with the reason')
+        return 5
     a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
     cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
     if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
