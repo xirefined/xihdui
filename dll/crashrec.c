@@ -17,7 +17,8 @@
 typedef struct { uint32_t frame, kind, b, c; const void *a; } cr_event_t;
 #define CR_N 1024
 static cr_event_t g_cr[CR_N];
-static volatile LONG g_crn;
+static volatile uint32_t g_crn;              /* events noted (wraps: g_cr_wrapped then says the ring is full) */
+static volatile int g_cr_wrapped;
 static char g_cr_dir[MAX_PATH];
 static void *g_cr_handler;
 static volatile LONG g_cr_written;
@@ -28,7 +29,9 @@ void cr_note(int kind, const void *a, uint32_t b, uint32_t c) {
     if (kind == CR_PRESENT) g_cr_frame++;
     /* (a plain increment: the device's calls all come from the game's one render thread, and a locked one cost a tenth
      * of hdui's time in a frame; at worst an event is overwritten) */
-    cr_event_t *e = &g_cr[(uint32_t)++g_crn % CR_N];
+    uint32_t i = ++g_crn;
+    if (i == 0) g_cr_wrapped = 1;
+    cr_event_t *e = &g_cr[i % CR_N];
     e->frame = g_cr_frame; e->kind = kind; e->a = a; e->b = b; e->c = c;
 }
 
@@ -111,10 +114,11 @@ int cr_write(EXCEPTION_POINTERS *ep, const char *why) {
             fputc('\n', t);
         }
         if (g_cr_state) { char s[2048] = ""; g_cr_state(s, sizeof s); fprintf(t, "hdui: %s\n", s); }
-        LONG n = g_crn;
-        fprintf(t, "the last %d events, oldest first (frame, what, texture or token, stage or count):\n", (int)(n < CR_N ? n : CR_N));
-        for (LONG i = n >= CR_N ? n - CR_N + 1 : 1; i <= n; i++) {
-            const cr_event_t *e = &g_cr[(uint32_t)i % CR_N];
+        /* (counted unsigned: a long session passes 2^31 events, and the count wraps, which must not empty the list) */
+        uint32_t n = g_crn, have = g_cr_wrapped || n >= CR_N ? CR_N : n;
+        fprintf(t, "the last %u events, oldest first (frame, what, texture or token, stage or count):\n", (unsigned)have);
+        for (uint32_t k = 0; k < have; k++) {
+            const cr_event_t *e = &g_cr[(n - have + 1 + k) % CR_N];
             fprintf(t, "  f%-6u %-18s %p  %lu %lu\n", e->frame, cr_kind(e->kind), e->a, (unsigned long)e->b, (unsigned long)e->c);
         }
         fclose(t); ok |= 2;
