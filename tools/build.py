@@ -246,7 +246,9 @@ def run(a):
         caps = glob.glob(w('captures', '*.txt'))
         if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
         # (the two write one picture, the second over the first: made again together)
-        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), rock, 'titles.py'] + art_deps):
+        logo = os.path.join(here, '..', 'ui', 'art', 'playonline.png')   # (menu2fon_extras reads these two itself)
+        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), rock, 'titles.py', logo, F('abbrev')]
+                     + art_deps):
             py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
             py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'))     # the rest of the sheet: abbreviations, dots, signs, rank letters
         pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
