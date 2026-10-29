@@ -8,7 +8,7 @@
 #                                                                   (Square Enix's, ui/art: ASSETS.md)
 #   fonts/README.txt                                                where a player may put font files instead of
 #                                                                   installing them
-#   README.md, ASSETS.md, TECHNICAL.md, LICENSE
+#   README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, docs/commands.md, docs/fonts.md
 # Nothing else made from the game's files, nothing from a font: each player's build.cmd makes those (README.md,
 # ASSETS.md).
 # The zip is checked for anything that must not be in it (a .bin, a .tex, a font, fonts/out) before it is kept.
@@ -26,7 +26,8 @@ here, ver, out = sys.argv[1:]
 files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.lua'), ('addon/hdui_ui.lua', 'hdui_ui.lua'),
          (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
-         ('TECHNICAL.md', 'TECHNICAL.md')]
+         ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
+         ('docs/commands.md', 'docs/commands.md'), ('docs/fonts.md', 'docs/fonts.md')]   # (the README links them)
 for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]

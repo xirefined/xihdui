@@ -30,7 +30,9 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 ## The build: what is made on the player's PC
 
 `tools\build.py` makes every HD file; a release's `build.cmd` runs it, and so does the project's own
-`fonts\build_all.ps1`. Each step runs only when what it makes is missing or older than what it is made from.
+`fonts\build_all.ps1`. Each step runs only when what it makes is missing or older than what it is made from. The
+builder's own files are also checked by content (`<work>\builder.fingerprint`): a release's files keep the dates
+stored in its zip, so after an update every step is made again once.
 
 1. **Fonts** (`tools\fontroles.py`): twelve roles (names, damage numbers, the menu font, window titles, the big
    font's Latin and kana, ...). For each, the made-with font, a free alternative, another font (untested) or none.
@@ -54,6 +56,17 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
    before reloading.
 
 `build.py --help` lists its options (`--fonts ask|saved|recommended|free`, `--force`, `--skip-fits`, `--check`).
+
+**Linux, Steam Deck and macOS** (untested): xihdui uses nothing Windows-only beyond what Ashita needs, so it should
+work wherever Ashita v4 runs, under Wine, Proton or CrossOver. To build there, either install Windows Python inside
+the game's Wine prefix and run `build.cmd` (then `/xh build` works too), or run your system's Python 3 (with numpy
+and Pillow) on the builder from the addon folder:
+`python3 builder/tools/build.py --game <the game folder in the prefix> --install . --work build`. The build looks
+for installed fonts only in Windows' font folders, so put font files in the addon's `fonts` folder.
+
+**Game updates**: the one place xihdui changes the game's code (the Window Effect's speed) is found by its bytes
+(see "Finding the game's code"), so it survives an update that only moves that code; if an update changes the code
+itself, xihdui leaves it alone and windows open at the game's speed until a new version.
 
 ## Layout
 
