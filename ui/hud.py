@@ -645,7 +645,7 @@ def sphere():
         _SPHERE = im
     return _SPHERE
 
-def sphere_ball(c, S, d, inset=0.35, colours=None):
+def sphere_ball(c, S, d, inset=0.35, colours=None, picture=None):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
     colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge. A
     thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16 across)"""
@@ -654,7 +654,7 @@ def sphere_ball(c, S, d, inset=0.35, colours=None):
     col = np.median(src[m][:, :3], 0)
     opacity = float(np.median(src[..., 3][m]))
     D = int(round((d - 2 * inset) * S))
-    sp = sphere()
+    sp = sphere() if picture is None else picture   # (another ball's picture: the item badges')
     pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
     pm = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
     out = np.zeros((d * S, d * S, 4), np.float32)

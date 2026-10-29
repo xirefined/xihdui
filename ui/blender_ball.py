@@ -19,8 +19,11 @@ if not bpy.data.objects:                                   # (an .obj: imported 
     pass
 if opt.get('import'):
     bpy.ops.wm.obj_import(filepath=opt['import'])
+if opt.get('sphere') == '1':                               # (Blender's own sphere: no model, nothing to credit)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1.0, location=(0, 0, 0))
 meshes = [o for o in scene.objects if o.type == 'MESH']
 ball = scene.objects.get(opt['object']) if opt.get('object') else max(meshes, key=lambda o: o.dimensions.length)
+if opt.get('sphere') == '1': ball = bpy.context.active_object   # (not the startup scene's cube)
 for o in list(scene.objects):                              # only the ball (and nothing else in view)
     if o is not ball and o.type in ('MESH', 'LIGHT', 'CAMERA', 'CURVE', 'EMPTY'):
         o.hide_render = True
@@ -41,6 +44,9 @@ tr.default_value = float(opt.get('transmission', 0))
 ball.data.materials.clear(); ball.data.materials.append(mat)
 if 'tint' in opt:                                          # (glass's colour: what it lets through, not its surface)
     p.inputs['Base Color'].default_value = (*[float(v) for v in opt['tint'].split(',')], 1)
+if float(opt.get('coat', 0)) > 0:                          # (a clear coat: an enamel's crisp gloss over its colour)
+    p.inputs['Coat Weight'].default_value = float(opt['coat'])
+    p.inputs['Coat Roughness'].default_value = float(opt.get('coatrough', 0.05))
 
 # camera: orthographic, square on, the ball filling the frame
 import mathutils
@@ -62,9 +68,22 @@ def light(name, energy, size_, loc):
     o.location = loc
     d = c - o.location; o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 k = float(opt.get('key', 3)) * 100 * r * r; f = float(opt.get('fill', 0.6)) * 100 * r * r
-light('xi_key', k, 4 * r, (c.x - 4 * r, c.y - 5 * r, c.z + 4 * r))
-light('xi_fill', f, 6 * r, (c.x + 6 * r, c.y - 4 * r, c.z - 1 * r))
-light('xi_rim', f * 0.8, 3 * r, (c.x + 2 * r, c.y + 6 * r, c.z + 4 * r))
+if opt.get('lights') == 'bands':
+    # a label's ball (the item badges): its middle kept even for the word. A wide strip above and a little behind
+    # the camera (its reflection a band along the top edge), a soft wide one below (the lower glow), and a dim even
+    # front light, so the colour reads but nothing bright lands in the middle
+    def strip(name, energy, w, h, loc):
+        l = bpy.data.lights.new(name, 'AREA'); l.energy = energy; l.shape = 'RECTANGLE'; l.size = w; l.size_y = h
+        o = bpy.data.objects.new(name, l); scene.collection.objects.link(o); o.location = loc
+        d = c - o.location; o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    top, bot = float(opt.get('top', 3)), float(opt.get('bottom', 1.2))
+    strip('xi_top', k * top / 3, 8 * r, 1.2 * r, (c.x, c.y - 2.2 * r, c.z + 6 * r))
+    strip('xi_bottom', k * bot / 3, 8 * r, 3 * r, (c.x, c.y - 3 * r, c.z - 5 * r))
+    light('xi_front', f * float(opt.get('front', 1.0)), 12 * r, (c.x, c.y - 8 * r, c.z))
+else:
+    light('xi_key', k, 4 * r, (c.x - 4 * r, c.y - 5 * r, c.z + 4 * r))
+    light('xi_fill', f, 6 * r, (c.x + 6 * r, c.y - 4 * r, c.z - 1 * r))
+    light('xi_rim', f * 0.8, 3 * r, (c.x + 2 * r, c.y + 6 * r, c.z + 4 * r))
 world = bpy.data.worlds.new('xi_world'); world.use_nodes = True
 bg = world.node_tree.nodes.get('Background'); bg.inputs['Color'].default_value = (0.25, 0.25, 0.28, 1); bg.inputs['Strength'].default_value = 0.6
 if 'world' in opt:                                         # (world=<grey>,<strength>: what the glass reflects and shows)
