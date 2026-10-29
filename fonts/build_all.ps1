@@ -54,7 +54,10 @@ try {
     # 5. the replay regression gate (tools\regress.py): the captures in out\regress replayed through this build, with
     # the default settings and yours, against the approved images; a changed region stops the build here
     if (Test-Path out\regress\captures) {
-        python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg"
+        # (ximap's newest installed DLL, for the cases replayed with ximap over xihdui: the suite as loaded)
+        $xm = Get-ChildItem "$game\ashita\addons\ximap\ximap-*.dll" -ErrorAction SilentlyContinue | Sort-Object { [version]($_.BaseName -replace '^ximap-', '') } | Select-Object -Last 1
+        $xa = if ($xm) { @('--ximap', $xm.FullName) } else { @() }
+        python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg" @xa
         if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }
     }
     if ($Install) {

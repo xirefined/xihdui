@@ -3,7 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -192,6 +192,30 @@ int main(int argc, char **argv) {
     for (int a = 7; a < argc; a++) { if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
     if (bench > 1000) bench = 1000;
     if (!nohdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
+    /* ximap=<dll>[:replace][:zoning=<cx>,<cy>]: ximap installed over xihdui, as the game loads them (its draws and
+     * what it hides go through the same chain): the game's compass replaced; just after a zone change, the compass last
+     * seen there. The suite's interplay replayed, not xihdui alone. */
+    for (int a = 7; a < argc; a++) if (!strncmp(argv[a], "ximap=", 6)) {
+        char spec[MAX_PATH]; snprintf(spec, sizeof spec, "%s", argv[a] + 6);
+        char *opt = strchr(spec + 2, ':');           /* (past a drive's "F:") */
+        if (opt) *opt++ = 0;
+        HMODULE xm = LoadLibraryA(spec);
+        int (*xinst)(void *) = xm ? (void *)GetProcAddress(xm, "mmn_install") : NULL;
+        void (*xcfg)(int, float, float, const char *) = xm ? (void *)GetProcAddress(xm, "mmn_config") : NULL;
+        void (*xrep)(int, int) = xm ? (void *)GetProcAddress(xm, "mmn_replace") : NULL;
+        void (*xtc)(float, float) = xm ? (void *)GetProcAddress(xm, "mmn_test_compass") : NULL;
+        void (*xzo)(int) = xm ? (void *)GetProcAddress(xm, "mmn_zoning") : NULL;
+        if (!xinst || xinst(dev) != 0) { printf("ximap did not install\n"); return 2; }
+        if (xcfg) xcfg(1, 8, 1, "Map");
+        for (char *o = opt; o && *o; ) {
+            char *next = strchr(o, ':'); if (next) *next++ = 0;
+            float zx, zy;
+            if (!strcmp(o, "replace") && xrep) xrep(1, 1);
+            else if (sscanf(o, "zoning=%f,%f", &zx, &zy) == 2 && xtc && xzo) { xtc(zx, zy); xzo(1); }
+            o = next;
+        }
+        printf("ximap installed over xihdui (%s)\n", spec);
+    }
     for (int a = 7; a < argc && !nohdui; a++) {       /* settings */
         char k[32], v[MAX_PATH];
         const char *eq = strchr(argv[a], '=');     /* (the value may have spaces: a path) */

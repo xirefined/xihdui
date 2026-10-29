@@ -8,7 +8,10 @@ A region fails when more than 0.5% of its pixels differ by more than 24 levels (
 difference passes 1.5 levels. 'whole' (the whole screen) is compared at an eighth of the size. Each failure writes
 the approved image, the new one and their difference (x4) side by side into fonts\\out\\regress\\report.
 
-usage: regress.py --dll <xihdui-v.dll> [--cfg <xihdui.cfg>] [--accept] [--only <case>[,<case>...]]"""
+A case with "ximap" replays with ximap installed over xihdui, as the game loads them (--ximap: its DLL; the case is
+skipped without one): the suite's interplay, what ximap hides or draws in the same chain, not xihdui alone.
+
+usage: regress.py --dll <xihdui-v.dll> [--cfg <xihdui.cfg>] [--ximap <ximap-v.dll>] [--accept] [--only <case>[,...]]"""
 import argparse, glob, json, os, subprocess, sys, time
 import numpy as np
 from PIL import Image
@@ -63,7 +66,7 @@ def compare(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dll', required=True); ap.add_argument('--cfg'); ap.add_argument('--accept', action='store_true')
-    ap.add_argument('--only')
+    ap.add_argument('--only'); ap.add_argument('--ximap')
     a = ap.parse_args()
     a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
     cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
@@ -74,7 +77,9 @@ def main():
     snap = os.path.join(reg, 'user.cfg')
     if a.cfg and os.path.exists(a.cfg):
         live = open(a.cfg, encoding='utf-8', errors='replace').read()
-        if a.accept or not os.path.exists(snap): open(snap, 'w', encoding='utf-8').write(live)
+        # (taken again only by a whole --accept: one limited to some cases would leave the others' images approved
+        # under settings no longer the snapshot)
+        if (a.accept and not a.only) or not os.path.exists(snap): open(snap, 'w', encoding='utf-8').write(live)
         elif open(snap, encoding='utf-8', errors='replace').read() != live:
             print('regress: your settings changed since the images were approved; checked with those (regress\\user.cfg)')
     if os.path.exists(snap):
@@ -87,10 +92,17 @@ def main():
     for c in cases:
         cap = os.path.join(reg, 'captures', c['capture'], 'capture.txt')
         if not os.path.exists(cap): missing.append(c['name']); continue
+        extra = []
+        if 'ximap' in c:                             # (ximap over xihdui: its DLL copied, as a loaded one stays in use)
+            if not a.ximap or not os.path.exists(a.ximap): missing.append(c['name'] + ' (no ximap)'); continue
+            xm = os.path.join(reg, 'run', 'ximap-suite.dll')
+            if not os.path.exists(xm) or os.path.getmtime(xm) < os.path.getmtime(a.ximap):
+                import shutil; shutil.copyfile(a.ximap, xm)
+            extra = ['ximap=' + xm + (':' + c['ximap'] if c['ximap'] else '')]
         for vname, vargs in variants:
             if vname == 'user' and c.get('user') is False: continue
             tag = f"{c['name']}_{vname}"
-            img = replay(a.dll, cap, vargs + c.get('settings', []), os.path.join(reg, 'run', tag + '.bmp'))
+            img = replay(a.dll, cap, vargs + c.get('settings', []) + extra, os.path.join(reg, 'run', tag + '.bmp'))
             ran += 1
             for rname, box in c['regions'].items():
                 cur = region(img, box)

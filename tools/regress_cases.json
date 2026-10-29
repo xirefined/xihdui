@@ -25,6 +25,11 @@
   {"name": "net_faded_nofade", "capture": "net_faded", "settings": ["netdist=on", "netfade=off", "targetrow=12.19,ff50e050"],
    "why": "0.14.11: Fade with the window off: the distance always shows, as the game's numbers do", "regions": {"network": [860, 0, 1010, 50]}},
   {"name": "net_no_target", "capture": "target_spell", "settings": ["netdist=on", "targetrow="],
-   "why": "0.14.12: Replace with distance and no target: titled Distance, empty (it went back to Network)", "regions": {"network": [860, 0, 1010, 50]}}
+   "why": "0.14.12: Replace with distance and no target: titled Distance, empty (it went back to Network)", "regions": {"network": [860, 0, 1010, 50]}},
+  {"name": "suite_zone", "capture": "zone_chat", "ximap": "replace:zoning=87.5,439.5",
+   "why": "the suite: ximap over xihdui, the compass replaced, just after a zone change (ximap hid the chat's top left)",
+   "regions": {"map_chat": [0, 370, 480, 560], "chat": [20, 470, 900, 568]}},
+  {"name": "suite_plain", "capture": "port_bastok", "ximap": "",
+   "why": "the suite: ximap over xihdui, as loaded in game", "regions": {"whole": null, "chat": [20, 500, 1120, 568]}}
  ]
 }
