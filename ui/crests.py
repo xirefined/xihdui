@@ -27,11 +27,11 @@ def pictures(folder, nation):
         if any(k in flat or k.replace(' ', '') in flat.replace(' ', '').replace('_', '') for k in NAMES[nation]): out.append(os.path.join(folder, n))
     return out
 
-def framed(path):
-    """does the picture fill its corners (the flag with its background and border)?"""
+def coverage(path):
+    """how much of its frame the picture fills, 0-1: the flag with its background and border fills nearly all of it
+    (fuzzyren's 0.97 to 1.0, some with rounded or soft corners), an emblem on its own far less"""
     a = np.asarray(Image.open(path).convert('RGBA'))[..., 3]
-    h, w = a.shape; c = max(2, min(h, w) // 50)
-    return all(a[y:y + c, x:x + c].mean() > 200 for y in (0, h - c) for x in (0, w - c))
+    return float((a > 200).mean())
 
 def make(path, side):
     """the picture fitted whole to side x side, scaled down premultiplied"""
@@ -54,6 +54,6 @@ if __name__ == '__main__':
     found = pictures(folder, nation)
     if not found:
         print(f'{nation}: no picture in {folder}'); sys.exit(2)
-    pick = next((p for p in found if framed(p)), found[0])
+    pick = max(found, key=coverage)               # (the framed flag over the bare emblem, as the game's crests are framed)
     make(pick, rgba.shape[0] * K).save(out)
     print(f'{nation}: {os.path.basename(pick)} -> {out}')
