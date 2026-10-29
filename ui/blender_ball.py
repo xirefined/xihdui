@@ -39,6 +39,8 @@ p.inputs['IOR'].default_value = float(opt.get('ior', 1.45))
 tr = p.inputs.get('Transmission Weight') or p.inputs.get('Transmission')
 tr.default_value = float(opt.get('transmission', 0))
 ball.data.materials.clear(); ball.data.materials.append(mat)
+if 'tint' in opt:                                          # (glass's colour: what it lets through, not its surface)
+    p.inputs['Base Color'].default_value = (*[float(v) for v in opt['tint'].split(',')], 1)
 
 # camera: orthographic, square on, the ball filling the frame
 import mathutils
@@ -65,7 +67,40 @@ light('xi_fill', f, 6 * r, (c.x + 6 * r, c.y - 4 * r, c.z - 1 * r))
 light('xi_rim', f * 0.8, 3 * r, (c.x + 2 * r, c.y + 6 * r, c.z + 4 * r))
 world = bpy.data.worlds.new('xi_world'); world.use_nodes = True
 bg = world.node_tree.nodes.get('Background'); bg.inputs['Color'].default_value = (0.25, 0.25, 0.28, 1); bg.inputs['Strength'].default_value = 0.6
+if 'world' in opt:                                         # (world=<grey>,<strength>: what the glass reflects and shows)
+    wg, ws = (float(v) for v in opt['world'].split(','))
+    bg.inputs['Color'].default_value = (wg, wg, wg, 1); bg.inputs['Strength'].default_value = ws
 scene.world = world
+if float(opt.get('volume', 0)) > 0:                        # (a milky glass: light scattered inside it, in its tint)
+    vs = mat.node_tree.nodes.new('ShaderNodeVolumeScatter')
+    vs.inputs['Color'].default_value = (*[float(v) for v in opt.get('tint', '1,1,1').split(',')], 1)
+    vs.inputs['Density'].default_value = float(opt['volume']) / r
+    vs.inputs['Anisotropy'].default_value = float(opt.get('aniso', 0.3))
+    mo = next(n for n in mat.node_tree.nodes if n.bl_idname == 'ShaderNodeOutputMaterial')
+    mat.node_tree.links.new(vs.outputs[0], mo.inputs['Volume'])
+
+# a label inside the ball (pass=white|black|u|v|one): a flat plane through its middle facing the camera, seen through the
+# glass. white and black (an emitting plane, 1 or 0) give how much of a label's colour reaches each pixel and what is
+# there anyway; u, v and one (the plane's own coordinates as its brightness, and 1, nothing else lit) give which point of the
+# label each pixel sees, bent by the glass. ui\badges.py prints the player's own word on it with these (no font in them)
+lp = opt.get('pass')
+if lp in ('white', 'black', 'u', 'v', 'one'):
+    bpy.ops.mesh.primitive_plane_add(size=2 * r * float(opt.get('labelsize', 1.0)), location=(c.x, c.y - r * float(opt.get('labeldepth', 0.0)), c.z))
+    pl = bpy.context.active_object; pl.rotation_euler = (math.pi / 2, 0, 0)
+    pm = bpy.data.materials.new('xi_label'); pm.use_nodes = True; nt = pm.node_tree
+    for n in list(nt.nodes):
+        if n.bl_idname != 'ShaderNodeOutputMaterial': nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.0
+    if lp in ('u', 'v'):
+        tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); comb = nt.nodes.new('ShaderNodeCombineXYZ')
+        nt.links.new(tc.outputs['UV'], sep.inputs[0])
+        for i in range(3): nt.links.new(sep.outputs[0 if lp == 'u' else 1], comb.inputs[i])
+        nt.links.new(comb.outputs[0], em.inputs['Color'])
+    else:
+        em.inputs['Color'].default_value = (0, 0, 0, 1) if lp == 'black' else (1, 1, 1, 1)
+    out_n = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeOutputMaterial')
+    nt.links.new(em.outputs[0], out_n.inputs['Surface'])
+    pl.data.materials.append(pm)
 
 scene.render.engine = 'CYCLES'; scene.cycles.samples = int(opt.get('samples', 64)); scene.cycles.use_denoising = True
 scene.cycles.device = 'CPU'
@@ -74,6 +109,14 @@ scene.cycles.film_transparent_glass = opt.get('clearglass', '0') == '1'   # (gla
 scene.render.resolution_x = scene.render.resolution_y = size; scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_mode = 'RGBA'
 scene.view_settings.view_transform = 'Standard'          # (no filmic tone curve: the colours as given)
+if lp in ('u', 'v', 'one'):                                # (the coordinates: linear, 16-bit grey (what PIL reads), nothing else lit)
+    scene.view_settings.view_transform = 'Raw'; scene.render.image_settings.color_depth = '16'
+    if True:
+        scene.render.image_settings.color_mode = 'BW'
+        for o in scene.objects:
+            if o.type == 'LIGHT': o.hide_render = True
+        bg.inputs['Strength'].default_value = 0.0
+        scene.cycles.use_denoising = False
 scene.render.filepath = out
 bpy.ops.render.render(write_still=True)
 print('rendered', out)
