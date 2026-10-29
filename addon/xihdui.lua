@@ -442,7 +442,8 @@ end);
 --[[
 * remote: for working on xihdui with the game open. A line written to remote.txt in this folder is run as a /xh
 * command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up a new build), "screenshot" takes a
-* screenshot. Nothing else is accepted. What each command says goes to remote.log. The file is checked twice a
+* screenshot, "xitest" loads the test server's driver addon (which refuses to run anywhere else). Nothing else is
+* accepted. What each command says goes to remote.log. The file is checked twice a
 * second and deleted once read.
 --]]
 local remote_tick = 0;
@@ -464,6 +465,9 @@ local function remote()
             elseif (cmd == 'screenshot') then
                 AshitaCore:GetChatManager():QueueCommand(-1, '/screenshot');
                 sink[1] = 'screenshot taken';
+            elseif (cmd == 'xitest') then            -- (the test server's driver, F:\Projects\FFXI\lsb\xitest: it runs only
+                AshitaCore:GetChatManager():QueueCommand(-1, '/addon load xitest');   -- on the test server's client)
+                sink[1] = 'loading xitest';
             else
                 local args = { '/xihdui' };
                 for w in cmd:gmatch('%S+') do args[#args + 1] = w; end
