@@ -30,7 +30,7 @@ xihdui's HD letters and pictures are made from your own copy of the game and fro
 So the download holds xihdui and a builder, and you make the HD files once on your PC (again after each update).
 
 1. Download `xihdui-<version>.zip` from the [releases](https://github.com/petreman/xihdui/releases) and extract it
-   into your game folder (the one with `ashita` in it). It lands in `ashita\addons\xihdui`.
+   into your Ashita folder (the one with `addons` in it). It lands in `addons\xihdui`.
 2. Install Python if you don't have it. On the installer's first page, tick "Add python.exe to PATH".
 3. Run `build.cmd` in `ashita\addons\xihdui`. It asks which font to use for each part of the interface (see
    [Fonts](#fonts)), reads what it needs from the game's files without changing them, and puts the HD files in the
