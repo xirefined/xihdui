@@ -883,7 +883,8 @@ static unsigned g_hdrawn = ~0u;                  /* the frame the line was drawn
 static float g_hpos = NAN;                        /* the game's line position (its first letter's x) */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
 static float g_relabel_fit;                      /* a reworded label: the right edge it must end inside (0 none) */
-static int g_wordspace = 1;                      /* labels: a space where a capital follows a small letter */
+static int g_wordspace = 0;                      /* labels: a space where a capital follows a small letter (off, as
+                                                  * the setting's default: a replay without settings is the addon's) */
 static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
 static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: hdui's scroll runs from it) */
 static double help_since(void) { return (double)(now_ticks() - g_hline_q) * 1000.0 / (double)g_qpf.QuadPart; }   /* ms since then */
@@ -1169,6 +1170,35 @@ typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t 
 /* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
  * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];
+/* the menu buttons (pills) drawn this frame and the last, from their shadows (each piece's nearly black copy, 2 pixels
+ * down and right of it): left, top, right, bottom of each pill, its pieces joined; so a label never runs past the end
+ * of its button ("MasterLevels" in the font's spacing did) */
+#define NPILL 64
+static float g_pill[2][NPILL][4]; static int g_npill[2]; static unsigned g_pill_frame[2] = { ~0u, ~0u };
+static void note_pill(float x0, float y0, float x1, float y1) {
+    int k = g_frame & 1;
+    if (g_pill_frame[k] != g_frame) { g_pill_frame[k] = g_frame; g_npill[k] = 0; }
+    for (int i = 0; i < g_npill[k]; i++) {
+        float *p = g_pill[k][i];
+        if (fabsf(p[1] - y0) < 1 && fabsf(p[3] - y1) < 1 && x0 <= p[2] + 1 && x1 >= p[0] - 1) {
+            p[0] = fminf(p[0], x0); p[2] = fmaxf(p[2], x1); return;
+        }
+    }
+    if (g_npill[k] < NPILL) { float *p = g_pill[k][g_npill[k]++]; p[0] = x0; p[1] = y0; p[2] = x1; p[3] = y1; }
+}
+/* the right end of the pill a label at (x, its baseline bl) sits in, for its letters (inside the pill's rounded end),
+ * or 0: none */
+static float pill_right(float x, float bl) {
+    for (int f = 0; f < 2; f++) {
+        int k = (g_frame - f) & 1;
+        if (g_pill_frame[k] != g_frame - f) continue;
+        for (int i = 0; i < g_npill[k]; i++) {
+            const float *p = g_pill[k][i];
+            if (x >= p[0] - 1 && x <= p[2] && bl >= p[1] && bl <= p[3] + 2) return p[2] - 0.3f * (p[3] - p[1]);
+        }
+    }
+    return 0;
+}
 /* a menu run's letters are s (spaces aside) */
 static int run_says(int n, const char *s) {
     for (int i = 0; i < n; i++, s++) if (!*s || g_run[i].g < 0 || g_gl[g_run[i].g].cp != (unsigned char)*s) return 0;
@@ -1750,6 +1780,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (!sqex && G0->set != SET_INFO) room *= 1.15f;   /* the font's spacing may grow a label a little (not the
                                                           * character list's information: as wide as the game's) */
             if (edge > 0 && gl + room > edge) room = fmaxf(edge - gl, 1);
+            /* (and in a button, never past its end: the 15% may only go as far as the pill does) */
+            float pr = !sqex && g_canvas_pass && G0->set != SET_TITLE ? pill_right(gl, base) : 0;
+            if (pr > gl + 4 && gl + room > pr) room = fmaxf(pr - gl, gr - gl);
             if (natural > room && natural > 0) {
                 /* too wide for its room: the added space between letters gives way first (letters keep their
                  * shape); only if the font's own spacing does not fit are the letters narrowed */
@@ -3715,6 +3748,13 @@ game:
      * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
      * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
     vtx_t sh[4];
+    if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
+        if (((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10 && (c >> 24) >= 0x40) {
+            float d = 2.0f * (q[2].y - q[0].y) / 16.0f;
+            note_pill(q[0].x - d, q[0].y - d, q[1].x - d, q[2].y - d);
+        }
+    }
     if (clamp && g_pill_under && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         DWORD c = q[0].c;

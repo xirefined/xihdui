@@ -25,7 +25,7 @@ K = 3840 / 1010                                   # (menu canvas units to the 4K
 CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspacing', 'labelspacing': 'labelspacing',
        'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'barstyle': 'barstyle', 'cursorstyle': 'cursorstyle',
        'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
-       'netfade': 'netfade', 'netdist': 'netdist'}
+       'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace'}
 
 def user_settings(cfg):
     """the player's settings as replay arguments, and the ones the replayer cannot take (not covered)"""
