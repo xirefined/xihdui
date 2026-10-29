@@ -74,6 +74,8 @@ ffi.cdef[[
     int hdui_fontdump(const char* path);
     int hdui_harvest(const char* path, const char* dir);
     int hdui_harvested(void);
+    typedef struct { long left, top, right, bottom; } XH_RECT;
+    int __stdcall GetClientRect(void* hwnd, XH_RECT* r);
 ]]
 
 local lib = nil;
@@ -167,6 +169,28 @@ local function remove_old_dlls()
             if (v ~= addon.version) then os.remove(('%s\\xihdui-%s.dll'):fmt(dir, v)); end
         end
     end
+end
+
+-- The UI scale, in plain sentences (the settings window's General page): the game lays its menus out at Ashita's menu
+-- resolution (its boot file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over
+-- the menus'. The game takes it once, as it starts: it is shown here, not changed (it cannot be while the game runs).
+local user32 = nil;
+local function uiscale()
+    if (lib == nil) then return { 'Shown once xihdui is running.' }; end
+    local c = ffi.new('double[24]'); lib.hdui_canvas_stats(c);
+    if (c[2] ~= 1 or c[3] <= 0) then return { 'Shown once the game has drawn its menus.' }; end
+    local w, h = 0, 0;
+    if (user32 == nil) then local ok, u = pcall(ffi.load, 'user32'); user32 = ok and u or false; end
+    if (user32) then
+        local ok, hwnd = pcall(function () return AshitaCore:GetProperties():GetFinalFantasyHwnd(); end);
+        local r = ffi.new('XH_RECT');
+        if (ok and hwnd ~= nil and user32.GetClientRect(ffi.cast('void*', hwnd), r) ~= 0) then w, h = r.right - r.left, r.bottom - r.top; end
+    end
+    if (w <= 0) then
+        return { ('The menus are laid out at %dx%d.'):fmt(c[3], c[4]), 'The window\'s size could not be read, so the scale is not shown.' };
+    end
+    return { ('UI scale %.2f: the menus are laid out at %dx%d and stretched to the %dx%d window.'):fmt(w / c[3], c[3], c[4], w, h),
+             'It is set in your Ashita boot file (the menu resolution, 0037 and 0038; smaller numbers, bigger menus) and takes effect the next time the game starts: the game cannot change it while it runs.' };
 end
 
 -- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
@@ -382,6 +406,7 @@ local function run(args)
         ui.open[1] = not ui.open[1];
     elseif (cmd == 'status') then
         for _, line in ipairs(status()) do say(line); end
+        say(uiscale()[1]);
         for _, line in ipairs(core.summary()) do say(line); end
     elseif (cmd == 'help') then
         help();
@@ -488,7 +513,7 @@ local function remote()
     if (out) then out:close(); end
 end
 
-local ui_env = { core = core, save = save, status = status, version = addon.version };   -- made once, not every frame
+local ui_env = { core = core, save = save, status = status, uiscale = uiscale, version = addon.version };   -- made once, not every frame
 ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn by the DLL only when something changed)
     if (lib == nil) then return nil; end
     local p = lib.hdui_preview(text, w, h);
