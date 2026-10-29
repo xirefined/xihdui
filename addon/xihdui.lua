@@ -300,7 +300,14 @@ end
 ashita.events.register('load', 'load_cb', function ()
     step('load'); remove_old_dlls(); step('old DLLs removed');
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
-    if (not ok) then warn(('xihdui could not start: %s could not be loaded (%s).'):fmt(dllname, tostring(l))); return; end
+    if (not ok) then
+        if (not exists(dir .. '\\' .. dllname)) then   -- (most often a zip extracted in part, or an old DLL left over)
+            warn(('xihdui could not start: %s is not in %s. Extract the whole release zip over the addon folder (the DLL goes beside xihdui.lua), then /addon reload xihdui.'):fmt(dllname, dir));
+        else
+            warn(('xihdui could not start: %s is there but Windows would not load it (%s). If your antivirus quarantined or blocked it, allow it, then /addon reload xihdui.'):fmt(dllname, tostring(l)));
+        end
+        return;
+    end
     step('DLL loaded; installing');
     -- the HD files are made on this PC (build.cmd): without them xihdui changes nothing
     if (not exists(dir .. '\\hdui_sheet.bin') or not exists(dir .. '\\hdui_glyphs.bin')) then
