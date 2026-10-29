@@ -26,7 +26,7 @@ CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspa
        'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'barstyle': 'barstyle', 'cursorstyle': 'cursorstyle',
        'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
        'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace', 'size': 'size', 'dmgsize': 'dmgsize',
-       'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed'}
+       'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed', 'namemode': 'namemode', 'top': 'top'}
 HINTS = ('prompts', 'promptstyle', 'promptbutton', 'promptkey', 'viewhint')   # (passed together: prompt= and viewhint=)
 
 def user_settings(cfg):

@@ -191,7 +191,8 @@ static void net_frame(void) {                    /* at Present: this frame's ext
     g_net_l = 1e9f; g_net_r = 0; g_net_t = 1e9f; g_net_b = -1e9f;
 }
 static UINT g_bb_w;                        /* back buffer width */
-static int g_on_swap = 1, g_on_top = 0, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top */
+static int g_on_swap = 1, g_on_top = 1, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top
+                                                          * (1, as the addon's default "2": a replay with no settings is the addon's) */
 /* g_active 0: hdui does nothing (every hook straight through to the game's device, the canvas off): the game as if
  * hdui were not loaded. g_hdart 0: none of hdui's art (no replacement textures, no HD letters: the game's own text,
  * where the game puts it, its big font untouched); what is not art stays (the menu canvas, the Help line's scroll,

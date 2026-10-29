@@ -4,7 +4,7 @@
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size and dmgsize (numbers),
- * shape (true|game), netarrows (on|off), winspeed (a number), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
+ * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
@@ -290,6 +290,11 @@ int main(int argc, char **argv) {
         if (winspeed && !strcmp(k, "winspeed")) winspeed((float)atof(v));
         void (*viewhint)(int, int) = (void *)GetProcAddress(m, "hdui_viewhint");
         if (viewhint && !strcmp(k, "viewhint")) { int on = 1, pad = 0; sscanf(v, "%d,%d", &on, &pad); viewhint(on, pad); }   /* on,pad */
+        /* names shown: none hides them all; the other modes need the game's entities (who is a player), so all */
+        void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "hdui_hidenames");
+        if (hidenames && !strcmp(k, "namemode")) hidenames(!strcmp(v, "none"), "");
+        void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "hdui_config");   /* names near walls, as the addon */
+        if (config && !strcmp(k, "top")) { if (!strcmp(v, "off")) config(-1, 0, -1, -1); else if (!strcmp(v, "all")) config(-1, 2, -1, -1); else config(-1, 1, -1, (float)atof(v)); }
         void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
         void (*barstyle)(int) = (void *)GetProcAddress(m, "hdui_barstyle");
