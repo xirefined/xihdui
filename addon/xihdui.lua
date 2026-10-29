@@ -19,7 +19,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.14.10';
+addon.version   = '0.14.11';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -54,6 +54,7 @@ ffi.cdef[[
     int hdui_bigfont(const char* path);
     void hdui_winspeed(float k);
     int hdui_old_copies(void);
+    int hdui_older_refused(void);
     void hdui_macronames(int on);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
@@ -257,6 +258,7 @@ end
 -- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
 -- it ends it writes hdui_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
 local building = false;
+local older_told = 0;                      -- times an older copy was switched off, told of
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
 local function start_build()
     if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
@@ -285,6 +287,12 @@ local function build_check()
             harvest_told = n;
             say(('xihdui saved %d of the game\'s textures it can only get while the game runs; /xh build makes their HD versions.'):fmt(n));
         end
+    end
+    -- an older copy loaded beside this one (the old hdui addon) tried to turn it off: it was turned off instead
+    local refused = lib ~= nil and tonumber(lib.hdui_older_refused()) or 0;
+    if (refused > older_told) then
+        older_told = refused;
+        warn('The old hdui addon is loaded beside xihdui; xihdui switched it off. Type /addon unload hdui (xihdui replaces it).');
     end
 end
 

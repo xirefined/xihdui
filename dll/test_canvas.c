@@ -25,8 +25,9 @@ typedef struct { float x, y, z, rhw; DWORD c; float u, v; } vtx_t;
 
 static IDirect3DDevice8 *dev;
 static IDirect3DTexture8 *canvas, *stripes;
-static IDirect3DTexture8 *effect;  /* a square render target the game draws a full-screen effect from (Port Bastok's
-                                    * 256x256), before the menus: never taken for the canvas */
+/* render targets the game draws full-screen effects from before the menus, every frame: a square one (Port Bastok's
+ * 256x256) and a larger one (1920x1080, after a login); neither is the canvas, which is composited last */
+static IDirect3DTexture8 *effect, *effect2;
 static IDirect3DSurface8 *cs, *bb, *bbz;
 static IDirect3DVertexBuffer8 *vb;
 static IDirect3DIndexBuffer8 *ib;
@@ -47,11 +48,13 @@ static void make_canvas(void) {
     IDirect3DDevice8_CreateTexture(dev, CW, CH, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &canvas);
     IDirect3DTexture8_GetSurfaceLevel(canvas, 0, &cs);
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &effect);
+    IDirect3DDevice8_CreateTexture(dev, 1920, 1080, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &effect2);
 }
 static void free_canvas(void) {
     IDirect3DDevice8_SetTexture(dev, 0, NULL);
     IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;
     if (effect) { IDirect3DTexture8_Release(effect); effect = NULL; }
+    if (effect2) { IDirect3DTexture8_Release(effect2); effect2 = NULL; }
 }
 
 static void frame(void) {
@@ -59,9 +62,10 @@ static void frame(void) {
     IDirect3DDevice8_SetRenderTarget(dev, bb, bbz);
     IDirect3DDevice8_BeginScene(dev);
     IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xff202020, 1, 0);
-    /* the effect: drawn over the whole screen, adding nothing (its target is cleared black, drawn added) */
-    if (effect) {
-        IDirect3DSurface8 *es = NULL; IDirect3DTexture8_GetSurfaceLevel(effect, 0, &es);
+    /* the effects: each drawn over the whole screen, adding nothing (its target is cleared black, drawn added) */
+    IDirect3DTexture8 *fx[2] = { effect2, effect };
+    for (int i = 0; i < 2; i++) if (fx[i]) {
+        IDirect3DSurface8 *es = NULL; IDirect3DTexture8_GetSurfaceLevel(fx[i], 0, &es);
         IDirect3DDevice8_SetRenderTarget(dev, es, NULL);
         IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0x00000000, 1, 0);
         IDirect3DSurface8_Release(es);
@@ -71,7 +75,7 @@ static void frame(void) {
         IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, TRUE);
         IDirect3DDevice8_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_ONE);
         IDirect3DDevice8_SetRenderState(dev, D3DRS_DESTBLEND, D3DBLEND_ONE);
-        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)effect);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)fx[i]);
         IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
         IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         quad(q, -0.5f, -0.5f, BW - 0.5f, BH - 0.5f, 0xffffffff);
@@ -400,6 +404,7 @@ int main(int argc, char **argv) {
         IDirect3DDevice8_DeleteStateBlock(dev, tok);
         IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); cs = NULL; canvas = NULL;   /* (no unbind first) */
         if (effect) { IDirect3DTexture8_Release(effect); effect = NULL; }
+        if (effect2) { IDirect3DTexture8_Release(effect2); effect2 = NULL; }
         IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(bbz);
         pp = pp0;
         hr = IDirect3DDevice8_Reset(dev, &pp);

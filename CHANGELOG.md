@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.11 (2026-10-29)
+
+- The old hdui addon loaded beside xihdui (`/addon load hdui`) no longer switches xihdui off: an older copy turns
+  every other copy off as it installs, and xihdui then did nothing but the old one's names (no HD menus, no distance,
+  no Network window options). Asked off by an older copy, xihdui stays on and switches that one off, and says in the
+  chat log to unload it. Tested (`test.exe`: an older copy loaded after).
+- The menu canvas is the render target the game draws over the whole screen last in a frame, three frames running:
+  a full-screen effect from a larger target (1920x1080, after a login) had stayed the canvas for good under 0.14.5's
+  "a larger one replaces it", and the menus lost HD until xihdui was reloaded.
+
 ## 0.14.10 (2026-10-29)
 
 From a review of the whole suite:

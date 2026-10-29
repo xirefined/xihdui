@@ -4214,9 +4214,39 @@ EXPORT void *hdui_debug_bound(DWORD stage) {
 /* the menu canvas at 4x on / off (takes effect at the next Present) */
 EXPORT void hdui_canvas(int on) { g_canvas_on = on ? 1 : 0; if (g_active) hdui_canvas_enable(g_canvas_on); }
 
+/* a copy's version from its file name (xihdui-<v>.dll, or hdui-<v>.dll before 0.13): 1 if read */
+static int mod_version(HMODULE m, int v[3]) {
+    char p[MAX_PATH];
+    if (!m || !GetModuleFileNameA(m, p, sizeof p)) return 0;
+    const char *n = strrchr(p, '\\'); n = n ? n + 1 : p;
+    if (!_strnicmp(n, "xi", 2)) n += 2;
+    return sscanf(n, "hdui-%d.%d.%d", &v[0], &v[1], &v[2]) == 3 || sscanf(n, "HDUI-%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
+}
+static int g_older_refused;                      /* an older copy loaded later tried to turn this one off (times) */
+/* An older copy loaded after this one (the old hdui addon, loaded beside xihdui) turns every other copy off as it
+ * installs: this one would go off and the old one draw. Asked off by an older copy, this one stays on and turns that
+ * one off instead. */
+static int refuse_older(void *ret) {
+    HMODULE self = NULL, caller = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)refuse_older, &self);
+    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)ret, &caller) ||
+        caller == self) return 0;
+    int a[3], b[3];
+    if (!mod_version(caller, a) || !mod_version(self, b)) return 0;
+    int older = a[0] != b[0] ? a[0] < b[0] : a[1] != b[1] ? a[1] < b[1] : a[2] < b[2];
+    if (!older) return 0;
+    void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(caller, "hdui_active");
+    if (act) act(0);
+    g_older_refused++;
+    return 1;
+}
+/* times an older copy, loaded later, was turned off for trying to turn this one off (the addon says so) */
+EXPORT int hdui_older_refused(void) { return g_older_refused; }
+
 /* hdui on (1) or doing nothing (0: every hook straight through, the canvas off, the game's own texture back on stage
  * 0: the game as if hdui were not loaded). Called between frames (from the addon). */
 EXPORT void hdui_active(int on) {
+    if (!on && g_dev && refuse_older(__builtin_return_address(0))) return;
     on = on ? 1 : 0;
     if (on == g_active) return;
     if (!on) {

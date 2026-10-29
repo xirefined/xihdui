@@ -711,6 +711,30 @@ int main(int argc, char **argv) {
             active1(1);
         }
     }
+    /* an OLDER copy loaded after this one (the old hdui addon loaded beside xihdui): it tries to turn this one off as
+     * it installs; this one stays on and turns it off instead */
+    {
+        char tmp[MAX_PATH], old[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
+        snprintf(old, sizeof old, "%shdui-0.0.1.dll", tmp);
+        CHECK(install(dev, argv[2], argv[3]) == 0, "this copy installed");
+        HMODULE m3 = CopyFileA(argv[1], old, FALSE) ? LoadLibraryA(old) : NULL;
+        CHECK(m3 && m3 != m, "an older copy (hdui-0.0.1.dll) loaded after it");
+        if (m3 && m3 != m) {
+            int (*install3)(void *, const char *, const char *) = (void *)GetProcAddress(m3, "hdui_install");
+            int (*uninstall3)(void) = (void *)GetProcAddress(m3, "hdui_uninstall");
+            int (*refused)(void) = (void *)GetProcAddress(m, "hdui_older_refused");
+            int r0 = refused ? refused() : -1;
+            CHECK(install3(dev, argv[2], argv[3]) == 0, "the older copy installed over it");
+            CHECK(refused && refused() == r0 + 1, "this copy refused to be turned off by it (%d)", refused ? refused() - r0 : -1);
+            double a0[24], a1[24]; stats(a0);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            stats(a1);
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL && a1[1] > a0[1], "this copy still swaps the sheet");
+            CHECK(uninstall3() == 0 && uninstall() == 0, "both uninstall");
+            CHECK(vt[61] == setTex && vt[15] == present, "vtable restored");
+        }
+    }
 
 
     /* broken files are refused, and a good install still works after */

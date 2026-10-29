@@ -297,27 +297,43 @@ static int covers_screen(const uint8_t *v, UINT n, UINT stride) {
  * texture may be the composite in the next draw. */
 static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];   /* (cleared at Reset: the sizes are the back buffer's) */
 static int negi;
+/* The canvas: the render target the game draws over the whole screen LAST in a frame (its menus go over everything,
+ * scene effects included). A full-screen effect drawn from a target before the menus, square (256x256 in Port
+ * Bastok) or not (1920x1080, seen after a login), is never it: the canvas is the last target composited, three frames
+ * running (with none yet, the first frame's last). */
+static IDirect3DBaseTexture8 *g_last_comp; static D3DSURFACE_DESC g_last_desc;   /* this frame's last composite */
+static IDirect3DBaseTexture8 *g_pend; static D3DSURFACE_DESC g_pend_desc; static int g_pend_n;
+static void adopt(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
+    /* (in place of another: the stages still showing its shadow get what the game bound) */
+    for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) { ORIG(SetTex_t, SetTexture, self, s, g_game_tex[s]); g_subst[s] = 0; }
+    forget_canvas();
+    g_canvas_tex = (IDirect3DTexture8 *)t; IDirect3DTexture8_AddRef(g_canvas_tex);
+    g_cw = d->Width; g_ch = d->Height; g_cfmt = d->Format;
+    memset(neg, 0, sizeof neg); g_pend = NULL; g_pend_n = 0;
+    LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d->Width, d->Height, (int)d->Format);
+}
+/* a full-screen draw from texture t onto the back buffer: noted as this frame's last composite if t could be the
+ * canvas (a render target, smaller than the screen, not square) */
 static void detect(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stride) {
     if (!covers_screen(v, n, stride)) return;    /* (first: it is cheap, and most draws here are names' letters) */
+    if (t == (IDirect3DBaseTexture8 *)g_canvas_tex) { g_last_comp = t; return; }
     D3DSURFACE_DESC d;
     if (IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return;
     for (int i = 0; i < 16; i++) if (neg[i].t == t && neg[i].w == d.Width && neg[i].h == d.Height && neg[i].usage == d.Usage) return;
-    /* (a full-screen effect the game draws from a square target, 256x256 in Port Bastok, is not the canvas: the menus'
-     * size is never square. One smaller than the canvas found is not it either.) */
-    if (g_canvas_tex && (t == (IDirect3DBaseTexture8 *)g_canvas_tex || d.Width * d.Height <= g_cw * g_ch)) return;
     if (!(d.Usage & D3DUSAGE_RENDERTARGET) || d.Width < 64 || d.Height < 64 || d.Width > g_bb_w || d.Height > g_bb_h ||
         (d.Width == g_bb_w && d.Height == g_bb_h) || d.Width == d.Height) {
         int k = negi++ & 15;
         neg[k].t = t; neg[k].w = d.Width; neg[k].h = d.Height; neg[k].usage = d.Usage;
         return;
     }
-    /* (a larger one in place of the canvas found: the stages still showing its shadow get what the game bound) */
-    for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) { ORIG(SetTex_t, SetTexture, self, s, g_game_tex[s]); g_subst[s] = 0; }
-    forget_canvas();
-    g_canvas_tex = (IDirect3DTexture8 *)t; IDirect3DTexture8_AddRef(g_canvas_tex);
-    g_cw = d.Width; g_ch = d.Height; g_cfmt = d.Format;
-    memset(neg, 0, sizeof neg);
-    LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d.Width, d.Height, (int)d.Format);
+    g_last_comp = t; g_last_desc = d;
+}
+/* at Present: another target the last composited three frames running is the canvas */
+static void detect_frame(IDirect3DDevice8 *self) {
+    IDirect3DBaseTexture8 *t = g_last_comp; g_last_comp = NULL;
+    if (!t || t == (IDirect3DBaseTexture8 *)g_canvas_tex) { g_pend = NULL; g_pend_n = 0; return; }
+    if (t != g_pend) { g_pend = t; g_pend_desc = g_last_desc; g_pend_n = 0; }
+    if (++g_pend_n >= 3 || !g_canvas_tex) adopt(self, g_pend, &g_pend_desc);   /* (none yet: the first frame's last) */
 }
 
 /* --- hooks ------------------------------------------------------------------------------------------------------- */
@@ -498,7 +514,7 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_rt_bb && g_game_tex[0] && nv && nv <= 6 && stride >= 16 && pt != D3DPT_POINTLIST && pt != D3DPT_LINELIST && pt != D3DPT_LINESTRIP) {
         DWORD fvf = cur_fvf(self);
         if (is_rhw(fvf)) {
-            if (g_game_tex[0] != (IDirect3DBaseTexture8 *)g_canvas_tex) detect(self, g_game_tex[0], data, nv, stride);   /* (or a larger one: see detect) */
+            detect(self, g_game_tex[0], data, nv, stride);   /* (this frame's last composite: see detect) */
             if (g_game_tex[0] == (IDirect3DBaseTexture8 *)g_canvas_tex) {
                 st_composites++;
                 LOG("f%u composite from the %s prim %d count %u", g_frame, g_subst[0] ? "shadow" : "canvas", (int)pt, count);
@@ -652,7 +668,7 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     drop_shadow();
     forget_canvas(); g_cw = g_ch = 0;   /* before Reset: it is the game's to release */
     memset(g_game_tex, 0, sizeof g_game_tex);
-    memset(neg, 0, sizeof neg);
+    memset(neg, 0, sizeof neg); g_last_comp = g_pend = NULL; g_pend_n = 0;
     hold_z(NULL); g_rt_bb = 1;
     st_resets++;
     static void *snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
@@ -730,6 +746,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
             if (!g_on_req) { unbind_ours(self, 1); g_ready = 0; }
             g_on = g_on_req;
         }
+        detect_frame(self);
         canvas_tidy();
         if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
         else LOG("---- f%u Present\n", g_frame);
