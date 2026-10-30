@@ -34,6 +34,7 @@ local imgui = require 'imgui';
 local core  = require 'hdui_core';
 local ui    = require 'hdui_ui';
 local update = require 'xiupdate';
+local report = require 'xireport';   -- (the suite's /xh report: what an issue needs, on the clipboard)
 
 ffi.cdef[[
     int hdui_install(void* dev, const char* atlas, const char* glyphs);
@@ -91,7 +92,7 @@ core.dir = dir;
 -- messages go to the chat log, and to the remote log while a remote command runs (see remote below)
 local sink = nil;
 local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); if (sink) then sink[#sink + 1] = msg; end end
-local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end end
+local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end report.note(msg); end
 local function save() core.save(cfgpath); end
 
 -- The game's gamepad settings (the registry: FFXI's own config tool writes them; read only): which button is bound to
@@ -387,6 +388,7 @@ local function help()
     say('/xh uiscale [n]: the UI scale; with a number (1 or more, bigger is bigger menus), saved in your Ashita boot file for the next start');
     say('/xh build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui');
     say('/xh update [on | off | now]: the check for a newer xihdui on GitHub (once a day; it only tells you, nothing is downloaded)');
+    say('/xh report: what a bug report needs (versions, your graphics setup, xihdui\'s state; no paths or names), copied to the clipboard and saved to report.txt, to paste into an issue');
     say('/xh capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
         say(('/xh %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
@@ -402,6 +404,20 @@ local function built_version()
     local v = (f:read('*l') or ''):match('^version%s+(%S+)');
     f:close();
     return v;
+end
+
+-- /xh report's own lines: /xh status, the settings, and what built the HD files (each font by its file's name only)
+local function report_lines()
+    local lines = {};
+    for _, part in ipairs({ status, function () return { uiscale()[1] }; end, core.summary }) do
+        local ok, got = pcall(part);
+        for _, l in ipairs(ok and got or { '? ' .. tostring(got) }) do lines[#lines + 1] = l; end
+    end
+    local f = io.open(dir .. '\\hdui_build.txt', 'r');
+    if (f == nil) then lines[#lines + 1] = 'HD files: not built (hdui_build.txt missing)'; return lines; end
+    for l in f:lines() do lines[#lines + 1] = 'build: ' .. l:gsub('%a:[\\/].*[\\/]', ''); end
+    f:close();
+    return lines;
 end
 
 -- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
@@ -521,11 +537,34 @@ ashita.events.register('unload', 'unload_cb', function ()
 end);
 
 
+-- A capture's size and what it holds, said once it is written: a GitHub issue takes files up to 25 MB, and a capture
+-- holds everything on screen (text.txt as plain text: the chat log, names), so it is for sharing with care.
+local capture_wait = nil;
+local function folder_size(d)
+    local total = 0;
+    for _, sub in ipairs({ '', '\\tex' }) do
+        local ok, files = pcall(ashita.fs.get_dir, d .. sub, '.*', true);
+        for _, name in ipairs(ok and type(files) == 'table' and files or {}) do
+            local f = io.open(d .. sub .. '\\' .. name, 'rb');
+            if (f ~= nil) then total = total + (f:seek('end') or 0); f:close(); end
+        end
+    end
+    return total;
+end
+local function capture_done(d)
+    local mb = folder_size(d) / (1024 * 1024);
+    say(('The capture is written: %s, %.0f MB.'):fmt(d:match('[^\\]+$') or d, mb));
+    say(mb > 24 and 'For an issue: zip the folder; if the zip is over 25 MB (GitHub\'s limit), share it by a link (Google Drive, OneDrive, Dropbox) instead.'
+        or 'For an issue: zip the folder and drop the zip into the issue.');
+    print(chat.header(addon.name):append(chat.error('A capture holds everything that was on screen: the chat log and names, your character\'s too (text.txt has them as plain text, and the replay shows them). Look before you share it; if it shows anything private, send the link to the developer only, or capture again with the chat log closed.')));
+end
+
 -- /xh <cmd> [value]: args as from the command line (args[1] is '/xh')
 local function run(args)
     local cmd, value = (args[2] or ''):lower(), args[3];
     if (update.command({ cmd, args[3] and args[3]:lower() }, say)) then return; end
     if (cmd == 'build') then start_build(); return; end   -- (works when xihdui could not start: nothing built yet)
+    if (cmd == 'report') then say(report.run({ name = 'xihdui', version = addon.version, dir = dir, lines = report_lines() })); return; end
     if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
@@ -569,6 +608,7 @@ local function run(args)
         local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation
         if (lib.hdui_capture(p, n) == 0) then
             say(('Recording everything the game draws in the next %s to %s (and the text it reads to text.txt beside it).'):fmt(n == 1 and 'frame' or n .. ' frames', p));
+            capture_wait = { dir = p:match('^(.*)\\'), frames = n + 30 };   -- (its size said once it is written)
         else warn(('Could not open %s.'):fmt(p)); end
     elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /xh helplog off
         if (value == 'off') then lib.hdui_helplog(nil); say('Help line log stopped.');
@@ -670,4 +710,8 @@ ashita.events.register('d3d_present', 'present_cb', function ()
     end
     remote_tick = remote_tick + 1;
     if (remote_tick >= 30) then remote_tick = 0; remote(); build_check(); end
+    if (capture_wait ~= nil) then
+        capture_wait.frames = capture_wait.frames - 1;
+        if (capture_wait.frames <= 0) then local d = capture_wait.dir; capture_wait = nil; capture_done(d); end
+    end
 end);

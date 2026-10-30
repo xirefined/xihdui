@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `/xh report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions (xihdui,
+  Ashita, the game's build, Windows or Wine), the CPU, which Direct3D 8 the game runs on, the suite's DLLs loaded,
+  `/xh status`, the settings and the fonts the HD files were built with, xihdui's last warnings and Ashita's last
+  logged errors. No paths and no names: they are taken out (xireport.lua, the same in every addon of the suite).
+- `/xh capture` says the capture's size once it is written, how to share it (a zip, or a link over GitHub's 25 MB),
+  and that it holds everything on screen, chat and names too.
+- GitHub issues open on a form asking for the report, what happened, what was expected and how to make it happen.
+
 ## 0.14.29 (2026-10-30)
 
 - The Job Mastery stars over names can be hidden (Names tab, or `/xh stars off`). They stay shown by default, as in
