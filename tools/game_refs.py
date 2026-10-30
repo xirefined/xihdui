@@ -20,6 +20,7 @@ DAT_REFS = {
     'at_close':    ('119/51', 'menu    markred ', 12065096356088206351),
     'markblue':    ('119/51', 'menu    markblue', 10130031712844415377),
     'itemslot':    ('119/51', 'menu    itemslot', 11908965127457782897),
+    'ustatshd':    ('119/51', 'menu    ustatshd', 3920627953511576811),
     'cursor':      ('119/51', 'anc     anc     ', 17923825185101281732),
     'maparrow':    ('119/51', 'anc     btwait  ', 16555941815426111304),
     'bars':        ('119/51', 'menu    gauge   ', 15055646737949494952),

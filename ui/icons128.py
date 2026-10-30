@@ -56,6 +56,8 @@ if __name__ == '__main__':
     hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
     sys.path.insert(0, here)
     from hud import sphere_ball
+    from gm_sign import sign
+    hd[32 * K:48 * K, 16 * K:32 * K] = sign(p[32:48, 16:32], 16 * K)   # (the GM sign: drawn again, Times New Roman Bold)
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

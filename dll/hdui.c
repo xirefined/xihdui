@@ -3113,9 +3113,31 @@ static const vtx_t *sel_box(const vtx_t *q) {
     return moved;
 }
 
+/* "Downloading data…"'s four marks (the title sheet's texels 73-113, rows 1-16, drawn mirrored, widest first): the
+ * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
+ * so at TrueFPS's 120 a second they ran twice as fast as at the game's 60. Dimmed here by the clock instead: the same
+ * twenty-step cycle at 60 steps a second. */
+static const vtx_t *dl_marks(const vtx_t *q) {
+    static vtx_t paced[4];
+    float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+    if (q[0].u <= q[1].u || fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
+    static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the last drawn first) */
+    int mark = -1;
+    for (int i = 0; i < 4; i++) if (fabsf(u0 - starts[i]) < 0.05f) mark = i;
+    if (mark < 0) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 256 || td.Height != 256) return q;
+    int step = (int)((int64_t)(now_ms() * 60 / 1000) % 20);
+    DWORD rgb = step / 4 == mark ? 0x616161 : 0x808080;
+    memcpy(paced, q, sizeof paced);
+    for (int i = 0; i < 4; i++) paced[i].c = (paced[i].c & 0xff000000) | rgb;
+    return paced;
+}
+
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
-        data = sel_box(target_grow(self, data));
+        data = dl_marks(sel_box(target_grow(self, data)));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;

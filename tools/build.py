@@ -318,8 +318,11 @@ def run(a):
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += [ref('token'), token]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', 'hud.py')])   # (its balls: hud's sphere)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')])   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
+    if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign drawn again
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
+        pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
         pairs += ['text5:' + ref('titlelabels'), U('titlelabels')]
