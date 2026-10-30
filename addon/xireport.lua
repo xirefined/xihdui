@@ -4,7 +4,8 @@
 * xirange, imguiscale); each addon has its own Lua state, so the copies never meet. Nothing is sent anywhere.
 *
 * It says: the addon's version and its own lines (its status), Ashita's version, the game's build, Windows' (or Wine's)
-* version, the CPU, which Direct3D 8 the game runs on (and what that loaded), which of the suite's DLLs are loaded,
+* version, the CPU, which Direct3D 8 the game runs on (and what that loaded), which of the suite's DLLs are loaded
+* and which addons Ashita has loaded,
 * the addon's last warnings, and the last errors in Ashita's log. No paths, no Windows user name, no character name:
 * every line is scrubbed of them before it is written (a path becomes <path>, your name <you>).
 *
@@ -44,6 +45,27 @@ function M.note(msg)
     if (#notes > NOTES) then table.remove(notes, 1); end
 end
 function M.notes() return notes; end
+
+-- An addon's settings as lines ('size = 120'), sorted: plain values only, tables (colours, positions) as their
+-- values in braces, one level deep.
+function M.settings(t)
+    local out = {};
+    local function plain(v) return type(v) == 'string' and ('%q'):format(v) or tostring(v); end
+    for k, v in pairs(t or {}) do
+        if (type(v) == 'table') then
+            local parts = {};
+            for i, x in ipairs(v) do parts[i] = type(x) == 'table' and '{...}' or plain(x); end
+            local n = 0;
+            for _ in pairs(v) do n = n + 1; end
+            out[#out + 1] = n > #parts and ('%s = { %d entries }'):format(tostring(k), n)   -- (keyed: zones, say)
+                or ('%s = { %s }'):format(tostring(k), table.concat(parts, ', '));
+        elseif (type(v) ~= 'function' and type(v) ~= 'userdata' and type(v) ~= 'cdata') then
+            out[#out + 1] = ('%s = %s'):format(tostring(k), plain(v));
+        end
+    end
+    table.sort(out);
+    return out;
+end
 
 -- Takes out of a line what would say who or where you are: any path, the Windows user name, the character's name.
 function M.scrub(s, who)
@@ -113,7 +135,8 @@ local function cpu()
     local buf, n = ffi.new('char[128]'), ffi.new('uint32_t[1]', 128);
     local r = ffi.load('advapi32').RegGetValueA(ffi.cast('void*', 0x80000002), 'HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0',
         'ProcessorNameString', 2, nil, buf, n);
-    return r == 0 and (ffi.string(buf):gsub('^%s+', ''):gsub('%s+$', '')) or '?';
+    local name = r == 0 and (ffi.string(buf):gsub('^%s+', ''):gsub('%s+$', '')) or '';
+    return name ~= '' and name or '?';
 end
 
 -- Direct3D 8: Windows' own (in its system folder) or a replacement, with the replacement's own name and version.
@@ -155,6 +178,18 @@ local function suite()
     return #found > 0 and table.concat(found, ', ') or 'none';
 end
 
+-- The addons Ashita has loaded, by name (its addon manager counts from 0 or 1: both read, each name once).
+local function addons()
+    local am = AshitaCore:GetAddonManager();
+    local out, seen = {}, {};
+    for i = 0, am:Count() do
+        local n = am:Get(i);
+        if (type(n) == 'string' and n ~= '' and not seen[n:lower()]) then out[#out + 1] = n; seen[n:lower()] = true; end
+    end
+    table.sort(out, function (a, b) return a:lower() < b:lower(); end);
+    return #out > 0 and table.concat(out, ', ') or 'none listed';
+end
+
 -- The last error lines of Ashita's newest log (logs\MM_DD_YYYY HH.MM.SS.txt): where and what, without the time.
 local function ashita_errors(root)
     local logs = root .. '\\logs\\';
@@ -192,7 +227,7 @@ end
 -- The report's text, from what o gives and what the PC says (env: the PC's part, given by a test instead).
 function M.text(o, env)
     local lines = { ('%s %s'):format(o.name, o.version or '?') };
-    for _, k in ipairs({ 'ashita', 'game', 'windows', 'cpu', 'd3d8', 'suite' }) do
+    for _, k in ipairs({ 'ashita', 'game', 'windows', 'cpu', 'd3d8', 'suite', 'addons' }) do
         lines[#lines + 1] = ('%s: %s'):format(k, env[k] or '?');
     end
     lines[#lines + 1] = '';
@@ -212,7 +247,7 @@ function M.run(o)
     local root = try(function () return AshitaCore:GetInstallPath(); end);
     local env = {
         ashita = try(function () local v = file_version(module_path('Ashita.dll')); return v; end),
-        game = try(game), windows = try(windows), cpu = try(cpu), d3d8 = try(d3d8), suite = try(suite),
+        game = try(game), windows = try(windows), cpu = try(cpu), d3d8 = try(d3d8), suite = try(suite), addons = try(addons),
         notes = notes, errors = root ~= '?' and try(ashita_errors, (root:gsub('[\\/]$', ''))) or {},
     };
     if (type(env.errors) ~= 'table') then env.errors = {}; end

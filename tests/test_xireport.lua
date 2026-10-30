@@ -1,6 +1,6 @@
 -- Tests for xireport.lua (the suite's bug report): its text and what it takes out of it. The same file in every addon
 -- of the suite; run from tests\ with LuaJIT (the PC's part is given, so it runs anywhere).
-package.path = '../addon/?.lua;' .. (arg and arg[1] and ('../addon/' .. arg[1] .. '/?.lua;') or '') .. package.path
+package.path = '../addon/?.lua;../addon/ximap/?.lua;../addon/xirange/?.lua;../addon/imguiscale/?.lua;' .. package.path
 local report = require 'xireport'
 
 local fails = 0
@@ -20,12 +20,12 @@ check(s('a.b (x) [y] keega%', { user = 'a.b' }) == '<user> (x) [y] keega%', 'a n
 check(s('Kyhra', {}) == 'Kyhra', 'no names given: nothing taken')
 
 local env = { ashita = '4.3.2.1', game = 'FFXiMain.dll linked 2026-10-05 01:02 UTC, image 0x2c4000 bytes',
-              windows = '10.0 build 19045', cpu = 'Some CPU', d3d8 = 'a replacement: DXVK 2.7; d3d9', suite = 'xihdui-0.14.30.dll',
+              windows = '10.0 build 19045', cpu = 'Some CPU', d3d8 = 'a replacement: DXVK 2.7; d3d9', suite = 'xihdui-0.14.30.dll', addons = 'xihdui, ximap',
               notes = { '12:00:00 could not read C:\\Users\\keega\\x.dat' }, errors = {}, who = who }
 local text = report.text({ name = 'xitest', version = '1.2.3', lines = { 'on', 'target Kyhra' } }, env)
 check(text:sub(1, 13) == 'xitest 1.2.3\n', 'the first line: the addon and its version')
 for _, k in ipairs({ 'ashita: 4.3.2.1', 'game: FFXiMain.dll linked', 'windows: 10.0', 'cpu: Some CPU', 'd3d8: a replacement: DXVK 2.7',
-                     'suite: xihdui-0.14.30.dll', '-- xitest\non\ntarget <you>', 'could not read <path>',
+                     'suite: xihdui-0.14.30.dll', 'addons: xihdui, ximap','-- xitest\non\ntarget <you>', 'could not read <path>',
                      '-- the last errors in Ashita\'s log\nnone' }) do
     check(text:find(k, 1, true) ~= nil, 'the report holds ' .. k:gsub('\n', ' / '))
 end
@@ -33,6 +33,11 @@ check(not text:lower():find('keega', 1, true) and not text:lower():find('kyhra',
 check(text:sub(-1) == '\n', 'it ends with a line end')
 local missing = report.text({ name = 'xitest' }, {})
 check(missing:find('xitest ?', 1, true) == 1 and missing:find('ashita: ?', 1, true) ~= nil, 'what is not known says ?')
+
+-- settings(): sorted, plain values and lists, no functions
+local st = report.settings({ size = 120, on = true, title = 'Map', colour = { 1, 0.5, 0 }, f = print, zoom = { [230] = 2, [231] = 1 } })
+check(table.concat(st, '|') == 'colour = { 1, 0.5, 0 }|on = true|size = 120|title = "Map"|zoom = { 2 entries }', 'settings(): ' .. table.concat(st, '|'))
+check(#report.settings(nil) == 0, 'settings(nil): none')
 
 -- note(): the last ten kept, oldest first gone
 for i = 1, 12 do report.note('warning ' .. i); end
