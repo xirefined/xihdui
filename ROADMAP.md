@@ -15,16 +15,16 @@ is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fon
 - **Balls and icons**: the days' balls, the map's markers, the auto-translate brackets, the 128 and 256 icon sheets,
   the security token, the title screen's buttons and letters.
 - **Button hints**: "+ : Sort" and the character creator's "Change View" with a controller button or keyboard key.
+- **Item badges** (Aug, Alt, Rare, Ex, Tmp, both sheets): rendered balls with the game's letters drawn again.
+- **Metal end caps** for the bars, the party MP bar and the scroll bars' knob, from a rendered metal ball.
+- **The nations' crests**: HD from flag pictures the player supplies (docs/flags.md); none ship.
+- **UI scale**: a slider on the General page (and `/xh uiscale`), saved in Ashita's boot file for the next start.
+- **Update notice**: a chat line when a newer release is on GitHub (`/xh update`).
 
 ## Next
 
-- **Item badges** (Aug, Alt, Rare, Ex, Tmp, both sheets): rendered balls with the game's letters drawn again
-  printed on them, on branch `glass-badges`, waiting for approval.
-- **Metal end caps** for the bars and the scroll bars' knob, from a rendered metal ball: branch `metal-caps`,
-  waiting for review.
-- **The nations' crests**: HD from flag pictures the player supplies (docs/flags.md); none ship.
-- **UI scale**: shown on the General page and in `/xh status`. Changing it needs the game restarted (it is Ashita's
-  boot file's menu resolution); a setting that writes it for the next start is waiting for a decision.
+- The campaign map: not started.
+- Job Mastery stars: hiding them needs a capture showing how the game draws them.
 
 ## Parked
 
@@ -33,8 +33,6 @@ is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fon
 
 ## Known issues
 
-- The EXP-up status icon looks cut off on the menu canvas: a capture with it showing will say which texture and
-  quad draw it (tools\textures.py) and whether the canvas clips it.
 - Status icons (paused).
-- Job Mastery stars: hiding them needs a capture showing how the game draws them.
-- The campaign map: not started.
+- Not xihdui's (checked, the game draws them so): the EXP-up status icon's cut edges (the same with xihdui off), and
+  the character creator's race name drawn several times while it changes (the game's zoom-in, about 10 frames).
