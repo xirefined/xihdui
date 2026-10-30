@@ -74,9 +74,9 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 - Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2. Linux/Wine: untested; reports welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
-- Menus bigger or smaller: that's the game's UI scale, set by the menu resolution in your Ashita boot file (`0037`
-  and `0038`; smaller numbers, bigger menus), and it changes when the game next starts. `/xh status` shows the
-  current scale.
+- Menus bigger or smaller: the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's saved in your
+  Ashita boot file (its menu resolution, `0037` and `0038`; a copy of the file as it was is kept beside it, ending
+  `.xihdui-bak`) and takes effect the next time the game starts.
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
   in this order:
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`

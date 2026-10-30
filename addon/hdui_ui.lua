@@ -360,6 +360,22 @@ local function draw_presets(imgui, env)
     tip(imgui, 'Every setting back to xihdui\'s default.');
 end
 
+-- the UI scale for the next start: a slider (1, the menus at the window's size, up to the menus 640 wide) and a button
+-- that writes it to the boot file (env.uiscale_save); the slider starts at what the boot file has
+local function draw_uiscale(imgui, env)
+    local st = env.uiscale_state and env.uiscale_state();
+    if (st == nil) then return; end
+    if (st.file == nil) then note(imgui, 'Your Ashita boot file could not be found, so the scale cannot be changed here.'); return; end
+    local c = cell('uiscale_next', math.floor(st.next * 20 + 0.5) / 20);
+    local hi = math.max(1.0, math.floor(st.w / 640 * 20) / 20);
+    if (fslider(imgui, 'Next start##uiscale', c, 1.0, hi, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; end
+    tip(imgui, 'The UI scale the game starts with next time. Bigger is bigger menus. Your current one is ' .. ('%.2f'):format(st.now) .. '.');
+    imgui.SameLine();
+    if (imgui.Button('Save##uiscale')) then ui.last = env.uiscale_save(c[1]); end
+    tip(imgui, 'Writes it to ' .. (st.file:match('[^\\/]+$') or st.file) .. ' (its menu resolution, 0037 and 0038), after keeping a copy of the file as it was. It takes effect the next time the game starts.');
+    if (math.abs(st.next - st.now) > 0.01) then note(imgui, ('Saved for the next start: %.2f.'):format(st.next)); end
+end
+
 local function draw_tab(imgui, env, tb)
     note(imgui, tb.note);
     local core = env.core;
@@ -376,6 +392,7 @@ local function draw_tab(imgui, env, tb)
         if (sec.presets) then draw_presets(imgui, env);
         elseif (sec.info) then   -- (lines to read, not settings: env[sec.info] gives them)
             if (env[sec.info] ~= nil) then for _, line in ipairs(env[sec.info]()) do note(imgui, line); end end
+            if (sec.info == 'uiscale') then draw_uiscale(imgui, env); end
         else
             if (sec.note) then note(imgui, sec.note); end
             for _, k in ipairs(sec.keys) do
