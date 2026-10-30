@@ -1582,6 +1582,42 @@ typedef struct { DWORD c; unsigned frame; float base, game_l, game_r, our_r; } f
 #define NFOLLOW 64
 static follow_t g_follow[NFOLLOW];
 static unsigned g_followi;
+/* The software keyboard's accented letters: the game draws the letter, then its accent from a cell of its own, over
+ * it. Drawn here as the one precomposed character instead (à, é, ñ: the font's own, found by codepoint in set 7): the
+ * accent's quad is dropped and the letter before it noted (where it is), so its layout draws the precomposed glyph in
+ * the letter's place and at its scale. */
+static struct { float x, y; int gi; } g_comp[64]; static int g_ncomp;   /* (each key twice: its shadow and itself) */
+static int composed(int base_cp, int accent) {          /* accent: 0 grave, 1 acute, 2 circumflex, 3 diaeresis, 4 tilde */
+    static const char *bases = "aeiounc";
+    static const uint16_t table[7][5] = {
+        { 0xE0, 0xE1, 0xE2, 0xE4, 0xE3 }, { 0xE8, 0xE9, 0xEA, 0xEB, 0 }, { 0xEC, 0xED, 0xEE, 0xEF, 0 },
+        { 0xF2, 0xF3, 0xF4, 0xF6, 0xF5 }, { 0xF9, 0xFA, 0xFB, 0xFC, 0 }, { 0, 0, 0, 0, 0xF1 }, { 0, 0, 0, 0, 0 } };
+    if (base_cp == 0x131) base_cp = 'i';                    /* (the dotless i under ì í î ï) */
+    const char *p = base_cp > 0 && base_cp < 128 ? strchr(bases, base_cp) : NULL;
+    if (!p || accent < 0 || accent > 4) return -1;
+    int cp = table[p - bases][accent];
+    if (!cp) return -1;
+    static int16_t cache[0x100]; static int filled;
+    if (!filled) { for (int i = 0; i < 0x100; i++) cache[i] = -1; filled = 1; }
+    if (cache[cp] == -1) {
+        cache[cp] = -2;
+        for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == SET_MACRO && g_gl[i].cp == cp) { cache[cp] = (int16_t)i; break; }
+    }
+    return cache[cp] >= 0 ? cache[cp] : -1;
+}
+/* an accent's quad on the keyboard sheet (texels 212-244, rows 207-210): which accent, or -1. (Its coordinates may be
+ * in the label sheet's texels, twice the keyboard sheet's: set 7 is measured there) */
+static int accent_of(const vtx_t *q) {
+    float u0 = fminf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+    if (v0 > 300) { u0 *= 0.5f; v0 *= 0.5f; v1 *= 0.5f; }
+    if (fabsf(v0 - 207) > 0.05f || v1 > 210.05f) return -1;
+    if (fabsf(u0 - 212) < 0.05f) return q[0].u > q[1].u ? 0 : 1;   /* (the grave: the acute's cell, mirrored) */
+    if (fabsf(u0 - 219) < 0.05f) return 2;
+    if (fabsf(u0 - 229) < 0.05f) return 3;
+    if (fabsf(u0 - 238) < 0.05f) return 4;
+    return -1;
+}
+
 static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
     float size = g_size[STYLE_MENU];
     const elem_t *re = &g_run[ref];
@@ -1604,6 +1640,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g, si = named ? stand_in(g) : -1;
         if (si >= 0) dg = si;
+        for (int c = 0; c < g_ncomp; c++)               /* (a keyboard letter with its accent: the precomposed one) */
+            if (fabsf(g_comp[c].x - q[0].x) < 0.01f && fabsf(g_comp[c].y - q[0].y) < 0.01f) dg = g_comp[c].gi;
         /* a capital I between small letters ("SeIect Character" in the title screen's config): the game's own I
          * and l look alike, so it draws one for the other; in the font they do not: the l */
         if (g->cp == 'I' && i && i + 1 < n && g_run[i - 1].g >= 0 && g_run[i + 1].g >= 0 &&
@@ -3393,6 +3431,15 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
         }
         if (is_quad(q) && (g_swapped || titles)) {
             int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
+            if (titles && gi < 0 && g_text_set == SET_MACRO && g_nrun > 0 && g_ncomp < 64) {   /* an accent over the letter before it */
+                const elem_t *l = &g_run[g_nrun - 1];
+                int acc = accent_of(q), pre = acc >= 0 && l->g >= 0 ? composed(g_gl[l->g].cp, acc) : -1;
+                float lx = (l->v[0].x + l->v[1].x) * 0.5f, ax = (q[0].x + q[1].x) * 0.5f;
+                if (pre >= 0 && fabsf(lx - ax) < 4 && q[2].y <= l->v[2].y) {
+                    g_comp[g_ncomp].x = l->v[0].x; g_comp[g_ncomp].y = l->v[0].y; g_comp[g_ncomp].gi = pre; g_ncomp++;
+                    return D3D_OK;
+                }
+            }
             if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
             /* Without the art, the game draws its own letters (it changes states around each of them, which a run
              * drawn at once cannot repeat): all but the network window's (its options) and a hint's "+" (its button);
@@ -4141,6 +4188,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; if (g_textf && g_textf_cap) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; } }
     if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;
+    g_ncomp = 0;                                     /* (the keyboard's accented letters: noted afresh each frame) */
     if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
     if ((g_frame & 255) == 0 && g_font && g_tex0 != g_font) {
         /* only our reference left (the game released its sheet): let it go too */
