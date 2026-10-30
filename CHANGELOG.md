@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.25 (2026-10-30)
+
+- The item badges' letters: their lower half a deep shade of the badge's own colour, on every badge (the game's own
+  colours there, Rare's green on its yellow ball, clashed). The top stays dark, as the game's.
+
 ## 0.14.24 (2026-10-30)
 
 - The item badges' words in the game's own badge font: its three-pixel-wide letters (read from the game's sheets;

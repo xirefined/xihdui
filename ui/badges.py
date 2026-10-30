@@ -60,7 +60,8 @@ GLYPHS = {
     'l': ['#', '#', '#', '#', '#', '#', '#'],
     't': ['...', '...', '.#.', '###', '.#.', '.#.', '.#.'],
 }
-GAMETOP = 4                                   # the letters' rows from the caps' top in their dark; below, their colour
+DEEP = E('DEEP', 0.45)                         # the letters' lower half: the ball's own colour this dark
+GAMETOP = 4                                   # the letters' rows from the caps' top in their dark; below, DEEP's colour
 
 def pixel_word(text):
     """the word in those letters at S per texel (each pixel PIXEL texels, square), one pixel apart; returns (mask,
@@ -176,12 +177,14 @@ def rendered(cell, text):
                         BLUR * (bb[2] - bb[0]) / 16)
     body = np.zeros((R, R, 3), np.float32)
     for i in range(3): body[bb[1]:bb[3], bb[0]:bb[2], i] = up(lin(col[..., i]))
-    # the letters, as the game's: the caps' top GAMETOP pixel rows their dark, below them their own colour (a hard line on the pixel
-    # grid; the renders are at the masks' size, so a font pixel is PIXEL texels of the pass too)
+    # the letters two-tone, as the game's: the caps' top GAMETOP pixel rows their dark, below them a deep shade of the
+    # ball's own colour (the game's own colours there, Rare's green on its yellow, clashed; this blends on every badge).
+    # A hard line on the pixel grid: the renders are at the masks' size, so a font pixel is PIXEL texels of the pass too
     rows = np.nonzero((f - z).max(1) > 0.1)[0]
     line = (rows.min() + GAMETOP * round(PIXEL * R / 16)) if len(rows) else R
     lower = (np.arange(R) >= line)[:, None, None]
-    lfill = np.where(lower, lin(fill), lin(edge))
+    deep = np.median(clean[op][:, :3], 0) * DEEP
+    lfill = np.where(lower, lin(deep), lin(edge))
     lit = b + f + e - 3 * z                       # (the light a white ball would take)
     gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the game's own colour, as sphere_ball's)
     out = COAT * z[..., None] + gain * (body * (b - z)[..., None] + lfill * (f - z)[..., None] + lin(edge) * (e - z)[..., None])
