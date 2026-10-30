@@ -143,7 +143,9 @@ class Build:
         """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show` (and, with
         XIHDUI_TIMES set, how long it took)"""
         t0 = time.time()
-        r = subprocess.run([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env,
+        prof = os.environ.get('XIHDUI_PROFILE')   # (a developer's: that script run under cProfile, its profile in the work folder)
+        pre = ['-m', 'cProfile', '-o', s.w(os.path.basename(str(args[0])) + '.prof')] if prof and prof == os.path.basename(str(args[0])) else []
+        r = subprocess.run([sys.executable, '-I'] + pre + [str(x) for x in args], cwd=fontsdir, env=s.env,
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] ' + ' '.join(os.path.basename(str(a)) for a in args[:3]))
         if r.returncode:

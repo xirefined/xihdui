@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from otkern import kerning
+from fastimg import rank, sq_dist, BIG
 
 out, prev = sys.argv[1:3]
 SETS, SMALLS = [], []
@@ -70,7 +71,7 @@ def build(setno, gj, fitj, fpath, caps, extra):
         ImageDraw.Draw(img).text((ox, oy), ch, font=fnt, fill=255, anchor='ls')
         img = img.transform(img.size, Image.AFFINE, (1 / XS, 0, ox - ox / XS, 0, 1 / YS, oy - oy / YS), resample=Image.BILINEAR)
         k = int(round(WEIGHT * R * SS))
-        if k > 0: img = img.filter(ImageFilter.MaxFilter(2 * k + 1))
+        if k > 0: img = rank(img, 2 * k + 1, 'max')
         a = np.asarray(img, np.float32) / 255
         fill = a.reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3))
         m = fill > 0.5
@@ -82,11 +83,9 @@ def build(setno, gj, fitj, fpath, caps, extra):
             y0, y1 = max(0, ey.min() - int(RADIUS * R) - 3), ey.max() + int(RADIUS * R) + 4
             x0, x1 = max(0, ex.min() - int(RADIUS * R) - 3), ex.max() + int(RADIUS * R) + 4
             near[y0:y1, x0:x1] = True
-        py, px = yy[near].astype(np.float32), xx[near].astype(np.float32)
-        dist = np.full(py.shape, 1e9, np.float32)
-        for i in range(0, len(ey), 512):
-            dy = py[:, None] - ey[None, i:i + 512]; dx = px[:, None] - ex[None, i:i + 512]
-            dist = np.minimum(dist, np.sqrt(dy * dy + dx * dx).min(axis=1))
+        # (each pixel's distance to the letter, exact as far as the outline reaches: fastimg.sq_dist)
+        D = sq_dist(m, int(np.ceil(RADIUS * R)) + 2)
+        dist = np.where(D[near] >= BIG, 1e9, np.sqrt(D[near].astype(np.float64)))
         d = np.full(m.shape, 1e9, np.float32); d[near] = dist; d[m] = 0
         ink = np.clip(RADIUS * R - d + 0.5, 0, 1)              # crisp edge, anti-aliased at the atlas pixel
         return fill, np.maximum(ink, fill), ox / SS, oy / SS
@@ -141,13 +140,8 @@ def ink_of(fill, radius_px):
     edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
     ey, ex = np.nonzero(edge)
     if not len(ey): return fill.copy()
-    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
-    py, px = yy.ravel().astype(np.float32), xx.ravel().astype(np.float32)
-    dist = np.full(py.shape, 1e9, np.float32)
-    for i in range(0, len(ey), 512):
-        dy = py[:, None] - ey[None, i:i + 512]; dx = px[:, None] - ex[None, i:i + 512]
-        dist = np.minimum(dist, np.sqrt(dy * dy + dx * dx).min(axis=1))
-    d = dist.reshape(m.shape); d[m] = 0
+    D = sq_dist(m, int(np.ceil(radius_px)) + 2)   # (exact as far as the outline reaches: fastimg.sq_dist)
+    d = np.where(D >= BIG, 1e9, np.sqrt(D.astype(np.float64))); d[m] = 0
     return np.maximum(np.clip(radius_px - d + 0.5, 0, 1), fill)
 
 # natural punctuation in the nameplate font, for small-font glyphs drawn beside nameplate digits ("1163/1163", "21:30")
@@ -331,7 +325,7 @@ def build_punct(setno, fpath, caps, fitj):
             ImageDraw.Draw(im).text((px0, py0), ch, font=fnt, fill=255, anchor='ls')
             im = im.transform(im.size, Image.AFFINE, (1 / xs, 0, px0 - px0 / xs, 0, 1, 0), resample=Image.BILINEAR)
         k = int(round(fit['weight_px'] * R * SS))
-        if k > 0: im = im.filter(ImageFilter.MaxFilter(2 * k + 1))
+        if k > 0: im = rank(im, 2 * k + 1, 'max')
         f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
         ink = ink_of(f, ol['radius_px'] * R)
         ys_, xs_ = np.nonzero(ink > 0.002)
