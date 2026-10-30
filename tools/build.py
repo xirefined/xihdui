@@ -318,7 +318,7 @@ def run(a):
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += [ref('token'), token]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', 'hud.py')])   # (its balls: hud's sphere)
         pairs += [ref('icons128'), U('icons128')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
@@ -351,7 +351,7 @@ def run(a):
             if hasref(n): mk([U(n + '_faded')], uip('window1'), w('ui'), 'faded:' + ref(n), ins=[ref(n)]); pairs += ['faded:' + ref(n), U(n + '_faded')]
     for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
-                    ('bracket', 'at_open'), ('bracket', 'at_close'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
+                    ('bracket', 'at_open'), ('bracket', 'at_close'), ('markblue', 'markblue'), ('itemslot', 'itemslot'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
         mark = {'bars': 'bars:', 'scroll': 'scroll:', 'markers': 'markers:', 'icons': 'keep:'}.get(kind, '')
         # (the chat's green bracket ball is the compass dot's texture: the compass dot's picture is the one used, the
         # bracket's never is; waiting on the project author's decision, 2026-10-28)

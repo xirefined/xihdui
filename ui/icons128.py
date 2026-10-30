@@ -1,6 +1,7 @@
 """The small icon sheet (128x64, sixteen-texel cells: nation crests, the GM sign, the mentor leaf, the title music's
-note in the title screen's config) in HD: the sheet enlarged smoothly, and the music note (column 5, row 3) drawn
-again from Segoe UI Symbol's eighth note, fitted to the game's note's box, in its grey and its opacity.
+note in the title screen's config, the conquest map's region balls) in HD: the sheet enlarged smoothly, the music note
+(column 5, row 3) drawn again from Segoe UI Symbol's eighth note, fitted to the game's note's box, in its grey and its
+opacity, and the two plain balls (the conquest map's grey one, the tan one) the map markers' sphere in their colours.
 usage: icons128.py <icons128.tex> <out.png> [font.ttf]"""
 import os, sys
 import numpy as np
@@ -12,6 +13,7 @@ from textures import load
 
 K = 8                                      # HD texels per game texel
 NOTE = (80, 48, 16, 16)                    # the note's cell: x, y, w, h
+BALLS = ((0, 32), (64, 32))                # the plain balls' cells (16x16): grey, tan
 LEAN = 0.22                                # the note's lean (across per down)
 
 def enlarged(p):
@@ -52,5 +54,10 @@ if __name__ == '__main__':
     hd = enlarged(p)
     x0, y0, w, h = NOTE
     hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
+    sys.path.insert(0, here)
+    from hud import sphere_ball
+    for bx, by in BALLS:
+        b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
+        hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, the note from {os.path.basename(font)}')
