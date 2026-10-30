@@ -7,7 +7,17 @@ import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-FONT = os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'georgiaz.ttf')   # (Georgia Bold Italic: heavy, slanted; with Windows)
+def font():
+    """the letters' font: the gmsign role's (tools\\fontroles.py: Georgia Bold Italic, heavy and slanted, with Windows;
+    else Rockwell Bold Italic, the window titles'), as chosen for the build; run by hand, the first found; None:
+    neither (the sign stays the game's)"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+    import fontroles
+    p = fontroles.path('gmsign')
+    if p or os.environ.get('XIHDUI_FONTS'): return p
+    r = fontroles.BY_KEY['gmsign']
+    return fontroles.find(r.alt_keys, fontroles.scan())
+FONT = None                                              # (a font file to use instead: tests)
 # in the 32-texel cell's units
 TRIANGLE = [(1.3, 30.5), (25.72, 1.3), (30.7, 30.5)]   # the game's, from its edges (the left one 0.92 across a row,
                                                          # the right one 0.185), down to the cell's red bottom (what
@@ -29,7 +39,10 @@ def colours(cell):
     return white, red, float(np.median(c[..., 3][a]))
 
 def sign(cell, px):
-    """the sign px pixels square (rgba uint8), from the game's cell (any size: the design is in 32ths of it)"""
+    """the sign px pixels square (rgba uint8), from the game's cell (any size: the design is in 32ths of it); None
+    without a font for its letters"""
+    path = FONT or font()
+    if not path: return None
     white, red, alpha = colours(cell)
     S = 4                                                        # supersampling
     N = px * S; k = N / 32
@@ -45,7 +58,7 @@ def sign(cell, px):
     light = (1.05 - 0.25 * yy)[..., None]                        # (a little lighter toward the top)
     # the letters, fitted to their box
     l, t, r, b = LETTERS
-    f = ImageFont.truetype(FONT, 400)
+    f = ImageFont.truetype(path, 400)
     probe = Image.new('L', (1200, 600), 0); ImageDraw.Draw(probe).text((50, 500), 'GM', font=f, fill=255, anchor='ls')
     g = np.asarray(probe); ys, xs = np.nonzero(g > 127)
     gw, gh = xs.max() + 1 - xs.min(), 500 - ys.min()             # (the cap height: top to the baseline)
@@ -80,6 +93,8 @@ if __name__ == '__main__':
     p, _ = load(sys.argv[1])
     K = 4
     hd = enlarged(p, K).copy()
-    hd[96 * K:128 * K, 96 * K:128 * K] = sign(p[96:128, 96:128], 32 * K)
+    gm = sign(p[96:128, 96:128], 32 * K)
+    if gm is not None: hd[96 * K:128 * K, 96 * K:128 * K] = gm
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
-    print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, the GM sign drawn anew')
+    print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
+          (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)'))

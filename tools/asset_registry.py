@@ -83,7 +83,7 @@ PIECES = [
     P('itemslot', "The equipment menu's slot tiles", 'B', 'drawn', 'fitted to ' + GAME + " (its bevel's greys)", '', 'code',
       [('itemslot', None, 'art')]),
     P('gmsign', "The GM sign (over a Game Master's name, and the small icon sheet's)", 'B', 'drawn',
-      "drawn anew: the game's triangle from its edges, on a red bar; upright Georgia Bold letters outlined in dark; " + GAME + ' colours', 'installed font', 'code',
+      "drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; " + GAME + ' colours', 'installed font', 'code',
       [('ustatshd', (96, 96, 128, 128), 'art'), ('icons128', (16, 32, 32, 48), 'art')],
       decision="drawn again at the project author's request (2026-10-30)"),
     P('nameplateicons', 'The nameplate icons (the rest: enlarged smoothly)', 'B', 'enlarged', GAME, '', 'code', [('ustatshd', None, 'art')]),
@@ -160,4 +160,8 @@ FONTS = [
       'with Windows and Microsoft Office', 'URW Chancery L Medium Italic / Z003 (URW base 35, free)'),
     F('Segoe UI Symbol', 'Microsoft', 'the male and female signs, the title music\'s note', 'commercial (Windows)', 'with Windows',
       'Noto Sans Symbols 2 or DejaVu Sans (free)'),
+    F('Georgia Bold Italic', 'Matthew Carter (Microsoft)', 'the GM sign\'s letters', 'commercial (Windows)',
+      'with Windows (the font choice\'s gmsign role)',
+      'Rockwell Bold Italic (the window titles\' font) when Georgia is missing; without either, the game\'s GM sign '
+      '(the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
 ]

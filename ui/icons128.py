@@ -57,7 +57,8 @@ if __name__ == '__main__':
     sys.path.insert(0, here)
     from hud import sphere_ball
     from gm_sign import sign
-    hd[32 * K:48 * K, 16 * K:32 * K] = sign(p[32:48, 16:32], 16 * K)   # (the GM sign: drawn again, Times New Roman Bold)
+    gm = sign(p[32:48, 16:32], 16 * K)                     # (the GM sign: drawn again, in the gmsign role's font)
+    if gm is not None: hd[32 * K:48 * K, 16 * K:32 * K] = gm
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

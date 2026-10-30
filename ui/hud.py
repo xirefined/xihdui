@@ -526,17 +526,19 @@ def bars(p, sh, clean=False):
     top_means = [a[32:34, 1:4, :3].reshape(-1, 3).mean(0)] + [a[32:34, 4 * b:4 * b + 4, :3].reshape(-1, 3).mean(0) for b in range(1, 8)]
     side_mids = [34.0 + 4 * b for b in range(7)] + [61.5]                       # (rows 32-35 ... 56-59, then 60-62)
     side_means = [a[32 + 4 * b:36 + 4 * b, 1:3, :3].reshape(-1, 3).mean(0) for b in range(7)] + [a[60:63, 1:3, :3].reshape(-1, 3).mean(0)]
-    cy, cx = 33.0, 2.0
+    cy, cx = 33.1, 2.0                                  # (a tenth low: room for its soft top edge above row 32)
     d_top = np.where((X >= cx - 0.3) & (X <= 33.0), np.abs(Y - cy), 9)
     d_side = np.where((Y >= cy - 0.3) & (Y <= 63.0), np.abs(X - cx), 9)
     d = np.minimum(d_top, d_side)
-    core = np.clip((0.55 - d) * S / SS * 0.9 + 0.5, 0, 1)
-    glow = np.exp(-0.5 * (d / 0.7) ** 2) * np.clip((1.6 - d) * 4, 0, 1)
-    A = np.maximum(core, glow * 0.75) * np.clip((Y - 31.9) * 8, 0, 1)   # (its glow kept off the row above: the coin's)
+    core = np.clip((0.85 - d) * S / SS * 0.9 + 0.5, 0, 1)   # (two texels thick, as the game's)
+    # (a soft edge, as the game's line has when drawn larger, the same either side: the row above is the coin's, so
+    # it ends within a texel; in the line's own colour, not darker: a darker one read as a black shadow over the map)
+    glow = np.exp(-0.5 * ((d - 0.85).clip(0) / 0.2) ** 2) * np.clip((1.05 - d) * 8, 0, 1)
+    A = np.maximum(core, glow * 0.75) * np.clip((Y - 31.9) * 8, 0, 1)
     ct = smooth_fall(top_means, top_mids, np.clip(X, 1, 32))
     cs = smooth_fall(side_means, side_mids, np.clip(Y, 32, 63))
     c = np.where((d_top <= d_side)[..., None], ct, cs)
-    c = (c * (0.75 + 0.35 * core[..., None])).clip(0, 1)
+    c = (c * (1.0 + 0.1 * core[..., None])).clip(0, 1)
     sh.clear(0, 31, 32, 64)
     sh.put(np.dstack([c, A])[:, :32 * S], 0, 31)
     # the macro palette's button (32-64, 32-64)
