@@ -129,6 +129,8 @@ elif opt.get('lights') == 'left':
     # its light all from the left, so the left half has the glint and the right stays dim (no rim from behind)
     light('xi_key', k, 5 * r, (c.x - 7 * r, c.y - 4 * r, c.z + 2.5 * r))
     light('xi_fill', f * 0.4, 6 * r, (c.x - 5 * r, c.y - 5 * r, c.z - 3 * r))
+    rf = float(opt.get('right', 0))               # (right=: a broad soft light from the front right, the shade side lifted)
+    if rf > 0: light('xi_right', f * rf, 14 * r, (c.x + 6 * r, c.y - 6 * r, c.z + 1 * r))
 else:
     light('xi_key', k, 4 * r, (c.x - 4 * r, c.y - 5 * r, c.z + 4 * r))
     light('xi_fill', f, 6 * r, (c.x + 6 * r, c.y - 4 * r, c.z - 1 * r))
