@@ -49,12 +49,15 @@ class Font:
         self.path, self.size = path, size
         self.font = ImageFont.truetype(path, int(round(size * P)))
         self.notdef = self.render('\U000F0000') > 0.5         # its "missing letter" box
+        self.known = {}                                        # (has: each letter asked once)
     def render(self, ch):
         """the letter drawn with its pen at the middle of a 2-cell canvas (its baseline there too), as coverage"""
         big = Image.new('L', (C * SS * 2, C * SS * 2), 0)
         ImageDraw.Draw(big).text((C * SS, C * SS), ch, font=self.font, fill=255, anchor='ls')
         return np.asarray(big, np.float32) / 255
-    def has(self, ch): return not np.array_equal(self.render(ch) > 0.5, self.notdef)
+    def has(self, ch):
+        if ch not in self.known: self.known[ch] = not np.array_equal(self.render(ch) > 0.5, self.notdef)
+        return self.known[ch]
     def name(self): return '%s at %.1f' % (os.path.basename(self.path), self.size)
 
 def latin_block(cell): return cell < 96 or 622 <= cell < 766
