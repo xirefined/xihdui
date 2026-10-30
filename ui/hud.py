@@ -359,41 +359,26 @@ def ball_ramp(px):
 
 METAL_BALL = os.path.join(here, 'art', 'metal_ball.png')   # (a neutral metal ball rendered in Blender, ui\blender_ball.py,
                                                            #  from "Metal ball" by sannas66, CC BY 4.0: ASSETS.md)
-METAL_SQUARE = float(os.environ.get('XIHDUI_METAL_SQUARE', '2'))   # the bars' caps' outline: 2 round, more squarer (the scroll knob's stays round: so is the game's)
-METAL_RIM = float(os.environ.get('XIHDUI_METAL_RIM', '0.8'))         # its dark rim, texels wide (0: none)
-METAL_FLOOR = float(os.environ.get('XIHDUI_METAL_FLOOR', '0.4'))   # the metal ball's shade side, 0-1 of the game's colours
-def metal_ball(ramp, S, d, inset=0.1, glint=0.35, square=2.0):
+METAL_RIM = 0.8                               # its dark rim, texels wide (the game's ball has one)
+METAL_FLOOR = 0.4                             # its shade side, 0-1 of the game's colours (the game's right cap is a mid green)
+def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
     """the rendered metal ball d texels across, in the ramp's colours: its shading (how bright each point is) mapped
-    through the game's own darkest-to-lightest colours, its highlights lifted toward white; its soft edge its own"""
+    through the game's own darkest-to-lightest colours, its highlights lifted toward white, a dark rim round it as the
+    game's; its soft edge its own"""
     im = Image.open(METAL_BALL).convert('RGBA')
     n = d * S; m = int(round(inset * S))
     a = np.asarray(im.resize((n - 2 * m, n - 2 * m), Image.LANCZOS), np.float32) / 255
-    if square > 2:   # (a squarer outline, as the game's cap nearly fills its 8x8: each point taken from the round
-        k = n - 2 * m      #  render along its own direction, the edge a superellipse of this exponent)
-        disc = im.crop(im.getchannel('A').point(lambda v: 255 if v > 127 else 0).getbbox())   # (to the ball's edge:
-        big = np.asarray(disc.resize((4 * k, 4 * k), Image.LANCZOS), np.float32) / 255               #  none of its clear)
-        yy, xx = np.mgrid[0:k, 0:k] + 0.5 - k / 2
-        r = np.hypot(xx, yy) / (k / 2); th = np.arctan2(yy, xx)
-        edge = (np.abs(np.cos(th)) ** square + np.abs(np.sin(th)) ** square) ** (-1 / square)
-        rs = r / edge                              # 1 at the superellipse's edge
-        sx = np.clip(((np.cos(th) * rs) * (k / 2) + k / 2) * 4, 0, 4 * k - 1).astype(int)
-        sy = np.clip(((np.sin(th) * rs) * (k / 2) + k / 2) * 4, 0, 4 * k - 1).astype(int)
-        a = big[sy, sx].copy()
-        a[..., 3] = np.clip((1 - rs) * (k / 2) + 0.5, 0, 1)       # (its edge anti-aliased, a pixel wide)
     L = a[..., :3].mean(-1); A = a[..., 3]
     inside = A > 0.5
     lo, hi = np.percentile(L[inside], 3), np.percentile(L[inside], 97)
     t = np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1)
-    t = METAL_FLOOR + (1 - METAL_FLOOR) * t       # (its shade side no darker than this: the game's right cap is a mid green)
+    t = METAL_FLOOR + (1 - METAL_FLOOR) * t
     idx = t * (len(ramp) - 1)
     col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
     col = col + (1 - col) * (np.clip((L - hi) / max(1 - hi, 1e-3), 0, 1) * glint)[..., None]   # (above the 97th: a glint)
-    if METAL_RIM > 0:   # (the game's dark rim round its ball, METAL_RIM texels wide, in its darkest colour)
-        sys.path.insert(0, os.path.join(here, '..', 'fonts'))   # (fonts\fastimg.py: each pixel's distance in from
-        from fastimg import sq_dist                              #  the ball's edge, whatever its outline)
-        inside_px = np.sqrt(sq_dist(A < 0.5, int(METAL_RIM * S) + 2).astype(np.float64))
-        w = np.clip(1 - inside_px / (METAL_RIM * S), 0, 1) ** 1.5
-        col = col * (1 - w[..., None]) + ramp[0] * 0.5 * w[..., None]
+    k = n - 2 * m; yy, xx = np.mgrid[0:k, 0:k] + 0.5 - k / 2
+    w = np.clip(1 - (k / 2 - np.hypot(xx, yy)) / (METAL_RIM * S), 0, 1) ** 1.5   # (the rim: METAL_RIM in from the edge)
+    col = col * (1 - w[..., None]) + ramp[0] * 0.5 * w[..., None]
     out = np.zeros((n, n, 4), np.float32)
     out[m:n - m, m:n - m] = np.dstack([col.clip(0, 1), A])
     return out
@@ -439,11 +424,11 @@ def tube(hue, S, w, h, inner):
     out[wall] = np.concatenate([np.repeat(rim[wall][:, None, :], w * S, 1), np.ones((wall.sum(), w * S, 1), np.float32)], -1)
     return out
 
-def minibar(hue, ramp, S, L=54, H=6, square=2.0):
+def minibar(hue, ramp, S, L=54, H=6):
     """a small bar L x H texels: a cylinder with a half ball (H across) at each end (the metal ball, as the caps', when
     its picture is there)"""
     out = cylinder(hue, S, L, H)
-    bl = metal_ball(ramp, S, H, 0.0, square=square) if os.path.exists(METAL_BALL) else ball(ramp, S, H)
+    bl = metal_ball(ramp, S, H, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, H)
     hs = H * S // 2
     out[:, :hs] = 0; out[:, -hs:] = 0
     out[:, :hs] = bl[:, :hs]
@@ -505,11 +490,11 @@ def bars(p, sh, clean=False):
     sh.put(cylinder(hue, S, 64, 8) if clean else tube(hue, S, 64, 8, 1), 0, 0)   # (clean: the fill the track's whole height)
     # the gold caps (rows 8-15): the ball
     sh.clear(0, 8, 8, 16)
-    sh.put(metal_ball(ramp, S, 8, 0.0, square=METAL_SQUARE) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), 0, 8)   # (the game's cap nearly fills its square)
+    sh.put(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), 0, 8)   # (round: squarer scored higher but looked wrong)
     # the party MP bar (rows 9-14, columns 9-62): a small bar, its body the game's hue, its ends half balls
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
-    sh.put(minibar(hue, ramp, S, square=METAL_SQUARE), 9, 9)   # (its ends as the caps)
+    sh.put(minibar(hue, ramp, S), 9, 9)   # (its ends the metal ball, as the caps)
     if not clean:                                       # (its middle, where its track and fill are drawn: the glass tube)
         sh.clear(12, 9, 60, 15)
         sh.put(tube(hue, S, 48, 6, 1), 12, 9)
