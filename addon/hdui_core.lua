@@ -72,7 +72,7 @@ core.WINSPEED_MIN, core.WINSPEED_MAX = 0.5, 4;
 local function check_winspeed(v)
     local n = tonumber((tostring(v):lower():gsub('x$', '')));
     if (n ~= nil and n >= core.WINSPEED_MIN and n <= core.WINSPEED_MAX) then
-        n = math.floor(n * 10 + 0.5) / 10;
+        n = math.floor(n * 100 + 0.5) / 100;   -- (two decimals: 1.25 stays 1.25)
         return (n == math.floor(n)) and tostring(math.floor(n)) or tostring(n);
     end
     return nil, 'a number from 0.5 to 4 (times the game\'s speed; 1 is the game\'s)';
@@ -126,8 +126,8 @@ local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but you
     hidepcself = 'no players\', nor your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', nor your own' };
 local function check_shape(v)
     v = tostring(v):lower();
-    if (v == 'true' or v == 'own' or v == 'font') then return 'true'; end
-    if (v == 'game' or v == 'sqex') then return 'game'; end
+    if (v == 'true' or v == 'own' or v == 'font' or v == 'on') then return 'true'; end
+    if (v == 'game' or v == 'sqex' or v == 'false' or v == 'off') then return 'game'; end   -- (off: as the game, its default)
     return nil, 'true (the letters\' own proportions) or game (a little narrow, as the game draws them)';
 end
 local function check_namemode(v)
