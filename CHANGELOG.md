@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.30 (2026-10-30)
+
+- The software keyboard: its symbols (the guillemets, Enter's arrow, the accents) are its own sheet's, enlarged;
+  they were other symbols from the title screen's label sheet.
+- Config's keyboard size tooltip: the minus, [ and ] keys drawn in HD (they were garbled).
+- The equipment menu: its slot tiles redrawn (a clean bevel, also the selected slot's orange fill), and their faint
+  labels ("Head", "Neck") drawn sharp (they were taken for a button label's shadow and blurred).
+- Wide Scan's crosshair: in HD down to the ends of its arms.
+- The conquest map's region balls: a shaded ball in their own grey (and the tan one beside it on its sheet).
+- The blue map dot (party members on the game's map and in ximap): the red player ball's ball, in the light cyan of
+  a party member's name.
+- Window animation speed keeps two decimals (1.25 was taken as 1.3); letter shape also takes on and off.
+
 ## 0.14.29 (2026-10-30)
 
 - The Job Mastery stars over names can be hidden (Names tab, or `/xh stars off`). They stay shown by default, as in
