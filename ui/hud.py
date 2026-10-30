@@ -359,6 +359,7 @@ def ball_ramp(px):
 
 METAL_BALL = os.path.join(here, 'art', 'metal_ball.png')   # (a neutral metal ball rendered in Blender, ui\blender_ball.py,
                                                            #  from "Metal ball" by sannas66, CC BY 4.0: ASSETS.md)
+METAL_FLOOR = float(os.environ.get('XIHDUI_METAL_FLOOR', '0.4'))   # the metal ball's shade side, 0-1 of the game's colours
 def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
     """the rendered metal ball d texels across, in the ramp's colours: its shading (how bright each point is) mapped
     through the game's own darkest-to-lightest colours, its highlights lifted toward white; its soft edge its own"""
@@ -369,6 +370,7 @@ def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
     inside = A > 0.5
     lo, hi = np.percentile(L[inside], 3), np.percentile(L[inside], 97)
     t = np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1)
+    t = METAL_FLOOR + (1 - METAL_FLOOR) * t       # (its shade side no darker than this: the game's right cap is a mid green)
     idx = t * (len(ramp) - 1)
     col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
     col = col + (1 - col) * (np.clip((L - hi) / max(1 - hi, 1e-3), 0, 1) * glint)[..., None]   # (above the 97th: a glint)

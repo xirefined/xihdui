@@ -124,6 +124,11 @@ if opt.get('lights') == 'bands':
     strip('xi_top', k * top / 3, 8 * r, th * r, (c.x, c.y - 2.2 * r, c.z + 6 * r))
     strip('xi_bottom', k * bot / 3, 8 * r, bh * r, (c.x, c.y - 3 * r, c.z - 5 * r))
     light('xi_front', f * float(opt.get('front', 1.0)), 12 * r, (c.x, c.y - 8 * r, c.z))
+elif opt.get('lights') == 'left':
+    # a bar's end caps (each a half of the one ball: the left half the bar's left end, the right half its right):
+    # its light all from the left, so the left half has the glint and the right stays dim (no rim from behind)
+    light('xi_key', k, 5 * r, (c.x - 7 * r, c.y - 4 * r, c.z + 2.5 * r))
+    light('xi_fill', f * 0.4, 6 * r, (c.x - 5 * r, c.y - 5 * r, c.z - 3 * r))
 else:
     light('xi_key', k, 4 * r, (c.x - 4 * r, c.y - 5 * r, c.z + 4 * r))
     light('xi_fill', f, 6 * r, (c.x + 6 * r, c.y - 4 * r, c.z - 1 * r))
