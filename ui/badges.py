@@ -32,35 +32,35 @@ GLINT = E('GLINT', 0.5)                       # and of its glint (all of it hide
 INSET = 0.0                                   # the ball to its cell's edge, as the game's (by score: 72.1, 61.8 at 0.2)
 RIMDARK = E('RIMDARK', 0.55)                  # its rim: the game's edge texels this much darker
 BLUR = E('BLUR', 0.6)                         # the game ball's colours enlarged this soft, texels
-LIGHT = E('LIGHT', 0.0)                       # the letters toward their own lighter colour (0: all the dark one, the game's
-                                              #  darkest letter pixels: dark stays dark when the game brightens badges)
-LTOP = E('LTOP', 0.0)                         # the letters' top: this far from their outline's colour to their own
 COAT = E('COAT', 0.5)                         # the coat's reflections (the game brightens badges: all of them read as a milky haze)
 RIMW = E('RIMW', 0.7)                         # and this wide, texels
-PIXEL = E('PIXEL', 0.7)                       # the pixel letters' pixel, texels (11 of the drawing's: square)
+PIXEL = E('PIXEL', 0.8125)                    # the pixel letters' pixel, texels (13 of the drawing's: square)
 # the ball: Blender's own sphere, lit for a label (ui\blender_ball.py lights=bands: a band of light along its top, a
 # glow low down, its middle even for the word), tinted each badge's colours as the colour balls' picture is
 _b = Image.open(os.path.join(here, 'art', 'badge_ball.png')).convert('RGBA')
 BALL = np.asarray(_b.crop(_b.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()), np.float32) / 255   # (to its edge)
 
-# the game's badge letters, drawn again (the game's are cut off by the ball's edge): caps 7 pixels tall, strokes one
-# pixel, a tail of two below the line; '#' is a pixel
+# the game's badge letters, as the game draws them (read from its two badge sheets, pixel by pixel; its R and e are
+# cut by the ball's edge there, so those are drawn whole in the same style): three pixels wide (T and m five), caps 7
+# tall, lowercase 5, tails 2 below the line, one pixel apart; '#' is a pixel. The game colours a letter's top four
+# rows its dark and the rest its own colour (GAMETOP)
 GLYPHS = {
-    'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-    'R': ['###.', '#..#', '#..#', '###.', '#.#.', '#..#', '#..#'],   # (four wide: Rare as big as the others)
-    'E': ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+    'A': ['.#.', '#.#', '#.#', '###', '#.#', '#.#', '#.#'],
+    'R': ['##.', '#.#', '#.#', '##.', '#.#', '#.#', '#.#'],
+    'E': ['###', '#..', '#..', '###', '#..', '#..', '###'],
     'T': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-    'u': ['....', '....', '#..#', '#..#', '#..#', '#..#', '.###'],
-    'g': ['....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '.##.'],
-    'a': ['....', '....', '.##.', '...#', '.###', '#..#', '.###'],
-    'r': ['...', '...', '#.#', '##.', '#..', '#..', '#..'],
-    'e': ['....', '....', '.##.', '#..#', '####', '#...', '.###'],
-    'x': ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
-    'm': ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
-    'p': ['....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...'],
+    'u': ['...', '...', '#.#', '#.#', '#.#', '#.#', '.##'],
+    'g': ['...', '...', '.##', '#.#', '#.#', '#.#', '.##', '..#', '##.'],
+    'a': ['...', '...', '###', '..#', '###', '#.#', '###'],
+    'r': ['...', '...', '###', '#..', '#..', '#..', '#..'],
+    'e': ['...', '...', '###', '#.#', '###', '#..', '###'],
+    'x': ['...', '...', '#.#', '#.#', '.#.', '#.#', '#.#'],
+    'm': ['.....', '.....', '####.', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
+    'p': ['...', '...', '##.', '#.#', '#.#', '#.#', '##.', '#..', '#..'],
     'l': ['#', '#', '#', '#', '#', '#', '#'],
-    't': ['.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#'],
+    't': ['...', '...', '.#.', '###', '.#.', '.#.', '.#.'],
 }
+GAMETOP = 4                                   # the letters' rows from the caps' top in their dark; below, their colour
 
 def pixel_word(text):
     """the word in those letters at S per texel (each pixel PIXEL texels, square), one pixel apart; returns (mask,
@@ -176,10 +176,12 @@ def rendered(cell, text):
                         BLUR * (bb[2] - bb[0]) / 16)
     body = np.zeros((R, R, 3), np.float32)
     for i in range(3): body[bb[1]:bb[3], bb[0]:bb[2], i] = up(lin(col[..., i]))
-    # the letters, as the game's: their outline's colour at their top, their own below (their rows from the fill pass)
+    # the letters, as the game's: the caps' top GAMETOP pixel rows their dark, below them their own colour (a hard line on the pixel
+    # grid; the renders are at the masks' size, so a font pixel is PIXEL texels of the pass too)
     rows = np.nonzero((f - z).max(1) > 0.1)[0]
-    t = np.clip((np.arange(R) - rows.min()) / max(1, rows.max() - rows.min()), 0, 1)[:, None, None] if len(rows) else 1
-    lfill = lin(edge) + (lin(fill) - lin(edge)) * LIGHT * np.clip(LTOP + (1 - LTOP) * t, 0, 1)
+    line = (rows.min() + GAMETOP * round(PIXEL * R / 16)) if len(rows) else R
+    lower = (np.arange(R) >= line)[:, None, None]
+    lfill = np.where(lower, lin(fill), lin(edge))
     lit = b + f + e - 3 * z                       # (the light a white ball would take)
     gain = 1 / max(float(np.median(lit[lit > 0.02])), 1e-3)   # (its middle the game's own colour, as sphere_ball's)
     out = COAT * z[..., None] + gain * (body * (b - z)[..., None] + lfill * (f - z)[..., None] + lin(edge) * (e - z)[..., None])

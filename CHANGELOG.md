@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.24 (2026-10-30)
+
+- The item badges' words in the game's own badge font: its three-pixel-wide letters (read from the game's sheets;
+  the R and e it cuts off at the ball's edge drawn whole), dark in their top four rows and the badge's own colour
+  below, as the game's are; a little bigger than before.
+
 ## 0.14.23 (2026-10-29)
 
 - The item badges' words easier to read in game: solid dark letters (the game's darkest letter colour, no outline),
