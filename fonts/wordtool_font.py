@@ -22,6 +22,19 @@ ROWS = [(96, 1, [None, None, None, None, '!', '?', ':', None, None, '/', '@', '1
 # the rectangles the game draws the palette's digits with (a capture's, 2026-10-26): what the grid must agree with
 GAME = {'1': (136, 96, 5, 10), '2': (148, 96, 6, 10), '3': (160, 96, 6, 10), '4': (172, 96, 7, 10), '5': (184, 96, 6, 10),
         '6': (196, 96, 6, 10), '7': (208, 96, 6, 10), '8': (220, 96, 7, 10), '9': (232, 96, 7, 10), '0': (3, 107, 7, 10)}
+# symbols below the grid's letters: those Config's keyboard tooltip draws on its keys ("-" Open Menu, "[" Screenshot,
+# "]" Hide Windows; its dash a long one, drawn as the minus sign), and the software keyboard's (its punctuation,
+# brackets, guillemets, ç œ ß, the dotless i under ì í î ï): the rectangles the game draws them with (captures of
+# 2026-10-30) and their rows' tops. The same character may have two cells (the tooltip's brackets and the keyboard's).
+# Not here, the sheet's own shapes sharpened instead (tools\build.py): the accents (cells of 3 texels, too small for an
+# outline and a fill; the grave the acute's cell mirrored), and the arrows (Enter's not in the font; Backspace's, the
+# font's, too thin beside the game's)
+SYMBOLS = [('−', (62, 157, 9, 4), 151), ('[', (193, 141, 5, 12), 140), (']', (201, 141, 5, 12), 140),
+           ("'", (65, 205, 3, 5), 205), ('"', (58, 205, 5, 5), 205), ('&', (40, 205, 9, 11), 205),
+           ('#', (132, 206, 9, 10), 206), ('(', (117, 205, 5, 13), 205), (')', (123, 205, 4, 13), 205),
+           ('[', (94, 205, 4, 13), 205), (']', (100, 205, 4, 13), 205), ('«', (177, 141, 6, 12), 141),
+           ('»', (186, 141, 7, 12), 141), ('ç', (166, 207, 7, 10), 205), ('œ', (186, 207, 12, 8), 207),
+           ('ß', (150, 205, 7, 10), 205), ('ı', (179, 182, 2, 8), 180)]
 
 def grid(rgba):
     r = rgba.astype(np.float32)
@@ -39,6 +52,10 @@ def grid(rgba):
             ink = [2 * rect[0], 2 * rect[1], 2 * rect[2], 2 * rect[3]]
             out['grid' + ch] = dict(ink=ink, fill=[ink[0] + 1, ink[1] + 1, ink[2] - 2, ink[3] - 2], row=10 + ri,
                                     mask=np.ones((ink[3] - 2, ink[2] - 2), int).tolist(), baseline=2 * (y + ROW_H - 1), rect=rect)
+    for n, (ch, rect, y) in enumerate(SYMBOLS):
+        ink = [2 * v for v in rect]
+        out['grid%d%s' % (n, ch)] = dict(ink=ink, fill=[ink[0] + 1, ink[1] + 1, ink[2] - 2, ink[3] - 2], row=14,
+                                mask=np.ones((ink[3] - 2, ink[2] - 2), int).tolist(), baseline=2 * (y + ROW_H - 1), rect=rect)
     return out
 
 if __name__ == '__main__':

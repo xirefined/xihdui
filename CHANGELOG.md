@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.30 (2026-10-30)
 
 - `/xh report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions (xihdui,
   Ashita, the game's build, Windows or Wine), the CPU, which Direct3D 8 the game runs on, the suite's DLLs loaded,
@@ -9,6 +9,28 @@
 - `/xh capture` says the capture's size once it is written, how to share it (a zip, or a link over GitHub's 25 MB),
   and that it holds everything on screen, chat and names too.
 - GitHub issues open on a form asking for the report, what happened, what was expected and how to make it happen.
+- The software keyboard: its symbols (the guillemets, Enter's arrow, the accents) are its own sheet's, enlarged;
+  they were other symbols from the title screen's label sheet.
+- Config's keyboard size tooltip: the minus, [ and ] keys drawn in HD (they were garbled).
+- The equipment menu: its slot tiles redrawn (a clean bevel, also the selected slot's orange fill), and their faint
+  labels ("Head", "Neck") drawn sharp (they were taken for a button label's shadow and blurred).
+- Wide Scan's crosshair: in HD down to the ends of its arms.
+- The conquest map's region balls: a shaded ball in their own grey (and the tan one beside it on its sheet).
+- The blue map dot (party members on the game's map and in ximap): the red player ball's ball, in the light cyan of
+  a party member's name.
+- Window animation speed keeps two decimals (1.25 was taken as 1.3); letter shape also takes on and off.
+- Full macro names stay inside their buttons with the font's own label spacing (they spilled into the next one).
+- The equipment menu's selection box sits evenly round its slot.
+- The GM sign drawn again: the game's red triangle, "GM" in Georgia Bold Italic with a see-through outline, nothing
+  cut at its edges; on nameplates and in the icon sheet. The nameplate icons enlarged smoothly. Its font is a choice
+  of the build's (asked once): Georgia Bold Italic, else Rockwell Bold Italic; with neither on the PC the sign stays
+  the game's, and the build and xihdui (on load) say so.
+- The software keyboard's punctuation, brackets, guillemets, c-cedilla, oe and sharp s in HD; its accented keys the
+  font's own accented letters; its arrows sharper. Every key's letter on the middle of its key (the game's sit left
+  or right of it, each where its cell puts it).
+- Wide Scan's crosshair (and the Target window's red corner, the same texture) fades smoothly along its arms (the
+  game's colour steps every four texels), as thick as the game's, without the dark band beside it.
+- "Downloading data"'s blinking marks at the game's own pace (they ran twice as fast at 120 frames a second).
 
 ## 0.14.29 (2026-10-30)
 

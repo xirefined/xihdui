@@ -175,6 +175,7 @@ Words used in the "made" column:
 | "Prev" and "Next" (the parts sheet's lettering) | font | Monotype Corsiva, light letters with a thin dark outline as the compass letters, each word fitted to the game's word's box (`ui\hud.py` prev_next) |
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The rest of the small icon sheet (nation crests, GM sign, mentor leaf, ...) | enlarged | |
+| The GM sign (over a Game Master's name, and on the small icon sheet) | drawn | drawn anew (`ui\gm_sign.py`): the game's red triangle, from its edges, on its red bar; "GM" in Georgia Bold Italic (else Rockwell Bold Italic; without either the game's sign, and the build and xihdui say so), white, outlined in see-through black as the names are; the game cell's own colours and opacity |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
 
@@ -203,6 +204,7 @@ game's letters), and recommends the one you have. The free alternatives were bui
 | MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | found by the project's author; Mistral itself comes with Microsoft Office | no close free font known: without it, keep the game's lettering (enlarged) |
 | Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | URW Chancery L Medium Italic / Z003 (URW base 35, free) |
 | Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
+| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows (the font choice's gmsign role) | Rockwell Bold Italic (the window titles' font) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
 
 <!-- end of font table -->
 
@@ -210,9 +212,9 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 21, B 24, C 7, D 0, F 0.
+Pieces by tier: S 0, A 21, B 28, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-30, hdui 0.14.29.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-10-30, hdui 0.14.30.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -250,6 +252,10 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
+| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); **under the pass mark: for review** |
+| B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
+| B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again at the project author's request (2026-10-30) |
+| B | The nameplate icons (the rest: enlarged smoothly) | enlarged | Square Enix's (from your install, not shipped) |  | code | 95 |  |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | n/a | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
@@ -257,7 +263,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Bar end caps | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 69 | decided: as is (2026-10-27) |
 | B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
-| B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 88 |  |
+| B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: ball, thumb and track | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 87 | on purpose: the glass style: the track a glass tube round the thumb, for consistency with the bars; decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
@@ -266,7 +272,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
-| C | The rest of the icon sheets (nation crests, GM sign, mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 94 |  |
+| C | The rest of the icon sheets (nation crests, GM sign, mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 92 |  |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | n/a |  |
 
 "n/a": not one of the game's textures (hdui draws it itself, or its letters are checked by the fitting tools in `fonts\`). "code": made by hdui's code alone, nothing else needed.
@@ -278,6 +284,7 @@ Each waits for the project author's decision (rework, or keep as is), recorded i
 | Piece | Check | Match | Detail | On purpose |
 |---|---|---|---|---|
 | Item badges (Aug, Rare, Ex, Tmp) | itemgenr | 79.3 | shape 93.0%, alpha 27.8, colour 27.0 | the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim |
+| The blue map dot (ximap's party members) | markblue | 60.8 | shape 91.7%, alpha 36.8, colour 86.6 | a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30) |
 
 <!-- end of tier table -->
 

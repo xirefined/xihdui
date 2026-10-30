@@ -217,6 +217,11 @@ int main(int argc, char **argv) {
         }
         printf("ximap installed over xihdui (%s)\n", spec);
     }
+    {   /* the clock-paced pieces ("Downloading data"'s marks) as the game drew them in the capture: the same each run
+         * (paced=1 among the settings: by the clock, as in the game) */
+        void (*paced)(int) = (void *)GetProcAddress(m, "hdui_paced");
+        if (paced && !nohdui) paced(0);
+    }
     for (int a = 7; a < argc && !nohdui; a++) {       /* settings */
         char k[32], v[MAX_PATH];
         const char *eq = strchr(argv[a], '=');     /* (the value may have spaces: a path) */
@@ -282,6 +287,8 @@ int main(int argc, char **argv) {
         /* (the rest of the player's settings the gate passes: tools\regress.py CFG) */
         if (style && !strcmp(k, "size")) style(0, -1, -1000, (float)atof(v));       /* the names' size */
         if (style && !strcmp(k, "dmgsize")) style(1, -1, -1000, (float)atof(v));    /* the damage numbers' */
+        void (*paced)(int) = (void *)GetProcAddress(m, "hdui_paced");
+        if (paced && !strcmp(k, "paced")) paced(atoi(v));
         void (*shape)(int) = (void *)GetProcAddress(m, "hdui_shape");
         if (shape && !strcmp(k, "shape")) shape(!strcmp(v, "true"));
         void (*stars)(int) = (void *)GetProcAddress(m, "hdui_stars");

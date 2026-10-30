@@ -301,6 +301,8 @@ static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* rig
 static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
 static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
 static float g_rbtn[32][2]; static unsigned g_rbtn_frame[32], g_nrbtn;   /* round buttons drawn: their middles */
+#define KBALLS 128
+static float g_kball[KBALLS][2]; static unsigned g_kball_frame[KBALLS], g_nkball;   /* the software keyboard's keys: their middles */
 static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security token drawn: right, middle, top, bottom */
 #define RING_DOT 0.8f                      /* the "random" music's dots: their size, and the ring's, against the game's */
 #define RING_OPEN 1.15f
@@ -1582,6 +1584,42 @@ typedef struct { DWORD c; unsigned frame; float base, game_l, game_r, our_r; } f
 #define NFOLLOW 64
 static follow_t g_follow[NFOLLOW];
 static unsigned g_followi;
+/* The software keyboard's accented letters: the game draws the letter, then its accent from a cell of its own, over
+ * it. Drawn here as the one precomposed character instead (à, é, ñ: the font's own, found by codepoint in set 7): the
+ * accent's quad is dropped and the letter before it noted (where it is), so its layout draws the precomposed glyph in
+ * the letter's place and at its scale. */
+static struct { float x, y; int gi; } g_comp[64]; static int g_ncomp;   /* (each key twice: its shadow and itself) */
+static int composed(int base_cp, int accent) {          /* accent: 0 grave, 1 acute, 2 circumflex, 3 diaeresis, 4 tilde */
+    static const char *bases = "aeiounc";
+    static const uint16_t table[7][5] = {
+        { 0xE0, 0xE1, 0xE2, 0xE4, 0xE3 }, { 0xE8, 0xE9, 0xEA, 0xEB, 0 }, { 0xEC, 0xED, 0xEE, 0xEF, 0 },
+        { 0xF2, 0xF3, 0xF4, 0xF6, 0xF5 }, { 0xF9, 0xFA, 0xFB, 0xFC, 0 }, { 0, 0, 0, 0, 0xF1 }, { 0, 0, 0, 0, 0 } };
+    if (base_cp == 0x131) base_cp = 'i';                    /* (the dotless i under ì í î ï) */
+    const char *p = base_cp > 0 && base_cp < 128 ? strchr(bases, base_cp) : NULL;
+    if (!p || accent < 0 || accent > 4) return -1;
+    int cp = table[p - bases][accent];
+    if (!cp) return -1;
+    static int16_t cache[0x100]; static int filled;
+    if (!filled) { for (int i = 0; i < 0x100; i++) cache[i] = -1; filled = 1; }
+    if (cache[cp] == -1) {
+        cache[cp] = -2;
+        for (int i = 0; i < g_ngl; i++) if (g_gl[i].set == SET_MACRO && g_gl[i].cp == cp) { cache[cp] = (int16_t)i; break; }
+    }
+    return cache[cp] >= 0 ? cache[cp] : -1;
+}
+/* an accent's quad on the keyboard sheet (texels 212-244, rows 207-210): which accent, or -1. (Its coordinates may be
+ * in the label sheet's texels, twice the keyboard sheet's: set 7 is measured there) */
+static int accent_of(const vtx_t *q) {
+    float u0 = fminf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+    if (v0 > 300) { u0 *= 0.5f; v0 *= 0.5f; v1 *= 0.5f; }
+    if (fabsf(v0 - 207) > 0.05f || v1 > 210.05f) return -1;
+    if (fabsf(u0 - 212) < 0.05f) return q[0].u > q[1].u ? 0 : 1;   /* (the grave: the acute's cell, mirrored) */
+    if (fabsf(u0 - 219) < 0.05f) return 2;
+    if (fabsf(u0 - 229) < 0.05f) return 3;
+    if (fabsf(u0 - 238) < 0.05f) return 4;
+    return -1;
+}
+
 static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
     float size = g_size[STYLE_MENU];
     const elem_t *re = &g_run[ref];
@@ -1604,6 +1642,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g, si = named ? stand_in(g) : -1;
         if (si >= 0) dg = si;
+        for (int c = 0; c < g_ncomp; c++)               /* (a keyboard letter with its accent: the precomposed one) */
+            if (fabsf(g_comp[c].x - q[0].x) < 0.01f && fabsf(g_comp[c].y - q[0].y) < 0.01f) dg = g_comp[c].gi;
         /* a capital I between small letters ("SeIect Character" in the title screen's config): the game's own I
          * and l look alike, so it draws one for the other; in the font they do not: the l */
         if (g->cp == 'I' && i && i + 1 < n && g_run[i - 1].g >= 0 && g_run[i + 1].g >= 0 &&
@@ -1789,6 +1829,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             /* (and in a button, never past its end: the 15% may only go as far as the pill does) */
             float pr = !sqex && g_canvas_pass && G0->set != SET_TITLE ? pill_right(gl, base) : 0;
             if (pr > gl + 4 && gl + room > pr) room = fmaxf(pr - gl, gr - gl);
+            /* (a macro button's tile last: a full name, wider than the game's cut one, must not take the pill's room
+             * past it, as it did in the font's own spacing) */
+            if (edge > 0 && gl + room > edge) room = fmaxf(edge - gl, 1);
             if (natural > room && natural > 0) {
                 /* too wide for its room: the added space between letters gives way first (letters keep their
                  * shape); only if the font's own spacing does not fit are the letters narrowed */
@@ -2369,7 +2412,31 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
         /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
          * sits left of it, and a little high) */
-        if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
+        /* a key of the software keyboard: its letter's ink on the key's middle (the game's sit where each letter's
+         * cell puts them, some well left or right); its shadow (drawn first, a quarter as opaque) two pixels down and
+         * right of it, as the game's. The period, comma and quotes stay as high as they sit in a letter: on the
+         * middle of a capital there. */
+        int keyed = 0;
+        if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[g_run[0].g].set == SET_MACRO) {
+            const vtx_t *q = g_run[0].v;
+            float qx = (q[0].x + q[1].x) * 0.5f, qy = (q[0].y + q[2].y) * 0.5f, bd = 1e9f; const float *bb = NULL;
+            for (unsigned i = 0; i < KBALLS && i < g_nkball; i++) {
+                if (g_kball_frame[i] != g_frame) continue;
+                float d = hypotf(g_kball[i][0] - qx, g_kball[i][1] - qy);
+                if (d < 8.0f && d < bd) { bd = d; bb = g_kball[i]; }
+            }
+            if (bb) {
+                const glyph_t *G = &g_gl[gd[0]]; float k = 1.0f / g_R;
+                float sh = (q[0].c >> 24) < 0x50 ? 2.0f : 0;
+                int cp = G->cp, low = cp == '.' || cp == ',' || cp == '\'' || cp == '"';
+                int hg = low ? cap_glyph(G->set) : -1;
+                px[0] = bb[0] + sh - (G->is[2] * 0.5f - G->ox) * k * es[0];
+                if (hg < 0) base = bb[1] + sh + (G->oy - G->is[3] * 0.5f) * k * ey[0];
+                else { const glyph_t *H = &g_gl[hg]; base = bb[1] + sh + (H->oy - H->is[3] * 0.5f) * k * ey[0]; }
+                keyed = 1;
+            }
+        }
+        if (!keyed && g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
             const vtx_t *q = g_run[0].v;
             float qx = (q[0].x + q[1].x) * 0.5f, qy = (q[0].y + q[2].y) * 0.5f, bd = 1e9f; const float *bb = NULL;
             for (int i = 0; i < 32; i++) {
@@ -2597,10 +2664,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
         }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
-        /* A faint pass of menu text is the shadow under a button label: drawn soft (several faint copies around
-         * it), as it was when the whole menu was drawn small and stretched, so the label sits in its button. */
+        /* A faint pass of menu text (31: a third) is the shadow under a button label: drawn soft (several faint copies
+         * around it), as it was when the whole menu was drawn small and stretched, so the label sits in its button.
+         * Text a little less faint (40-5f) is text of its own, shown faint: the equipment menu's empty slots ("Head",
+         * 49): drawn sharp, its fill alone (its dark outline, that faint, only smeared it). */
         DWORD a0 = g_run[0].v[0].c >> 24;
-        int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
+        int small = g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL;
+        int soft = g_canvas_pass && a0 < 0x40 && small, passes = soft ? 9 : 1;
+        int faint = g_canvas_pass && a0 >= 0x40 && a0 < 0x60 && small;
         /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
          * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label */
         int shadowed = !soft && g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == SET_MACRO;
@@ -2612,7 +2683,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         for (int p = 0; p < passes; p++) {
             int sh = shadowed && p < 9;              /* (the macro book's shadow passes, then its label) */
             float sx0 = soft || sh ? (p % 3 - 1) * 0.7f + (sh ? 2 : 0) : 0, sy0 = soft || sh ? (p / 3 - 1) * 0.7f + (sh ? 2 : 0) : 0;
-            for (int layer = 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
+            for (int layer = faint ? 1 : 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
                 for (int i = 0; i < n; i++) {
                     const elem_t *e = &g_run[i];
                     if (e->g < 0 || hid[i]) continue;
@@ -3089,9 +3160,51 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
     return hr;
 }
+/* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
+ * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
+ * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
+static const vtx_t *sel_box(const vtx_t *q) {
+    static vtx_t moved[4];
+    float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    if (fabsf(w - 17) > 0.01f || fabsf(h - 17) > 0.01f || !g_tex0) return q;
+    float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+    if (fabsf(u0 - 1) > 0.05f || fabsf(u1 - 18) > 0.05f || fabsf(v0 - 32) > 0.05f || fabsf(v1 - 49) > 0.05f) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 64 || td.Height != 64) return q;
+    memcpy(moved, q, sizeof moved);
+    for (int i = 0; i < 4; i++) { moved[i].x -= 1; moved[i].y -= 1; }
+    return moved;
+}
+
+/* "Downloading data…"'s four marks (the title sheet's texels 73-113, rows 1-16, drawn mirrored, widest first): the
+ * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
+ * so at TrueFPS's 120 a second they ran twice as fast as at the game's 60. Dimmed here by the clock instead: the same
+ * twenty-step cycle at 60 steps a second. */
+static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
+EXPORT void hdui_paced(int on) { g_paced = on ? 1 : 0; }
+static const vtx_t *dl_marks(const vtx_t *q) {
+    static vtx_t paced[4];
+    if (!g_paced) return q;
+    float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+    if (q[0].u <= q[1].u || fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
+    static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the last drawn first) */
+    int mark = -1;
+    for (int i = 0; i < 4; i++) if (fabsf(u0 - starts[i]) < 0.05f) mark = i;
+    if (mark < 0) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 256 || td.Height != 256) return q;
+    int step = (int)((int64_t)(now_ms() * 60 / 1000) % 20);
+    DWORD rgb = step / 4 == mark ? 0x616161 : 0x808080;
+    memcpy(paced, q, sizeof paced);
+    for (int i = 0; i < 4; i++) paced[i].c = (paced[i].c & 0xff000000) | rgb;
+    return paced;
+}
+
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
-        data = target_grow(self, data);
+        data = dl_marks(sel_box(target_grow(self, data)));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
@@ -3263,6 +3376,13 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             float *b = g_rbtn[g_nrbtn & 31]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
             g_rbtn_frame[g_nrbtn & 31] = g_frame; g_nrbtn++;
         }
+        /* (the software keyboard's key: sixteen texels of the same sheet drawn sixteen pixels across, over its
+         * shadow, the round button's; its letter follows it) */
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[1].u * 64 - 16) < 0.1f && fabsf(q[2].v * 64 - 16) < 0.1f &&
+            fabsf(q[1].x - q[0].x - 16) < 0.6f && fabsf(q[2].y - q[0].y - 16) < 0.6f) {
+            float *b = g_kball[g_nkball % KBALLS]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
+            g_kball_frame[g_nkball % KBALLS] = g_frame; g_nkball++;
+        }
     }
     /* The title screen config's "random" title music: a ring of six dots, each one of the window title sheet's dots
      * (texels 79-86, 5-12) drawn three pixels across, on whole pixels (an uneven ring), without mipmaps (the HD
@@ -3347,6 +3467,15 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
         }
         if (is_quad(q) && (g_swapped || titles)) {
             int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
+            if (titles && gi < 0 && g_text_set == SET_MACRO && g_nrun > 0 && g_ncomp < 64) {   /* an accent over the letter before it */
+                const elem_t *l = &g_run[g_nrun - 1];
+                int acc = accent_of(q), pre = acc >= 0 && l->g >= 0 ? composed(g_gl[l->g].cp, acc) : -1;
+                float lx = (l->v[0].x + l->v[1].x) * 0.5f, ax = (q[0].x + q[1].x) * 0.5f;
+                if (pre >= 0 && fabsf(lx - ax) < 4 && q[2].y <= l->v[2].y) {
+                    g_comp[g_ncomp].x = l->v[0].x; g_comp[g_ncomp].y = l->v[0].y; g_comp[g_ncomp].gi = pre; g_ncomp++;
+                    return D3D_OK;
+                }
+            }
             if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
             /* Without the art, the game draws its own letters (it changes states around each of them, which a run
              * drawn at once cannot repeat): all but the network window's (its options) and a hint's "+" (its button);
@@ -4095,6 +4224,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     if (g_cap && --g_cap_frames <= 0) { fclose(g_cap); g_cap = NULL; if (g_textf && g_textf_cap) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; } }
     if (g_cap_next && !g_cap) { g_cap = g_cap_next; g_cap_next = NULL; }   /* a capture starts with a frame */
     g_frame++;
+    g_ncomp = 0;                                     /* (the keyboard's accented letters: noted afresh each frame) */
     if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
     if ((g_frame & 255) == 0 && g_font && g_tex0 != g_font) {
         /* only our reference left (the game released its sheet): let it go too */

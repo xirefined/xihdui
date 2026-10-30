@@ -10,9 +10,11 @@ import glob, json, os, re
 here = os.path.dirname(os.path.abspath(__file__))
 
 class Role:
-    def __init__(self, key, draws, font, keys, alt=None, alt_keys=(), alt_from='', required=False):
+    def __init__(self, key, draws, font, keys, alt=None, alt_keys=(), alt_from='', required=False, alt_free=True, tell=''):
         self.key, self.draws, self.font, self.keys = key, draws, font, keys
         self.alt, self.alt_keys, self.alt_from, self.required = alt, alt_keys, alt_from, required
+        self.alt_free = alt_free     # (the alternative a free font: the release test, --fonts free, takes only those)
+        self.tell = tell             # said in game when neither font was found (the piece stays the game's)
 
 GYRE = 'CTAN: ctan.org/pkg/tex-gyre (GUST Font License)'
 ROLES = [
@@ -43,6 +45,10 @@ ROLES = [
          'github.com/ArtifexSoftware/urw-base35-fonts (AGPL with a font exception)'),
     Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
+    Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
+         'Rockwell Bold Italic', ['rockwellbolditalic'], 'with Microsoft Office: the window titles\' font', alt_free=False,
+         tell='Neither Georgia Bold Italic (it comes with Windows) nor Rockwell Bold Italic (with Microsoft Office) was '
+              'found when the HD files were built: the GM sign keeps the game\'s own. Install one, then /xh build.'),
 ]
 BY_KEY = {r.key: r for r in ROLES}
 

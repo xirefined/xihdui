@@ -22,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.14.29';
+addon.version   = '0.14.30';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -519,6 +519,12 @@ ashita.events.register('load', 'load_cb', function ()
     local built = built_version();
     if (built ~= nil and built ~= addon.version) then
         warn(('The HD files were built by xihdui %s: type /xh build (or run build.cmd) to build them for %s.'):fmt(built, addon.version));
+    end
+    -- what the build could not do and said so (a font not on this PC: "tell ..." lines in hdui_build.txt)
+    local bt = io.open(dir .. '\\hdui_build.txt', 'r');
+    if (bt ~= nil) then
+        for l in bt:lines() do local t = l:match('^tell%s+(.+)$'); if (t ~= nil) then warn(t); end end
+        bt:close();
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');

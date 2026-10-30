@@ -65,6 +65,8 @@ def find_game(given, addon):
     return 'C:\\Games\\FFXI'
 
 # --- the fonts -------------------------------------------------------------------------------------------------------
+ABSENT = set()   # roles with neither their font nor its alternative on this PC
+
 def choose_fonts(saved_path, mode, extra_dirs):
     """{role: path or None} and {role: 'made-with'|'alternative'|'other'|'none'}, asked or from the saved answers"""
     found = fontroles.scan(extra_dirs)
@@ -80,7 +82,8 @@ def choose_fonts(saved_path, mode, extra_dirs):
     for r in fontroles.ROLES:
         mine, alt = fontroles.find(r.keys, found), (fontroles.find(r.alt_keys, found) if r.alt else None)
         rec = ('made-with', mine) if mine else ('alternative', alt) if alt else None
-        if mode == 'free': rec = ('alternative', alt) if alt else None   # (the release test: the free fonts only)
+        if mode == 'free': rec = ('alternative', alt) if alt and r.alt_free else None   # (the release test: the free fonts only)
+        if not mine and not alt: ABSENT.add(r.key)                       # (neither on this PC: told of in game, if the role says)
         old = saved.get(r.key)
         if old and mode == 'saved' and (old['kind'] == 'none' or os.path.exists(old.get('path') or '')):
             chosen[r.key] = old; continue
@@ -91,7 +94,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
             continue
         say(f'\n{r.draws}:')
         opts = [('made-with', mine, f'{r.font} (xihdui is made with it)' + (f': found, {mine}' if mine else ': not found'))]
-        if r.alt: opts.append(('alternative', alt, f'{r.alt} (free, {r.alt_from})' + (f': found, {alt}' if alt else ': not found')))
+        if r.alt: opts.append(('alternative', alt, f'{r.alt} ({"free, " if r.alt_free else ""}{r.alt_from})' + (f': found, {alt}' if alt else ': not found')))
         opts.append(('other', None, 'another font file (not tested)'))
         if not r.required: opts.append(('none', None, 'none: keep the game\'s own letters here'))
         for i, (k, p, label) in enumerate(opts, 1):
@@ -318,8 +321,11 @@ def run(a):
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += [ref('token'), token]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'))
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj])   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
+    if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign drawn again
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj])   # (its font: the gmsign role's, fonts.json)
+        pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
         pairs += ['text5:' + ref('titlelabels'), U('titlelabels')]
@@ -351,7 +357,7 @@ def run(a):
             if hasref(n): mk([U(n + '_faded')], uip('window1'), w('ui'), 'faded:' + ref(n), ins=[ref(n)]); pairs += ['faded:' + ref(n), U(n + '_faded')]
     for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
-                    ('bracket', 'at_open'), ('bracket', 'at_close'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
+                    ('bracket', 'at_open'), ('bracket', 'at_close'), ('markblue', 'markblue'), ('itemslot', 'itemslot'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
         mark = {'bars': 'bars:', 'scroll': 'scroll:', 'markers': 'markers:', 'icons': 'keep:'}.get(kind, '')
         # (the chat's green bracket ball is the compass dot's texture: the compass dot's picture is the one used, the
         # bracket's never is; waiting on the project author's decision, 2026-10-28)
@@ -380,12 +386,38 @@ def run(a):
             pairs += [ref(n), U(n)]; made.append(nation)
         say(f'  nations\' crests from your flag pictures: {", ".join(made) if made else "none found in " + flagdir}')
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
-    # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel)
+    # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel). It is
+    # the label sheet at half size only in places: its text-entry grid and the software keyboard's symbols (accents,
+    # arrows, the guillemets, Enter's arrow) are its own. Wherever its texels differ from the label sheet's halved,
+    # its own, enlarged (the label sheet's there showed other symbols on the keyboard's keys)
     t7 = 'text7:' + ref('wordtool')
     if t7 in pairs and hasref('icons256'):
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
-        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256')]): im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
+        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
+            import numpy as np
+            sys.path.insert(0, os.path.join(here, '..', 'ui'))
+            from icons128 import enlarged
+            from textures import load as load_tex
+            wt, _ = load_tex(ref('wordtool')); tl, _ = load_tex(ref('titlelabels'))
+            half = tl.astype(np.float32).reshape(tl.shape[0] // 2, 2, tl.shape[1] // 2, 2, 4).mean((1, 3))
+            al = lambda x: x[..., 3:4] / 255
+            w32 = wt.astype(np.float32)
+            diff = np.abs(w32[..., :3] * al(w32) - half[..., :3] * al(half)).max(-1) + 255 * np.abs(al(w32) - al(half))[..., 0]
+            own = diff > 48
+            for _ in range(2): own = own | np.roll(own, 1, 0) | np.roll(own, -1, 0) | np.roll(own, 1, 1) | np.roll(own, -1, 1)   # (with a margin)
+            k = im.width // wt.shape[1]
+            mine = enlarged(wt, k).copy()
+            # (their edges made crisp: the enlargement's alpha steepened about its middle, so a symbol, an accent or an
+            # arrow keeps the game's shape with an edge a pixel or two wide instead of a blur; the mirrored grave
+            # accent, drawn from the acute's cell, with it)
+            alpha = mine[..., 3].astype(np.float32) / 255
+            mine[..., 3] = (np.clip((alpha - 0.5) * 2.6 + 0.5, 0, 1) * 255 + 0.5).astype(np.uint8)
+            base = np.asarray(im).copy()
+            m = np.repeat(np.repeat(own, k, 0), k, 1)
+            base[m] = mine[m]
+            im = Image.fromarray(base, 'RGBA')
+            im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
     if hasref('bars'): mk([U('bars_clean')], uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
@@ -427,6 +459,8 @@ def run(a):
         f.write(f'version {VERSION}\n')
         for r in fontroles.ROLES: f.write(f'font {r.key} {kinds[r.key]} {fonts.get(r.key) or "-"}\n')
         for n in missing: f.write(f'missing {n}\n')
+        for r in fontroles.ROLES:                                        # (xihdui says these in game, on load)
+            if r.tell and r.key in ABSENT and not fonts.get(r.key): f.write(f'tell {r.tell}\n')
     built = [n for n in ('hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_bigfont.bin', 'hdui_help.bin') if has(n)]
     say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
     if addon:
@@ -436,6 +470,8 @@ def run(a):
     with open(stamp, 'w', encoding='utf-8') as f: f.write(fp + '\n')   # (only once everything was made)
     untested = [r.draws for r in fontroles.ROLES if kinds[r.key] == 'other']
     if untested: say('untested fonts (another font of yours) for: ' + '; '.join(untested))
+    for r in fontroles.ROLES:
+        if r.tell and r.key in ABSENT and not fonts.get(r.key): say(r.tell)
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='Builds xihdui\'s HD files from your game and fonts.')

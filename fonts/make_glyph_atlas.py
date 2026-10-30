@@ -148,7 +148,8 @@ def ink_of(fill, radius_px):
 NAME_PUNCT = ':%()-+\'_\u2026\u2044'    # (_: the title screen's version, ver.30261006_0; U+2044: the slash of a count drawn as a fraction, 33/50: as bold as the digits)
 
 # the window titles' set also has these, drawn from the font with no cell of the game's (a title of your own)
-TITLE_EXTRA = '0123456789.,:;!?\'"-+&/()#%*@~_=<>[]'
+TITLE_EXTRA = '0123456789.,:;!?\'"-+&/()#%*@~_=<>[]' + 'àáâãäèéêëìíîïñòóôõöùúûü'
+# (the accented letters: the software keyboard's, drawn whole in place of its letter-and-accent pairs: the DLL's composed())
 
 # controller face buttons, for the "+" of a menu hint ("+ : Sort"): Kenney's Input Prompts (CC0, ui\prompts), drawn as
 # glyphs of the menu font (the button's shape, a disc with the symbol cut out, as the fill; the font's outline round

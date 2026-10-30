@@ -510,24 +510,41 @@ def bars(p, sh, clean=False):
     c = red * (glow * ends)[..., None]
     sh.clear(9, 21, 19, 26)
     sh.put(np.dstack([c.clip(0, 1), np.ones(X.shape, np.float32)]), 9, 21)
-    # the target window's red corner (rows 32-54): a glowing line along the top and down the side, its colour along
-    # each arm the game's (bright at the corner, dark at the far end)
-    X, Y = grid(S, 0, 31, 34, 25)
-    top_cols = [a[32:34, x, :3].mean(0) for x in range(1, 33)]
-    side_rows = [a[y, 1:3, :3].mean(0) for y in range(32, 55)]
-    cy, cx = 33.0, 2.0
-    d_top = np.where((X >= cx - 0.3) & (X <= 33.0), np.abs(Y - cy), 9)
-    d_side = np.where((Y >= cy - 0.3) & (Y <= 55.0), np.abs(X - cx), 9)
-    d = np.minimum(d_top, d_side)
-    core = np.clip((0.55 - d) * S / SS * 0.9 + 0.5, 0, 1)
-    glow = np.exp(-0.5 * (d / 0.7) ** 2) * np.clip((1.6 - d) * 4, 0, 1)
-    A = np.maximum(core, glow * 0.75) * np.clip((Y - 31.9) * 8, 0, 1)   # (its glow kept off the row above: the coin's)
-    ct = np.stack([np.interp(np.clip(X - 1.0, 0, 31), np.arange(32), [c[i] for c in top_cols]) for i in range(3)], -1)
-    cs = np.stack([np.interp(np.clip(Y - 32.0, 0, 22), np.arange(23), [c[i] for c in side_rows]) for i in range(3)], -1)
+    # the target window's red corner (rows 32-62; the Target window draws to row 54, Wide Scan's crosshair, two of it
+    # mirrored, all of it): a glowing line along the top and down the side, its colour along each arm the game's
+    # (bright at the corner, dark at the far end). The game's is DXT: its colour steps every four texels, a block
+    # each; ours a smooth fall through the blocks' middles
+    X, Y = grid(S, 0, 31, 34, 33)
+    def smooth_fall(means, mids, t):
+        """the colour at t (texels along the arm): through each block's mean at its middle, the corners rounded"""
+        f = np.linspace(mids[0] - 4, mids[-1] + 4, 400)
+        lin = np.stack([np.interp(f, mids, [m[i] for m in means]) for i in range(3)], -1)
+        k = np.exp(-0.5 * (np.arange(-60, 61) * (f[1] - f[0]) / 1.4) ** 2); k /= k.sum()
+        sm = np.stack([np.convolve(np.pad(lin[:, i], 60, mode='edge'), k, 'valid') for i in range(3)], -1)
+        return np.stack([np.interp(t, f, sm[:, i]) for i in range(3)], -1)
+    top_mids = [2.5] + [4 * b + 2.0 for b in range(1, 8)]                       # (texels 1-3, then 4-7 ... 28-31)
+    top_means = [a[32:34, 1:4, :3].reshape(-1, 3).mean(0)] + [a[32:34, 4 * b:4 * b + 4, :3].reshape(-1, 3).mean(0) for b in range(1, 8)]
+    side_mids = [34.0 + 4 * b for b in range(7)] + [61.5]                       # (rows 32-35 ... 56-59, then 60-62)
+    side_means = [a[32 + 4 * b:36 + 4 * b, 1:3, :3].reshape(-1, 3).mean(0) for b in range(7)] + [a[60:63, 1:3, :3].reshape(-1, 3).mean(0)]
+    cy, cx = 33.1, 2.0                                  # (a tenth low: room for its soft top edge above row 32)
+    d_top = np.where((X >= cx) & (X <= 33.0), np.abs(Y - cy), 9)
+    d_side = np.where((Y >= cy) & (Y <= 63.0), np.abs(X - cx), 9)
+    # (the corner's outer quarter: square, as the game's; left out, it showed as a dark notch where the arms meet)
+    d_corner = np.where((X < cx) & (Y < cy), np.maximum(cx - X, cy - Y), 9)
+    d = np.minimum(np.minimum(d_top, d_side), d_corner)
+    core = np.clip((0.85 - d) * S / SS * 0.9 + 0.5, 0, 1)   # (two texels thick, as the game's)
+    # (a soft edge, as the game's line has when drawn larger, the same either side: the row above is the coin's, so
+    # it ends within a texel; in the line's own colour, not darker: a darker one read as a black shadow over the map)
+    glow = np.exp(-0.5 * ((d - 0.85).clip(0) / 0.25) ** 2) * np.clip((1.05 - d) * 8, 0, 1)
+    # (a little see-through, as the game's soft line is: the Target window's pink wedges show through it at its
+    # sides, so it blends into them instead of standing on them as a solid orange stroke)
+    A = np.maximum(core * 0.85, glow * 0.6) * np.clip((Y - 31.9) * 8, 0, 1)
+    ct = smooth_fall(top_means, top_mids, np.clip(X, 1, 32))
+    cs = smooth_fall(side_means, side_mids, np.clip(Y, 32, 63))
     c = np.where((d_top <= d_side)[..., None], ct, cs)
-    c = (c * (0.75 + 0.35 * core[..., None])).clip(0, 1)
-    sh.clear(0, 31, 33, 55)
-    sh.put(np.dstack([c, A]), 0, 31)
+    c = c.clip(0, 1)
+    sh.clear(0, 31, 32, 64)
+    sh.put(np.dstack([c, A])[:, :32 * S], 0, 31)
     # the macro palette's button (32-64, 32-64)
     sh.clear(32, 32, 64, 64)
     sh.put(macro_button(p[32:64, 32:64].astype(np.float32), S), 32, 32)
@@ -652,6 +669,30 @@ def compassring_sharp(p, sh, denoise=0.55, amount=0.9, radius=1.1):
     col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0).clip(0, 1)
     sh.a = np.dstack([col, up[..., 3:4]]).astype(np.float32)
     return ['the compass (the game\'s, sharpened)']
+def itemslot(p, sh):
+    """the equipment menu's slot tile (32x32, grey: the game tints it): a flat middle in a bevel four texels wide, its
+    top and left dark, its right and bottom light, the bands meeting on the diagonals (the right band over the top
+    one, the left over the bottom one, as the game's); each the game's own grey, the edges between them sharp (the
+    game's are stepped)"""
+    a = p.astype(np.float32) / 255
+    band = lambda r: np.median(r.reshape(-1, 4), 0)
+    top, left, right, bottom, mid = (band(a[0:4, 8:24]), band(a[8:24, 0:4]), band(a[8:24, 28:32]), band(a[28:32, 8:24]),
+                                     band(a[8:24, 8:24]))
+    X, Y = grid(sh.S, 0, 0, 32, 32)
+    W, aa = 4.0, 1.0 / sh.S
+    def inside(d): return np.clip(d / aa + 0.5, 0, 1)      # 1 where d > 0, antialiased over one HD pixel
+    dl, dr, dt, db = X, 32 - X, Y, 32 - Y
+    mid_w = inside(np.minimum.reduce([dl, dr, dt, db]) - W)
+    rim = 1 - mid_w
+    w_r = rim * inside(dt - dr) * inside(db - dr)                       # the right band: nearest the right edge
+    w_l = rim * (1 - w_r) * inside(dt - dl) * inside(db - dl)           # the left: nearest the left
+    w_t = rim * (1 - w_r) * (1 - w_l) * inside(db - dt)                 # the top
+    w_b = rim * (1 - w_r) * (1 - w_l) * (1 - w_t)                       # the bottom: what is left
+    col = sum(w[..., None] * c for w, c in ((mid_w, mid), (w_r, right), (w_l, left), (w_t, top), (w_b, bottom)))
+    sh.clear(0, 0, 32, 32)
+    sh.put(col.clip(0, 1).astype(np.float32), 0, 0)
+    return ['the equipment slot tile']
+
 def compassdot(p, sh):
     """the dot on the compass (and, stretched, the line of your facing): a small shaded ball, lit from the upper left"""
     S = sh.S
@@ -731,6 +772,20 @@ def bracket(p, sh):
     sh.put(b, 0, 0)
     return ["the auto-translate bracket's ball"]
 
+PARTY_CYAN = np.array([0x61, 0x80, 0x80]) * 2 / 255       # a party member's name (its tint c0618080, doubled)
+def markblue(p, sh):
+    """the blue map dot (8x8: party members on the game's map and ximap's): the bracket's ball (as the red player
+    ball), its light and shade the game ball's, in the colour of a party member's name, as see-through as the game's"""
+    a = p.astype(np.float32) / 255
+    m = a[..., 3] > 0.5 * a[..., 3].max()
+    lum = a[m][:, :3].max(1); lum = lum / max(float(lum.max()), 1e-3)
+    ramp = ball_ramp(np.clip(lum[:, None] * PARTY_CYAN[None, :], 0, 1))
+    b = ball(ramp, sh.S, 8, 0.35)
+    b[..., 3] *= float(np.median(a[..., 3][m]))
+    sh.clear(0, 0, 8, 8)
+    sh.put(b, 0, 0)
+    return ["the blue map dot, a party member's name's colour"]
+
 def markers(p, sh):
     """the map markers' sheet (64x64): its balls (the four 16x16 in the top row, the red one under them that is the
     player's marker's stem, the small red dot beside it) the sphere, each in its own colours (hdui draws them
@@ -787,7 +842,7 @@ def slant(p, sh):
     return ["the character creator's slanted line"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8),
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'itemslot': (itemslot, 8), 'markblue': (markblue, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8),
          'slant': (slant, 8)}
 
 if __name__ == '__main__':
