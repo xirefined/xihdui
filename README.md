@@ -26,7 +26,7 @@ No game file is changed.
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xihdui`.
 3. Install Python if you don't have it. On the installer's first page, tick **Add python.exe to PATH**.
-4. Run `addons\xihdui\build.cmd` and follow it (about 10 minutes the first time). It asks which font to use for each
+4. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It asks which font to use for each
    part of the interface and makes the HD files from your game. It changes nothing in the game.
 5. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
 

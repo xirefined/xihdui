@@ -231,8 +231,8 @@ def run(a):
         fits.append(('fit_glyphs.py', w('dmg', 'glyphs.json'), dmg, '0.0', '0.25', '1.0', W, '--caps', '35', '--margin', '1.0', '1.0',
                      '--radius', '1.0', '--gradient', '1.0', '0.775', '--outlum', '0.0', '--prefix', '_dmg'))
     if fits:
-        say('  fitting the names\' letters and the damage numbers\' digits (a few minutes)' if len(fits) == 2 else
-            '  fitting the names\' letters (a few minutes)' if fits[0][1] == w('glyphs.json') else '  fitting the damage numbers\' digits')
+        say('  fitting the names\' letters and the damage numbers\' digits' if len(fits) == 2 else
+            '  fitting the names\' letters' if fits[0][1] == w('glyphs.json') else '  fitting the damage numbers\' digits')
         b.py_together(fits, show='mean|outline')
     # 3. the HD sheet (draw-time swap) and the relayout glyph atlas
     say('  the HD sheet and the glyph atlas')
