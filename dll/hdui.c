@@ -3155,8 +3155,11 @@ static const vtx_t *sel_box(const vtx_t *q) {
  * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
  * so at TrueFPS's 120 a second they ran twice as fast as at the game's 60. Dimmed here by the clock instead: the same
  * twenty-step cycle at 60 steps a second. */
+static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
+EXPORT void hdui_paced(int on) { g_paced = on ? 1 : 0; }
 static const vtx_t *dl_marks(const vtx_t *q) {
     static vtx_t paced[4];
+    if (!g_paced) return q;
     float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
     if (q[0].u <= q[1].u || fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
     static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the last drawn first) */

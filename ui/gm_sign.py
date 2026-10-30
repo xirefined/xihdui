@@ -9,10 +9,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 FONT = os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'georgiaz.ttf')   # (Georgia Bold Italic: heavy, slanted; with Windows)
 # in the 32-texel cell's units
-TRIANGLE = [(-0.84, 30.0), (26.4, 0.0), (31.95, 30.0)]  # the game's, from its edges (the left one 0.92 across a row,
-                                                         # the right one 0.185), down to the cell's red bottom (row 30):
-                                                         # what shows under the letters is the triangle's base
-LETTERS = (1.5, 13.5, 30.5, 25.0)                        # the letters' ink: left, cap top, right, baseline
+TRIANGLE = [(1.3, 30.5), (25.72, 1.3), (30.7, 30.5)]   # the game's, from its edges (the left one 0.92 across a row,
+                                                         # the right one 0.185), down to the cell's red bottom (what
+                                                         # shows under the letters is its base); scaled to sit a texel
+                                                         # inside the cell all round, so no point or outline is cut
+                                                         # (the game draws exactly the cell)
+LETTERS = (2.0, 13.5, 30.0, 25.0)                        # the letters' ink: left, cap top, right, baseline (their
+                                                         # outline inside the cell too)
 WEIGHT = 0.25                                            # texels the letters are made heavier (the game's are heavy)
 OUTLINE = 0.9                                            # the outline round each letter, texels
 OUTLINE_A = 0.65                                         # its black's opacity: see-through, as the names' outlines
