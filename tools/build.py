@@ -380,12 +380,33 @@ def run(a):
             pairs += [ref(n), U(n)]; made.append(nation)
         say(f'  nations\' crests from your flag pictures: {", ".join(made) if made else "none found in " + flagdir}')
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
-    # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel)
+    # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel). It is
+    # the label sheet at half size only in places: its text-entry grid and the software keyboard's symbols (accents,
+    # arrows, the guillemets, Enter's arrow) are its own. Wherever its texels differ from the label sheet's halved,
+    # its own, enlarged (the label sheet's there showed other symbols on the keyboard's keys)
     t7 = 'text7:' + ref('wordtool')
     if t7 in pairs and hasref('icons256'):
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
-        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256')]): im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
+        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
+            import numpy as np
+            sys.path.insert(0, os.path.join(here, '..', 'ui'))
+            from icons128 import enlarged
+            from textures import load as load_tex
+            wt, _ = load_tex(ref('wordtool')); tl, _ = load_tex(ref('titlelabels'))
+            half = tl.astype(np.float32).reshape(tl.shape[0] // 2, 2, tl.shape[1] // 2, 2, 4).mean((1, 3))
+            al = lambda x: x[..., 3:4] / 255
+            w32 = wt.astype(np.float32)
+            diff = np.abs(w32[..., :3] * al(w32) - half[..., :3] * al(half)).max(-1) + 255 * np.abs(al(w32) - al(half))[..., 0]
+            own = diff > 48
+            for _ in range(2): own = own | np.roll(own, 1, 0) | np.roll(own, -1, 0) | np.roll(own, 1, 1) | np.roll(own, -1, 1)   # (with a margin)
+            k = im.width // wt.shape[1]
+            mine = enlarged(wt, k)
+            base = np.asarray(im).copy()
+            m = np.repeat(np.repeat(own, k, 0), k, 1)
+            base[m] = mine[m]
+            im = Image.fromarray(base, 'RGBA')
+            im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
     if hasref('bars'): mk([U('bars_clean')], uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]

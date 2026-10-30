@@ -16,12 +16,12 @@ NOTE = (80, 48, 16, 16)                    # the note's cell: x, y, w, h
 BALLS = ((0, 32), (64, 32))                # the plain balls' cells (16x16): grey, tan
 LEAN = 0.22                                # the note's lean (across per down)
 
-def enlarged(p):
-    """premultiplied, bicubic: colour does not bleed from transparent texels"""
+def enlarged(p, k=K):
+    """premultiplied, bicubic: colour does not bleed from transparent texels (k HD texels per game texel)"""
     a = p[..., 3:4].astype(np.float32) / 255
     pc = np.dstack([p[..., :3].astype(np.float32) * a, a[..., 0] * 255])
     h, w = p.shape[:2]
-    big = np.dstack([np.asarray(Image.fromarray(pc[..., c]).resize((w * K, h * K), Image.BICUBIC), np.float32) for c in range(4)])
+    big = np.dstack([np.asarray(Image.fromarray(pc[..., c]).resize((w * k, h * k), Image.BICUBIC), np.float32) for c in range(4)])
     al = np.clip(big[..., 3], 0, 255)
     rgb = big[..., :3] / np.maximum(al[..., None] / 255, 1e-3)
     return np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8)

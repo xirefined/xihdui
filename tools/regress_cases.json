@@ -1,6 +1,14 @@
 {
  "_about": "Replay cases for tools\\regress.py: each a capture in fonts\\out\\regress\\captures\\<capture> (not committed: game content), replayed with these settings, and these regions (menu canvas units, 1010x568) compared with the approved images. 'whole' is the whole screen, compared smaller. Each case also runs with the player's own settings (xihdui.cfg) unless user is false.",
  "cases": [
+  {"name": "equip_slots", "capture": "equip_slots", "why": "0.14.30: the equipment menu's slot tiles (itemslot, redrawn), their faint labels (\"Head\", 49) drawn sharp, the selected one orange (the test server)",
+   "regions": {"slots": [125, 60, 292, 195]}},
+  {"name": "keyboard_tooltip", "capture": "keyboard_tooltip", "why": "0.14.30: Config Misc. 2's keyboard size tooltip: the minus, [ and ] keys (set 7) recognised, not garbled (the test server)",
+   "regions": {"keys": [100, 225, 425, 330]}},
+  {"name": "software_keyboard", "capture": "software_keyboard", "why": "0.14.30: the software keyboard: its symbols (guillemets, Enter's arrow, accents) from its own sheet, not the label sheet's (the test server)",
+   "regions": {"keyboard": [10, 292, 352, 387]}},
+  {"name": "widescan_crosshair", "capture": "widescan_crosshair", "why": "0.14.30: Wide Scan's crosshair: the gauge sheet's red corner redrawn down its whole arm (the test server)",
+   "regions": {"crosshair": [130, 225, 265, 355]}},
   {"name": "item_badges_alt", "capture": "item_badges_alt", "why": "the other badge sheet (itm2genr: Alt, Rare, Ex; opaque, drawn added) on a Windurstian Ring's description (the test server)",
    "regions": {"badges": [424, 243, 480, 263], "description": [130, 241, 496, 312]}},
   {"name": "item_badges", "capture": "item_badges", "why": "the item badges (Rare, Ex) on a Warp Ring's description (the test server)",

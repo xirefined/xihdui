@@ -2597,10 +2597,14 @@ static void flush_impl(IDirect3DDevice8 *d) {
         }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
-        /* A faint pass of menu text is the shadow under a button label: drawn soft (several faint copies around
-         * it), as it was when the whole menu was drawn small and stretched, so the label sits in its button. */
+        /* A faint pass of menu text (31: a third) is the shadow under a button label: drawn soft (several faint copies
+         * around it), as it was when the whole menu was drawn small and stretched, so the label sits in its button.
+         * Text a little less faint (40-5f) is text of its own, shown faint: the equipment menu's empty slots ("Head",
+         * 49): drawn sharp, its fill alone (its dark outline, that faint, only smeared it). */
         DWORD a0 = g_run[0].v[0].c >> 24;
-        int soft = g_canvas_pass && a0 < 0x60 && g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL, passes = soft ? 9 : 1;
+        int small = g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL;
+        int soft = g_canvas_pass && a0 < 0x40 && small, passes = soft ? 9 : 1;
+        int faint = g_canvas_pass && a0 >= 0x40 && a0 < 0x60 && small;
         /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
          * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label */
         int shadowed = !soft && g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == SET_MACRO;
@@ -2612,7 +2616,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         for (int p = 0; p < passes; p++) {
             int sh = shadowed && p < 9;              /* (the macro book's shadow passes, then its label) */
             float sx0 = soft || sh ? (p % 3 - 1) * 0.7f + (sh ? 2 : 0) : 0, sy0 = soft || sh ? (p / 3 - 1) * 0.7f + (sh ? 2 : 0) : 0;
-            for (int layer = 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
+            for (int layer = faint ? 1 : 0; layer < 2; layer++) {    /* all outlines in one draw, then all fills in another */
                 for (int i = 0; i < n; i++) {
                     const elem_t *e = &g_run[i];
                     if (e->g < 0 || hid[i]) continue;
