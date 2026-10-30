@@ -19,12 +19,12 @@ is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fon
 - **Metal end caps** for the bars, the party MP bar and the scroll bars' knob, from a rendered metal ball.
 - **The nations' crests**: HD from flag pictures the player supplies (docs/flags.md); none ship.
 - **UI scale**: a slider on the General page (and `/xh uiscale`), saved in Ashita's boot file for the next start.
+- **Job Mastery stars**: can be hidden (`/xh stars off`).
 - **Update notice**: a chat line when a newer release is on GitHub (`/xh update`).
 
 ## Next
 
 - The campaign map: not started.
-- Job Mastery stars: hiding them needs a capture showing how the game draws them.
 
 ## Parked
 

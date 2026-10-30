@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.29 (2026-10-30)
+
+- The Job Mastery stars over names can be hidden (Names tab, or `/xh stars off`). They stay shown by default, as in
+  the game.
+
 ## 0.14.28 (2026-10-30)
 
 - Says in the chat when a newer xihdui is out on GitHub (`/xh update [on | off | now]`): checked at most once a

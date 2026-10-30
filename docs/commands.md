@@ -39,6 +39,7 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `spacing`: Name spacing | a number from -5 to 10, or sqex for Square Enix's spacing | `1.5` (the font's own, plus 1.5) |
 | `top`: Names near walls | how many yalms a name may sit inside a wall and still show (0 to 10), off, or all | `2` (readable up to 2 yalms inside a wall) |
 | `shape`: Letter shape of names and damage numbers | true (the letters' own proportions) or game (a little narrow, as the game draws them) | `game` (the game's (a little narrow)) |
+| `stars`: Job Mastery stars over names | on (shown) or off (not drawn) | `on` (shown, as in the game) |
 
 ### Damage numbers
 

@@ -284,6 +284,8 @@ int main(int argc, char **argv) {
         if (style && !strcmp(k, "dmgsize")) style(1, -1, -1000, (float)atof(v));    /* the damage numbers' */
         void (*shape)(int) = (void *)GetProcAddress(m, "hdui_shape");
         if (shape && !strcmp(k, "shape")) shape(!strcmp(v, "true"));
+        void (*stars)(int) = (void *)GetProcAddress(m, "hdui_stars");
+        if (stars && !strcmp(k, "stars")) stars(!strcmp(v, "on"));
         void (*netarrows)(int) = (void *)GetProcAddress(m, "hdui_netarrows");
         if (netarrows && !strcmp(k, "netarrows")) netarrows(!strcmp(v, "on"));
         void (*winspeed)(float) = (void *)GetProcAddress(m, "hdui_winspeed");

@@ -181,6 +181,9 @@ core.settings = {
     { key = 'shape', group = 'Names', label = 'Letter shape of names and damage numbers', default = 'game', check = check_shape,
       apply = function (lib, v) lib.hdui_shape(v == 'true' and 1 or 0); end,
       words = function (v) return v == 'true' and 'the letters\' own' or 'the game\'s (a little narrow)'; end },
+    { key = 'stars', group = 'Names', label = 'Job Mastery stars over names', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_stars(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'shown, as in the game' or 'hidden'; end },
     -- Damage numbers
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
       apply = apply_size(DAMAGE), words = size_words },
@@ -274,7 +277,7 @@ core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', '
 -- the order the window shows a group's settings in, where it differs from the table's: in Menus, behaviour, then the
 -- look, then spacing
 core.order = {
-    Names = { 'namemode', 'size', 'spacing', 'shape', 'top' },
+    Names = { 'namemode', 'size', 'spacing', 'shape', 'top', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
     Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'barstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };

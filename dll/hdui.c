@@ -3072,6 +3072,17 @@ static void trow_frame(void) {
     if (g_trow_on && !(g_net_dist && g_net_window)) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
 }
 
+/* A Job Mastery star over a name: in the 3D pass, a screen-space quad of the game's 256x256 icon sheet (ROM/119/51
+ * "keytop"), its star cell (texels 192,64 to 224,96). The game draws one big and up to two small. */
+static int g_stars = 1;
+static int star_quad(const vtx_t *q) {
+    if (fabsf(fminf(q[0].u, q[1].u) - 0.75f) > 0.002f || fabsf(fmaxf(q[0].u, q[1].u) - 0.875f) > 0.002f ||
+        fabsf(fminf(q[0].v, q[2].v) - 0.25f) > 0.002f || fabsf(fmaxf(q[0].v, q[2].v) - 0.375f) > 0.002f || !g_tex0) return 0;
+    D3DSURFACE_DESC td;
+    return IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE &&
+           SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 256 && td.Height == 256;
+}
+
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     HRESULT hr = dpup(self, pt, count, data, stride);
@@ -3093,6 +3104,8 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
         }
     }
     cap_up(pt, count, data, stride, nverts(pt, count));
+    if (!g_stars && !g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        is_quad((const vtx_t *)data) && star_quad((const vtx_t *)data)) return D3D_OK;
     g_big_q = NULL;
     int bt_last = g_bt_last; g_bt_last = -1;
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
@@ -4733,6 +4746,8 @@ EXPORT void *hdui_preview(const char *text, int W, int H) {
 }
 /* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
 EXPORT void hdui_shape(int on) { g_true_shape = on ? 1 : 0; }
+/* the Job Mastery stars over names: shown (1, the game's) or not drawn (0) */
+EXPORT void hdui_stars(int on) { g_stars = on ? 1 : 0; }
 /* the names in the scene to hide: all (1), or those in list (one per line; 0 and an empty list: none) */
 EXPORT void hdui_hidenames(int all, const char *list) {
     memset(g_hide, 0, sizeof g_hide); g_hide_n = 0; g_hide_all = all ? 1 : 0;
