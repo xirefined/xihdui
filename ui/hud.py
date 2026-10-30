@@ -357,6 +357,32 @@ def ball_ramp(px):
     order = np.argsort(px.mean(1))
     return np.stack([px[order[int((len(order) - 1) * q)]] for q in (0.12, 0.3, 0.5, 0.75, 0.95)])
 
+METAL_BALL = os.path.join(here, 'art', 'metal_ball.png')   # (a neutral metal ball rendered in Blender, ui\blender_ball.py,
+                                                           #  from "Metal ball" by sannas66, CC BY 4.0: ASSETS.md)
+METAL_RIM = 0.8                               # its dark rim, texels wide (the game's ball has one)
+METAL_FLOOR = 0.4                             # its shade side, 0-1 of the game's colours (the game's right cap is a mid green)
+def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
+    """the rendered metal ball d texels across, in the ramp's colours: its shading (how bright each point is) mapped
+    through the game's own darkest-to-lightest colours, its highlights lifted toward white, a dark rim round it as the
+    game's; its soft edge its own"""
+    im = Image.open(METAL_BALL).convert('RGBA')
+    n = d * S; m = int(round(inset * S))
+    a = np.asarray(im.resize((n - 2 * m, n - 2 * m), Image.LANCZOS), np.float32) / 255
+    L = a[..., :3].mean(-1); A = a[..., 3]
+    inside = A > 0.5
+    lo, hi = np.percentile(L[inside], 3), np.percentile(L[inside], 97)
+    t = np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1)
+    t = METAL_FLOOR + (1 - METAL_FLOOR) * t
+    idx = t * (len(ramp) - 1)
+    col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
+    col = col + (1 - col) * (np.clip((L - hi) / max(1 - hi, 1e-3), 0, 1) * glint)[..., None]   # (above the 97th: a glint)
+    k = n - 2 * m; yy, xx = np.mgrid[0:k, 0:k] + 0.5 - k / 2
+    w = np.clip(1 - (k / 2 - np.hypot(xx, yy)) / (METAL_RIM * S), 0, 1) ** 1.5   # (the rim: METAL_RIM in from the edge)
+    col = col * (1 - w[..., None]) + ramp[0] * 0.5 * w[..., None]
+    out = np.zeros((n, n, 4), np.float32)
+    out[m:n - m, m:n - m] = np.dstack([col.clip(0, 1), A])
+    return out
+
 def ball(ramp, S, d, inset=0.1):
     """a gold ball d texels across (rgba at S per texel), its colours the ramp by how lit, a glint where most lit;
     no dark outline: its edge soft, inset texels inside the square"""
@@ -399,9 +425,10 @@ def tube(hue, S, w, h, inner):
     return out
 
 def minibar(hue, ramp, S, L=54, H=6):
-    """a small bar L x H texels: a cylinder with a half ball (H across) at each end"""
+    """a small bar L x H texels: a cylinder with a half ball (H across) at each end (the metal ball, as the caps', when
+    its picture is there)"""
     out = cylinder(hue, S, L, H)
-    bl = ball(ramp, S, H)
+    bl = metal_ball(ramp, S, H, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, H)
     hs = H * S // 2
     out[:, :hs] = 0; out[:, -hs:] = 0
     out[:, :hs] = bl[:, :hs]
@@ -463,11 +490,11 @@ def bars(p, sh, clean=False):
     sh.put(cylinder(hue, S, 64, 8) if clean else tube(hue, S, 64, 8, 1), 0, 0)   # (clean: the fill the track's whole height)
     # the gold caps (rows 8-15): the ball
     sh.clear(0, 8, 8, 16)
-    sh.put(ball(ramp, S, 8), 0, 8)
+    sh.put(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), 0, 8)   # (round: squarer scored higher but looked wrong)
     # the party MP bar (rows 9-14, columns 9-62): a small bar, its body the game's hue, its ends half balls
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
-    sh.put(minibar(hue, ramp, S), 9, 9)
+    sh.put(minibar(hue, ramp, S), 9, 9)   # (its ends the metal ball, as the caps)
     if not clean:                                       # (its middle, where its track and fill are drawn: the glass tube)
         sh.clear(12, 9, 60, 15)
         sh.put(tube(hue, S, 48, 6, 1), 12, 9)
@@ -517,7 +544,7 @@ def scroll(p, sh, clean=False):
     cap = a[0:8, 48:56]
     ramp = ball_ramp(cap[cap[..., 3] > 0.5][:, :3])
     sh.clear(48, 0, 56, 8)
-    sh.put(np.rot90(ball(ramp, S, 8), -1).copy(), 48, 0)
+    sh.put(np.rot90(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), -1).copy(), 48, 0)   # (metal: by score, 89.3 against 85.1)
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
