@@ -263,7 +263,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Bar end caps | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 69 | decided: as is (2026-10-27) |
 | B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
-| B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 94 |  |
+| B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: ball, thumb and track | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 87 | on purpose: the glass style: the track a glass tube round the thumb, for consistency with the bars; decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
