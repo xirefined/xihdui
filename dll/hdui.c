@@ -301,6 +301,8 @@ static float g_rcaps[16][2]; static unsigned g_rcap_frame[16], g_nrcap;   /* rig
 static float g_bbase[16][4]; static unsigned g_bbase_frame[16], g_nbbase;  /* grey tracks drawn: x, y, width, height */
 static float g_hl[4]; static unsigned g_hl_frame = ~0u;   /* a selected bar put back on its track this frame: its box */
 static float g_rbtn[32][2]; static unsigned g_rbtn_frame[32], g_nrbtn;   /* round buttons drawn: their middles */
+#define KBALLS 128
+static float g_kball[KBALLS][2]; static unsigned g_kball_frame[KBALLS], g_nkball;   /* the software keyboard's keys: their middles */
 static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security token drawn: right, middle, top, bottom */
 #define RING_DOT 0.8f                      /* the "random" music's dots: their size, and the ring's, against the game's */
 #define RING_OPEN 1.15f
@@ -2410,7 +2412,31 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
         /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
          * sits left of it, and a little high) */
-        if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
+        /* a key of the software keyboard: its letter's ink on the key's middle (the game's sit where each letter's
+         * cell puts them, some well left or right); its shadow (drawn first, a quarter as opaque) two pixels down and
+         * right of it, as the game's. The period, comma and quotes stay as high as they sit in a letter: on the
+         * middle of a capital there. */
+        int keyed = 0;
+        if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[g_run[0].g].set == SET_MACRO) {
+            const vtx_t *q = g_run[0].v;
+            float qx = (q[0].x + q[1].x) * 0.5f, qy = (q[0].y + q[2].y) * 0.5f, bd = 1e9f; const float *bb = NULL;
+            for (unsigned i = 0; i < KBALLS && i < g_nkball; i++) {
+                if (g_kball_frame[i] != g_frame) continue;
+                float d = hypotf(g_kball[i][0] - qx, g_kball[i][1] - qy);
+                if (d < 8.0f && d < bd) { bd = d; bb = g_kball[i]; }
+            }
+            if (bb) {
+                const glyph_t *G = &g_gl[gd[0]]; float k = 1.0f / g_R;
+                float sh = (q[0].c >> 24) < 0x50 ? 2.0f : 0;
+                int cp = G->cp, low = cp == '.' || cp == ',' || cp == '\'' || cp == '"';
+                int hg = low ? cap_glyph(G->set) : -1;
+                px[0] = bb[0] + sh - (G->is[2] * 0.5f - G->ox) * k * es[0];
+                if (hg < 0) base = bb[1] + sh + (G->oy - G->is[3] * 0.5f) * k * ey[0];
+                else { const glyph_t *H = &g_gl[hg]; base = bb[1] + sh + (H->oy - H->is[3] * 0.5f) * k * ey[0]; }
+                keyed = 1;
+            }
+        }
+        if (!keyed && g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[gd[0]].kind == K_SMALL) {
             const vtx_t *q = g_run[0].v;
             float qx = (q[0].x + q[1].x) * 0.5f, qy = (q[0].y + q[2].y) * 0.5f, bd = 1e9f; const float *bb = NULL;
             for (int i = 0; i < 32; i++) {
@@ -3349,6 +3375,13 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             fabsf(q[1].x - q[0].x - 15) < 0.6f && fabsf(q[2].y - q[0].y - 15) < 0.6f) {
             float *b = g_rbtn[g_nrbtn & 31]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
             g_rbtn_frame[g_nrbtn & 31] = g_frame; g_nrbtn++;
+        }
+        /* (the software keyboard's key: sixteen texels of the same sheet drawn sixteen pixels across, over its
+         * shadow, the round button's; its letter follows it) */
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[1].u * 64 - 16) < 0.1f && fabsf(q[2].v * 64 - 16) < 0.1f &&
+            fabsf(q[1].x - q[0].x - 16) < 0.6f && fabsf(q[2].y - q[0].y - 16) < 0.6f) {
+            float *b = g_kball[g_nkball % KBALLS]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
+            g_kball_frame[g_nkball % KBALLS] = g_frame; g_nkball++;
         }
     }
     /* The title screen config's "random" title music: a ring of six dots, each one of the window title sheet's dots

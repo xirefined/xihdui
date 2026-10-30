@@ -512,10 +512,20 @@ def bars(p, sh, clean=False):
     sh.put(np.dstack([c.clip(0, 1), np.ones(X.shape, np.float32)]), 9, 21)
     # the target window's red corner (rows 32-62; the Target window draws to row 54, Wide Scan's crosshair, two of it
     # mirrored, all of it): a glowing line along the top and down the side, its colour along each arm the game's
-    # (bright at the corner, dark at the far end)
+    # (bright at the corner, dark at the far end). The game's is DXT: its colour steps every four texels, a block
+    # each; ours a smooth fall through the blocks' middles
     X, Y = grid(S, 0, 31, 34, 33)
-    top_cols = [a[32:34, x, :3].mean(0) for x in range(1, 33)]
-    side_rows = [a[y, 1:3, :3].mean(0) for y in range(32, 63)]
+    def smooth_fall(means, mids, t):
+        """the colour at t (texels along the arm): through each block's mean at its middle, the corners rounded"""
+        f = np.linspace(mids[0] - 4, mids[-1] + 4, 400)
+        lin = np.stack([np.interp(f, mids, [m[i] for m in means]) for i in range(3)], -1)
+        k = np.exp(-0.5 * (np.arange(-60, 61) * (f[1] - f[0]) / 1.4) ** 2); k /= k.sum()
+        sm = np.stack([np.convolve(np.pad(lin[:, i], 60, mode='edge'), k, 'valid') for i in range(3)], -1)
+        return np.stack([np.interp(t, f, sm[:, i]) for i in range(3)], -1)
+    top_mids = [2.5] + [4 * b + 2.0 for b in range(1, 8)]                       # (texels 1-3, then 4-7 ... 28-31)
+    top_means = [a[32:34, 1:4, :3].reshape(-1, 3).mean(0)] + [a[32:34, 4 * b:4 * b + 4, :3].reshape(-1, 3).mean(0) for b in range(1, 8)]
+    side_mids = [34.0 + 4 * b for b in range(7)] + [61.5]                       # (rows 32-35 ... 56-59, then 60-62)
+    side_means = [a[32 + 4 * b:36 + 4 * b, 1:3, :3].reshape(-1, 3).mean(0) for b in range(7)] + [a[60:63, 1:3, :3].reshape(-1, 3).mean(0)]
     cy, cx = 33.0, 2.0
     d_top = np.where((X >= cx - 0.3) & (X <= 33.0), np.abs(Y - cy), 9)
     d_side = np.where((Y >= cy - 0.3) & (Y <= 63.0), np.abs(X - cx), 9)
@@ -523,8 +533,8 @@ def bars(p, sh, clean=False):
     core = np.clip((0.55 - d) * S / SS * 0.9 + 0.5, 0, 1)
     glow = np.exp(-0.5 * (d / 0.7) ** 2) * np.clip((1.6 - d) * 4, 0, 1)
     A = np.maximum(core, glow * 0.75) * np.clip((Y - 31.9) * 8, 0, 1)   # (its glow kept off the row above: the coin's)
-    ct = np.stack([np.interp(np.clip(X - 1.0, 0, 31), np.arange(32), [c[i] for c in top_cols]) for i in range(3)], -1)
-    cs = np.stack([np.interp(np.clip(Y - 32.0, 0, 30), np.arange(31), [c[i] for c in side_rows]) for i in range(3)], -1)
+    ct = smooth_fall(top_means, top_mids, np.clip(X, 1, 32))
+    cs = smooth_fall(side_means, side_mids, np.clip(Y, 32, 63))
     c = np.where((d_top <= d_side)[..., None], ct, cs)
     c = (c * (0.75 + 0.35 * core[..., None])).clip(0, 1)
     sh.clear(0, 31, 32, 64)

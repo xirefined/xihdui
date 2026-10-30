@@ -21,10 +21,12 @@
 - Window animation speed keeps two decimals (1.25 was taken as 1.3); letter shape also takes on and off.
 - Full macro names stay inside their buttons with the font's own label spacing (they spilled into the next one).
 - The equipment menu's selection box sits evenly round its slot.
-- The GM sign drawn again (Bookman Old Style Bold, else Times New Roman Bold), on nameplates and in the icon sheet;
-  the nameplate icons now in HD.
-- The software keyboard's punctuation, brackets, guillemets, c-cedilla, oe and sharp s in HD; its accents and arrows
-  sharper.
+- The GM sign drawn again: the game's red triangle, "GM" in Georgia Bold Italic with a see-through outline, nothing
+  cut at its edges; on nameplates and in the icon sheet. The nameplate icons enlarged smoothly.
+- The software keyboard's punctuation, brackets, guillemets, c-cedilla, oe and sharp s in HD; its accented keys the
+  font's own accented letters; its arrows sharper. Every key's letter on the middle of its key (the game's sit left
+  or right of it, each where its cell puts it).
+- Wide Scan's crosshair fades smoothly along its arms (the game's colour steps every four texels).
 - "Downloading data"'s blinking marks at the game's own pace (they ran twice as fast at 120 frames a second).
 
 ## 0.14.29 (2026-10-30)
