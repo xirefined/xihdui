@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.26 (2026-10-30)
+
+- A UI scale slider on the General page (and `/xh uiscale <n>`): saved in the Ashita boot file the game started
+  with (its menu resolution, `0037` and `0038`, only those two lines changed, a copy of the file kept as
+  `<file>.xihdui-bak`), for the next start. The game cannot change it while it runs.
+
 ## 0.14.25 (2026-10-30)
 
 - The item badges' letters: their lower half a deep shade of the badge's own colour, on every badge (the game's own
