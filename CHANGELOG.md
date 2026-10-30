@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.28 (2026-10-30)
+
+- Says in the chat when a newer xihdui is out on GitHub (`/xh update [on | off | now]`): checked at most once a
+  day, before you are in game or behind a zone's loading screen (the secure connection takes about 0.2 s to set up),
+  with GitHub's certificate checked against Windows' trusted roots. It only reads the version number. The same
+  check (xiupdate.lua) is in every addon of the suite.
+
 ## 0.14.27 (2026-10-30)
 
 - Metal end caps: the HP/MP/TP bars' caps, the party MP bar's ends, and the scroll bars' knob and thumb ends are

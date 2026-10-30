@@ -17,6 +17,7 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `/xh reset` | Back to xihdui's defaults |
 | `/xh build` | Builds the HD files again (with the fonts chosen last time) and reloads xihdui |
 | `/xh capture [frames]` | Records what the game draws (1 to 300 frames), for a bug report |
+| `/xh update [on \| off \| now]` | The check for a newer xihdui on GitHub (once a day; it only tells you): on, off, or check now |
 | `/xh <setting> <value>` | Changes one setting (below); `/xh <setting>` says its value |
 
 `/xihdui` works in place of `/xh`. Settings are kept in `addons\xihdui\xihdui.cfg`.

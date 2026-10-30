@@ -9,6 +9,8 @@
 *   /xh sqex | reset       Square Enix's look in HD | xihdui's defaults
 *   /xh on | off           HD text on or off
 *
+*   /xh update [on|off|now] the once-a-day check for a newer release on GitHub (it only tells you)
+*
 *   /xh build              builds the HD files again (build.cmd, with the fonts chosen last time), then reloads
 *
 * Files in this folder: xihdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off),
@@ -20,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.14.27';
+addon.version   = '0.14.28';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -31,6 +33,7 @@ local bit   = require 'bit';
 local imgui = require 'imgui';
 local core  = require 'hdui_core';
 local ui    = require 'hdui_ui';
+local update = require 'xiupdate';
 
 ffi.cdef[[
     int hdui_install(void* dev, const char* atlas, const char* glyphs);
@@ -382,6 +385,7 @@ local function help()
     say('/xh status, /xh on | off (xihdui as a whole), /xh sqex (Square Enix\'s look in HD), /xh reset (xihdui\'s defaults)');
     say('/xh uiscale [n]: the UI scale; with a number (1 or more, bigger is bigger menus), saved in your Ashita boot file for the next start');
     say('/xh build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui');
+    say('/xh update [on | off | now]: the check for a newer xihdui on GitHub (once a day; it only tells you, nothing is downloaded)');
     say('/xh capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
         say(('/xh %s <value>: %s, now %s'):fmt(s.key, s.label:lower(), s.words(core.values[s.key])));
@@ -441,6 +445,7 @@ local function build_check()
 end
 
 ashita.events.register('load', 'load_cb', function ()
+    update.start('petreman/xihdui');
     step('load'); remove_old_dlls(); step('old DLLs removed');
     local ok, l = pcall(ffi.load, dir .. '\\' .. dllname);
     if (not ok) then
@@ -518,6 +523,7 @@ end);
 -- /xh <cmd> [value]: args as from the command line (args[1] is '/xh')
 local function run(args)
     local cmd, value = (args[2] or ''):lower(), args[3];
+    if (update.command({ cmd, args[3] and args[3]:lower() }, say)) then return; end
     if (cmd == 'build') then start_build(); return; end   -- (works when xihdui could not start: nothing built yet)
     if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
@@ -650,6 +656,7 @@ ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn 
     return tonumber(ffi.cast('uint32_t', p));
 end   -- made once, not every frame
 ashita.events.register('d3d_present', 'present_cb', function ()
+    update.step();
     if (lib ~= nil) then
         ui_env.lib = lib;
         ui.render(imgui, ui_env);

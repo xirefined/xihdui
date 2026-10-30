@@ -39,6 +39,9 @@ Extract the new zip **over** your `addons\xihdui` folder (don't delete it first:
 choices), run `build.cmd` (or `/xh build` in game), then `/addon reload xihdui`. Do the same after a game update.
 Your settings are kept.
 
+xihdui tells you in the chat when a newer release is out (it checks GitHub at most once a day and only reads
+the version number; nothing is downloaded). `/xh update off` turns the check off.
+
 ## Use
 
 | Command | What it does |
