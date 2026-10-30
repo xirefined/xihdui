@@ -110,9 +110,9 @@ def distance(fill, S):
 def outline(dist, r, soft):
     return np.clip((r - dist) / soft + 0.5, 0, 1)
 
-fits, tiles = {}, []
-for ch, g in glyphs.items():
-    if only and ch not in only: continue
+def fit_one(ch):
+    """one letter's fit (each letter on its own: run on all the cores at once); returns its fit, its tile and its line"""
+    g = glyphs[ch]
     a = np.array(g['alpha']); lum = np.array(g['lum'])
     t = np.clip((lum - OUTLUM) / (min(GRAD) - OUTLUM), 0, 1) * a
     h, w = t.shape
@@ -131,77 +131,91 @@ for ch, g in glyphs.items():
     hf = render(ch, S, xs, ys)
     sc, oy, ox, sm = place(t, hf, S)
     hi_f = hf[oy:oy + h * S, ox:ox + w * S]
-    fits[ch] = dict(score=round(float(sc), 4), xscale=round(float(xs), 3), yscale=round(float(ys), 3),
+    fit = dict(score=round(float(sc), 4), xscale=round(float(xs), 3), yscale=round(float(ys), 3),
                     origin_px=[round(DY - oy / S, 4), round(DX - ox / S, 4)], cell=g['cell'])
-    tiles.append([ch, sc, lum * a + BG * (1 - a), sm, hi_f, distance(hi_f, S), a, lum])
-    print(f'{ch} {sc:.3f} xscale {xs:.2f} yscale {ys:.3f}'.encode('ascii', 'replace').decode(), flush=True)
+    tile = [ch, sc, lum * a + BG * (1 - a), sm, hi_f, distance(hi_f, S), a, lum]
+    line = f'{ch} {sc:.3f} xscale {xs:.2f} yscale {ys:.3f}'.encode('ascii', 'replace').decode()
+    return fit, tile, line
 
-# The outline. The sheet's alpha is a hard mask: 0 or "opaque" (0x80, stored by DXT3 as 0x77/0x88), with no fading
-# edge; the anti-aliasing lives only in the colour, where the white fill blends into a dark outline. So: ink = within
-# radius r of the letter (a game pixel is ink when at least half of it is), colour = fill blended with OUTLUM.
-FILLUM = GRAD[0]
-def fill_lum(hi_f):
-    """the fill's brightness per pixel: GRAD[0] at the top of the fill to GRAD[1] at its bottom"""
-    rows = np.nonzero((hi_f > 0.5).any(axis=1))[0]
-    if GRAD[0] == GRAD[1] or not len(rows): return np.full(hi_f.shape, GRAD[0], np.float32)
-    t = np.clip((np.arange(hi_f.shape[0]) - rows.min()) / max(1, rows.max() - rows.min()), 0, 1)
-    return (GRAD[0] + (GRAD[1] - GRAD[0]) * t)[:, None] * np.ones((1, hi_f.shape[1]), np.float32)
-gl = [np.array(glyphs[t[0]]['lum']) for t in tiles]
-OUTLUM = float(np.median(np.concatenate([l[(t[6] > 0.5) & (l < 0.5)] for t, l in zip(tiles, gl)])))
-def lo(m, h, w): return m.reshape(h, 16, w, 16).mean(axis=(1, 3))
-best = None
-RADIUS = opt('--radius', 1, None)   # a fixed outline radius instead of the search
-for r in ([float(RADIUS)] if RADIUS else np.arange(0.5, max(MARGIN, VMARGIN) + 0.001, 0.05)):
-    agree = np.mean([((lo((t[5] <= r).astype(np.float32), *t[2].shape) >= 0.5) == (t[6] > 0.5)).mean() for t in tiles])
-    if best is None or agree > best[0]: best = (agree, r)
-agree, opx = best
-print(f'outline: radius {opx:.2f} px (ink mask agrees on {agree:.1%} of pixels), colour {OUTLUM:.3f}, fill {FILLUM}')
-err, hd4 = [], {}
-for tl in tiles:
-    ch, sc, game, sm, hi_f, d, a, lum = tl
-    h, w = game.shape
-    ink_lo = lo((d <= opx).astype(np.float32), h, w)
-    A = (ink_lo >= 0.5).astype(np.float32)
-    fl = fill_lum(hi_f); fl_lo = fl.reshape(h, 16, w, 16).mean(axis=(1, 3))
-    col = (sm * fl_lo + np.maximum(ink_lo - sm, 0) * OUTLUM) / np.maximum(ink_lo, 1e-6)
-    low = col * A + BG * (1 - A)
-    ink_hi = np.clip((opx - d) * 16 + 0.5, 0, 1)                 # crisp edge, anti-aliased at the HD pixel
-    hd = (hi_f * fl + (1 - hi_f) * OUTLUM) * ink_hi + BG * (1 - ink_hi)
-    err.append(np.abs(low - game).mean())
-    # the HD cell at 4x for the sheet builder: opacity and (un-premultiplied) brightness, 4x4 means of the 16x render
-    a4 = ink_hi.reshape(h * 4, 4, w * 4, 4).mean(axis=(1, 3))
-    p4 = (ink_hi * (hi_f * fl + (1 - hi_f) * OUTLUM)).reshape(h * 4, 4, w * 4, 4).mean(axis=(1, 3))
-    hd4[ch] = (a4.astype(np.float32), (p4 / np.maximum(a4, 1e-6)).astype(np.float32))
-    tl[3:] = [low, hd]
-print('mean abs error at game size %.4f (soft-ring model was 0.0507)' % np.mean(err))
+if __name__ == '__main__':
+    # (the letters on all the cores: each worker imports this file, so everything from here runs only once)
+    import multiprocessing
+    chars = [ch for ch in glyphs if not (only and ch not in only)]
+    jobs = int(os.environ.get('XIHDUI_JOBS', '0')) or os.cpu_count() or 1
+    if jobs > 1 and len(chars) > 8:
+        with multiprocessing.Pool(jobs) as pool: results = pool.map(fit_one, chars, chunksize=1)
+    else:
+        results = [fit_one(ch) for ch in chars]
+    fits, tiles = {}, []
+    for ch, (fit, tile, line) in zip(chars, results):
+        fits[ch] = fit; tiles.append(tile); print(line, flush=True)
 
-json.dump(dict(font=fpath, slant=sl, weight_px=wpx, outline=dict(radius_px=round(float(opx), 3), colour=round(OUTLUM, 3), fill=FILLUM, gradient=GRAD, alpha="hard mask, opaque = 0x80"), canvas=[CW, CHT, DX, DY], glyphs=fits),
-          open(os.path.join(outdir, f'glyph_fit{PREFIX}.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-print('mean %.4f' % np.mean([f['score'] for f in fits.values()]))
-np.savez_compressed(os.path.join(outdir, f'hd4_cells{PREFIX}.npz'), chars=np.array(list(hd4)),
-                    **{f'a{i}': v[0] for i, v in enumerate(hd4.values())}, **{f'l{i}': v[1] for i, v in enumerate(hd4.values())})
+    # The outline. The sheet's alpha is a hard mask: 0 or "opaque" (0x80, stored by DXT3 as 0x77/0x88), with no fading
+    # edge; the anti-aliasing lives only in the colour, where the white fill blends into a dark outline. So: ink = within
+    # radius r of the letter (a game pixel is ink when at least half of it is), colour = fill blended with OUTLUM.
+    FILLUM = GRAD[0]
+    def fill_lum(hi_f):
+        """the fill's brightness per pixel: GRAD[0] at the top of the fill to GRAD[1] at its bottom"""
+        rows = np.nonzero((hi_f > 0.5).any(axis=1))[0]
+        if GRAD[0] == GRAD[1] or not len(rows): return np.full(hi_f.shape, GRAD[0], np.float32)
+        t = np.clip((np.arange(hi_f.shape[0]) - rows.min()) / max(1, rows.max() - rows.min()), 0, 1)
+        return (GRAD[0] + (GRAD[1] - GRAD[0]) * t)[:, None] * np.ones((1, hi_f.shape[1]), np.float32)
+    gl = [np.array(glyphs[t[0]]['lum']) for t in tiles]
+    OUTLUM = float(np.median(np.concatenate([l[(t[6] > 0.5) & (l < 0.5)] for t, l in zip(tiles, gl)])))
+    def lo(m, h, w): return m.reshape(h, 16, w, 16).mean(axis=(1, 3))
+    best = None
+    RADIUS = opt('--radius', 1, None)   # a fixed outline radius instead of the search
+    for r in ([float(RADIUS)] if RADIUS else np.arange(0.5, max(MARGIN, VMARGIN) + 0.001, 0.05)):
+        agree = np.mean([((lo((t[5] <= r).astype(np.float32), *t[2].shape) >= 0.5) == (t[6] > 0.5)).mean() for t in tiles])
+        if best is None or agree > best[0]: best = (agree, r)
+    agree, opx = best
+    print(f'outline: radius {opx:.2f} px (ink mask agrees on {agree:.1%} of pixels), colour {OUTLUM:.3f}, fill {FILLUM}')
+    err, hd4 = [], {}
+    for tl in tiles:
+        ch, sc, game, sm, hi_f, d, a, lum = tl
+        h, w = game.shape
+        ink_lo = lo((d <= opx).astype(np.float32), h, w)
+        A = (ink_lo >= 0.5).astype(np.float32)
+        fl = fill_lum(hi_f); fl_lo = fl.reshape(h, 16, w, 16).mean(axis=(1, 3))
+        col = (sm * fl_lo + np.maximum(ink_lo - sm, 0) * OUTLUM) / np.maximum(ink_lo, 1e-6)
+        low = col * A + BG * (1 - A)
+        ink_hi = np.clip((opx - d) * 16 + 0.5, 0, 1)                 # crisp edge, anti-aliased at the HD pixel
+        hd = (hi_f * fl + (1 - hi_f) * OUTLUM) * ink_hi + BG * (1 - ink_hi)
+        err.append(np.abs(low - game).mean())
+        # the HD cell at 4x for the sheet builder: opacity and (un-premultiplied) brightness, 4x4 means of the 16x render
+        a4 = ink_hi.reshape(h * 4, 4, w * 4, 4).mean(axis=(1, 3))
+        p4 = (ink_hi * (hi_f * fl + (1 - hi_f) * OUTLUM)).reshape(h * 4, 4, w * 4, 4).mean(axis=(1, 3))
+        hd4[ch] = (a4.astype(np.float32), (p4 / np.maximum(a4, 1e-6)).astype(np.float32))
+        tl[3:] = [low, hd]
+    print('mean abs error at game size %.4f (soft-ring model was 0.0507)' % np.mean(err))
 
-# contact sheets: 12 letters per row; each letter = game (top), rebuilt at game size, rebuilt in HD
-Z = 8
-TW = (max(g['cell'][2] for g in glyphs.values()) + 2) * Z; TH = (max(g['cell'][3] for g in glyphs.values()) + 1) * Z
-PER = max(1, 2400 // (TW + 10))
-try: lab = ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 22)
-except OSError: lab = ImageFont.load_default()
-def tile(m, h, w, smooth):
-    im = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8))
-    return im.resize((w * Z, h * Z), Image.LANCZOS if smooth else Image.NEAREST)
-for part in range(0, len(tiles), 36):
-    chunk = tiles[part:part + 36]
-    nrow = (len(chunk) + PER - 1) // PER
-    W = 100 + PER * (TW + 10); H = nrow * (3 * (TH + 8) + 44) + 10
-    img = Image.new('L', (W, H), 30); dr = ImageDraw.Draw(img)
-    for i, (ch, sc, game, low, hd, *_) in enumerate(chunk):
-        r, c = divmod(i, PER)
-        x = 100 + c * (TW + 10); y = 10 + r * (3 * (TH + 8) + 44)
-        for k, (m, smooth) in enumerate(((game, False), (low, False), (hd, True))):
-            img.paste(tile(m, *game.shape, smooth), (x, y + k * (TH + 8)))
-        dr.text((x, y + 3 * (TH + 8)), f'{ch}   {sc:.2f}', font=lab, fill=200)
-        if c == 0:
-            for k, name in enumerate(('game', 'rebuilt', 'HD')):
-                dr.text((8, y + k * (TH + 8) + TH // 2 - 12), name, font=lab, fill=160)
-    img.save(os.path.join(outdir, f'compare_all{PREFIX}_{part // 36 + 1}.png'))
+    json.dump(dict(font=fpath, slant=sl, weight_px=wpx, outline=dict(radius_px=round(float(opx), 3), colour=round(OUTLUM, 3), fill=FILLUM, gradient=GRAD, alpha="hard mask, opaque = 0x80"), canvas=[CW, CHT, DX, DY], glyphs=fits),
+              open(os.path.join(outdir, f'glyph_fit{PREFIX}.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    print('mean %.4f' % np.mean([f['score'] for f in fits.values()]))
+    np.savez_compressed(os.path.join(outdir, f'hd4_cells{PREFIX}.npz'), chars=np.array(list(hd4)),
+                        **{f'a{i}': v[0] for i, v in enumerate(hd4.values())}, **{f'l{i}': v[1] for i, v in enumerate(hd4.values())})
+
+    # contact sheets: 12 letters per row; each letter = game (top), rebuilt at game size, rebuilt in HD
+    Z = 8
+    TW = (max(g['cell'][2] for g in glyphs.values()) + 2) * Z; TH = (max(g['cell'][3] for g in glyphs.values()) + 1) * Z
+    PER = max(1, 2400 // (TW + 10))
+    try: lab = ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 22)
+    except OSError: lab = ImageFont.load_default()
+    def tile(m, h, w, smooth):
+        im = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8))
+        return im.resize((w * Z, h * Z), Image.LANCZOS if smooth else Image.NEAREST)
+    for part in range(0, len(tiles), 36):
+        chunk = tiles[part:part + 36]
+        nrow = (len(chunk) + PER - 1) // PER
+        W = 100 + PER * (TW + 10); H = nrow * (3 * (TH + 8) + 44) + 10
+        img = Image.new('L', (W, H), 30); dr = ImageDraw.Draw(img)
+        for i, (ch, sc, game, low, hd, *_) in enumerate(chunk):
+            r, c = divmod(i, PER)
+            x = 100 + c * (TW + 10); y = 10 + r * (3 * (TH + 8) + 44)
+            for k, (m, smooth) in enumerate(((game, False), (low, False), (hd, True))):
+                img.paste(tile(m, *game.shape, smooth), (x, y + k * (TH + 8)))
+            dr.text((x, y + 3 * (TH + 8)), f'{ch}   {sc:.2f}', font=lab, fill=200)
+            if c == 0:
+                for k, name in enumerate(('game', 'rebuilt', 'HD')):
+                    dr.text((8, y + k * (TH + 8) + TH // 2 - 12), name, font=lab, fill=160)
+        img.save(os.path.join(outdir, f'compare_all{PREFIX}_{part // 36 + 1}.png'))
