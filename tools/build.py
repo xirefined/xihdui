@@ -435,6 +435,9 @@ def run(a):
     if pairs and not fresh([w('hdui_textures.bin')], tex_in): py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
     # (the asset check when a picture, a reference or the check itself changed: its scores file is its output)
     chk_in = tex_in + [os.path.join(here, n) for n in ('assetcheck.py', 'asset_registry.py', 'asset_scores.json')]
+    if a.check and pairs:                                  # (every texture replaced is checked, or the registry says why not)
+        py(os.path.join('..', 'tools', 'assetaudit.py'), 'textures',
+           *sorted({os.path.splitext(os.path.basename(f))[0] for f in pair_files[0::2]}), quiet=False)
     if a.check and pairs and not fresh([w('assetcheck', 'scores.json')], chk_in):
         # every piece checked against the game's at the game's size (docs\ASSET_RULES.md)
         try: py(os.path.join('..', 'tools', 'assetcheck.py'), w('ref'), w('ui'), w('assetcheck'), quiet=False)

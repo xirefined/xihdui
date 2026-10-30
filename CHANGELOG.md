@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (asset records)
+
+- Asset records completed: the metal ball (sannas66, CC BY 4.0) credited in every piece it is in (the bar caps and
+  the scroll bar's ball, now tier A; the party MP bar's ends); the item badges' balls (Blender's own sphere) recorded
+  and rated B, not A; the nameplate icons that are only enlarged rated C; the nations' crests (from the player's own
+  copy of fuzzyren's flags), the software keyboard and Georgia Bold Italic (the GM sign) recorded; the Alt badge sheet
+  and the crests checked against the game's (94.2; 85.3-97.1).
+- ASSETS.md: every piece shipped in the release listed with its licence; a "how it is made" row for each newer
+  piece; a piece with no score says how it is judged; tier A renamed "from a human-made source"; "hdui" now xihdui.
+- tools\assetaudit.py: a release (tools\release.sh) and `build.py --check` stop when a picture in the repo, a texture
+  replaced or a font is not recorded, or ASSETS.md's tables are out of step with the registry.
+
 ## 0.14.30 (2026-10-30)
 
 - The software keyboard: its symbols (the guillemets, Enter's arrow, the accents) are its own sheet's, enlarged;

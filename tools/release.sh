@@ -18,6 +18,7 @@
 set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/addon/xihdui.lua")"
+python3 "$here/tools/assetaudit.py" art docs      # (every picture shipped recorded, ASSETS.md in step: else no zip)
 bash "$here/dll/build.sh" "$ver"
 mkdir -p "$here/build/release"
 zip="$here/build/release/xihdui-$ver.zip"
