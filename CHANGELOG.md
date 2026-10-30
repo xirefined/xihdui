@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.27 (2026-10-30)
+
+- Metal end caps: the HP/MP/TP bars' caps, the party MP bar's ends, and the scroll bars' knob and thumb ends are
+  drawn from a rendered metal ball (sannas66's "Metal ball", CC BY 4.0: ASSETS.md), lit from the left so the light
+  stays on a bar's left end, in the game's own colours, with the game ball's dark rim. Closer to the game's: the caps
+  69.0 (were 64.6), the MP bar 85.2 (82.2), the scroll knob 89.2 (85.1), its thumb 87.3 (84.3).
+- The replay gate covers a scroll bar (scroll_list) and a fight (combat_locked).
+- The first build is about 96 s from a clean folder (was about 10 minutes): the letter fits on all cores, an exact
+  fast distance transform, numpy max/min filters (fonts\fastimg.py); every output byte for byte as before.
+
 ## 0.14.26 (2026-10-30)
 
 - A UI scale slider on the General page (and `/xh uiscale <n>`): saved in the Ashita boot file the game started
