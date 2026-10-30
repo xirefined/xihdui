@@ -16,7 +16,8 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `/xh sqex` | Square Enix's look: their spacing everywhere, the game's sizes, names hidden by walls |
 | `/xh reset` | Back to xihdui's defaults |
 | `/xh build` | Builds the HD files again (with the fonts chosen last time) and reloads xihdui |
-| `/xh capture [frames]` | Records what the game draws (1 to 300 frames), for a bug report |
+| `/xh report` | Copies a bug report (versions, your graphics setup, xihdui's state; no paths or names) to the clipboard and saves it to report.txt |
+| `/xh capture [frames]` | Records what the game draws (1 to 300 frames), for a bug report; it holds what is on screen, chat and names too |
 | `/xh update [on \| off \| now]` | The check for a newer xihdui on GitHub (once a day; it only tells you): on, off, or check now |
 | `/xh <setting> <value>` | Changes one setting (below); `/xh <setting>` says its value |
 

@@ -51,6 +51,7 @@ the version number; nothing is downloaded). `/xh update off` turns the check off
 | `/xh on` / `/xh off` | Turns xihdui on or off |
 | `/xh sqex` | Square Enix's look |
 | `/xh build` | Rebuilds the HD files and reloads |
+| `/xh report` | Copies a bug report to the clipboard |
 | `/xh capture` | Records a frame, for a bug report |
 
 Every command and setting: [docs/commands.md](docs/commands.md).
@@ -65,9 +66,11 @@ Every command and setting: [docs/commands.md](docs/commands.md).
   Unblock, then extract it again.
 - **The build stops:** it says why in one line. If you can't fix it, open an
   [issue](https://github.com/petreman/xihdui/issues) with what it printed.
-- **A problem to report:** open an [issue](https://github.com/petreman/xihdui/issues) with your xihdui and Ashita
-  versions, your graphics setup (DXVK, dgVoodoo2, or the game's own) and the output of `/xh status`. For a drawing
-  problem, add a `/xh capture` folder from `addons\xihdui\captures`.
+- **A problem to report:** type `/xh report`, open a [new issue](https://github.com/petreman/xihdui/issues/new/choose)
+  and paste it (it's on the clipboard, and in `addons\xihdui\report.txt`). It holds the versions, your graphics setup
+  and xihdui's state, and no paths or names. For a drawing problem, also type `/xh capture` while it's on screen, zip
+  the folder it names and attach it (over 25 MB, share a link instead). A capture holds everything that was on screen,
+  chat and names too, so look before you share it.
 
 ## Uninstall
 

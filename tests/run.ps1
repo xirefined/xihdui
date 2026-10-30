@@ -7,7 +7,7 @@ try {
         wsl -e luajit -e "assert(loadfile([[../addon/$($f.Name)]]))"
         if ($LASTEXITCODE) { "syntax error in $($f.Name)"; $fail++ }
     }
-    foreach ($t in 'test_core.lua', 'test_ui.lua') {
+    foreach ($t in 'test_core.lua', 'test_ui.lua', 'test_xireport.lua') {
         wsl -e luajit $t
         if ($LASTEXITCODE) { $fail++ }
     }
