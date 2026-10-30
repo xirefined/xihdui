@@ -26,7 +26,7 @@ No game file is changed.
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xihdui`.
 3. Install Python if you don't have it. On the installer's first page, tick **Add python.exe to PATH**.
-4. Run `addons\xihdui\build.cmd` and follow it (about 10 minutes the first time). It asks which font to use for each
+4. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It asks which font to use for each
    part of the interface and makes the HD files from your game. It changes nothing in the game.
 5. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
 
@@ -74,6 +74,9 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 - Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2. Linux/Wine: untested; reports welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
+- Menus bigger or smaller: the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's saved in your
+  Ashita boot file (its menu resolution, `0037` and `0038`; a copy of the file as it was is kept beside it, ending
+  `.xihdui-bak`) and takes effect the next time the game starts.
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
   in this order:
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`

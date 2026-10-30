@@ -7,6 +7,7 @@ symbols in 'game' mode: the font's glyph stretched into the game's own fill box 
 game's pixels, smoothed. Sizes are in texels of the small font; R atlas pixels per texel."""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from fastimg import rank
 
 SS = 4
 SLANT = 0.2126                  # tan of the obliques' 12 degrees (Helvetica Condensed Oblique and its weights)
@@ -41,9 +42,9 @@ def parse_spec(spec):
 def embolden(f, px):
     """f grown by px pixels all round (a fraction blends the two nearest whole widths; negative thins)"""
     if abs(px) < 1e-3: return f
-    filt = ImageFilter.MaxFilter if px > 0 else ImageFilter.MinFilter
+    kind = 'max' if px > 0 else 'min'
     a = abs(px); k0 = int(np.floor(a)); t = a - k0
-    def grow(k): return f if k == 0 else np.asarray(Image.fromarray(f, 'F').filter(filt(2 * k + 1)), np.float32)
+    def grow(k): return f if k == 0 else np.asarray(rank(Image.fromarray(f, 'F'), 2 * k + 1, kind), np.float32)
     return grow(k0) * (1 - t) + grow(k0 + 1) * t if t > 1e-3 else grow(k0)
 
 class Font:

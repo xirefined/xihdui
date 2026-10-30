@@ -61,14 +61,27 @@ def poly(S, x0, y0, w, h, pts):
     return np.asarray(img, np.float32) / 255
 
 def grow(m, r, S):
-    """the mask grown by r texels (a disc)"""
+    """the mask grown by r texels (a disc, its rim soft): each point the most of the mask round it, weighted by the
+    disc. The disc's whole-weight points make one run in each of its rows (a sliding max across, made once for each
+    run's width, then the rows' maxes down); only its soft rim's points are taken one by one. The same numbers as
+    taking every point one by one (float64, as those products were)"""
     R = r * S; n = int(np.ceil(R))
     yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
     disc = np.clip(R + 0.5 - np.hypot(yy, xx), 0, 1)
-    pad = np.pad(m, n); out = np.zeros_like(m)
+    pad = np.pad(m, n); H, W = m.shape
+    out = np.zeros((H, W), np.float64)
+    runs = {}                                     # half-width -> the rows dy whose whole-weight run is that wide
     for dy in range(2 * n + 1):
-        for dx in range(2 * n + 1):
-            if disc[dy, dx] > 0: out = np.maximum(out, pad[dy:dy + m.shape[0], dx:dx + m.shape[1]] * disc[dy, dx])
+        full = np.nonzero(disc[dy] >= 1)[0]
+        if len(full): runs.setdefault(n - int(full[0]), []).append(dy)
+        for dx in np.nonzero((disc[dy] > 0) & (disc[dy] < 1))[0]:
+            out = np.maximum(out, pad[dy:dy + H, dx:dx + W] * disc[dy, dx])
+    hm = pad[:, n:n + W].copy(); k = 0             # the max of each pad row over [x - k, x + k], grown one step at a time
+    for want in sorted(runs):
+        while k < want:
+            k += 1
+            np.maximum(hm, pad[:, n - k:n - k + W], out=hm); np.maximum(hm, pad[:, n + k:n + k + W], out=hm)
+        for dy in runs[want]: out = np.maximum(out, hm[dy:dy + H])
     return out
 
 def layers(*pairs):
@@ -664,7 +677,7 @@ def sphere():
         _SPHERE = im
     return _SPHERE
 
-def sphere_ball(c, S, d, inset=0.35, colours=None):
+def sphere_ball(c, S, d, inset=0.35, colours=None, picture=None):
     """the sphere d texels across (rgba at S per texel), tinted the colour of the game's ball c (d x d rgba, 0-1; or
     colours: another ball's cell, for one with too few texels of its own), inset texels clear of the cell's edge. A
     thin rim round it, the game ball's own outline colour a touch darker (half a texel wide at 16 across)"""
@@ -673,7 +686,7 @@ def sphere_ball(c, S, d, inset=0.35, colours=None):
     col = np.median(src[m][:, :3], 0)
     opacity = float(np.median(src[..., 3][m]))
     D = int(round((d - 2 * inset) * S))
-    sp = sphere()
+    sp = sphere() if picture is None else picture   # (another ball's picture: the item badges')
     pm = np.dstack([sp[..., :3] * sp[..., 3:4], sp[..., 3:4]])
     pm = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((D, D), Image.LANCZOS)) for i in range(4)], -1).clip(0, 1)
     out = np.zeros((d * S, d * S, 4), np.float32)

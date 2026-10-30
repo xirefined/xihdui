@@ -4,6 +4,7 @@
 *
 *   /xh                    opens the settings window
 *   /xh status             what is in HD right now
+*   /xh uiscale [n]        the UI scale; with n, saved for the next start (Ashita's boot file)
 *   /xh <setting> <value>  changes one setting (see /xh help); remembered in xihdui.cfg
 *   /xh sqex | reset       Square Enix's look in HD | xihdui's defaults
 *   /xh on | off           HD text on or off
@@ -19,7 +20,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.14.21';
+addon.version   = '0.14.26';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -171,26 +172,143 @@ local function remove_old_dlls()
     end
 end
 
--- The UI scale, in plain sentences (the settings window's General page): the game lays its menus out at Ashita's menu
--- resolution (its boot file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over
--- the menus'. The game takes it once, as it starts: it is shown here, not changed (it cannot be while the game runs).
+-- The UI scale (the settings window's General page): the game lays its menus out at Ashita's menu resolution (its boot
+-- file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over the menus'. The game
+-- takes it once, as it starts: a new one is written to the boot file for the next start (it cannot change while it runs).
 local user32 = nil;
+local function window_size()
+    if (user32 == nil) then local ok, u = pcall(ffi.load, 'user32'); user32 = ok and u or false; end
+    if (not user32) then return 0, 0; end
+    local ok, hwnd = pcall(function () return AshitaCore:GetProperties():GetFinalFantasyHwnd(); end);
+    local r = ffi.new('XH_RECT');
+    if (ok and hwnd ~= nil and user32.GetClientRect(ffi.cast('void*', hwnd), r) ~= 0) then return r.right - r.left, r.bottom - r.top; end
+    return 0, 0;
+end
+
+-- an .ini's [section] key = value pairs (lower-case sections and keys), ';' and '#' lines skipped
+local function read_ini(path)
+    local f = io.open(path, 'rb'); if (f == nil) then return nil; end
+    local text = f:read('*a'); f:close();
+    local out, sec = {}, '';
+    for line in text:gmatch('[^\r\n]+') do
+        local s = line:match('^%s*%[([^%]]+)%]');
+        if (s ~= nil) then sec = s:lower(); out[sec] = out[sec] or {};
+        elseif (not line:match('^%s*[;#]')) then
+            local k, v = line:match('^%s*([^=]-)%s*=%s*(.-)%s*$');
+            if (k ~= nil and k ~= '') then out[sec] = out[sec] or {}; out[sec][k:lower()] = v; end
+        end
+    end
+    return out, text;
+end
+
+-- the boot file Ashita started this game with: of config\boot's .ini files, the one whose window and menu resolution and
+-- boot script are the ones loaded now (Ashita keeps them as 'boot'); else the one its log for this start names
+local boot_found = false;                     -- (found once: the game started with it and keeps it)
+local function find_boot_file()
+    local cm = AshitaCore:GetConfigurationManager();
+    local root = AshitaCore:GetInstallPath():gsub('[\\/]$', '');
+    local dir = root .. '\\config\\boot';
+    local want = { ['0001'] = cm:GetString('boot', 'ffxi.registry', '0001'), ['0002'] = cm:GetString('boot', 'ffxi.registry', '0002'),
+                   ['0037'] = cm:GetString('boot', 'ffxi.registry', '0037'), ['0038'] = cm:GetString('boot', 'ffxi.registry', '0038') };
+    local script = cm:GetString('boot', 'ashita.boot', 'script');
+    local hits = {};
+    local ok, files = pcall(ashita.fs.get_dir, dir, '.*.ini', true);
+    for _, f in ipairs(ok and type(files) == 'table' and files or {}) do
+        local name = f:match('[^\\/]+$') or f;
+        if (name:lower():match('%.ini$')) then
+            local ini = read_ini(dir .. '\\' .. name);
+            local reg, boot = ini and ini['ffxi.registry'] or {}, ini and ini['ashita.boot'] or {};
+            local same = true;
+            for k, v in pairs(want) do if (tostring(reg[k]) ~= tostring(v)) then same = false; end end
+            if (same and (script == nil or tostring(boot.script) == tostring(script))) then hits[#hits + 1] = dir .. '\\' .. name; end
+        end
+    end
+    if (#hits == 1) then return hits[1]; end
+    -- (two or more alike: Ashita's newest log names the one it loaded)
+    local logs = {};
+    local lok, lf = pcall(ashita.fs.get_dir, root .. '\\logs', '.*.txt', true);
+    for _, f in ipairs(lok and type(lf) == 'table' and lf or {}) do logs[#logs + 1] = f:match('[^\\/]+$') or f; end
+    table.sort(logs, function (a, b)   -- (named MM_DD_YYYY HH.MM.SS.txt: newest by year, then the rest)
+        local ka = (a:match('_(%d%d%d%d) ') or '') .. a; local kb = (b:match('_(%d%d%d%d) ') or '') .. b; return ka > kb; end);
+    for _, name in ipairs(logs) do
+        local g = io.open(root .. '\\logs\\' .. name, 'rb');
+        if (g ~= nil) then
+            local head = g:read(4096) or ''; g:close();
+            local ini = head:match('Ashita Config Script: [\\/]?boot[\\/]([^\r\n]+%.ini)');
+            if (ini ~= nil) then return dir .. '\\' .. ini; end
+        end
+    end
+    return nil;
+end
+
+local function boot_file()
+    if (boot_found == false) then local ok, f = pcall(find_boot_file); boot_found = ok and f or nil; end
+    return boot_found;
+end
+
+local next_menu_w = nil;                      -- (the boot file's menu width, once read; set again when saved)
+-- now: the scale the game runs at; next: the one its boot file will start it with; file: that file (nil if not found)
+local function uiscale_state()
+    if (lib == nil) then return nil; end
+    local c = ffi.new('double[24]'); lib.hdui_canvas_stats(c);
+    local w, h = window_size();
+    if (c[2] ~= 1 or c[3] <= 0 or w <= 0) then return nil; end
+    local st = { w = w, h = h, mw = c[3], mh = c[4], now = w / c[3], file = boot_file() };
+    if (next_menu_w == nil and st.file ~= nil) then   -- (read once, then kept: the window draws every frame)
+        local ini = read_ini(st.file);
+        next_menu_w = ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0;
+    end
+    st.next = (next_menu_w ~= nil and next_menu_w > 0) and (w / next_menu_w) or st.now;
+    return st;
+end
+
+-- writes the menu resolution for a scale into the boot file, those two lines only (the rest as it was), after a copy of
+-- the file as it was (<file>.xihdui-bak, the first time); returns what to say
+local function uiscale_save(scale)
+    local st = uiscale_state();
+    if (st == nil) then return 'The UI scale can be set once the game has drawn its menus.'; end
+    if (st.file == nil) then return 'Your Ashita boot file could not be found, so the UI scale was not saved.'; end
+    local mw, mh = math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5);
+    local _, text = read_ini(st.file);
+    if (text == nil) then return ('%s could not be read.'):fmt(st.file); end
+    local bak = st.file .. '.xihdui-bak';
+    local e = io.open(bak, 'rb');
+    if (e ~= nil) then e:close() else local b = io.open(bak, 'wb'); if (b ~= nil) then b:write(text); b:close(); end end
+    local sec, done, out = '', {}, {};
+    for line, nl in text:gmatch('([^\r\n]*)(\r?\n?)') do
+        if (line == '' and nl == '') then break; end
+        local s = line:match('^%s*%[([^%]]+)%]');
+        if (s ~= nil) then
+            if (sec == 'ffxi.registry') then   -- (a key the section did not have: added at its end)
+                for k, v in pairs({ ['0037'] = mw, ['0038'] = mh }) do if (not done[k]) then out[#out + 1] = ('%s = %d%s'):fmt(k, v, nl); done[k] = true; end end
+            end
+            sec = s:lower();
+        elseif (sec == 'ffxi.registry') then
+            local pre, k = line:match('^(%s*)(003[78])%s*=');
+            if (k ~= nil) then line = ('%s%s = %d'):fmt(pre, k, k == '0037' and mw or mh); done[k] = true; end
+        end
+        out[#out + 1] = line .. nl;
+    end
+    if (sec == 'ffxi.registry') then   -- (the section last in the file)
+        for k, v in pairs({ ['0037'] = mw, ['0038'] = mh }) do if (not done[k]) then out[#out + 1] = ('\r\n%s = %d\r\n'):fmt(k, v); done[k] = true; end end
+    end
+    local f = io.open(st.file, 'wb');
+    if (f == nil) then return ('%s could not be written (is it read-only?).'):fmt(st.file); end
+    f:write(table.concat(out)); f:close();
+    next_menu_w = mw;
+    return ('UI scale %.2f saved (menus %dx%d) in %s; it takes effect the next time the game starts.'):fmt(st.w / mw, mw, mh, st.file:match('[^\\/]+$'));
+end
+
 local function uiscale()
     if (lib == nil) then return { 'Shown once xihdui is running.' }; end
     local c = ffi.new('double[24]'); lib.hdui_canvas_stats(c);
     if (c[2] ~= 1 or c[3] <= 0) then return { 'Shown once the game has drawn its menus.' }; end
-    local w, h = 0, 0;
-    if (user32 == nil) then local ok, u = pcall(ffi.load, 'user32'); user32 = ok and u or false; end
-    if (user32) then
-        local ok, hwnd = pcall(function () return AshitaCore:GetProperties():GetFinalFantasyHwnd(); end);
-        local r = ffi.new('XH_RECT');
-        if (ok and hwnd ~= nil and user32.GetClientRect(ffi.cast('void*', hwnd), r) ~= 0) then w, h = r.right - r.left, r.bottom - r.top; end
-    end
+    local w, h = window_size();
     if (w <= 0) then
         return { ('The menus are laid out at %dx%d.'):fmt(c[3], c[4]), 'The window\'s size could not be read, so the scale is not shown.' };
     end
     return { ('UI scale %.2f: the menus are laid out at %dx%d and stretched to the %dx%d window.'):fmt(w / c[3], c[3], c[4], w, h),
-             'It is set in your Ashita boot file (the menu resolution, 0037 and 0038; smaller numbers, bigger menus) and takes effect the next time the game starts: the game cannot change it while it runs.' };
+             'Bigger is bigger menus. A new scale is saved in your Ashita boot file (its menu resolution, 0037 and 0038) and takes effect the next time the game starts: the game cannot change it while it runs.' };
 end
 
 -- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
@@ -262,6 +380,7 @@ end
 local function help()
     say('Type /xh to open the settings window. Commands:');
     say('/xh status, /xh on | off (xihdui as a whole), /xh sqex (Square Enix\'s look in HD), /xh reset (xihdui\'s defaults)');
+    say('/xh uiscale [n]: the UI scale; with a number (1 or more, bigger is bigger menus), saved in your Ashita boot file for the next start');
     say('/xh build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui');
     say('/xh capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)');
     for _, s in ipairs(core.settings) do
@@ -404,6 +523,16 @@ local function run(args)
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
         ui.open[1] = not ui.open[1];
+    elseif (cmd == 'uiscale') then   -- (the General page's slider, from chat)
+        local st = uiscale_state();
+        if (value == nil) then
+            say(uiscale()[1]);
+            if (st ~= nil and math.abs(st.next - st.now) > 0.01) then say(('Saved for the next start: %.2f.'):fmt(st.next)); end
+        elseif (tonumber(value) == nil or tonumber(value) < 1) then
+            warn('Give a scale of 1 or more, e.g. /xh uiscale 3.5 (bigger is bigger menus).');
+        else
+            say(uiscale_save(tonumber(value)));
+        end
     elseif (cmd == 'status') then
         for _, line in ipairs(status()) do say(line); end
         say(uiscale()[1]);
@@ -513,7 +642,7 @@ local function remote()
     if (out) then out:close(); end
 end
 
-local ui_env = { core = core, save = save, status = status, uiscale = uiscale, version = addon.version };   -- made once, not every frame
+local ui_env = { core = core, save = save, status = status, uiscale = uiscale, uiscale_state = uiscale_state, uiscale_save = uiscale_save, version = addon.version };   -- made once, not every frame
 ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn by the DLL only when something changed)
     if (lib == nil) then return nil; end
     local p = lib.hdui_preview(text, w, h);

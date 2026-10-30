@@ -98,7 +98,10 @@ def choose_fonts(saved_path, mode, extra_dirs):
             say(f'  {i}. {label}' + ('   <- recommended' if rec and k == rec[0] else ''))
         while True:
             dflt = str(next(i for i, o in enumerate(opts, 1) if o[0] == rec[0])) if rec else ''
-            a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
+            try: a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
+            except EOFError:   # (no one to answer: the recommended one, else none)
+                if not dflt and r.required: raise SystemExit(f'no font for {r.draws}: run build.cmd and pick one')
+                a = dflt or str(len(opts)); say(a)
             if not a.isdigit() or not 1 <= int(a) <= len(opts): continue
             k, p, _ = opts[int(a) - 1]
             if k == 'other':
@@ -140,7 +143,9 @@ class Build:
         """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show` (and, with
         XIHDUI_TIMES set, how long it took)"""
         t0 = time.time()
-        r = subprocess.run([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env,
+        prof = os.environ.get('XIHDUI_PROFILE')   # (a developer's: that script run under cProfile, its profile in the work folder)
+        pre = ['-m', 'cProfile', '-o', s.w(os.path.basename(str(args[0])) + '.prof')] if prof and prof == os.path.basename(str(args[0])) else []
+        r = subprocess.run([sys.executable, '-I'] + pre + [str(x) for x in args], cwd=fontsdir, env=s.env,
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] ' + ' '.join(os.path.basename(str(a)) for a in args[:3]))
         if r.returncode:
@@ -149,6 +154,24 @@ class Build:
         for line in r.stdout.splitlines():
             if not quiet or (show and re.search(show, line)): say('  ' + line)
         return r.stdout
+
+    def py_together(s, calls, show=None):
+        """runs several of the scripts at once (each one core's work, none needing another's output), then prints each
+        one's lines as py does, in the order given"""
+        t0 = time.time()
+        procs = [(args, subprocess.Popen([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env, stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')) for args in calls]
+        from concurrent.futures import ThreadPoolExecutor   # (each one's pipes read at once: one full pipe would stall it)
+        with ThreadPoolExecutor(len(procs)) as ex:
+            outs = [(args, p) + r for (args, p), r in zip(procs, ex.map(lambda ap: ap[1].communicate(), procs))]
+        if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] together: ' + ', '.join(os.path.basename(str(a[0])) for a in calls))
+        for args, p, out, err in outs:
+            if p.returncode:
+                say(out[-3000:], err[-3000:])
+                raise SystemExit(f'{os.path.basename(str(args[0]))} failed')
+        for args, p, out, err in outs:
+            for line in out.splitlines():
+                if show and re.search(show, line): say('  ' + line)
 
     def w(s, *p): return os.path.join(s.W, *p)
     def has(s, *p): return os.path.exists(s.w(*p))
@@ -200,13 +223,17 @@ def run(a):
     if not fresh([w('small_font.json')], [dat] + lib): py('small_font.py', dat, w('small_font.json'), w('small_font.png'))
     # 2. per-glyph fits (the slow part), each against its font: a new font choice is a newer input
     fj = os.path.join(a.work, 'fonts.json')
+    # (the two fits are each one core's work and write different files: run together, the first build is ~2.5 min shorter)
+    fits = []
     if not a.skip_fits and not fresh([w('glyph_fit.json'), w('hd4_cells.npz')], ['fit_glyphs.py', names, w('glyphs.json'), fj]):
-        say('  fitting the names\' letters (a few minutes)')
-        py('fit_glyphs.py', w('glyphs.json'), names, '0.0', '0.25', '2.4', W, show='mean|outline')
+        fits.append(('fit_glyphs.py', w('glyphs.json'), names, '0.0', '0.25', '2.4', W))
     if not a.skip_fits and not fresh([w('glyph_fit_dmg.json'), w('hd4_cells_dmg.npz')], ['fit_glyphs.py', dmg, w('dmg', 'glyphs.json'), fj]):
-        say('  fitting the damage numbers\' digits')
-        py('fit_glyphs.py', w('dmg', 'glyphs.json'), dmg, '0.0', '0.25', '1.0', W, '--caps', '35', '--margin', '1.0', '1.0',
-           '--radius', '1.0', '--gradient', '1.0', '0.775', '--outlum', '0.0', '--prefix', '_dmg', show='mean|outline')
+        fits.append(('fit_glyphs.py', w('dmg', 'glyphs.json'), dmg, '0.0', '0.25', '1.0', W, '--caps', '35', '--margin', '1.0', '1.0',
+                     '--radius', '1.0', '--gradient', '1.0', '0.775', '--outlum', '0.0', '--prefix', '_dmg'))
+    if fits:
+        say('  fitting the names\' letters and the damage numbers\' digits' if len(fits) == 2 else
+            '  fitting the names\' letters' if fits[0][1] == w('glyphs.json') else '  fitting the damage numbers\' digits')
+        b.py_together(fits, show='mean|outline')
     # 3. the HD sheet (draw-time swap) and the relayout glyph atlas
     say('  the HD sheet and the glyph atlas')
     if not fresh([w('hdui_sheet.bin')], ['build_hd_sheet.py', w('hd4_cells.npz'), w('hd4_cells_dmg.npz'), w('glyphs.json'), w('dmg', 'glyphs.json'), dat]):
@@ -331,6 +358,13 @@ def run(a):
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
         if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
+    # the item badges (itemgenr: Aug, Rare, Ex, Tmp; itm2genr: Alt, Rare, Ex, Tmp): rendered balls with the game's
+    # letters drawn again printed on them (ui\art\badges), in each badge's colours; no font
+    passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))
+    for sheet in ('itemgenr', 'itm2genr'):
+        if hasref(sheet):
+            mk([U(sheet)], uip('badges'), ref(sheet), 'pixel', U(sheet), sheet, ins=passes + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py')])
+            pairs += [ref(sheet), U(sheet)]
     # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
     # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
     flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)
