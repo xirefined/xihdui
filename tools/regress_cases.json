@@ -1,6 +1,8 @@
 {
  "_about": "Replay cases for tools\\regress.py: each a capture in fonts\\out\\regress\\captures\\<capture> (not committed: game content), replayed with these settings, and these regions (menu canvas units, 1010x568) compared with the approved images. 'whole' is the whole screen, compared smaller. Each case also runs with the player's own settings (xihdui.cfg) unless user is false.",
  "cases": [
+  {"name": "macro_names", "capture": "macro_names", "settings": ["macros=../fonts/out/regress/captures/macro_names/mcr.dat", "labelspacing=-2"], "why": "0.14.30: full macro names (NameSW, InviteSW) narrowed into their buttons in the font's own spacing too (they spilled into the next button) (the test server)",
+   "regions": {"palette": [0, 40, 500, 70]}},
   {"name": "equip_slots", "capture": "equip_slots", "why": "0.14.30: the equipment menu's slot tiles (itemslot, redrawn), their faint labels (\"Head\", 49) drawn sharp, the selected one orange (the test server)",
    "regions": {"slots": [125, 60, 292, 195]}},
   {"name": "keyboard_tooltip", "capture": "keyboard_tooltip", "why": "0.14.30: Config Misc. 2's keyboard size tooltip: the minus, [ and ] keys (set 7) recognised, not garbled (the test server)",

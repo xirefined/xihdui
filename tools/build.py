@@ -401,7 +401,12 @@ def run(a):
             own = diff > 48
             for _ in range(2): own = own | np.roll(own, 1, 0) | np.roll(own, -1, 0) | np.roll(own, 1, 1) | np.roll(own, -1, 1)   # (with a margin)
             k = im.width // wt.shape[1]
-            mine = enlarged(wt, k)
+            mine = enlarged(wt, k).copy()
+            # (their edges made crisp: the enlargement's alpha steepened about its middle, so a symbol, an accent or an
+            # arrow keeps the game's shape with an edge a pixel or two wide instead of a blur; the mirrored grave
+            # accent, drawn from the acute's cell, with it)
+            alpha = mine[..., 3].astype(np.float32) / 255
+            mine[..., 3] = (np.clip((alpha - 0.5) * 2.6 + 0.5, 0, 1) * 255 + 0.5).astype(np.uint8)
             base = np.asarray(im).copy()
             m = np.repeat(np.repeat(own, k, 0), k, 1)
             base[m] = mine[m]

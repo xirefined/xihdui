@@ -1789,6 +1789,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             /* (and in a button, never past its end: the 15% may only go as far as the pill does) */
             float pr = !sqex && g_canvas_pass && G0->set != SET_TITLE ? pill_right(gl, base) : 0;
             if (pr > gl + 4 && gl + room > pr) room = fmaxf(pr - gl, gr - gl);
+            /* (a macro button's tile last: a full name, wider than the game's cut one, must not take the pill's room
+             * past it, as it did in the font's own spacing) */
+            if (edge > 0 && gl + room > edge) room = fmaxf(edge - gl, 1);
             if (natural > room && natural > 0) {
                 /* too wide for its room: the added space between letters gives way first (letters keep their
                  * shape); only if the font's own spacing does not fit are the letters narrowed */
@@ -3093,9 +3096,26 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
     return hr;
 }
+/* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
+ * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
+ * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
+static const vtx_t *sel_box(const vtx_t *q) {
+    static vtx_t moved[4];
+    float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    if (fabsf(w - 17) > 0.01f || fabsf(h - 17) > 0.01f || !g_tex0) return q;
+    float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+    if (fabsf(u0 - 1) > 0.05f || fabsf(u1 - 18) > 0.05f || fabsf(v0 - 32) > 0.05f || fabsf(v1 - 49) > 0.05f) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 64 || td.Height != 64) return q;
+    memcpy(moved, q, sizeof moved);
+    for (int i = 0; i < 4; i++) { moved[i].x -= 1; moved[i].y -= 1; }
+    return moved;
+}
+
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
-        data = target_grow(self, data);
+        data = sel_box(target_grow(self, data));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
