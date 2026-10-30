@@ -95,17 +95,27 @@ def place(t, hf, S, start=None):
     return sc, best[1], best[2], sm
 
 def distance(fill, S):
-    # exact distance (game px) from every pixel to the letter; the outline is a round pen of radius opx around it
+    """exact distance (game px) from every pixel to the letter; the outline is a round pen of radius opx around it.
+    Exact within the farthest any outline reaches (the radius searched up to, or --radius, half a game px more); past
+    that only "far" (the outline and its checks never look there). The squared distance in whole pixels, by columns
+    then rows (each column's to its nearest letter pixel, then the least over the columns near enough): the same
+    numbers the old search over every pair gave (the float64 root of the least square), far faster"""
     m = fill > 0.5
-    edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
-    ey, ex = np.nonzero(edge)
-    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
-    py, px = yy.ravel().astype(np.float32), xx.ravel().astype(np.float32)
-    dist = np.full(py.shape, 1e9, np.float32)
-    for i in range(0, len(ey), 256):
-        dy = py[:, None] - ey[None, i:i + 256]; dx = px[:, None] - ex[None, i:i + 256]
-        dist = np.minimum(dist, np.sqrt(dy * dy + dx * dx).min(axis=1))
-    return np.where(m.ravel(), 0, dist).reshape(m.shape) / S
+    H, W = m.shape
+    cap = int(np.ceil((max(MARGIN, VMARGIN, float(opt('--radius', 1, 0) or 0)) + 0.5) * S))
+    BIG = 1 << 30
+    ys = np.arange(H, dtype=np.int64)[:, None]
+    up = np.maximum.accumulate(np.where(m, ys, -BIG), axis=0)                  # the nearest letter row above (or at)
+    dn = np.minimum.accumulate(np.where(m, ys, 2 * BIG)[::-1], axis=0)[::-1]   # and below
+    gv = np.minimum(ys - up, dn - ys)
+    G = np.where(gv <= cap, gv * gv, BIG).astype(np.int64)
+    D = G.copy()
+    for dx in range(1, min(cap, W - 1) + 1):
+        d2 = dx * dx
+        np.minimum(D[:, dx:], G[:, :-dx] + d2, out=D[:, dx:])
+        np.minimum(D[:, :-dx], G[:, dx:] + d2, out=D[:, :-dx])
+    dist = np.where(D >= BIG, 1e9, np.sqrt(D.astype(np.float64)))
+    return np.where(m, 0, dist) / S               # (float64, as the old search's were)
 
 def outline(dist, r, soft):
     return np.clip((r - dist) / soft + 0.5, 0, 1)
