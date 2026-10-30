@@ -12,6 +12,13 @@
 - The blue map dot (party members on the game's map and in ximap): the red player ball's ball, in the light cyan of
   a party member's name.
 - Window animation speed keeps two decimals (1.25 was taken as 1.3); letter shape also takes on and off.
+- Full macro names stay inside their buttons with the font's own label spacing (they spilled into the next one).
+- The equipment menu's selection box sits evenly round its slot.
+- The GM sign drawn again (Bookman Old Style Bold, else Times New Roman Bold), on nameplates and in the icon sheet;
+  the nameplate icons now in HD.
+- The software keyboard's punctuation, brackets, guillemets, c-cedilla, oe and sharp s in HD; its accents and arrows
+  sharper.
+- "Downloading data"'s blinking marks at the game's own pace (they ran twice as fast at 120 frames a second).
 
 ## 0.14.29 (2026-10-30)
 
