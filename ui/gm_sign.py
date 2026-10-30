@@ -16,6 +16,7 @@ LETTERS = (1.5, 13.5, 30.5, 25.0)                        # the letters' ink: lef
 WEIGHT = 0.25                                            # texels the letters are made heavier (the game's are heavy)
 OUTLINE = 0.9                                            # the outline round each letter, texels
 OUTLINE_A = 0.65                                         # its black's opacity: see-through, as the names' outlines
+TRI_OUTLINE, TRI_OUTLINE_A = 0.6, 0.55                   # the triangle's: thinner and lighter (the letters stay on top)
 
 def colours(cell):
     """the game cell's white, red and opacity: the cores, not the edges the compression darkened"""
@@ -33,6 +34,10 @@ def sign(cell, px):
         im = Image.new('L', (N, N), 0); ImageDraw.Draw(im).polygon([(x * k, y * k) for x, y in pts], fill=255)
         return np.asarray(im, np.float32) / 255
     tri = poly(TRIANGLE)
+    # (round the triangle, outside it only, a thinner, lighter see-through black: its edge kept on bright ground)
+    tri_img = Image.fromarray((tri * 255).astype(np.uint8))
+    tri_ring = np.clip(np.asarray(tri_img.filter(ImageFilter.MaxFilter(2 * max(1, int(TRI_OUTLINE * k)) + 1))
+                                  .filter(ImageFilter.GaussianBlur(k * 0.2)), np.float32) / 255 - tri, 0, 1)
     yy = np.mgrid[0:N, 0:N][0] / N
     light = (1.05 - 0.25 * yy)[..., None]                        # (a little lighter toward the top)
     # the letters, fitted to their box
@@ -40,9 +45,11 @@ def sign(cell, px):
     f = ImageFont.truetype(FONT, 400)
     probe = Image.new('L', (1200, 600), 0); ImageDraw.Draw(probe).text((50, 500), 'GM', font=f, fill=255, anchor='ls')
     g = np.asarray(probe); ys, xs = np.nonzero(g > 127)
-    gw, gh = xs.max() + 1 - xs.min(), 500 - ys.min()
-    w, h = max(1, int((r - l) * k)), max(1, int((b - t) * k))
-    glyph = probe.crop((xs.min(), ys.min(), xs.max() + 1, 500)).resize((w, h), Image.LANCZOS)
+    gw, gh = xs.max() + 1 - xs.min(), 500 - ys.min()             # (the cap height: top to the baseline)
+    sx, sy = (r - l) * k / gw, (b - t) * k / gh
+    # (cut at the ink's bottom, not the baseline: the G's round foot dips below it, as round letters do)
+    glyph = probe.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    glyph = glyph.resize((max(1, int(glyph.width * sx)), max(1, int(glyph.height * sy))), Image.LANCZOS)
     letters = Image.new('L', (N, N), 0); letters.paste(glyph, (int(l * k), int(t * k)))
     if WEIGHT > 0: letters = letters.filter(ImageFilter.MaxFilter(2 * max(1, int(WEIGHT * k)) + 1))
     fill = np.asarray(letters, np.float32) / 255
@@ -51,6 +58,7 @@ def sign(cell, px):
     def over(col, a):
         nonlocal rgb, A
         rgb = col * a[..., None] + rgb * (1 - a[..., None]); A = a + A * (1 - a)
+    over(np.zeros((N, N, 3)), tri_ring * TRI_OUTLINE_A)
     over(np.clip(red * light, 0, 255), tri)
     over(np.zeros((N, N, 3)), ring * OUTLINE_A)                     # (the outline: round each letter, as the names' are)
     over(np.broadcast_to(white, (N, N, 3)), fill)
