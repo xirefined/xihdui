@@ -3034,8 +3034,8 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
  * background's texels kept a pixel each: its texture is tiled); the rest from its top down to above the HP bar (the
  * borders, corners, the shading at the sides, the title, the name) go up a row, and the corners and the shading, which
  * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). The
- * name's letters go up wherever they start (a long name's second line starts lower; its lowest top is noted for the
- * next frame's distance row, under it). The windows stacked right above it in its column last frame (the spell's
+ * name's letters go up wherever they start (a long name's second line starts lower, a door's third lower still, where a
+ * monster's HP bar is; its lowest top is noted for the next frame's distance row, under it). The windows stacked right above it in its column last frame (the spell's
  * MP cost and recast, 2 above its top, drawn before it or after it), and any stacked above those, go up a row whole. */
 #define MAXCOL 8
 static float g_col[MAXCOL][4]; static int g_ncol;        /* this frame's windows in its column (their backgrounds) */
@@ -3048,8 +3048,9 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
     }
     const float *b = g_tw;
     static vtx_t c[4]; memcpy(c, q, sizeof c);
-    /* the game's letters in this window (kept if its title is "Target"): their lowest top, from the window's top */
-    int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 27;
+    /* the game's letters in this window (kept if its title is "Target"): their lowest top, from the window's top (a
+     * name's third line, a door's, starts 30 below it, where a monster's HP bar is) */
+    int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 33;
     if (name) g_twc_ny = fmaxf(g_twc_ny, y0 - g_twc[1]);
     int grows = g_tt_text[0] && g_tw_frame != ~0u && g_frame - g_tw_frame <= 1;
     /* the wedges either side (the window's height, against its sides): a pixel in, against the red frame (the
@@ -3203,6 +3204,7 @@ static const vtx_t *dl_marks(const vtx_t *q) {
 }
 
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
         data = dl_marks(sel_box(target_grow(self, data)));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
@@ -3216,7 +3218,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                 note_mtile(q);
         }
     }
-    cap_up(pt, count, data, stride, nverts(pt, count));
+    cap_up(pt, count, game, stride, nverts(pt, count));
     if (!g_stars && !g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         is_quad((const vtx_t *)data) && star_quad((const vtx_t *)data)) return D3D_OK;
     g_big_q = NULL;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.31 (2026-10-31)
+
+- The distance in the Target window: under a three-line name (a door's: "Door: Cornelia's Room"), whose third line the
+  game draws where a monster's HP bar is. It went between the second and third lines; that line now goes up a row
+  with the rest of the name.
+- `/xh capture` records the game's own window pieces, not the ones xihdui moved (a capture with the Target window grown
+  replayed without the bug).
+
 ## 0.14.30 (2026-10-30)
 
 - `/xh report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions (xihdui,
