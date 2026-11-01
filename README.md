@@ -16,7 +16,6 @@ No game file is changed.
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/)
-- [Python](https://www.python.org/downloads/) 3.10 or later, for the one-time build
 - Fonts: the build tells you which, and offers a free choice for all but one ([docs/fonts.md](docs/fonts.md))
 
 ## Install
@@ -25,10 +24,10 @@ No game file is changed.
    Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xihdui`.
-3. Install Python if you don't have it. On the installer's first page, tick **Add python.exe to PATH**.
-4. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It asks which font to use for each
-   part of the interface and makes the HD files from your game. It changes nothing in the game.
-5. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
+3. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It asks which font to use for each
+   part of the interface and makes the HD files from your game. It changes nothing in the game. It brings its own
+   Python (`addons\xihdui\python`), so there is nothing else to install.
+4. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
 
 If xihdui says it has no HD files, run `build.cmd` again. If it says it saved a picture the game only shows while
 running, type `/xh build` to add it.
@@ -78,7 +77,11 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Good to know
 
-- Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2. Linux/Wine: untested; reports welcome.
+- Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
+- Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as above, into the Ashita folder inside the game's
+  prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix, or `/xh build` in game). It builds the
+  same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't look in
+  Linux's or macOS's own font folders. Playing under Wine is untested so far; reports welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
 - Menus bigger or smaller: the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's saved in your
   Ashita boot file (its menu resolution, `0037` and `0038`; a copy of the file as it was is kept beside it, ending

@@ -1,10 +1,11 @@
 # The release zip on a clean PC, as far as this one can be: build/release/xihdui-<version>.zip (tools/release.sh)
-# unzipped into an empty folder, its build.cmd run there with a given Python (one with nothing but numpy and Pillow:
-# a fresh python.org install) and only the free fonts (given as files in the addon's fonts folder, none installed),
-# then the native tests on what it made. Nothing is written to the game folder: the game is only read.
-#   powershell -File tools\release_test.ps1 -Python <python.exe> -Fonts <folder of free font files> [-Out <folder>]
+# unzipped into an empty folder, its build.cmd run there with the Python the zip carries (python\python.exe, Python
+# 3.12; or -Python, another with nothing but numpy and Pillow) and only the free fonts (given as files in the addon's
+# fonts folder, none installed), then the native tests on what it made. Nothing is written to the game folder: the
+# game is only read.
+#   powershell -File tools\release_test.ps1 -Fonts <folder of free font files> [-Python <python.exe>] [-Out <folder>]
 #     [-Recommended]   the fonts this PC has (the made-with ones where installed) instead of the free ones only
-param([Parameter(Mandatory)][string]$Python, [Parameter(Mandatory)][string]$Fonts, [string]$Out = '', [switch]$Recommended)
+param([string]$Python = '', [Parameter(Mandatory)][string]$Fonts, [string]$Out = '', [switch]$Recommended)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $game = 'C:\Games\FFXI'
@@ -22,17 +23,21 @@ function check($ok, $what) { if ($ok) { "ok    $what" } else { "FAIL  $what"; $s
 $bad = Get-ChildItem $Out -Recurse -File | Where-Object { $_.Extension -in '.bin', '.tex', '.npz', '.ttf', '.otf', '.ttc', '.jpg' }
 check (-not $bad) "the zip holds no game-derived file and no font ($(@(Get-ChildItem $Out -Recurse -File).Count) files)"
 check (Test-Path "$addon\xihdui-$ver.dll") "the DLL"
+if (-not $Python) { check (Test-Path "$addon\python\python.exe") 'the bundled Python' }
 # 2. the build, as a player runs it (stdin not a console: no questions, the fonts picked as the mode says)
 Copy-Item (Join-Path $Fonts '*') (Join-Path $addon 'fonts')
-$env:XIHDUI_PYTHON = $Python
+if ($Python) { $env:XIHDUI_PYTHON = $Python } else { Remove-Item Env:\XIHDUI_PYTHON -ErrorAction SilentlyContinue }
 $mode = if ($Recommended) { 'recommended' } else { 'free' }
 $t0 = Get-Date
 $log = Join-Path $Out 'build.log'
 cmd /c "echo.| `"$addon\build.cmd`" --from-game --game `"$game`" --fonts $mode > `"$log`" 2>&1"
 $code = $LASTEXITCODE
-Remove-Item Env:\XIHDUI_PYTHON
+Remove-Item Env:\XIHDUI_PYTHON -ErrorAction SilentlyContinue
 Get-Content $log | Select-Object -Last 12
 check ($code -eq 0) "build.cmd ran ($([int]((Get-Date) - $t0).TotalSeconds) s, exit $code)"
+if (-not $Python) {   # (the bundled Python's bytecode, Python 3.12's, beside the builder's scripts: it was the one that ran)
+    check (Get-ChildItem "$addon\builder" -Recurse -Filter '*.cpython-312.pyc' -ErrorAction SilentlyContinue) 'the bundled Python ran the build'
+}
 check ((Get-Content "$addon\hdui_build_done.txt" -ErrorAction SilentlyContinue) -eq 'ok') 'it told the game it was done (hdui_build_done.txt: ok)'
 foreach ($f in 'hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_help.bin', 'hdui_harvest.txt', 'hdui_build.txt') {
     check (Test-Path "$addon\$f") "$f made"

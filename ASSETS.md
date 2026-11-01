@@ -48,7 +48,7 @@ How a piece is rated:
 | The DLL (`dll\hdui.c`, `dll\canvas.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
 | The test and replay tools (`dll\test.c`, `dll\test_canvas.c`, `dll\replay_cap.c`) | Claude (AI) | |
 | The Ashita addon (`addon\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI |
-| The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in) |
+| The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in; a release carries them unchanged, below) |
 | The tests (`tests\*.lua`, `tests\run.ps1`) | Claude (AI) | |
 | Design decisions, every visual judgement, what to change and when it was right | the project's author (human) | each change was looked at in game or in a replay and accepted or sent back |
 
@@ -61,6 +61,8 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 |---|---|
 | The addon (`xihdui.lua`, `hdui_core.lua`, `hdui_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
 | The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
+| Python for Windows (`python\`: python.org's embeddable package, unchanged), so a player installs nothing | PSF License (`python\LICENSE.txt`) |
+| numpy and Pillow (`python\Lib\site-packages`: their PyPI wheels unpacked, tests left out, licence files kept) | BSD 3-Clause (numpy); MIT-CMU (Pillow) |
 | Kenney's Input Prompts (`builder\ui\prompts`, with their licence) | CC0 |
 | The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model) | CC BY 4.0 (credited below) |

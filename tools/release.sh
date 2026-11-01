@@ -6,6 +6,9 @@
 #                                                                   (CC0) and the marbled glass ball (CC BY 3.0)
 #                                                                   and the HD security token and PlayOnline logo
 #                                                                   (Square Enix's, ui/art: ASSETS.md)
+#   python/                                                         Python for 64-bit Windows with numpy and Pillow
+#                                                                   (tools/pybundle.py; PSF, BSD, MIT-CMU licences): a
+#                                                                   player installs nothing, and it runs under Wine too
 #   fonts/README.txt                                                where a player may put font files instead of
 #                                                                   installing them
 #   README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, docs/*.md (every relative link in them checked: one to a
@@ -19,6 +22,7 @@ set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/addon/xihdui.lua")"
 bash "$here/dll/build.sh" "$ver"
+[ -f "$here/build/python/python.exe" ] || { echo "no build/python: run python tools/pybundle.py (on Windows) first"; exit 1; }
 mkdir -p "$here/build/release"
 zip="$here/build/release/xihdui-$ver.zip"
 python3 - "$here" "$ver" "$zip" <<'EOF'
@@ -53,6 +57,10 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(os.path.join(here, src), 'addons/xihdui/' + name)
     z.writestr('addons/xihdui/builder/VERSION', ver + '\n')
     z.writestr('addons/xihdui/fonts/README.txt', FONTS_README)
-print(f'{len(files) + 2} files')
+    py, npy = os.path.join(here, 'build', 'python'), 0       # (the bundled Python, tools/pybundle.py: as it was made)
+    for r, _, fs in os.walk(py):
+        for f in fs:
+            z.write(os.path.join(r, f), 'addons/xihdui/python/' + os.path.relpath(os.path.join(r, f), py).replace(os.sep, '/')); npy += 1
+print(f'{len(files) + 2} files, and {npy} of the bundled Python')
 EOF
 echo "packed build/release/xihdui-$ver.zip"

@@ -57,10 +57,12 @@ stored in its zip, so after an update every step is made again once.
 
 `build.py --help` lists its options (`--fonts ask|saved|recommended|free`, `--force`, `--skip-fits`, `--check`).
 
-**Linux, Steam Deck and macOS** (untested): xihdui uses nothing Windows-only beyond what Ashita needs, so it should
-work wherever Ashita v4 runs, under Wine, Proton or CrossOver. To build there, either install Windows Python inside
-the game's Wine prefix and run `build.cmd` (then `/xh build` works too), or run your system's Python 3 (with numpy
-and Pillow) on the builder from the addon folder:
+**Linux, Steam Deck and macOS**: xihdui uses nothing Windows-only beyond what Ashita needs, so it should work
+wherever Ashita v4 runs, under Wine, Proton or CrossOver (playing there is untested). A release carries its own
+Windows Python (`python\`, below), which runs in the game's prefix as it is, so `build.cmd` and `/xh build` work there
+as on Windows: a 0.14.32 release built under Wine 9.0 (WSL, Ubuntu 24.04) made the same four HD files byte for byte
+as on Windows, in about seven times as long. The builder also runs on the system's own Python 3 with numpy and
+Pillow, from the addon folder:
 `python3 builder/tools/build.py --game <the game folder in the prefix> --install . --work build`. The build looks
 for installed fonts only in Windows' font folders, so put font files in the addon's `fonts` folder.
 
@@ -90,12 +92,17 @@ never committed.
 
 ## Releases
 
+- `python tools\pybundle.py` (once, on Windows) makes `build\python`: python.org's embeddable Python for 64-bit
+  Windows with numpy and Pillow unpacked into it from their PyPI wheels (their tests left out), so a player installs
+  nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions are pinned
+  in the script; numpy stays at 1.26, because numpy 2's Windows build calls a function (ucrtbase's `crealf`) that
+  Wine 9.0 does not have.
 - `wsl -e bash tools/release.sh` builds the DLL and packs `build\release\xihdui-<version>.zip`: the addon, the DLL,
-  `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the docs. It refuses any .bin, .tex, font
-  or capture.
-- `powershell -File tools\release_test.ps1 -Python <python.exe> -Fonts <folder>` unzips it into an empty folder,
-  runs its `build.cmd` there with the given Python (e.g. python.org's embeddable one with only numpy and Pillow) and
-  only the free fonts given as files (`-Recommended`: this PC's fonts), checks what it made, and runs the native
+  `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs.
+  It refuses any .bin, .tex, font or capture, and stops if `build\python` is not made.
+- `powershell -File tools\release_test.ps1 -Fonts <folder> [-Python <python.exe>]` unzips it into an empty folder,
+  runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts given as files
+  (`-Recommended`: this PC's fonts), checks what it made and that the bundled Python made it, and runs the native
   tests on the result.
 
 ## Finding the game's code
