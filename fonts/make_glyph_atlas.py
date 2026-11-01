@@ -33,8 +33,9 @@ for i, a in enumerate(sys.argv):
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
 # small-font cells the game uses inside names (found in a frame log, and in a capture's text.txt): period, comma,
-# apostrophe ("Fomor's Bats"), space
-NAME_EXTRA = {'.': ((23, 13, 4, 11), 1), ',': ((1, 11, 6, 13), 1), "'": ((72, 0, 5, 7), 1), ' ': ((0, 0, 4, 8), 2)}
+# apostrophe ("Fomor's Bats"), hyphen ("Young Opo-opo"), space
+NAME_EXTRA = {'.': ((23, 13, 4, 11), 1), ',': ((1, 11, 6, 13), 1), "'": ((72, 0, 5, 7), 1), '-': ((11, 13, 8, 8), 1),
+              ' ': ((0, 0, 4, 8), 2)}
 NAME_DESC = set('gjpqy/,')
 private = iter(range(0xE000, 0xF8FF))
 
@@ -349,7 +350,8 @@ if SMALLS:
 # (glyphs added since a release packed last, so every other glyph keeps its slot: a slot moved samples its neighbours
 # a little differently, and the replay gate sees the whole set change)
 LATE = set(range(VIEW_CP, VIEW_CP + len(VIEW_PROMPTS))) | {VIEW_KEY_CP}
-items = [it for it in items if it['cp'] not in LATE] + [it for it in items if it['cp'] in LATE]
+def late(it): return it['cp'] in LATE or (it.get('set') == 0 and it.get('kind') == 1 and it.get('ch') == '-')   # (the names' hyphen: 0.14.32)
+items = [it for it in items if not late(it)] + [it for it in items if late(it)]
 AW = 2048
 x = y = rowh = 0
 for it in items:

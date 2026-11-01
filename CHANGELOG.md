@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.32 (2026-11-01)
+
+- The hyphen in names over characters ("Young Opo-opo") is the names' font's: the game draws it from the small font's
+  sheet, as it does the period, comma and apostrophe, and it was not recognised (found by a capture's text.txt).
+
 ## 0.14.31 (2026-10-31)
 
 - The distance in the Target window: under a three-line name (a door's: "Door: Cornelia's Room"), whose third line the
