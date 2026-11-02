@@ -298,26 +298,41 @@ static int covers_screen(const uint8_t *v, UINT n, UINT stride) {
 static struct { IDirect3DBaseTexture8 *t; UINT w, h; DWORD usage; } neg[16];   /* (cleared at Reset: the sizes are the back buffer's) */
 static int negi;
 /* The canvas: the render target the game draws over the whole screen LAST in a frame (its menus go over everything,
- * scene effects included). A full-screen effect drawn from a target before the menus, square (256x256 in Port
- * Bastok) or not (1920x1080, seen after a login), is never it: the canvas is the last target composited, three frames
- * running (with none yet, the first frame's last). */
-static IDirect3DBaseTexture8 *g_last_comp; static D3DSURFACE_DESC g_last_desc;   /* this frame's last composite */
-static IDirect3DBaseTexture8 *g_pend; static D3DSURFACE_DESC g_pend_desc; static int g_pend_n;
+ * scene effects included), and EVERY frame. A full-screen effect drawn from a target before the menus, square
+ * (256x256 in Port Bastok) or not (1920x1080, seen after a login), is never it; nor is one drawn over the screen
+ * only now and then (after the menus on some frames: found in a reload, which saw the canvas never again): the
+ * canvas is the last drawn of the targets composited in each of the last three frames (with none yet, the first
+ * frame's last, put right three frames later if it was not). */
+#define NCOMP 6
+typedef struct { IDirect3DBaseTexture8 *t; D3DSURFACE_DESC d; int run; } comp_t;
+static comp_t g_fc[NCOMP]; static int g_nfc;      /* this frame's composites, in the order last drawn */
+static comp_t g_pc[NCOMP]; static int g_npc;      /* the last frame's, each with its frames running */
+static void comps_clear(void) { g_nfc = g_npc = 0; }
+static void comp_note(IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
+    int i = 0;
+    while (i < g_nfc && g_fc[i].t != t) i++;
+    if (i < g_nfc) { comp_t c = g_fc[i]; memmove(&g_fc[i], &g_fc[i + 1], (g_nfc - i - 1) * sizeof *g_fc); g_fc[g_nfc - 1] = c; return; }
+    if (g_nfc == NCOMP) { memmove(&g_fc[0], &g_fc[1], (NCOMP - 1) * sizeof *g_fc); g_nfc--; }
+    g_fc[g_nfc].t = t; g_fc[g_nfc].d = *d; g_fc[g_nfc].run = 0; g_nfc++;
+}
 static void adopt(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
     /* (in place of another: the stages still showing its shadow get what the game bound) */
     for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) { ORIG(SetTex_t, SetTexture, self, s, g_game_tex[s]); g_subst[s] = 0; }
     forget_canvas();
     g_canvas_tex = (IDirect3DTexture8 *)t; IDirect3DTexture8_AddRef(g_canvas_tex);
     g_cw = d->Width; g_ch = d->Height; g_cfmt = d->Format;
-    memset(neg, 0, sizeof neg); g_pend = NULL; g_pend_n = 0;
+    memset(neg, 0, sizeof neg);
     LOG("f%u canvas found: tex %p %ux%u fmt %d\n", g_frame, (void *)t, d->Width, d->Height, (int)d->Format);
 }
-/* a full-screen draw from texture t onto the back buffer: noted as this frame's last composite if t could be the
- * canvas (a render target, smaller than the screen, not square) */
+/* a full-screen draw from texture t onto the back buffer: noted as one of this frame's composites if t could be
+ * the canvas (a render target, smaller than the screen, not square) */
 static void detect(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const uint8_t *v, UINT n, UINT stride) {
     if (!covers_screen(v, n, stride)) return;    /* (first: it is cheap, and most draws here are names' letters) */
-    if (t == (IDirect3DBaseTexture8 *)g_canvas_tex) { g_last_comp = t; return; }
     D3DSURFACE_DESC d;
+    if (t == (IDirect3DBaseTexture8 *)g_canvas_tex) {
+        d.Width = g_cw; d.Height = g_ch; d.Format = g_cfmt;
+        comp_note(t, &d); return;
+    }
     if (IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return;
     for (int i = 0; i < 16; i++) if (neg[i].t == t && neg[i].w == d.Width && neg[i].h == d.Height && neg[i].usage == d.Usage) return;
     if (!(d.Usage & D3DUSAGE_RENDERTARGET) || d.Width < 64 || d.Height < 64 || d.Width > g_bb_w || d.Height > g_bb_h ||
@@ -326,14 +341,20 @@ static void detect(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const uint8
         neg[k].t = t; neg[k].w = d.Width; neg[k].h = d.Height; neg[k].usage = d.Usage;
         return;
     }
-    g_last_comp = t; g_last_desc = d;
+    comp_note(t, &d);
 }
-/* at Present: another target the last composited three frames running is the canvas */
+/* at Present: the last drawn of the targets composited three frames running is the canvas (none yet: this frame's
+ * last) */
 static void detect_frame(IDirect3DDevice8 *self) {
-    IDirect3DBaseTexture8 *t = g_last_comp; g_last_comp = NULL;
-    if (!t || t == (IDirect3DBaseTexture8 *)g_canvas_tex) { g_pend = NULL; g_pend_n = 0; return; }
-    if (t != g_pend) { g_pend = t; g_pend_desc = g_last_desc; g_pend_n = 0; }
-    if (++g_pend_n >= 3 || !g_canvas_tex) adopt(self, g_pend, &g_pend_desc);   /* (none yet: the first frame's last) */
+    for (int i = 0; i < g_nfc; i++) {
+        g_fc[i].run = 1;
+        for (int j = 0; j < g_npc; j++) if (g_pc[j].t == g_fc[i].t) { g_fc[i].run = g_pc[j].run + 1; break; }
+    }
+    const comp_t *pick = NULL;
+    for (int i = g_nfc - 1; i >= 0 && !pick; i--) if (g_fc[i].run >= 3) pick = &g_fc[i];
+    if (!pick && !g_canvas_tex && g_nfc) pick = &g_fc[g_nfc - 1];
+    if (pick && pick->t != (IDirect3DBaseTexture8 *)g_canvas_tex) adopt(self, pick->t, &pick->d);
+    memcpy(g_pc, g_fc, sizeof g_fc); g_npc = g_nfc; g_nfc = 0;
 }
 
 /* --- hooks ------------------------------------------------------------------------------------------------------- */
@@ -668,7 +689,7 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     drop_shadow();
     forget_canvas(); g_cw = g_ch = 0;   /* before Reset: it is the game's to release */
     memset(g_game_tex, 0, sizeof g_game_tex);
-    memset(neg, 0, sizeof neg); g_last_comp = g_pend = NULL; g_pend_n = 0;
+    memset(neg, 0, sizeof neg); comps_clear();
     hold_z(NULL); g_rt_bb = 1;
     st_resets++;
     static void *snap[sizeof(IDirect3DDevice8Vtbl) / sizeof(void *)];
@@ -829,6 +850,7 @@ EXPORT int hdui_canvas_install(void *dev) {
         g_game_tex[st] = t; g_subst[st] = 0;
     }
     forget_canvas(); hold_z(NULL); g_cw = g_ch = 0; g_redir = 0; g_ready = 0;
+    memset(neg, 0, sizeof neg); comps_clear();   /* (what an earlier install of this copy saw: looked at afresh) */
     g_on = g_on_req;
     set_hooks();
     for (int i = 0; i < NSLOT; i++)

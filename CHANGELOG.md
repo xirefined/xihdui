@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.14.33 (2026-11-01)
+
+- The menus in HD again after `/addon reload xihdui`: the menu canvas could be lost for good, the menus stretched
+  (`/xh status`: "The menu canvas has not been seen yet", the UI scale read from another target, 1920x1080). The
+  canvas is the target the game draws over the whole screen last; loaded into a running game, xihdui took the first
+  frame's last for it, which could be another target drawn over the screen only now and then, and the canvas was
+  only taken back if it came last three frames running, which with the other one now and then it never did. The
+  canvas is now the last drawn of the targets drawn over the screen in each of the last three frames.
+- "Downloading data…" (zoning) in Square Enix's spacing: the ellipsis no longer runs into the big circle after
+  it. Its gap closed, the line was moved right by the gap, though in that spacing the letters already fill the
+  game's width; the line is now centred between the circles.
+- Names with a hyphen, period, comma or apostrophe ("Yurugu-Homurugu", "Fomor's Bats") in Square Enix's spacing
+  (`spacing sqex`): every letter in the game's place. The punctuation took the font's width and room either side,
+  wider than the game's cell for it, so the name came out wider than the game's and, centred, its letters before
+  the hyphen sat left of their places and those after it right ("Y u r u g u -Homurugu"); it now takes the game's
+  cell, and a hyphen sits in the middle of the room between its letters, as the game's long dash fills it.
+- The title screens' bottom line ("Select a character to log on with.") in the font's spacing (`chatspacing` a
+  number): its first letter was placed by the line as it was the frame before ("S elect a character..." where the
+  line had just changed, and in every replay). The line is made before its first letter is placed.
+- The Help line follows the chat spacing (`chatspacing`) when xihdui draws it whole (the revamped scroll): it kept
+  Square Enix's spacing, laid out once when the line first showed and not again until another line came (a spacing
+  changed while it was up was not seen), and laid out with the spacing in use there and then, which was sometimes
+  Square Enix's (on the K.O. screen with the font's spacing chosen). It is laid out again whenever the spacing
+  changes. Square Enix's spacing is drawn as before.
+- `replay_cap.exe clock=<ms>`: each frame that many milliseconds after the last (the Help line's scroll at the game's
+  frame rate in a replay, for a video).
+
 ## 0.14.32 (2026-11-01)
 
 - The hyphen in names over characters ("Young Opo-opo") is the names' font's: the game draws it from the small font's

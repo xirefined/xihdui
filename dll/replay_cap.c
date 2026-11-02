@@ -3,6 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * clock=<ms> (each frame that many ms after the last, whatever the PC's time: the Help line's scroll at the game's frame rate),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size and dmgsize (numbers),
  * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
@@ -230,6 +231,8 @@ int main(int argc, char **argv) {
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
+        void (*fakeclock)(double) = (void *)GetProcAddress(m, "hdui_fakeclock");
+        if (fakeclock && !strcmp(k, "clock")) fakeclock(atof(v));    /* (clock=16.667: each frame 1/60 s after the last) */
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
         void (*canvas)(int) = (void *)GetProcAddress(m, "hdui_canvas");
         if (canvas && !strcmp(k, "canvas")) canvas(atoi(v));

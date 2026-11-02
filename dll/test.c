@@ -328,6 +328,97 @@ int main(int argc, char **argv) {
     IDirect3DTexture8_Release(icon);
     { DWORD ar = 0; IDirect3DDevice8_GetRenderState(dev, D3DRS_ALPHAREF, &ar); CHECK(ar == 96, "alpha-test reference left as the game set it (%lu)", ar); }
 
+    /* a name's hyphen (the small font's cell, "Yurugu-Homurugu") in Square Enix's spacing: in the middle of the room
+     * between the letters either side (0.14.33: it sat against the one after) */
+    {
+        struct gl *gu = NULL, *gh = NULL, *gH = NULL;
+        for (unsigned k = 0; k < hdr[3] && k < 1024; k++) {
+            if (gls[k].set == 0 && !gls[k].res && gls[k].kind == 0 && gls[k].cp == 'u') gu = &gls[k];
+            if (gls[k].set == 0 && !gls[k].res && gls[k].kind == 0 && gls[k].cp == 'H') gH = &gls[k];
+            if (gls[k].set == 0 && gls[k].kind == 1 && gls[k].cp == '-') gh = &gls[k];
+        }
+        CHECK(gu && gh && gH, "the names' u, hyphen and H in the atlas");
+        void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
+        if (gu && gh && gH && style) {
+            struct gl *seq[3] = { gu, gh, gH };
+            struct { float x, y, z, rhw; DWORD c; float u, v; } nq[3][4];
+            float x0 = 400, y0 = 400;
+            for (int i = 0; i < 3; i++) {
+                struct gl *g = seq[i];
+                float x1 = x0 + g->cw * 4, yt = y0 + (gu->ch - g->ch) * 4 * (g == gh ? 0.5f : 1), y1 = yt + g->ch * 4;   /* (the hyphen's cell about mid-height) */
+                float u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
+                float vv[4][4] = { { x0, yt, u0, v0 }, { x1, yt, u1, v0 }, { x0, y1, u0, v1 }, { x1, y1, u1, v1 } };
+                for (int k = 0; k < 4; k++) { nq[i][k].x = vv[k][0]; nq[i][k].y = vv[k][1]; nq[i][k].z = 0.5f; nq[i][k].rhw = 1; nq[i][k].c = 0xff808080; nq[i][k].u = vv[k][2]; nq[i][k].v = vv[k][3]; }
+                x0 = x1;
+            }
+            style(0, 1, -1000, -1);
+            IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0, 1, 0);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            IDirect3DDevice8_BeginScene(dev);
+            for (int i = 0; i < 3; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, nq[i], sizeof nq[i][0]);
+            IDirect3DDevice8_EndScene(dev);
+            style(0, 0, 1.5f, -1);
+            /* the columns with the letters' fill (light), left to right: u, the hyphen, H, and the room between */
+            int col[1280] = { 0 };
+            IDirect3DSurface8 *b3 = NULL; D3DLOCKED_RECT l3;
+            if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b3)) && SUCCEEDED(IDirect3DSurface8_LockRect(b3, &l3, NULL, D3DLOCK_READONLY))) {
+                for (int yy = 330; yy < 560; yy++) for (int xx = 300; xx < 700; xx++)
+                    if ((((unsigned *)((char *)l3.pBits + yy * l3.Pitch))[xx] >> 8 & 255) > 60) col[xx] = 1;
+                IDirect3DSurface8_UnlockRect(b3);
+            }
+            if (b3) IDirect3DSurface8_Release(b3);
+            int seg[8][2], ns = 0;
+            for (int xx = 300; xx < 700; xx++) if (col[xx] && !col[xx - 1]) { if (ns < 8) seg[ns][0] = xx; } else if (!col[xx] && col[xx - 1] && ns < 8) seg[ns++][1] = xx;
+            int before = ns == 3 ? seg[1][0] - seg[0][1] : -1, after = ns == 3 ? seg[2][0] - seg[1][1] : -1;
+            CHECK(ns == 3 && before > 0 && after > 0 && abs(before - after) <= 2,
+                  "a name's hyphen in Square Enix's spacing: centred between its letters (%d px before, %d after; %d pieces)", before, after, ns);
+        }
+        /* and the letters after it as those before: one name, each letter about the middle of the game's cell for it
+         * ("Y u r u g u -Homurugu": the ones after it were laid out apart, tight, in 0.14.33 and before) */
+        if (gu && gh && gH && style) {
+            const char *word = "uHu-HuH";
+            int nw = (int)strlen(word);
+            struct { float x, y, z, rhw; DWORD c; float u, v; } wq[8][4];
+            float cx[8], x0 = 340, y0 = 400;
+            for (int i = 0; i < nw; i++) {
+                struct gl *g = word[i] == '-' ? gh : word[i] == 'H' ? gH : gu;
+                float x1 = x0 + g->cw * 3, yt = y0 + (gu->ch - g->ch) * 3 * (g == gh ? 0.5f : 1), y1 = yt + g->ch * 3;
+                float u0 = g->cx / 256.0f, v0 = g->cy / 256.0f, u1 = (g->cx + g->cw) / 256.0f, v1 = (g->cy + g->ch) / 256.0f;
+                float vv[4][4] = { { x0, yt, u0, v0 }, { x1, yt, u1, v0 }, { x0, y1, u0, v1 }, { x1, y1, u1, v1 } };
+                for (int k = 0; k < 4; k++) { wq[i][k].x = vv[k][0]; wq[i][k].y = vv[k][1]; wq[i][k].z = 0.5f; wq[i][k].rhw = 1; wq[i][k].c = 0xff808080; wq[i][k].u = vv[k][2]; wq[i][k].v = vv[k][3]; }
+                cx[i] = (x0 + x1) * 0.5f; x0 = x1;
+            }
+            style(0, 1, -1000, -1);
+            IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0, 1, 0);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            IDirect3DDevice8_BeginScene(dev);
+            stats(s); double r0 = s[9];
+            for (int i = 0; i < nw; i++) IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, wq[i], sizeof wq[i][0]);
+            IDirect3DDevice8_EndScene(dev);
+            stats(s); double runs = s[9] - r0;
+            style(0, 0, 1.5f, -1);
+            int col[1280] = { 0 };
+            IDirect3DSurface8 *b3 = NULL; D3DLOCKED_RECT l3;
+            if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &b3)) && SUCCEEDED(IDirect3DSurface8_LockRect(b3, &l3, NULL, D3DLOCK_READONLY))) {
+                for (int yy = 330; yy < 560; yy++) for (int xx = 200; xx < 900; xx++)
+                    if ((((unsigned *)((char *)l3.pBits + yy * l3.Pitch))[xx] >> 8 & 255) > 60) col[xx] = 1;
+                IDirect3DSurface8_UnlockRect(b3);
+            }
+            if (b3) IDirect3DSurface8_Release(b3);
+            int seg[16][2], ns = 0;
+            for (int xx = 200; xx < 900; xx++) if (col[xx] && !col[xx - 1]) { if (ns < 16) seg[ns][0] = xx; } else if (!col[xx] && col[xx - 1] && ns < 16) seg[ns++][1] = xx;
+            float worst = 0; char off[128] = ""; int ok = ns == nw;
+            for (int i = 0; ok && i < nw; i++) {
+                if (word[i] == '-') continue;
+                float d = (seg[i][0] + seg[i][1]) * 0.5f - cx[i];
+                if (fabsf(d) > fabsf(worst)) worst = d;
+                snprintf(off + strlen(off), sizeof off - strlen(off), " %c%+.0f", word[i], d);
+            }
+            CHECK(ok && runs == 1 && fabsf(worst) <= 6, "a name with a hyphen in Square Enix's spacing: one run (%g), every letter in its game cell, after the hyphen as before (ink centre from the cell's:%s; %d pieces)",
+                  runs, off, ns);
+        }
+    }
+
     /* damage numbers (glyph set 1): "72" laid out as its own number, never joined to a name's glyph next to it */
     {
         struct gl *g7 = NULL, *g2 = NULL, *gz = NULL;

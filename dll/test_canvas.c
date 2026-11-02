@@ -28,6 +28,7 @@ static IDirect3DTexture8 *canvas, *stripes;
 /* render targets the game draws full-screen effects from before the menus, every frame: a square one (Port Bastok's
  * 256x256) and a larger one (1920x1080, after a login); neither is the canvas, which is composited last */
 static IDirect3DTexture8 *effect, *effect2;
+static IDirect3DTexture8 *late; static int late_on;   /* a target drawn over the screen after the menus, now and then */
 static IDirect3DSurface8 *cs, *bb, *bbz;
 static IDirect3DVertexBuffer8 *vb;
 static IDirect3DIndexBuffer8 *ib;
@@ -139,6 +140,23 @@ static void frame(void) {
     IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
     quad(q, 0, 0, BW, BH, 0x80808080); for (int i = 0; i < 4; i++) q[i].z = 1;
     IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]);
+    if (late && late_on) {                       /* (cleared black, added: it changes nothing on screen) */
+        IDirect3DSurface8 *ls = NULL; IDirect3DTexture8_GetSurfaceLevel(late, 0, &ls);
+        IDirect3DDevice8_SetRenderTarget(dev, ls, NULL);
+        IDirect3DDevice8_Clear(dev, 0, NULL, D3DCLEAR_TARGET, 0x00000000, 1, 0);
+        IDirect3DSurface8_Release(ls);
+        IDirect3DDevice8_SetRenderTarget(dev, bb, bbz);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHATESTENABLE, FALSE);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, TRUE);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_ONE);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_DESTBLEND, D3DBLEND_ONE);
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)late);
+        IDirect3DDevice8_SetTextureStageState(dev, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        quad(q, -0.5f, -0.5f, BW - 0.5f, BH - 0.5f, 0xffffffff);
+        IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q, sizeof q[0]);
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        IDirect3DDevice8_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, FALSE);
+    }
     IDirect3DDevice8_EndScene(dev);
     D3DLOCKED_RECT lr;
     if (SUCCEEDED(IDirect3DSurface8_LockRect(bb, &lr, NULL, D3DLOCK_READONLY))) {
@@ -489,6 +507,22 @@ int main(int argc, char **argv) {
     frame(); frame();
     CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "C: upscaled");
     CHECK(uninstall() >= 0 && memcmp(vt, vt0, sizeof vt0) == 0, "C: uninstall: vtable exactly as before");
+
+    /* --- a reload: installed while the game runs, in a frame where another target is drawn over the screen after the
+     * menus (as one is only now and then): taken for the canvas at first, the canvas (drawn every frame) is found
+     * within a few frames (0.14.33: before, it was never found again, and the menus stayed stretched) ---------------- */
+    IDirect3DDevice8_CreateTexture(dev, 1600, 900, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &late);
+    CHECK(install(dev) == 0, "reload: install");
+    late_on = 1; frame();
+    stats(s);
+    printf("      (first frame: %gx%g taken for the canvas)\n", s[3], s[4]);
+    for (int i = 0; i < 8; i++) { late_on = i & 1; frame(); }
+    late_on = 0; frame();
+    stats(s);
+    CHECK(s[2] == 1 && s[3] == CW && s[4] == CH && s[5] == CW * 4 && same_layout(base, measure(), 4) && measure().trans >= 12,
+          "reload: the canvas found again (%gx%g, shadow %gx%g) and upscaled, a target drawn after it every other frame", s[3], s[4], s[5], s[6]);
+    CHECK(uninstall() >= 0 && memcmp(vt, vt0, sizeof vt0) == 0, "reload: uninstall: vtable exactly as before");
+    IDirect3DTexture8_Release(late); late = NULL;
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails != 0;
