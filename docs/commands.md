@@ -60,7 +60,6 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `glyphs`: Menu symbols | game (Square Enix's symbols, like the tall +) or natural (the font's own, like a square +) | `game` (Square Enix's (a tall +, a flat /, a long dash)) |
 | `pills`: Button shading | even (the shadow under the whole button) or game (the game's: its top shows lighter) | `even` (even) |
 | `cursorstyle`: Menu cursor | crystal or faithful | `faithful` (faithful) |
-| `barstyle`: HP/MP bars | glass or clean | `glass` (glass, as the game's) |
 | `winspeed`: Window animation speed | a number from 0.5 to 4 (times the game's speed; 1 is the game's) | `1` (the game's) |
 | `macronames`: Full macro names | on or off | `off` (as the game cuts them) |
 | `helpscroll`: Help line scroll | revamped (hdui's own smooth scroll) or classic (the game's) | `revamped` (hdui's own, smooth) |

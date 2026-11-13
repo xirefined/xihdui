@@ -227,12 +227,6 @@ local function draw_cursorstyle(imgui, env, s)
         { 'faithful', 'Faithful', 'The game\'s cursor, nothing added.' },
     });
 end
-local function draw_barstyle(imgui, env, s)
-    draw_choice(imgui, env, s, {
-        { 'glass', 'Glass', 'The bars and scroll bars in a glass tube, as the game\'s bars.' },
-        { 'clean', 'Clean', 'The bar the tube\'s whole height, nothing round it.' },
-    });
-end
 local function draw_promptbutton(imgui, env, s)
     draw_choice(imgui, env, s, {
         { 'auto', 'As bound', 'The button bound in the game\'s gamepad settings.' },
@@ -296,7 +290,7 @@ local function draw_title(imgui, env, s)
     imgui.Unindent(16);
 end
 
-local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, namemode = draw_namemode, shape = draw_shape, helpscroll = draw_helpscroll, winspeed = draw_winspeed, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle, barstyle = draw_barstyle };
+local draw = { pills = draw_pills, onoff = draw_onoff, spacing = draw_spacing, size = draw_size, depth = draw_depth, glyphs = draw_glyphs, title = draw_title, namemode = draw_namemode, shape = draw_shape, helpscroll = draw_helpscroll, winspeed = draw_winspeed, prompts = draw_prompts, promptstyle = draw_promptstyle, promptbutton = draw_promptbutton, promptkey = draw_promptkey, cursorstyle = draw_cursorstyle };
 
 -- The window's tabs, each with a line on what it covers and its sections; a section lists its settings as
 -- { key, label } (the label as the window shows it there; the core's, fuller, is for the chat log).
@@ -321,7 +315,7 @@ ui.TABS = {
         { title = 'Words', keys = { { 'wordspace', 'Split run-together words (experimental)' } } },
     } },
     { name = 'Menus', note = 'Menus, the party list, status windows and the map.', sections = {
-        { title = 'Look', keys = { { 'cursorstyle', 'Menu cursor' }, { 'barstyle', 'HP/MP bars' }, { 'pills', 'Button shading' } } },
+        { title = 'Look', keys = { { 'cursorstyle', 'Menu cursor' }, { 'pills', 'Button shading' } } },
         { title = 'Motion', keys = { { 'winspeed', 'Window animation speed' }, { 'helpscroll', 'Help line scroll' } } },
         { title = 'Macro palette', keys = { { 'macronames', 'Full macro names' } } },
     } },

@@ -292,7 +292,6 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
-static int g_bar_style;                    /* the HP/MP bars: 0 a glass tube (the fill a texel inside), 1 clean (its extra picture) */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
 #define NTRACK 64
@@ -308,7 +307,6 @@ static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security toke
 #define RING_OPEN 1.15f
 typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
 static ring_dot_t g_rdots[32]; static unsigned g_nrdot;
-static float g_thumb[4]; static unsigned g_thumb_frame = ~0u;   /* the scroll thumb drawn last, and when */
 static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 #define TITLE_SET 4                         /* (SET_TITLE, the window titles' letters: for bind0, above the enum) */
@@ -468,8 +466,7 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
          * window's, moved when the network window is hidden) */
         if (r && !g_hdart) { if (g_repl_idx >= 0 && g_repl[g_repl_idx].text == TITLE_SET) g_text_set = TITLE_SET; r = NULL; }
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
-        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].extra && ((g_repl[g_repl_idx].bars == 3 && g_cursor_style) ||
-                                                                 ((g_repl[g_repl_idx].bars == 1 || g_repl[g_repl_idx].bars == 2) && g_bar_style)))   /* (the cursor's, the bars' and scroll bars' other style) */
+        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].extra && g_repl[g_repl_idx].bars == 3 && g_cursor_style)   /* (the cursor's other style) */
             t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
@@ -795,6 +792,18 @@ static void after_draw(IDirect3DDevice8 *d, struct saved s) {
     if (s.top) IDirect3DDevice8_SetRenderState(d, D3DRS_ZENABLE, s.z);
     if (g_on_mips) IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, s.mip);
     g_own--;
+}
+
+/* a draw with the bound replacement's other picture on stage 0 (the bars' and scroll bars' track: the game's glass,
+ * smoothed), or the game's own where it has none (smoothed as all menu art on the canvas) */
+static HRESULT draw_track(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    IDirect3DBaseTexture8 *t = g_bound_repl >= 0 && g_repl[g_bound_repl].extra ? (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra : g_tex0;
+    struct saved s = before_draw(self);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, t);
+    HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    after_draw(self, s);
+    return hr;
 }
 
 static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT start, UINT count) {
@@ -3751,67 +3760,21 @@ game:
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
         }
     }
-    /* The scroll bar (the scroll sheet). Its track (texels 56-64, all its length): the game adds it faintly onto what
-     * is behind, and it hangs a few pixels past its window's edge, so beside the thumb the scene shows through it (a
-     * brown line over stone and earth): drawn blended over, nearly opaque, nothing shows through it. Its thumb: the game draws it from texels 58-64 of the track, one right of where it
-     * sits on it (57-63); the HD track is a cylinder centred on itself, so the thumb is drawn from under where it sits. */
+    /* The scroll bar (the scroll sheet): its ball and the thumb's ends HD; its track (texels 56-64, all its length) and
+     * the thumb the game draws from it (58-64), the game's glass smoothed (the sheet's other picture) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
         g_repl[g_bound_repl].bars == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
-        if (fabsf(u0 - 56) < 0.01f && fabsf(u1 - 64) < 0.01f && (q[0].c >> 24) < 0x60) {
-            /* blended over (not added), 88% opaque, its colour scaled so that over a window it looks as the game's
-             * faint added track did (0x31 doubled is 38% of the track's light, over the windows' blue: a blue-tinted colour, 88% opaque, gives about that).
-             * The game draws the thumb before the track: where the thumb is (this frame), the track is drawn as the
-             * game draws it (faint, added: the thumb shows), above and below it blended over. */
-            float y0 = q[0].y, y1 = q[2].y, tv0 = q[0].v, tv1 = q[2].v;
-            float cut0 = y1, cut1 = y1;                 /* the thumb's span on the track, if drawn this frame */
-            if (g_thumb_frame == g_frame && g_thumb[0] < q[1].x && g_thumb[2] > q[0].x && g_thumb[1] < y1 && g_thumb[3] > y0) {
-                cut0 = fmaxf(g_thumb[1], y0); cut1 = fminf(g_thumb[3], y1);
-            }
-            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
-            struct saved s2 = before_draw(self);
-            HRESULT hr2 = D3D_OK;
-            for (int part = 0; part < 3; part++) {
-                float a0 = part == 0 ? y0 : part == 1 ? cut0 : cut1, a1 = part == 0 ? cut0 : part == 1 ? cut1 : y1;
-                if (a1 - a0 < 0.01f) continue;
-                vtx_t c[4]; memcpy(c, q, sizeof c);
-                for (int i = 0; i < 4; i++) {
-                    float y = i & 2 ? a1 : a0;
-                    c[i].y = y; c[i].v = tv0 + (tv1 - tv0) * (y - y0) / (y1 - y0);
-                    if (part != 1) c[i].c = 0x70363d55;
-                }
-                g_own++;
-                IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-                IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-                IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, part == 1 ? db : D3DBLEND_INVSRCALPHA);
-                g_own--;
-                hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            }
-            after_draw(self, s2);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
-            g_own--;
-            return hr2;
-        }
-        if (fabsf(u0 - 58) < 0.01f && fabsf(u1 - 64) < 0.01f) {
-            vtx_t c[4]; memcpy(c, q, sizeof c);
-            g_thumb[0] = q[0].x; g_thumb[1] = q[0].y; g_thumb[2] = q[1].x; g_thumb[3] = q[2].y; g_thumb_frame = g_frame;
-            for (int i = 0; i < 4; i++) c[i].u -= 1.0f / 64;   /* (where it sits, it is already a texel inside the track
-                                                                * each side: in the glass style, inside its tube) */
-            struct saved s2 = before_draw(self);
-            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            after_draw(self, s2);
-            return hr2;
-        }
+        /* its track and the thumb drawn from it: the game's glass, smoothed (as the bars') */
+        if (fabsf(u1 - 64) < 0.01f && (fabsf(u0 - 56) < 0.01f || fabsf(u0 - 58) < 0.01f))
+            return draw_track(self, pt, count, data, stride);
     }
     /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and
      * not always in the same place against it: a texel inside it top and bottom in the party list, flush with its top
      * and a pixel left of it in battle, a pixel right of it on the party's MP bar. In HD the fill is a cylinder lit as
      * the caps are, drawn on its track from its left end (its length the game's), a texel inside the track top and
-     * bottom, in a glass tube (the track's rows; the clean style: as tall as the track, a cylinder only).
+     * bottom, in the game's glass tube (its track, the game's rows smoothed along it).
      * The track is drawn after the fill, so it is last frame's (bars do not move between frames); a fill with no
      * track near it is drawn as the game draws it. */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
@@ -3890,6 +3853,12 @@ game:
             bar_track_t *k = &g_tracks[g_ntrack++ & (NTRACK - 1)];
             k->x0 = q[0].x; k->y0 = q[0].y; k->x1 = q[1].x; k->y1 = q[2].y; k->frame = g_frame; k->mp = v0 > 4;
         }
+        /* the track's rows (the bars' glass tube, a selected slider's highlight over it, the character list's bars at
+         * twice their height, the party's MP bar's middle): the game's glass, each row the game's all along the bar
+         * (its texture's colour blotches, a haze and wavy edges at this size, smoothed away), from the sheet's other
+         * picture (an HD tube, its walls stretched across the character list's bars as bands, was not the game's look) */
+        if ((fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f))
+            return draw_track(self, pt, count, data, stride);
         if (main || mp) {
             const bar_track_t *best = NULL; float bd = 1e9f;   /* (the nearest: the same every frame) */
             for (int i = 0; i < NTRACK; i++) {
@@ -3903,16 +3872,14 @@ game:
             if (best) {
                 vtx_t c[4]; memcpy(c, q, sizeof c);
                 float len = q[1].x - q[0].x;
-                /* (a texel inside the track top and bottom, its rows the game's, so the tube's glass wall shows round it
-                 * as the game's does: the main bars' track is 8 texels, the party's MP bar's 6; the clean style: as tall
-                 * as the track) */
-                int tube = !g_bar_style;
-                float in = tube ? (best->y1 - best->y0) / (main ? 8 : 6) : 0;
+                /* (a texel inside the track top and bottom, its rows the game's, so the track's glass wall shows round
+                 * it as the game's does: the main bars' track is 8 texels, the party's MP bar's 6) */
+                float in = (best->y1 - best->y0) / (main ? 8 : 6);
                 for (int i = 0; i < 4; i++) {
                     int top = i < 2, right = i & 1;
                     c[i].x = right ? best->x0 + fminf(len, best->x1 - best->x0) : best->x0;
                     c[i].y = top ? best->y0 + in : best->y1 - in;
-                    c[i].v = tube ? (top ? v0 : v1) / 64 : (top ? v0 - 1 : v1 + 1) / 64;
+                    c[i].v = (top ? v0 : v1) / 64;
                 }
                 struct saved s2 = before_draw(self);
                 HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
@@ -4960,7 +4927,6 @@ EXPORT void hdui_hidenames(int all, const char *list) {
     }
 }
 /* the HP/MP bars and the scroll bars: 0 a glass tube (as the game's bars), 1 clean (the fill the track's whole height) */
-EXPORT void hdui_barstyle(int style) { g_bar_style = style == 1; }
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */

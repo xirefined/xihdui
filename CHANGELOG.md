@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.34 (2026-11-12)
+
+- The bars' glass tube is the game's everywhere: the HP/MP/TP bars' track (the Target window's, the party list's,
+  the menus'), the party's MP bar, a selected slider's highlight, the scroll bars' track and thumb, and the
+  character list's bars (drawn from the same picture at twice its height, where the HD tube's walls showed as bands
+  across them). Each row is the game's, in its colour, the same all along the bar: the game's picture has colour
+  blotches in it, which at 4K showed as a red or blue haze and wavy edges. The fills and the caps stay HD. The
+  `barstyle` setting (glass or clean) is gone: there is one look.
+
 ## 0.14.33 (2026-11-01)
 
 - The menus in HD again after `/addon reload xihdui`: the menu canvas could be lost for good, the menus stretched

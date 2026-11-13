@@ -216,7 +216,7 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 Pieces by tier: S 0, A 21, B 28, C 7, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-01, hdui 0.14.32.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-12, hdui 0.14.34.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -261,13 +261,13 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | n/a | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
-| B | HP/MP/TP bars: the fill in a glass tube (and the windows' title bar gradient) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | on purpose: the clean style (/hdui barstyle clean): no tube, the fill the track's whole height |
+| B | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 |  |
 | B | Bar end caps | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 69 | decided: as is (2026-10-27) |
 | B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
 | B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
-| B | Scroll bar: ball, thumb and track | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 87 | on purpose: the glass style: the track a glass tube round the thumb, for consistency with the bars; decided: as is (2026-10-27) |
+| B | Scroll bar: ball, thumb ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 87 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | n/a |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |

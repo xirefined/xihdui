@@ -479,15 +479,15 @@ def macro_button(c, S):
     col = col * (1 - w_rim) + rim * w_rim
     return np.dstack([(col / 255).clip(0, 1), np.ones(X.shape, np.float32)]).astype(np.float32)
 
-def bars(p, sh, clean=False):
+def bars(p, sh):
     S = sh.S; K = sh.K
     a = p.astype(np.float32) / 255
     ramp = ball_ramp(a[8:16, 0:8][a[8:16, 0:8, 3] > 0.5][:, :3])
-    # the bar's tube (rows 0-7: the track draws them all, dim; the fill rows 1-6, a texel in, tinted): a glass tube,
-    # its middle a cylinder lit as the caps are, in the texture's own hue (the game tints it per bar)
+    # the bar's fill (rows 1-6, a texel inside the track; the track, rows 0-7, hdui draws from the game's own picture):
+    # a cylinder lit as the caps are, in the texture's own hue (the game tints it per bar), in a tube as the game's
     hue = a[0:8, :, :3].reshape(-1, 3).mean(0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(0, 0, 64, 8)
-    sh.put(cylinder(hue, S, 64, 8) if clean else tube(hue, S, 64, 8, 1), 0, 0)   # (clean: the fill the track's whole height)
+    sh.put(tube(hue, S, 64, 8, 1), 0, 0)
     # the gold caps (rows 8-15): the ball
     sh.clear(0, 8, 8, 16)
     sh.put(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), 0, 8)   # (round: squarer scored higher but looked wrong)
@@ -495,9 +495,8 @@ def bars(p, sh, clean=False):
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
     sh.put(minibar(hue, ramp, S), 9, 9)   # (its ends the metal ball, as the caps)
-    if not clean:                                       # (its middle, where its track and fill are drawn: the glass tube)
-        sh.clear(12, 9, 60, 15)
-        sh.put(tube(hue, S, 48, 6, 1), 12, 9)
+    sh.clear(12, 9, 60, 15)                             # (its middle, where its fill is drawn: as the bars')
+    sh.put(tube(hue, S, 48, 6, 1), 12, 9)
     # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
     # pieces: a left end from 9, the middle stretched from 10-18, a right end to 19): a smooth red line two texels
     # tall with a soft glow, the game's red, fading in at its left end and out at its right; the compression's specks
@@ -551,8 +550,43 @@ def bars(p, sh, clean=False):
     return ['the bars\' fill, gold caps and MP bar (lit as one)', 'the red underline', 'the target window\'s red corner',
             'the macro palette\'s button']
 
+# --- the bars' and scroll bars' track: the game's glass, its noise gone --------------------------------------------
+def track_profile(a, S, neutral):
+    """the game's track across its width (a: texels across x channels, RGBA 0-1), each texel the mean of its row (or
+    column) all along the bar: the same glass, light middle and darker walls, its colour blotches (the texture's
+    noise, which tinted read as a red or blue haze and wavy edges) gone. Sampled S times a texel, a smooth curve
+    through the texels' middles (no steps, its ends held). neutral: each texel's grey, its brightness kept."""
+    n = a.shape[0]
+    if neutral: a = np.concatenate([np.repeat(a[:, :3].mean(1, keepdims=True), 3, 1), a[:, 3:]], 1)
+    t = (np.arange(n * S) + 0.5) / S - 0.5                      # (in texels, from the first texel's middle)
+    return np.stack([np.interp(t, np.arange(n), a[:, i]) for i in range(4)], -1).astype(np.float32)
+
+def bars_track(p, sh, neutral=False):
+    """the bars' sheet for their track (hdui draws the track, a selected slider's highlight, the character list's bars
+    and the party MP bar's middle from this one; the fill from the other): rows 0-7 and the MP bar's middle (rows
+    9-14, columns 12-59), each row the game's, the same all along"""
+    done = bars(p, sh)
+    S = sh.S; a = p.astype(np.float32) / 255
+    prof = track_profile(a[0:8].mean(1), S, neutral)
+    sh.clear(0, 0, 64, 8)
+    sh.put(np.repeat(prof[:, None, :], 64 * S, 1), 0, 0)
+    prof = track_profile(a[9:15, 12:60].mean(1), S, neutral)
+    sh.clear(12, 9, 60, 15)
+    sh.put(np.repeat(prof[:, None, :], 48 * S, 1), 12, 9)
+    return done + ['the track: the game\'s rows, smoothed along the bar' + (' (grey)' if neutral else '')]
+
+def scroll_track(p, sh, neutral=False):
+    """the scroll bars' sheet for their track and the thumb the game draws from it (columns 56-63): each column the
+    game's, the same all the way down"""
+    done = scroll(p, sh)
+    S = sh.S; a = p.astype(np.float32) / 255
+    prof = track_profile(a[:, 56:64].mean(0), S, neutral)
+    sh.clear(56, 0, 64, 64)
+    sh.put(np.repeat(prof[None, :, :], 64 * S, 0), 56, 0)
+    return done + ['the track: the game\'s columns, smoothed along the bar' + (' (grey)' if neutral else '')]
+
 # --- the scroll bars (the sheet with the scroll ball and thumb) ----------------------------------------------------
-def scroll(p, sh, clean=False):
+def scroll(p, sh):
     """the scroll bar's ball (texels 48-56, 0-8: its top half caps the bar's top, its bottom half the bottom) and its
     thumb (49-55, 9-63): the bars' ball and small bar turned a quarter clockwise (as the game's are: their light comes
     from the upper right), the colours this sheet's own"""
@@ -565,8 +599,8 @@ def scroll(p, sh, clean=False):
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
-    # the track (texels 56-64, the whole height: the game repeats it down the bar), its middle six also the thumb
-    # (hdui draws the thumb from texels 57-63, under where the game draws it): a cylinder centred on the track, lit
+    # the track (texels 56-64, the whole height: the game repeats it down the bar; hdui now draws it, and the thumb the
+    # game draws from it, from the game's own picture, so this is no longer seen): a cylinder centred on the track, lit
     # from the front as the game's is (its highlight a little left of the middle, the edges only a little darker, so
     # neither side goes dark: tinted, a dark side shows as a brown line), the same all the way down (no seam)
     col = a[:, 56:64]
@@ -575,16 +609,13 @@ def scroll(p, sh, clean=False):
     dx = np.clip((X - 60.0) / 4.0, -1, 1)
     bright = 0.74 + 0.2 * np.sqrt(1 - dx * dx) + 0.1 * np.exp(-0.5 * ((dx + 0.25) / 0.22) ** 2)
     img = np.clip(hue[None, None, :] * bright[None, :, None], 0, 1) * np.ones((64 * S, 1, 1), np.float32)
-    if not clean:
-        # the glass style: the track a glass tube on end, as the HP/MP bars' (hdui draws the thumb a texel inside it):
-        # its outer texel each side the tube's wall, a thin bright edge along its right (the light, as this sheet's,
-        # from the upper right) and a softer one along its left, darker between; its middle six as above
-        wall = (X < 57) | (X > 63)
-        right = np.exp(-0.5 * ((X - 63.65) / 0.22) ** 2)
-        left = np.exp(-0.5 * ((X - 56.4) / 0.25) ** 2) * 0.55
-        lum = 0.32 + 0.68 * np.maximum(right, left)
-        rim = np.clip(hue * 0.35 + 0.65, 0, 1)[None, :] * lum[:, None]
-        img[:, wall] = rim[wall][None, :, :]
+    # (hdui draws the track and the thumb from the game's own picture: this one is no longer seen)
+    wall = (X < 57) | (X > 63)
+    right = np.exp(-0.5 * ((X - 63.65) / 0.22) ** 2)
+    left = np.exp(-0.5 * ((X - 56.4) / 0.25) ** 2) * 0.55
+    lum = 0.32 + 0.68 * np.maximum(right, left)
+    rim = np.clip(hue * 0.35 + 0.65, 0, 1)[None, :] * lum[:, None]
+    img[:, wall] = rim[wall][None, :, :]
     sh.clear(56, 0, 64, 64)
     sh.put(np.dstack([img, np.ones((64 * S, 8 * S), np.float32)]).astype(np.float32), 56, 0)
     return ['the scroll bars\' ball, thumb and track']
@@ -842,7 +873,8 @@ def slant(p, sh):
     return ["the character creator's slanted line"]
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
-         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'itemslot': (itemslot, 8), 'markblue': (markblue, 8), 'scroll': (scroll, 8), 'markers': (markers, 8), 'bars_clean': (lambda p, sh: bars(p, sh, True), 8), 'scroll_clean': (lambda p, sh: scroll(p, sh, True), 8), 'maparrow': (maparrow, 8),
+         'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'itemslot': (itemslot, 8), 'markblue': (markblue, 8), 'scroll': (scroll, 8), 'bars_track': (bars_track, 8), 'scroll_track': (scroll_track, 8),
+         'bars_track_grey': (lambda p, sh: bars_track(p, sh, True), 8), 'scroll_track_grey': (lambda p, sh: scroll_track(p, sh, True), 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8),
          'slant': (slant, 8)}
 
 if __name__ == '__main__':

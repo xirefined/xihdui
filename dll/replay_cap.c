@@ -309,8 +309,6 @@ int main(int argc, char **argv) {
         if (config && !strcmp(k, "top")) { if (!strcmp(v, "off")) config(-1, 0, -1, -1); else if (!strcmp(v, "all")) config(-1, 2, -1, -1); else config(-1, 1, -1, (float)atof(v)); }
         void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
-        void (*barstyle)(int) = (void *)GetProcAddress(m, "hdui_barstyle");
-        if (barstyle && !strcmp(k, "barstyle")) barstyle(!strcmp(v, "clean"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
         /* macros=<mcr.dat>: full macro names on, from that file */
         void (*macronames)(int) = (void *)GetProcAddress(m, "hdui_macronames");

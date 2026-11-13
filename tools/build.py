@@ -420,8 +420,10 @@ def run(a):
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
-    if hasref('bars'): mk([U('bars_clean')], uip('hud'), 'bars_clean', ref('bars'), U('bars_clean')); pairs += ['extra:' + ref('bars'), U('bars_clean')]
-    if hasref('scroll'): mk([U('scroll_clean')], uip('hud'), 'scroll_clean', ref('scroll'), U('scroll_clean')); pairs += ['extra:' + ref('scroll'), U('scroll_clean')]
+    # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui
+    # draws the track from (the fill and the rest from the first)
+    if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track')); pairs += ['extra:' + ref('bars'), U('bars_track')]
+    if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); pairs += ['extra:' + ref('scroll'), U('scroll_track')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
         if not fresh([U('cursor')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal')   # (half a minute each)
         if not fresh([U('cursor_faithful')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful')
