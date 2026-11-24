@@ -1243,6 +1243,8 @@ static float pill_right(float x, float bl) {
  * game's width). The last such words (a tab's number, drawn as a picture, moves with its word's end): */
 #define NTAB 32
 #define TAB_CLOSE 0.8f
+#define TAB_LEAST 2.0f
+#define TAB_NUM 0.8f                        /* a tab's number: taken off that much less (the tab darkens to its right: it came out darker than its word) */
 #define TAB_OUTLINE 0.15f                   /* the titles' dark outline, on a tab: hardly there (whole, it was a haze round the letters: the words are taken off the tab) */
 static float g_tab[2][NTAB][3]; static int g_ntab[2]; static unsigned g_tab_frame[2] = { ~0u, ~0u };
 static struct { unsigned frame; float base, game_r, our_r; } g_tabword[NTAB]; static unsigned g_ntabword;
@@ -1873,6 +1875,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 float w0 = rel[j - 1] + G0->ox * k * es[i] + (G1->is[2] - G1->ox) * k * es[j - 1];
                 float most = ((gr - gl) * 1.2f - w0) / (j - i - 1);
                 if (tr > most) tr = most;
+                if (tr < -TAB_LEAST * sx) tr = -TAB_LEAST * sx;   /* (closer, letters meet, dark where they do) */
                 for (int m = i; m < j; m++) rel[m] += tr * (m - i);
             }
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
@@ -3615,7 +3618,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                 g_own++;
                 for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) { IDirect3DDevice8_GetTextureStageState(self, s, T[i], &was[s][i]); ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], S[s][i]); }
                 IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, 0xffb3b3b3);
-                HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, q, stride);
+                vtx_t f[4]; memcpy(f, q, sizeof f);
+                for (int v = 0; v < 4; v++) f[v].c = (f[v].c & 0xffffff) | ((DWORD)((f[v].c >> 24) * TAB_NUM) << 24);
+                HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, f, stride);
                 for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], was[s][i]);
                 IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, tf);
                 g_own--;
