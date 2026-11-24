@@ -45,6 +45,7 @@ PIECES = [
     # --- the character list
     P('charinfo', 'Character list information (name, World, Race, Job, Level, Area), the race names as pictures', 'A', 'font',
       'MistralMN', 'installed font', 'no', [('charinfo', None, 'place')]),
+    P('viewwords', 'The Change View hint\'s words without MistralMN (with it, in that font)', 'C', 'enlarged', GAME + ' letters on the character list\'s sheet, enlarged', '', 'no'),
     P('signs_ci', 'The female and male signs on the character list', 'C', 'enlarged', GAME, '', 'no'),
     P('titlelabels', 'Title screen button letters ("Select Character", "Accept")', 'A', 'font', 'Nimbus Sans L Bold (URW)', 'installed font', 'no',
       [('titlelabels', None, 'place')]),
@@ -249,7 +250,7 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
           'prompts': SCREEN + ' (Kenney\'s shapes, sized to the menu font)', 'ellipsis': SCREEN, 'slash': SCREEN,
           'helpline': SCREEN + ' (the big font\'s letters are checked: bigfont)', 'signs_ci': SCREEN, 'signs_m2': SCREEN,
           'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'wedges': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
-          'keyboardmarks': 'enlarged only: nothing drawn to judge'}
+          'keyboardmarks': 'enlarged only: nothing drawn to judge', 'viewwords': 'enlarged only: nothing drawn to judge'}
 
 # How much a player sees of it: 3 always or nearly (the HUD, every menu), 2 often, 1 now and then. Claude's judgement
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
@@ -258,7 +259,7 @@ SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barca
             'compassdot', 'macrotile', 'resthud']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
-           'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'keyboardmarks': 'letters',
+           'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',
            'trim': 'deliberate', 'corners': 'deliberate'}
 
 # Textures the build replaces that no check above names, and why (tools\assetaudit.py stops on any other).

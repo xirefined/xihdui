@@ -36,6 +36,8 @@ try {
     if ($SkipFits) { $opts += '--skip-fits' }
     $opts += @('--flags', "$addon\flags")      # (the nations' flag pictures, as a player's build.cmd finds them)
     py ..\tools\build.py @opts
+    # the same with only the free fonts xihdui carries, as a new player has it: for the gate (out\free; nothing installed)
+    py ..\tools\build.py --work (Join-Path $here 'out\free') --game $game --fonts free --harvested "$addon\ref" --flags "$addon\flags"
     # 4. the DLL and its tests (version from xihdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version

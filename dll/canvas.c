@@ -227,6 +227,9 @@ static int shadow_size(UINT *w, UINT *h, float *kx, float *ky) {
          * enlarged to the screen and every letter in the menus was soft) */
         int k = g_mode == 2 ? g_fixk : (int)ceilf((float)g_bb_w / g_cw - 0.02f);
         if (g_mode != 2 && k < 2) k = 2;         /* (a UI scale under 1.5: doubled all the same, and reduced when the game draws it on the screen) */
+        /* (below 4K too, the canvas 4K has, 4x, where it is no wider than that one: at 2x and 3x the letters' edges came out
+         * ragged, and specks of the letters beside them on the atlas showed; reduced when the game draws it on the screen) */
+        if (g_mode != 2) while (k < 4 && g_cw * (k + 1) <= 4096) k++;
         if (k > 8) k = 8;
         while (k > 1 && (g_cw * k > g_max_tw || g_ch * k > g_max_th)) k--;
         *w = g_cw * k; *h = g_ch * k; *kx = *ky = (float)k;

@@ -50,6 +50,9 @@ everything on screen, chat and names too: look before you share.
 
 ## Code
 
+**Using an AI assistant?** It reads [AGENTS.md](https://github.com/petreman/xihdui/blob/main/AGENTS.md) (Claude Code through CLAUDE.md;
+most others by themselves; else point it there). It says how everything works, what it can check on your PC, and what not to do.
+
 [TECHNICAL.md](TECHNICAL.md) says how it works and where things are.
 
 - **The addon** (`addon/`, Lua) needs nothing built: edit, `/addon reload xihdui`.

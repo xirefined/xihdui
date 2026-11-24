@@ -8,6 +8,11 @@ A region fails when more than 0.5% of its pixels differ by more than 24 levels (
 difference passes 1.5 levels. 'whole' (the whole screen) is compared at an eighth of the size. Each failure writes
 the approved image, the new one and their difference (x4) side by side into fonts\\out\\regress\\report.
 
+Every case is also replayed as other players have it (CELLS): with only the free fonts' HD files (fonts\\out\\free), and
+on 1440p and 1080p screens. Each has its own approved images, and the text xihdui reads must be the same in all of them
+(a glyph set missing, or HD off at a scale, shows there at once). (It was only ever the author's fonts at 4K: the software
+keyboard was blocky without MistralMN, and no menu was HD under a scale of 2.5, unseen for weeks.)
+
 A case with "ximap" replays with ximap installed over xihdui, as the game loads them (--ximap: its DLL; the case is
 skipped without one): the suite's interplay, what ximap hides or draws in the same chain, not xihdui alone.
 
@@ -17,7 +22,7 @@ into fonts\\out\\regress\\own; the exit code is 3 (to be looked at, not a failur
   regress.py --dll <new.dll> --captures <folder> [--base <old.dll>] [--hd <folder of .bin files>] [--base-hd <folder>]
 
 usage: regress.py --dll <xihdui-v.dll> [--cfg <xihdui.cfg>] [--ximap <ximap-v.dll>] [--accept] [--only <case>[,...]]"""
-import argparse, glob, json, os, subprocess, sys, time
+import argparse, glob, json, os, re, subprocess, sys, time
 import numpy as np
 from PIL import Image
 
@@ -25,6 +30,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 out = os.path.join(root, 'fonts', 'out')
 reg = os.path.join(out, 'regress')
+CELLS = {'free': (os.path.join(out, 'free'), 0), '1440': (None, 2560), '1080': (None, 1920)}     # name: the HD files, the screen's width
 K = 3840 / 1010                                   # (menu canvas units to the 4K back buffer)
 # the player's settings the replayer can take (xihdui.cfg key -> replay_cap's, and how the value is written)
 CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspacing', 'labelspacing': 'labelspacing',
@@ -72,17 +78,22 @@ def replay(dll, cap, settings, dst, hd=None):
     if r.returncode or not shots: raise RuntimeError(f'replay failed ({r.returncode}): {r.stdout[-400:]} {r.stderr[-400:]}')
     return np.asarray(Image.open(shots[-1]).convert('RGB'))
 
-def region(img, box):
+def region(img, box, scale=1):
     if box is None:                                # (the whole screen, an eighth the size: broad changes, not detail)
         h, w = img.shape[0] // 8 * 8, img.shape[1] // 8 * 8
         return img[:h, :w].reshape(h // 8, 8, w // 8, 8, 3).mean((1, 3)).astype(np.uint8)
-    x0, y0, x1, y1 = (int(round(v * K)) for v in box)
+    x0, y0, x1, y1 = (int(round(v * K * scale)) for v in box)
     return img[y0:y1, x0:x1]
 
 def compare(a, b):
     if a.shape != b.shape: return 1.0, 255.0
     d = np.abs(a.astype(np.int16) - b.astype(np.int16)).max(-1)
     return float((d > 24).mean()), float(d.mean())
+
+def read_text(p):
+    """the words a replay's text.txt says xihdui read, each with whether it was whole"""
+    if not os.path.exists(p): return set()
+    return {m.group(1) + '|' + m.group(2) for m in re.finditer(r'set\s+(-?\d+)\s+(".*")', open(p, encoding='utf-8', errors='replace').read())}
 
 def own(a):
     """a contributor's captures: each replayed the old way and the new, and the difference shown"""
@@ -115,19 +126,23 @@ def own(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dll', required=True); ap.add_argument('--cfg'); ap.add_argument('--accept', action='store_true')
+    ap.add_argument('--accept-new', action='store_true', help='record the images of regions that have none yet; every other is still checked')
     ap.add_argument('--only'); ap.add_argument('--ximap')
+    ap.add_argument('--cells', default=','.join(CELLS), help='free,1440,1080 or none')
     ap.add_argument('--captures'); ap.add_argument('--base'); ap.add_argument('--hd'); ap.add_argument('--base-hd')
     a = ap.parse_args()
     sys.path.insert(0, here)
     # every setting the addon has is replayed, or listed here as one that cannot be (a setting the gate could not
     # replay hid a bug: "Split run-together words"). A new setting stops the build until it is one or the other.
-    import re
     keys = re.findall(r"key = '([a-z0-9]+)'", open(os.path.join(root, 'addon', 'hdui_core.lua'), encoding='utf-8').read())
     unmapped = [k for k in keys if k not in CFG and k not in HINTS and k not in NOT_REPLAYED]
     if unmapped:
         print(f'regress: settings the replayer is not given and not listed as unreplayable: {", ".join(unmapped)}. '
               f'Add each to tools\\regress.py CFG (and replay_cap.c), or to NOT_REPLAYED with the reason')
         return 5
+    cells = [x for x in a.cells.split(',') if x and x != 'none']
+    if 'free' in cells and not os.path.exists(os.path.join(out, 'free', 'hdui_textures.bin')):
+        print('regress: no free-font HD files in fonts\\out\\free (fonts\\build_all.ps1 makes them)'); return 4
     a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
     if a.captures: return own(a)
     cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
@@ -163,21 +178,35 @@ def main():
         for vname, vargs in variants:
             if vname == 'user' and c.get('user') is False: continue
             tag = f"{c['name']}_{vname}"
-            jobs.append((c, tag, cap, vargs + c.get('settings', []) + extra))
+            jobs.append((c, tag, cap, vargs + c.get('settings', []) + extra, None, 1))
+        wide = int((re.search(r'back buffer (\d+)', open(cap, encoding='utf-8', errors='replace').readline()) or [0, 3840])[1])
+        for cell in cells:
+            hd, screen = CELLS[cell]
+            if screen and screen >= wide: continue       # (captured on a screen no larger: nothing to learn)
+            if c.get('cells') is not None and cell not in c['cells']: continue
+            sets = c.get('settings', [])
+            if hd: sets = [x.replace('out/hdui_', 'out/free/hdui_') for x in sets]
+            jobs.append((c, f"{c['name']}_{cell}", cap, sets + extra + ([f'screen={screen}'] if screen else []), hd, screen / wide if screen else 1))
+    texts, took = {}, []
     # the replays, several at once (each its own process and files; they share nothing), then compared in order
     from concurrent.futures import ThreadPoolExecutor
     sys.path.insert(0, here)
     import lowprio
     lowprio.lower()                                # (the replays too: the game may be open)
     with ThreadPoolExecutor(max_workers=min(8, lowprio.jobs())) as pool:
-        futs = [pool.submit(replay, a.dll, cap, args, os.path.join(reg, 'run', tag + '.bmp')) for c, tag, cap, args in jobs]
-        for (c, tag, cap, args), fut in zip(jobs, futs):
+        txt = lambda tag: os.path.join(reg, 'run', tag + '.txt')
+        for j in jobs:
+            if os.path.exists(txt(j[1])): os.remove(txt(j[1]))
+        futs = [pool.submit(replay, a.dll, cap, args + ['text=' + txt(tag)], os.path.join(reg, 'run', tag + '.bmp'), hd) for c, tag, cap, args, hd, sc in jobs]
+        for (c, tag, cap, args, hd, sc), fut in zip(jobs, futs):
             img = fut.result()
             ran += 1
+            if not tag.endswith('_user'): texts.setdefault(c['name'], {})[tag[len(c['name']) + 1:]] = read_text(txt(tag))
             for rname, box in c['regions'].items():
-                cur = region(img, box)
+                cur = region(img, box, sc)
                 ap_path = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
                 if a.accept: Image.fromarray(cur).save(ap_path); continue
+                if not os.path.exists(ap_path) and a.accept_new: Image.fromarray(cur).save(ap_path); took.append(ap_path); continue
                 if not os.path.exists(ap_path):            # (never approved by itself: whatever DLL ran first would set
                     new.append(f'{tag}/{rname}')          # the standard, a bug included; it waits to be looked at)
                     Image.fromarray(cur).save(os.path.join(reg, 'report', f'{tag}_{rname}_new.png')); continue
@@ -190,10 +219,19 @@ def main():
                         Image.fromarray(np.concatenate([ok_img, cur, diff], 1)).save(os.path.join(reg, 'report', f'{tag}_{rname}.png'))
     print(f'regress: {ran} replays of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
           (f'; skipped (no capture): {", ".join(missing)}' if missing else ''))
+    # the text read in each cell against the author's: the same words, wherever they are
+    case = {c['name']: c for c in cases}
+    for name, cs in texts.items():
+        for cell, t in cs.items():
+            if cell == 'default' or 'default' not in cs or t == cs['default'] or cell in case[name].get('differs', {}): continue
+            lost, more = sorted(cs['default'] - t), sorted(t - cs['default'])
+            fails.append((f'{name}_{cell}', 'text', 0, 0, 'the text read differs: ' + '; '.join(
+                ([f'not read here: {lost[:3]}'] if lost else []) + ([f'only here: {more[:3]}'] if more else []))))
+    if took: print(f'  {len(took)} region(s) that had no image: recorded')
     if a.accept: print('  approved images recorded in', os.path.join(reg, 'approved')); return 0
     for n in new: print(f'  NEW  {n}: no approved image (this build\'s is in the report, *_new.png)')
     for tag, rname, frac, mean, why in fails:
-        print(f'  CHANGED {tag}/{rname}: {frac * 100:.2f}% of pixels, mean {mean:.2f} ({why})')
+        print(f'  TEXT    {tag}: {why}' if rname == 'text' else f'  CHANGED {tag}/{rname}: {frac * 100:.2f}% of pixels, mean {mean:.2f} ({why})')
     if new and not fails:
         print(f'regress: {len(new)} region(s) have no approved image: the build stops until they are looked at and '
               f'approved (regress.py --dll <dll> --cfg <cfg> --accept)')
@@ -208,7 +246,7 @@ def main():
         print(f'regress: no region changed, but {len(missing)} case(s) did not run ({", ".join(missing)}): the build '
               f'stops. Give it what they need (--ximap <ximap dll>, the capture in fonts\\out\\regress\\captures)')
         return 4
-    for f in glob.glob(os.path.join(reg, 'run', '*.bmp')) + glob.glob(os.path.join(reg, 'run', '*.log')): os.remove(f)   # (about 6 GB)
+    for f in glob.glob(os.path.join(reg, 'run', '*.bmp')) + glob.glob(os.path.join(reg, 'run', '*.log')) + glob.glob(os.path.join(reg, 'run', '*.txt')): os.remove(f)   # (several GB)
     print('regress: no region changed')
     return 0
 
