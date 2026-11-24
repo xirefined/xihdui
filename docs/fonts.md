@@ -20,7 +20,8 @@ or come with Windows or Office, so they can't be included.
 
 ## The two you would have to find
 
-These have no free font that is close. Without theirs they keep the game's own letters; everything else works.
+These have no free font that is close. Without theirs they keep the game's own letters; everything else works. (The character
+creator's Change View hint is written in the game's letters, enlarged.)
 
 | Part | Font | Where |
 |---|---|---|

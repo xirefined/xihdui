@@ -290,6 +290,8 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
 #define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
+#define TEXT_INFO 107                      /* ... the character information's, with no font for it: the game's own letters, read for the Change View hint */
+#define BARS_INFO 5
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
@@ -2317,6 +2319,7 @@ static int net_dist_run(vtx_t tm) {
 /* draw the collected name: laid out with the font's metrics, centred on the game's layout */
 static void flush_impl(IDirect3DDevice8 *d);
 static void view_hint(IDirect3DDevice8 *d, vtx_t tm);
+static void info_letter(IDirect3DDevice8 *d, const vtx_t *q);
 static void flush(IDirect3DDevice8 *d) {
     double t = now_ms();
     /* (a macro name taken over from the big font: drawn as the game draws its own macros' names, added by their alpha
@@ -2830,6 +2833,25 @@ done:
 #define VIEW_RIGHT 960.0f
 #define VIEW_BL 550.5f        /* (its ink, the key's and the words', 538.8-558: centred between the help window's
                                * bottom, 524.6 with its glow, and the screen's, 568) */
+/* the character creator's "Face 7 ..." drawn by the game (no font for its letters: the atlas's set 6 is then the game's own,
+ * enlarged): the Change View hint drawn at its first four, once a frame */
+static void info_letter(IDirect3DDevice8 *d, const vtx_t *q) {
+    static int at; static float lx, ly;
+    int gi = g_view_on && g_hdart ? find_title(q, SET_INFO) : -1;
+    if (gi < 0) { at = 0; return; }
+    if (at && (fabsf(q[2].y - ly) > 12 || q[0].x < lx - 8 || q[0].x > lx + 8)) at = 0;
+    at = g_gl[gi].cp == (unsigned char)"Face"[at] ? at + 1 : g_gl[gi].cp == 'F';
+    lx = q[1].x; ly = q[2].y;
+    if (at < 4) return;
+    at = 0;
+    if (g_view_frame == g_frame) return;
+    g_view_frame = g_frame;
+    vtx_t tm = q[0];
+    sync(d);
+    g_t_layout -= now_ms();
+    view_hint(d, tm);
+    g_t_layout += now_ms();
+}
 static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     static const char text[] = "Change View";
     int gc = g_info_cp['C'];
@@ -3518,6 +3540,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
         const vtx_t *q = data;
+        if (g_bound_repl >= 0 && g_repl[g_bound_repl].bars == BARS_INFO && g_canvas_pass && is_quad(q)) info_letter(self, q);
         int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
         /* (a sheet of letters wider than 256 texels, the title screen's 512: its quad read in its own texels, as
          * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further. The
@@ -4689,7 +4712,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : 0 };
     }
     fclose(f);
     return g_nrepl;

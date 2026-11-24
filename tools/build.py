@@ -340,12 +340,13 @@ def run(a):
     # the character list's information (World, Race, Job, the name): MistralMN, set 6
     infofont = F('charinfo')
     info = labels and hasref('charinfo') and infofont
-    if info and not fresh([w('charinfo_font.json')], ['charinfo_font.py', ref('charinfo')]):
+    cells = labels and hasref('charinfo') and not infofont          # (no font: only known by its own letters, for the Change View hint)
+    if (info or cells) and not fresh([w('charinfo_font.json')], ['charinfo_font.py', ref('charinfo')]):
         py('charinfo_font.py', ref('charinfo'), w('charinfo_font.json'), w('charinfo_font.png'))
     prompts = glob.glob(os.path.join(root, 'ui', 'prompts', '*.png'))
     atlas_in = prompts + ['make_glyph_atlas.py', w('glyphs.json'), w('glyph_fit.json'), w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'),
                           w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py',
-                          names, dmg, small, rock, labfont, infofont, fj] + lib + ([w('macro_font.json')] if macro else [])
+                          names, dmg, small, rock, labfont, infofont, fj, ref('charinfo')] + lib + ([w('macro_font.json')] if macro else [])
     if not fresh([w('hdui_glyphs.bin')], atlas_in):
         # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
         # information; 7, the macro book's and palette's buttons and the software keyboard (numbered: one not made, the
@@ -355,6 +356,7 @@ def run(a):
         if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94']
         if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
+        elif cells: args += ['--cells', w('charinfo_font.json'), ref('charinfo')]
         elif macro: args += ['--no-titles']
         if info or macro: args += ['--titles', w('macro_font.json') if macro else w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         py('make_glyph_atlas.py', w('hdui_glyphs.bin'), w('glyph_atlas_preview.png'), *args)
@@ -425,6 +427,12 @@ def run(a):
         if info:                                                         # the character list's information (set 6)
             mk([U('charinfo')], 'charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
             pairs += ['text6:' + ref('charinfo'), U('charinfo')]
+    if cells:                                                            # (the sheet as it is: hdui reads "Face" on it, for the hint)
+        if not fresh([U('charinfo')], [ref('charinfo')]):
+            from PIL import Image
+            from textures import load as load_tex
+            Image.fromarray(load_tex(ref('charinfo'))[0], 'RGBA').save(U('charinfo'))
+        pairs += ['info:' + ref('charinfo'), U('charinfo')]
     # the big font (the chat log, the Help line): its whole sheet, Japanese too, at 2x
     rodin, bigl = F('kana'), F('biglatin')
     if hasref('bigfont') and rodin:

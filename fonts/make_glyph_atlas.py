@@ -30,6 +30,7 @@ for i, a in enumerate(sys.argv):
     if a == '--small': SMALLS.append(sys.argv[i + 1:i + 5])       # <small_font.json> <51.DAT> <font> <game|natural>
     # --titles <title_font.json> <51.DAT> <font>: the window title letters, the set after the small font's
     if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural', True])
+    if a == '--cells': SMALLS.append(['cells'] + sys.argv[i + 1:i + 3])   # <font.json> <sheet.tex>: the game's own letters (build_cells)
     if a == '--no-titles': SMALLS.append(None)                     # (a set not made: the ones after it keep their numbers)
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
@@ -286,6 +287,27 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
     print(f'set {setno}: small font, {mode}, {os.path.basename(fpath)}, cap {font.cap} texels, width {font.xs:.2f}, fill {FILL:.2f}, {len(items)} glyphs')
     return items
 
+def build_cells(setno, sj, tex):
+    """A sheet's letters as the game's own pixels, enlarged smoothly (premultiplied, bicubic): where there is no font to
+    draw them in, for the few words hdui writes with them (the Change View hint)"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+    from textures import load
+    rgba = load(tex)[0].astype(np.float32)
+    amax = max(rgba[..., 3].max(), 1)
+    al = np.clip(rgba[..., 3] / amax, 0, 1); lit = al * rgba[..., :3].mean(-1) / 255
+    items = []
+    for ch, g in json.load(open(sj, encoding='utf-8')).items():
+        if len(ch) != 1 or g.get('word'): continue
+        x, y, w, h = g['ink']
+        def big(v):
+            c = np.zeros((h + 2, w + 2), np.float32); c[1:-1, 1:-1] = v[y:y + h, x:x + w]
+            return np.clip(np.asarray(Image.fromarray(c).resize(((w + 2) * R, (h + 2) * R), Image.BICUBIC)), 0, 1)
+        ink, l = big(al), big(lit)
+        fill = np.clip(l / max(float(lit[y:y + h, x:x + w].max()), 0.05), 0, 1)
+        items.append(dict(ch=ch, cp=ord(ch), cell=(x, y, w, h), kind=3, set=setno, res=1, adv=float(w - 1), sq=0.0, base=float(g['baseline'] - y), outl=0.0,
+                          slot=dict(fill=fill, ink=np.maximum(ink, fill), flum=np.full(fill.shape, 0.9, np.float32), ox=float(R), oy=float((g['baseline'] - y + 1) * R))))
+    return items
+
 def build_punct(setno, fpath, caps, fitj):
     """NAME_PUNCT in the nameplate font at the names' scale (no cell of their own: the DLL finds them by codepoint)"""
     fit = json.load(open(fitj, encoding='utf-8'))
@@ -346,7 +368,7 @@ for n, s in enumerate(SETS):
 if SMALLS:
     items += build_punct(0, SETS[0][2], SETS[0][3], SETS[0][1])
     for n, s in enumerate(SMALLS):
-        if s: items += build_small(len(SETS) + n, *s)
+        if s: items += build_cells(len(SETS) + n, *s[1:]) if s[0] == 'cells' else build_small(len(SETS) + n, *s)
 
 # (glyphs added since a release packed last, so every other glyph keeps its slot: a slot moved samples its neighbours
 # a little differently, and the replay gate sees the whole set change)
