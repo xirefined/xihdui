@@ -101,6 +101,37 @@ def find_game(given, addon, work):
 # --- the fonts -------------------------------------------------------------------------------------------------------
 ABSENT = set()   # roles with neither their font nor its alternative on this PC
 
+def explain_fonts(found, extra_dirs, mode):
+    """what a first build says of the fonts: which each part gets here, that the made-with ones can be installed, and
+    which parts have no free one"""
+    from asset_registry import FONTS
+    get = {f['font']: f['get'] for f in FONTS}
+    here_, free, hunt = [], [], []
+    for r in fontroles.ROLES:
+        p = fontroles.find(r.keys, found) if mode != 'free' else None
+        alt = fontroles.find(r.alt_keys, found) if r.alt and (r.alt_free or mode != 'free') else None
+        (here_ if p else free if alt else hunt).append((r, p or alt))
+    say('\nFONTS')
+    say('xihdui draws the game\'s letters again from fonts. It comes with free ones, so it works as it is. The fonts it is')
+    say('made with are closest to the game: any of those on this PC is used instead of the free one.')
+    if here_:
+        say('\n  The font xihdui is made with, found on this PC:')
+        for r, p in here_: say(f'    {r.draws}: {r.font}')
+    if free:
+        say('\n  The free font (and the one xihdui is made with, if you have it or want to get it):')
+        for r, p in free:
+            say(f'    {r.draws}: {r.alt}')
+            say(f'        made with {r.font} ({get.get(r.font, "")})')
+    if hunt:
+        say('\n  No free font for these: they keep the game\'s own letters unless you find the font yourself:')
+        for r, p in hunt:
+            say(f'    {r.draws}: {r.font}')
+            say(f'        {get.get(r.font, "")}')
+            if r.alt: say(f'        or {r.alt} ({r.alt_from})')
+    say('\n  To use a font later: install it, or put its .ttf or .otf file in')
+    say('    ' + (extra_dirs[0] if extra_dirs else 'a fonts folder'))
+    say('  then run build.cmd --fonts ask. (docs\\fonts.md has the whole list.)')
+
 def choose_fonts(saved_path, mode, extra_dirs):
     """{role: path or None} and {role: 'made-with'|'alternative'|'other'|'none'}, asked or from the saved answers"""
     found = fontroles.scan(extra_dirs)
@@ -108,19 +139,28 @@ def choose_fonts(saved_path, mode, extra_dirs):
     chosen = {}
     ask_all = mode == 'ask'
     auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
-    if mode in ('ask', 'saved') and any(ask_all or r.key not in saved for r in fontroles.ROLES):
+    kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or ''))
+    if not all(kept(r) for r in fontroles.ROLES):
+        explain_fonts(found, extra_dirs, mode)
+        if not auto and not ask_all:
+            try: a = input('\nEnter to build with these, or c to choose part by part: ').strip().lower()
+            except EOFError: a = ''
+            if a != 'c': auto = True
         if not auto:
-            say('\nxihdui draws its letters from fonts on your PC. For each, pick the font xihdui is made with, a free')
-            say('alternative, another font of yours (not tested: it may look wrong), or none (the game\'s own letters).')
-            say('A font counts as found when it is installed (or its file is in ' + (extra_dirs[0] if extra_dirs else 'a fonts folder') + ').')
+            say('\nFor each part: the font xihdui is made with, the free one, another font of yours (not tested: it may look')
+            say('wrong), or none (the game\'s own letters).')
+    else:                                          # (a build with the saved choice: a font installed since is told of)
+        for r in fontroles.ROLES:
+            p = fontroles.find(r.keys, found)
+            if p and saved[r.key]['kind'] in ('alternative', 'none') and not saved[r.key].get('declined'):
+                say(f'{r.font} is on this PC now: run build.cmd --fonts ask to use it ({r.draws})')
     for r in fontroles.ROLES:
         mine, alt = fontroles.find(r.keys, found), (fontroles.find(r.alt_keys, found) if r.alt else None)
         rec = ('made-with', mine) if mine else ('alternative', alt) if alt else None
         if mode == 'free': rec = ('alternative', alt) if alt and r.alt_free else None   # (the release test: the free fonts only)
         if not mine and not alt: ABSENT.add(r.key)                       # (neither on this PC: told of in game, if the role says)
         old = saved.get(r.key)
-        if old and mode == 'saved' and (old['kind'] == 'none' or os.path.exists(old.get('path') or '')):
-            chosen[r.key] = old; continue
+        if kept(r): chosen[r.key] = old; continue
         if auto:
             if rec: chosen[r.key] = {'kind': rec[0], 'path': rec[1]}
             elif r.required: raise SystemExit(f'no font for {r.draws}: install {r.font}' + (f' or {r.alt}' if r.alt else '') + ', or run build.cmd and pick one')
@@ -128,13 +168,13 @@ def choose_fonts(saved_path, mode, extra_dirs):
             continue
         say(f'\n{r.draws}:')
         opts = [('made-with', mine, f'{r.font} (xihdui is made with it)' + (f': found, {mine}' if mine else ': not found'))]
-        if r.alt: opts.append(('alternative', alt, f'{r.alt} ({"free, " if r.alt_free else ""}{r.alt_from})' + (f': found, {alt}' if alt else ': not found')))
+        if r.alt: opts.append(('alternative', alt, f'{r.alt} ({"free, " if r.alt_free else ""}{r.alt_from})' + (': comes with xihdui' if alt and alt.startswith(fontroles.FREE) else f': found, {alt}' if alt else ': not found')))
         opts.append(('other', None, 'another font file (not tested)'))
         if not r.required: opts.append(('none', None, 'none: keep the game\'s own letters here'))
         for i, (k, p, label) in enumerate(opts, 1):
             say(f'  {i}. {label}' + ('   <- recommended' if rec and k == rec[0] else ''))
         while True:
-            dflt = str(next(i for i, o in enumerate(opts, 1) if o[0] == rec[0])) if rec else ''
+            dflt = str(next(i for i, o in enumerate(opts, 1) if o[0] == rec[0])) if rec else '' if r.required else str(len(opts))
             try: a = input(f'  choice [{dflt}]: ' if dflt else '  choice: ').strip() or dflt
             except EOFError:   # (no one to answer: the recommended one, else none)
                 if not dflt and r.required: raise SystemExit(f'no font for {r.draws}: run build.cmd and pick one')
@@ -146,6 +186,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
                 if not os.path.exists(p): say('  not found'); continue
             if k in ('made-with', 'alternative') and not p: say('  that font is not on this PC: install it first, or pick another'); continue
             chosen[r.key] = {'kind': k, 'path': p}
+            if mine and k != 'made-with': chosen[r.key]['declined'] = True   # (not told of again at each build)
             break
     os.makedirs(os.path.dirname(saved_path), exist_ok=True)
     text = json.dumps(chosen, indent=1)

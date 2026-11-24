@@ -9,19 +9,21 @@
 #   python/                                                         Python for 64-bit Windows with numpy and Pillow
 #                                                                   (tools/pybundle.py; PSF, BSD, MIT-CMU licences): a
 #                                                                   player installs nothing, and it runs under Wine too
+#   builder/fonts/free                                              the free fonts (SIL Open Font License, GUST Font
+#                                                                   License), their licences beside them
 #   fonts/README.txt                                                where a player may put font files instead of
 #                                                                   installing them
 #   README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, docs/*.md (every relative link in them checked: one to a
 #   file not in the zip stops the packing)
-# Nothing else made from the game's files, nothing from a font: each player's build.cmd makes those (README.md,
+# Nothing else made from the game's files, no font but those, nothing made from a font: each player's build.cmd makes those (README.md,
 # ASSETS.md).
-# The zip is checked for anything that must not be in it (a .bin, a .tex, a font, fonts/out) before it is kept.
+# The zip is checked for anything that must not be in it (a .bin, a .tex, another font, fonts/out) before it is kept.
 # Then, on Windows: powershell -File tools\release_test.ps1 (unzips it into a clean folder and builds there).
 #   bash tools/release.sh
 set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/addon/xihdui.lua")"
-python3 "$here/tools/assetaudit.py" art docs      # (every picture shipped recorded, ASSETS.md in step: else no zip)
+python3 "$here/tools/assetaudit.py" art fonts docs      # (every picture and font shipped recorded, ASSETS.md in step: else no zip)
 bash "$here/dll/build.sh" "$ver"
 [ -f "$here/build/python/python.exe" ] || { echo "no build/python: run python tools/pybundle.py (on Windows) first"; exit 1; }
 mkdir -p "$here/build/release"
@@ -39,6 +41,8 @@ for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]
 files += [('LICENSE', 'builder/LICENSE')]
+free = [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/')) for p in sorted(glob.glob(os.path.join(here, 'fonts', 'free', '*')))]
+files += free   # (the free fonts, unchanged, each with its licence: recorded in tools/asset_registry.py, BUNDLED)
 # every relative link in the packed Markdown files is to a packed file (or the fonts folder the zip makes)
 import re
 names = {n for _, n in files} | {'fonts/README.txt'}
@@ -54,7 +58,7 @@ FONTS_README = ('Fonts xihdui\'s build may use without installing them: put thei
 banned = ('.bin', '.tex', '.npz', '.ttf', '.otf', '.ttc', '.jpg', '.log', '.dxvk-cache')
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for src, name in files:
-        assert not name.lower().endswith(banned) and '/out/' not in name and 'captures' not in name, name
+        assert (not name.lower().endswith(banned) or (src, name) in free) and '/out/' not in name and 'captures' not in name, name
         z.write(os.path.join(here, src), 'addons/xihdui/' + name)
     z.writestr('addons/xihdui/builder/VERSION', ver + '\n')
     z.writestr('addons/xihdui/fonts/README.txt', FONTS_README)

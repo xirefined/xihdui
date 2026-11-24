@@ -3,18 +3,31 @@
   art       every file in ui\\art and ui\\prompts is in ART (who made it, its licence, the pieces it is in), and every
             picture a piece names as its repo source is there too
   textures  every texture the build replaces is checked by some piece, or listed in UNCHECKED with the reason
+  fonts     every font in fonts\\free (a release's free fonts) is in BUNDLED with its sha256, its licence's text beside it
   docs      ASSETS.md's tier table and font table list the registry's pieces (with their tiers) and fonts, no more and
             no fewer (tools\\asset_table.py writes them); every piece with no check says in JUDGED how it is judged
-Prints each problem and exits 4 when there is one. tools\\release.sh runs art and docs; tools\\build.py --check runs
+Prints each problem and exits 4 when there is one. tools\\release.sh runs art, fonts and docs; tools\\build.py --check runs
 textures with the names it packed.
-usage: assetaudit.py [art] [docs] [textures name ...]   (no argument: art and docs)"""
+usage: assetaudit.py [art] [fonts] [docs] [textures name ...]   (no argument: art, fonts and docs)"""
 import fnmatch, glob, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, '..'))
 sys.path.insert(0, here)
-from asset_registry import PIECES, FONTS, ART, UNCHECKED, JUDGED
+from asset_registry import PIECES, FONTS, ART, UNCHECKED, JUDGED, BUNDLED
 
 IDS = {p['id'] for p in PIECES}
+
+def fonts():
+    import hashlib
+    d, bad = os.path.join(root, 'fonts', 'free'), []
+    want = {b['file']: b for b in BUNDLED}
+    for f in sorted(os.listdir(d)):
+        if not f.lower().endswith(('.ttf', '.otf', '.ttc')): continue
+        if f not in want: bad.append(f'fonts/free/{f}: not in BUNDLED (asset_registry.py)'); continue
+        if hashlib.sha256(open(os.path.join(d, f), 'rb').read()).hexdigest() != want[f]['sha256']: bad.append(f'fonts/free/{f}: not the file recorded')
+        if not os.path.exists(os.path.join(d, want[f]['text'])): bad.append(f'fonts/free/{f}: its licence ({want[f]["text"]}) is missing')
+    bad += [f'fonts/free/{f}: recorded but missing' for f in want if not os.path.exists(os.path.join(d, f))]
+    return bad
 
 def art():
     bad = []
@@ -66,9 +79,10 @@ def docs():
     return bad
 
 if __name__ == '__main__':
-    args = sys.argv[1:] or ['art', 'docs']
+    args = sys.argv[1:] or ['art', 'fonts', 'docs']
     bad = []
     if 'art' in args: bad += art()
+    if 'fonts' in args: bad += fonts()
     if 'docs' in args: bad += judged() + docs()
     if 'textures' in args: bad += textures(args[args.index('textures') + 1:])
     for b in bad: print(b)

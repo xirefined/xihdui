@@ -68,6 +68,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model: the bar caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends) | CC BY 4.0 (credited below) |
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
 | The HD security token and the PlayOnline logo (`builder\ui\art\token.png`, `playonline.png`) | Square Enix's (below) |
+| The free fonts (`builder\fonts\free`, unchanged): Arvo, Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Heros, Heros Cn, Chorus | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
 
 | Made on the player's PC (never shipped, never committed) | From |
@@ -78,10 +79,10 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | `hdui_help.bin` (the Help line's text) | the game's help lines (ROM\165\75.DAT) |
 | `build\` (the build's work: the game's textures as read, fits, previews), `ref\` (textures saved from memory) | the game |
 
-Why no font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made with a
-font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and the
-pictures are made from Square Enix's textures. Free fonts could be shipped, but none is, so that every font is the
-player's choice.
+Why no made-with font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made
+with a font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and
+the pictures are made from Square Enix's textures. The free fonts' licences allow the fonts themselves to be shared
+(2026-11-24, the project author's decision; before that none was shipped).
 
 The game's textures are read from its DAT files by their names (`tools\game_refs.py`: menu2fon, the buttons, the
 cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
@@ -192,12 +193,12 @@ Words used in the "made" column:
 
 ## Fonts
 
-Every font the build renders letters from. None is shipped: the build reads each from your installed fonts (or the
-addon's `fonts\` folder). Many are commercial. `build.cmd` asks, part by part (`tools\fontroles.py`), for the font
-xihdui is made with, the free alternative listed, another font of yours (untested), or none (that part keeps the
-game's letters), and recommends the one you have. The free alternatives were built with and the result looked at
-(0.14.0's release test), but not fitted or scored against the game as the made-with fonts were: see
-[docs\ASSET_RULES.md](docs/ASSET_RULES.md) for that check.
+Every font the build renders letters from. The made-with fonts are never shipped: the build reads each from your
+installed fonts (or the addon's `fonts\` folder). Where one is missing it uses the free font that comes with xihdui
+(`fonts\free`, recorded with their makers, sources and sha256 in `tools\asset_registry.py`, BUNDLED). Scored against the
+game with only the free fonts (2026-11-23; made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7),
+"Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus (2026-11-24).
+Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts.md).
 
 <!-- font table: written by tools\asset_table.py -->
 
@@ -212,10 +213,10 @@ game's letters), and recommends the one you have. The free alternatives were bui
 | FOT-Rodin Pro DB | Fontworks | the big font's kana, kanji and symbols | commercial | bought (Fontworks LETS, Monotype) | Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License) |
 | Rockwell Bold Italic | Monotype | window titles | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold Italic (SIL Open Font License) |
 | Rockwell Bold | Monotype | job and race abbreviations, GEO and RUN | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold or Rokkitt Bold (SIL Open Font License) |
-| MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | found by the project's author; Mistral itself comes with Microsoft Office | no close free font known: without it, keep the game's lettering (enlarged) |
-| Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | URW Chancery L Medium Italic / Z003 (URW base 35, free) |
+| MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | not with Windows or Office: search for "MistralMN"; Office's Mistral has another name, pick it as another font, untested | no close free font known: without it, keep the game's lettering (enlarged) |
+| Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003's 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL) |
 | Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
-| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows (the font choice's gmsign role) | Rockwell Bold Italic (the window titles' font) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
+| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | Rockwell Bold Italic (the window titles' font) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
 
 <!-- end of font table -->
 
@@ -225,7 +226,7 @@ game's letters), and recommends the one you have. The free alternatives were bui
 
 Pieces by tier: S 0, A 25, B 28, C 9, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.14.38.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.15.0.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -266,7 +267,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Menu cursor (six frames; faithful and crystal styles) | drawn | fitted to Square Enix's (from your install, not shipped); its fine detail the game's, enlarged |  | code | 62 | on purpose: crystal style: light and glints added; decided: as is for now (2026-10-27): may be reworked later |
 | B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
-| B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | not checked | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
+| B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); **under the pass mark: for review** |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |

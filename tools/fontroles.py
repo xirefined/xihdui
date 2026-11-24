@@ -1,13 +1,15 @@
 """The fonts xihdui draws its letters from, one per role, and where each is on this PC.
 Each role has the font xihdui is made with (several are commercial) and, where there is one, a free alternative; the
-user picks one of those, another font of their own (untested), or none (that piece stays the game's own). No font is
-shipped: each is read from the PC's installed fonts, or from a fonts folder beside the build (build.cmd's).
+user picks one of those, another font of their own (untested), or none (that piece stays the game's own). The free
+alternatives come with xihdui (fonts\\free, each with its licence); the made-with fonts are never shipped: each is read
+from the PC's installed fonts, or from a fonts folder beside the build (build.cmd's).
 tools\\build.py asks and saves the choice (fonts.json in its work folder) and hands it to the scripts in the
 environment (XIHDUI_FONTS: {role: path}); a script run by hand finds the made-with font where Windows keeps it.
 usage: fontroles.py  (lists every role and what is found)"""
 import glob, json, os, re
 
 here = os.path.dirname(os.path.abspath(__file__))
+FREE = os.path.normpath(os.path.join(here, '..', 'fonts', 'free'))
 
 class Role:
     def __init__(self, key, draws, font, keys, alt=None, alt_keys=(), alt_from='', required=False, alt_free=True, tell=''):
@@ -41,8 +43,8 @@ ROLES = [
          'Arvo Bold', ['arvobold'], 'Google Fonts: fonts.google.com/specimen/Arvo (SIL Open Font License)'),
     Role('charinfo', 'the character list\'s information and race names', 'MistralMN', ['mistralmn']),
     Role('chancery', 'the compass letters (N E S W), "Prev" and "Next"', 'Monotype Corsiva',
-         ['monotypecorsivaregular', 'monotypecorsiva'], 'Z003 Medium Italic', ['z003mediumitalic', 'urwchancerylmediumitalic'],
-         'github.com/ArtifexSoftware/urw-base35-fonts (AGPL with a font exception)'),
+         ['monotypecorsivaregular', 'monotypecorsiva'], 'TeX Gyre Chorus', ['texgyrechorusregular', 'texgyrechorusmediumitalic', 'z003mediumitalic', 'urwchancerylmediumitalic'],
+         GYRE),
     Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
@@ -56,9 +58,10 @@ def norm(s):
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
 def font_dirs(extra=()):
-    """where fonts are looked for: the folders given (build.cmd's fonts folder), the user's and Windows' own"""
+    """where fonts are looked for: the folders given (build.cmd's fonts folder), the user's and Windows' own, then
+    the free ones that come with xihdui"""
     return [d for d in list(extra) + [os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Microsoft', 'Windows', 'Fonts'),
-                                       os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')] if os.path.isdir(d)]
+                                       os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts'), FREE] if os.path.isdir(d)]
 
 def scan(extra=()):
     """{normalised family + style: path} of every font file in those folders (the first found wins)"""

@@ -1,24 +1,45 @@
 # Fonts for xihdui
 
-xihdui draws its letters from fonts on your PC. None are included in the download, so `build.cmd` asks which to use
-for each part of the interface (names, damage numbers, menus, window titles, the chat log, ...).
+xihdui draws the game's letters again from fonts. **It comes with free ones, so you don't need to find any.** The fonts
+it was made with look closest to the game; any of those on your PC is used instead of the free one. They are commercial
+or come with Windows or Office, so they can't be included.
 
-For each part you can choose:
+| Part | Made with | Where that comes from | Comes with xihdui |
+|---|---|---|---|
+| Names over characters, party names | Helvetica Condensed Oblique | commercial (Linotype) | TeX Gyre Heros Cn Italic |
+| Damage numbers | Helvetica Condensed Bold Oblique | commercial (Linotype) | TeX Gyre Heros Cn Bold Italic |
+| Menu labels and buttons | Nimbus Sans L Bold Italic | free (Ghostscript, Linux distributions) | TeX Gyre Heros Bold Italic |
+| Title screen buttons, the software keyboard | Nimbus Sans L Bold | free (Ghostscript, Linux distributions) | TeX Gyre Heros Bold |
+| Rank letters | Nimbus Sans L Regular | free (Ghostscript, Linux distributions) | TeX Gyre Heros Regular |
+| Chat log and Help line | Nimbus Sans L Bold Condensed | free (Ghostscript, Linux distributions) | TeX Gyre Heros Cn Bold |
+| Japanese in the chat log and Help line | FOT-Rodin Pro DB | commercial (Fontworks) | Noto Sans JP Medium |
+| Window titles | Rockwell Bold Italic | with Microsoft Office | Arvo Bold Italic |
+| Job and race abbreviations | Rockwell Bold | with Microsoft Office | Arvo Bold |
+| Compass letters, "Prev" and "Next" | Monotype Corsiva | with Microsoft Office | TeX Gyre Chorus |
+| Male and female signs, the music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
 
-- **The font xihdui is made with.** Some are commercial: Helvetica Condensed, Rockwell, FOT-Rodin, Monotype Corsiva,
-  MistralMN.
-- **A free alternative** that looks close. Two parts have none: the character list's information (MistralMN), and the
-  GM sign (Georgia Bold Italic comes with Windows, Rockwell with Microsoft Office).
-- **Another font of yours.** Not tested, so it may look off.
-- **None.** That part keeps the game's own letters.
+## The two you would have to find
 
-The build recommends what you have: the made-with font if it's installed, otherwise the free one.
+These have no free font that is close. Without theirs they keep the game's own letters; everything else works.
 
-## Adding a font
+| Part | Font | Where |
+|---|---|---|
+| The character list's information, the character creator's race names and stats | **MistralMN** | commercial; not with Windows or Office (Office's Mistral has another name, so it is not found as this one) |
+| The GM sign over a Game Master's name | **Georgia Bold Italic**, or Rockwell Bold Italic | Georgia comes with Windows (look for it on Linux and macOS); Rockwell with Microsoft Office |
 
-Install it as usual (right-click the file, Install), or put the font file in `addons\xihdui\fonts`. Then run
-`build.cmd --fonts ask` to choose again (a plain `build.cmd` keeps your last choices).
+## Choosing
 
-## Which font draws what
+`build.cmd` shows what each part gets on your PC. Press Enter to build with that, or `c` to choose part by part: the font
+xihdui is made with, the free one, another font of yours (not tested, so it may look off), or none (the game's own
+letters).
 
-Every font, what it draws, and where to get the free ones: [ASSETS.md](../ASSETS.md#fonts).
+## Adding a font later
+
+Install it as usual (right-click the file, Install), or put its .ttf or .otf file in `addons\xihdui\fonts`. The file's
+name doesn't matter: fonts are known by the name inside them. Then run `build.cmd --fonts ask` (a plain `build.cmd`
+keeps your last choices, and says when a font xihdui is made with has turned up).
+
+## Licences
+
+The free fonts are unchanged, in `addons\xihdui\builder\fonts\free`, each with its licence (SIL Open Font License, or
+GUST Font License for TeX Gyre) and where it is from. Every font's maker and licence: [ASSETS.md](../ASSETS.md#fonts).

@@ -148,6 +148,36 @@ PIECES = [
 # for anyone building xihdui without it (the alternatives are suggestions, not yet built with or checked against the
 # game: build with one by pointing its path in fonts\build_all.ps1 at it, then run the native-size check). None is
 # shipped: the build reads each from your installed fonts.
+# The free fonts a release carries (fonts\free, unchanged): who made each, its licence (its text beside it), where it is
+# from and its sha256. tools\assetaudit.py stops a release when a file there is not here, or differs.
+def BUNDLED_(file, maker, licence, text, source, sha256):
+    return dict(file=file, maker=maker, licence=licence, text=text, source=source, sha256=sha256)
+
+BUNDLED = [
+    BUNDLED_('Arvo-Bold.ttf', 'Anton Koovit', 'SIL Open Font License 1.1', 'Arvo-OFL.txt', 'github.com/google/fonts ofl/arvo',
+             '6239b2edee762db0ab99343137c9ba15ae81fc843da2e76a0a395781748cc21f'),
+    BUNDLED_('Arvo-BoldItalic.ttf', 'Anton Koovit', 'SIL Open Font License 1.1', 'Arvo-OFL.txt', 'github.com/google/fonts ofl/arvo',
+             'fc29e57f5558873e41ca9ff9a9c77521565f12c6972756d0fbcc592e1f0f4edb'),
+    BUNDLED_('NotoSansJP-Medium.otf', 'Adobe, for Google', 'SIL Open Font License 1.1', 'NotoSansJP-OFL.txt', 'github.com/notofonts/noto-cjk Sans/SubsetOTF/JP',
+             'f396a3b57256e4515be9cb41f7aac54766d654890082a9f1b5c2451b5c093d8a'),
+    BUNDLED_('NotoSansSymbols2-Regular.ttf', 'The Noto Project Authors', 'SIL Open Font License 1.1', 'NotoSansSymbols2-OFL.txt', 'github.com/google/fonts ofl/notosanssymbols2',
+             '7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21'),
+    BUNDLED_('texgyrechorus-mediumitalic.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             'b26e0f8edc4c56d881be73c871fb3fbeed045873f9a3202ccad967256d192e65'),
+    BUNDLED_('texgyreheros-bold.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             'b170162835f4efc288886dd4231406dc47e19b614cf4416836635599d44a7d60'),
+    BUNDLED_('texgyreheros-bolditalic.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             '166fc6d068d9c9974281555cb3d730365537a9b676ab269bb5163f5a75496505'),
+    BUNDLED_('texgyreheros-regular.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             '6ae1a09d5a940367b7aaaa91ee8bd8a2c333bfe193e7096e23f931357d62081f'),
+    BUNDLED_('texgyreheroscn-bold.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             'ba3b1a5915994b4186d0debe81ed0a45f482fde1750a7bc59b4649f505e4c627'),
+    BUNDLED_('texgyreheroscn-bolditalic.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             'af68d9d2e51c756a7b3ea05bbfc8501d561cbab7efd1c57da4202daf92b693e9'),
+    BUNDLED_('texgyreheroscn-italic.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             'bbafd5028dd4631d5320ee8c3caafccf34548dff79496f5373596ef164ada288'),
+]
+
 def F(font, maker, used, licence, get, alternative):
     return dict(font=font, maker=maker, used=used, licence=licence, get=get, alternative=alternative)
 
@@ -172,14 +202,14 @@ FONTS = [
     F('Rockwell Bold', 'Monotype', 'job and race abbreviations, GEO and RUN', 'commercial', 'with Microsoft Office; bought (Monotype)',
       'Arvo Bold or Rokkitt Bold (SIL Open Font License)'),
     F('MistralMN', 'after Mistral (Roger Excoffon, 1953; Monotype/ITC)', 'character list information, the race names',
-      'commercial', 'found by the project\'s author; Mistral itself comes with Microsoft Office',
+      'commercial', 'not with Windows or Office: search for "MistralMN"; Office\'s Mistral has another name, pick it as another font, untested',
       'no close free font known: without it, keep the game\'s lettering (enlarged)'),
     F('Monotype Corsiva', 'Monotype', 'the compass letters (N E S W), "Prev" and "Next"', 'commercial',
-      'with Windows and Microsoft Office', 'URW Chancery L Medium Italic / Z003 (URW base 35, free)'),
+      'with Windows and Microsoft Office', 'TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003\'s 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL)'),
     F('Segoe UI Symbol', 'Microsoft', 'the male and female signs, the title music\'s note', 'commercial (Windows)', 'with Windows',
       'Noto Sans Symbols 2 or DejaVu Sans (free)'),
     F('Georgia Bold Italic', 'Matthew Carter (Microsoft)', 'the GM sign\'s letters', 'commercial (Windows)',
-      'with Windows (the font choice\'s gmsign role)',
+      'with Windows',
       'Rockwell Bold Italic (the window titles\' font) when Georgia is missing; without either, the game\'s GM sign '
       '(the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
 ]
@@ -209,7 +239,7 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
           'keyboard': 'with the title screen\'s button letters, the same letters (their check: titlelabels)',
           'prompts': SCREEN + ' (Kenney\'s shapes, sized to the menu font)', 'ellipsis': SCREEN, 'slash': SCREEN,
           'helpline': SCREEN + ' (the big font\'s letters are checked: bigfont)', 'signs_ci': SCREEN, 'signs_m2': SCREEN,
-          'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
+          'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'wedges': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
           'keyboardmarks': 'enlarged only: nothing drawn to judge'}
 
 # Textures the build replaces that no check above names, and why (tools\assetaudit.py stops on any other).
