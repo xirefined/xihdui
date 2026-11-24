@@ -4305,14 +4305,11 @@ void hdui_after_reset(UINT bb_w) { if (bb_w) g_bb_w = bb_w; }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 static void *g_hookfn[V_COUNT];
+void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next);
 static void patch(int i, void *fn) {
     g_hookfn[i] = fn;
     if (g_vtbl[i] == fn) return;            /* still there from a soft uninstall: g_orig is still the next in chain */
-    DWORD old;
-    VirtualProtect(&g_vtbl[i], sizeof(void *), PAGE_EXECUTE_READWRITE, &old);
-    g_orig[i] = g_vtbl[i];
-    g_vtbl[i] = fn;
-    VirtualProtect(&g_vtbl[i], sizeof(void *), old, &old);
+    hdui_chain_place(g_vtbl, i, fn, &g_orig[i]);
 }
 /* --- leaving a chain cleanly ----------------------------------------------------------------------------------
  * When another hook was put into a slot after ours (ximap's, say), the vtable points at it and it calls ours:
@@ -4323,9 +4320,37 @@ static void patch(int i, void *fn) {
  *   int xi_chain_relink(void *hook, void *next)   1 once that hook calls next instead, or 0
  * Leaving a slot it is not on top of, hdui walks the chain from the vtable down, asking each hook's DLL what it calls
  * next; the one that calls hdui's hook is told to call what hdui calls instead, and hdui is out of the chain. A hook
- * of a DLL without the protocol ends the walk: hdui then stays as a pass-through, as before. */
+ * of a DLL without the protocol ends the walk: hdui then stays as a pass-through, as before.
+ * Going in is as polite. ximap reads the game's own draws (the letters under the compass), which hdui keeps and draws its
+ * own way: it has to see them first, whichever loads last. A DLL may say so of a hook of its own:
+ *   int xi_chain_first(void *hook)                1 while that hook should be called before others
+ * and hdui goes in under the hooks on top that do, telling the lowest of them to call it. (ximap used to write itself
+ * into the vtable again above a hdui loaded after it, a limited number of times.) */
 typedef int (*chain_next_t)(void *, void **);
 typedef int (*chain_relink_t)(void *, void *);
+typedef int (*chain_first_t)(void *);
+/* mine into slot: at the top of the vtable, or under those that are to be first; *my_next: what it calls (set before
+ * anything calls mine) */
+void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next) {
+    void *cur = vtbl[slot], *over = NULL; chain_relink_t over_relink = NULL;
+    for (int step = 0; step < 32 && cur; step++) {
+        HMODULE m = NULL;
+        if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)cur, &m) || !m) break;
+        chain_first_t ff = (chain_first_t)(void *)GetProcAddress(m, "xi_chain_first");
+        chain_next_t nf = (chain_next_t)(void *)GetProcAddress(m, "xi_chain_next");
+        chain_relink_t rf = (chain_relink_t)(void *)GetProcAddress(m, "xi_chain_relink");
+        void *nx = NULL;
+        if (!ff || !nf || !rf || ff(cur) != 1 || !nf(cur, &nx) || !nx) break;
+        over = cur; over_relink = rf; cur = nx;
+    }
+    *my_next = cur;
+    if (over && over_relink(over, mine) == 1) return;
+    *my_next = vtbl[slot];
+    DWORD old;
+    VirtualProtect(&vtbl[slot], sizeof(void *), PAGE_EXECUTE_READWRITE, &old);
+    vtbl[slot] = mine;
+    VirtualProtect(&vtbl[slot], sizeof(void *), old, &old);
+}
 int hdui_splice_out(void **vtbl, int slot, void *mine, void *my_next) {
     void *cur = vtbl[slot];
     for (int step = 0; step < 32 && cur && cur != mine; step++) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.8 (2026-11-24)
+
+- Loaded after ximap (0.27.0 on), xihdui goes in under it in the game's graphics hooks: ximap sees the game's own letters
+  first (the time and place under the compass) whatever the load order, and after any number of reloads
+  (`xi_chain_first`, hdui.c).
+
 ## 0.16.7 (2026-11-24)
 
 - For contributors: `try.cmd <piece>` makes one piece again, scores it and shows it beside the game's in seconds, or tries
