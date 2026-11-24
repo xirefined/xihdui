@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.5 (2026-11-24)
+
+- General, Ashita windows: it said imguiscale was not loaded when it was. `/xh status` says which.
+- The UI scale slider goes from 1.05 to 5 (menus of 640x360 at the least: 4 on a 2560x1440 screen, 5 on 4K);
+  a scale typed outside it is saved as its nearest end.
+
 ## 0.16.0 (2026-11-24)
 
 - The UI scale changes as the game runs: drag the slider on the General page and the menus follow, HD and all; let go
