@@ -9,6 +9,7 @@ files, and nothing waits on someone else's unfinished work.
         --no-notes                    nothing a player would notice (no changes\\ file, no new version)
         --quick                       without the build and the replay gate (docs only: refused if code or art changed)
         --dry-run                     everything but moving main
+        --wait 60                     up to an hour for the main folder to be free, starting again if main moves on
   python tools/work.py done <name>    the copy and its branch removed (only once its work is on main)
 A change says what it does in a file of its own, changes\\<anything>.md: the changelog's lines, as they will read.
 The main folder is never edited: it only takes what lands, and a landing stops if someone has."""
@@ -220,13 +221,33 @@ def change_files():
         if any(l.startswith(('<<<<<<<', '>>>>>>>', '## ')) for l in s.splitlines()): die(f'changes\\{os.path.basename(f)}: only the lines, no heading')
     return fs
 
+def settle(base, a):
+    """until the main folder has no changes not committed, for half a minute"""
+    global until
+    while time.time() < until:
+        if not dirty(base):
+            time.sleep(a.still)
+            if not dirty(base): return
+        time.sleep(5)
+
+until = 0
 def land(a):
+    global until
+    until = time.time() + 60 * a.wait
     b = git('rev-parse', '--abbrev-ref', 'HEAD'); base = main_folder()
     if b in ('main', 'HEAD') or same(root, base): die('land from a copy (python tools/work.py new <name>), not the main folder')
     if dirty(root): die('commit first:\n' + dirty(root))
     stray = [f for f in git('ls-files', '--others', '--exclude-standard').splitlines()]
     if stray: die('files never added: ' + ', '.join(stray[:8]) + ' (git add them, or delete them)')
+    while True:
+        if landing(a, b, base): return
+        if time.time() > until: die('main never stayed still')
+
+def landing(a, b, base):
+    """one try; None when main moved on meanwhile and there is time left to try again"""
     with Lock():
+        if dirty(base) and a.wait:
+            print('the main folder has changes not committed: waiting for them'); settle(base, a)
         if dirty(base): die(f'the main folder has changes not committed, which is never edited: {base}\n{dirty(base)}')
         start = git('rev-parse', 'HEAD')
         merge_main()
@@ -258,17 +279,25 @@ def land(a):
         except SystemExit:                                # (what was being written taken back: the copy as it was committed)
             git('reset', '-q', '--hard', ready); raise
         if a.dry_run:
-            print(f'a dry run: {ver if not a.no_notes else "no new version"} is ready on {b}; main is not moved'); git('reset', '-q', '--hard', start); return
-        if git('rev-parse', 'main') != M or dirty(base): die('main moved on, or its folder was edited, while this was checked: land again')
-        git('merge', '--ff-only', '-q', b, cwd=base)
+            print(f'a dry run: {ver if not a.no_notes else "no new version"} is ready on {b}; main is not moved'); git('reset', '-q', '--hard', start); return True
+        if dirty(base) and a.wait and git('rev-parse', 'main') == M:
+            print('the main folder was edited meanwhile: waiting for it'); settle(base, a)
+        if git('rev-parse', 'main') != M or dirty(base):
+            git('reset', '-q', '--hard', ready)           # (the version and the changelog are another's now: taken back)
+            if a.wait: print('main moved on while this was checked: again'); return None
+            die('main moved on, or its folder was edited, while this was checked: land again (--wait <minutes> does)')
+        if git('merge', '--ff-only', '-q', b, cwd=base, ok=True).returncode:
+            git('reset', '-q', '--hard', ready); die(f'main would not move on: a file in its folder is in the way ({base})')
         images_out(base)
     print(f'landed on main: {git("log", "-1", "--format=%h %s", "main")}\n  install it from the main folder: {os.path.join(base, "fonts", "build_all.ps1")} -SkipFits -Install')
+    return True
 
 def main():
     ap = argparse.ArgumentParser(description='A copy for each change, and one way onto main (the file says more).')
     ap.add_argument('do', choices=['new', 'list', 'land', 'done']); ap.add_argument('name', nargs='?')
     ap.add_argument('--minor', action='store_true'); ap.add_argument('--version'); ap.add_argument('--no-notes', action='store_true')
     ap.add_argument('--quick', action='store_true'); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--title')
+    ap.add_argument('--wait', type=int, default=0, help='minutes to wait for the main folder, and try again if main moves on'); ap.add_argument('--still', type=int, default=30, help=argparse.SUPPRESS)
     ap.add_argument('--trailer', help='a last line for the landing commit'); ap.add_argument('--force', action='store_true')
     a = ap.parse_args()
     {'new': new, 'list': list_, 'land': land, 'done': done}[a.do](a)
