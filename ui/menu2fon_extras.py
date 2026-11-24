@@ -5,7 +5,9 @@
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
 alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
 size and place of the game's, white with a dark outline. Run after ui\\titles.py, on its HD sheet (changed in place).
-usage: menu2fon_extras.py <menu2fon.tex> <HD menu2fon.png> [preview.png]"""
+The italic digits ("Window 1") are in the title letters' own font, size and slant, on their baseline: they are drawn
+after a title's word. Without that font they are in the menus'.
+usage: menu2fon_extras.py <menu2fon.tex> <HD menu2fon.png> [preview.png] [--title <title_font.json> <font spec>]"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -134,6 +136,7 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            grid(['BLU', 'COR', 'PUP', 'DNC', 'SCH'], [0, 26, 51, 76, 102], 214) +
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 6.6, 8.0
+DIGIT_H = 7.6                                # the title digits' height, texels
 
 def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
@@ -178,6 +181,17 @@ def enlarged(p):
     col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0)
     return np.dstack([col.clip(0, 1), up[..., 3:4]]).astype(np.float32)
 
+def title_digit(font, ch, bx):
+    """a digit as the title letters are: their font at their size (a little lower: the game cuts its cell at the top row),
+    its own slant, standing where they do (the foot of the game's fill, row 109), centred on the game's box and no wider"""
+    f, px0, py0 = font._draw(ch, font.xs, 0.0)
+    ys, xs = np.nonzero(f > 0.05); m = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    room = (bx[2] - bx[0] + 0.6 - 1.8) * S
+    h = round(DIGIT_H * S); w = round(min(m.shape[1] * h / m.shape[0], room))
+    m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), np.float32) / 255
+    pad = int(np.ceil(0.9 * S)) + 1
+    return outlined(np.pad(m, pad), 0.9), (bx[0] + bx[2]) / 2 - w / 2 / S - pad / S, 109 - DIGIT_H - pad / S
+
 if __name__ == '__main__' and sys.argv[1] == '--georun':
     # the second sheet GEO and RUN were added to (under Japanese option labels): enlarged, GEO and RUN drawn again
     ref, _ = load(sys.argv[2])
@@ -188,6 +202,14 @@ if __name__ == '__main__' and sys.argv[1] == '--georun':
     sh.save(sys.argv[3])
     print('GEO and RUN drawn in Rockwell Bold; the rest enlarged')
 elif __name__ == '__main__':
+    tfont = None
+    if '--title' in sys.argv:
+        import json
+        sys.path.insert(0, os.path.join(here, '..', 'fonts'))
+        from small_render import Font, parse_spec
+        i = sys.argv.index('--title'); gj, spec = sys.argv[i + 1:i + 3]; del sys.argv[i:i + 3]
+        fp, o = parse_spec(spec)
+        tfont = Font(fp, json.load(open(gj, encoding='utf-8')), S, upright=0.0, weight=0.0, fit=bool(o.get('fit', 1)), xs=o.get('xs'))
     ref, _ = load(sys.argv[1])
     A = ref[..., 3].astype(int)
     sh = Sheet(sys.argv[2])
@@ -220,11 +242,11 @@ elif __name__ == '__main__':
         if not font or len(comps) != len(chars):
             print('skipped', chars, 'at', (x0, y0), ': %d pieces' % len(comps)); continue
         boxes = [ink_box(A, y0, y1, a, b) for a, b in comps]
-        sh.clear(x0, y0, x1, y1)
+        sh.clear(x0, y0, x1, y1 + (chars[0] == '0'))
         for ch, bx in zip(chars, boxes):
-            rgba, px, py = fit_text(font, ch, bx, outline, squeeze=False)
+            rgba, px, py = title_digit(tfont, ch, bx) if tfont and chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
             sh.put(rgba, px, py)
-        done.append('%s (%s)' % (chars, os.path.basename(font)))
+        done.append('%s (%s)' % (chars, os.path.basename(tfont.path if tfont and chars[0] == '0' else font)))
     # the male and female signs
     if SYM:
         comps = components(A, 0, 18, 114, 162)

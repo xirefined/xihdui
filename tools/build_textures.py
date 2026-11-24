@@ -109,6 +109,8 @@ if __name__ == '__main__':
                 ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
             elif ref.startswith('markers:'):
                 ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
+            elif ref.startswith('tabs:'):
+                ref = ref[5:]; text = 108                 # TEXT_TABS in hdui.c: the chat window's tabs
             elif ref.startswith('info:'):
                 ref = ref[5:]; text = 107                 # TEXT_INFO in hdui.c: the character information's sheet, its letters the game's
             w, h, fmt, hsh = ref_hash(ref)
