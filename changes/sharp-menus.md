@@ -4,3 +4,4 @@
 - The chat window's tabs are HD, with a soft even edge; their words follow the label spacing (they kept the game's width
   whatever it was), without the titles' outline, which was a haze round them.
 - The new adventurer's question mark is the same picture everywhere the game uses it (the small icon sheets too).
+- The italic digits after a window title's word ("Window 1") are in the title's own font (they were in the menus', another slant).

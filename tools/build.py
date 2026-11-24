@@ -392,7 +392,7 @@ def run(a):
         if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), rock, 'titles.py', logo, F('abbrev')]
                      + art_deps):
             py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
-            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'))     # the rest of the sheet: abbreviations, dots, signs, rank letters
+            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), trock)     # the rest of the sheet: abbreviations, dots, signs, rank letters
         pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
         if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
             mk([U('georun')], uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'), ins=[F('abbrev')])
