@@ -261,9 +261,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 26, B 28, C 9, D 0, F 0.
+Pieces by tier: S 0, A 26, B 28, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.9.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.10.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -321,6 +321,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
+| C | The Change View hint's words without MistralMN (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
 | C | The rest of the nameplate icons (all but the GM sign) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 95 |  |
