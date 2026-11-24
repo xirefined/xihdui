@@ -22,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.16.1';
+addon.version   = '0.16.7';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -181,7 +181,7 @@ end
 
 -- The UI scale (the settings window's General page): the game lays its menus out at Ashita's menu resolution (its boot
 -- file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over the menus'. The game
--- takes it once, as it starts: a new one is written to the boot file for the next start (it cannot change while it runs).
+-- takes it once, as it starts; uiscale.c changes it as the game runs, and it is written to the boot file for the next start.
 local user32 = nil;
 local function window_size()
     if (user32 == nil) then local ok, u = pcall(ffi.load, 'user32'); user32 = ok and u or false; end
@@ -285,8 +285,9 @@ local function uiscale_state()
     st.live = u[0] == 1;                       -- (it can change as the game runs: the game's code found, its menus up)
     if (st.live and u[1] > 0) then st.mw, st.mh, st.now = u[1], u[2], w / u[1]; end   -- (the game's own, at once)
     if (u[3] > 0) then st.start = w / u[3]; end   -- (what the game started at, once changed)
-    -- (the menus 640 wide and 400 tall at the least; smaller ones are too small to read)
-    st.lo, st.hi = 1.25, math.max(1.3, math.floor(math.min(w / 640, h / 400) * 20) / 20);
+    -- (not 1: menus as big as the picture have no canvas of their own; and the menus 640x360 at the least: at 512x288
+    -- the game's own do not follow)
+    st.lo, st.hi = 1.05, math.max(1.3, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
     if (next_menu_w == nil and st.file ~= nil) then   -- (read once, then kept: the window draws every frame)
         local ini = read_ini(st.file);
         next_menu_w = ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0;
@@ -309,6 +310,7 @@ local function uiscale_save(scale)
     local st = uiscale_state();
     if (st == nil) then return 'The UI scale can be set once the game has drawn its menus.'; end
     if (st.file == nil) then return 'Your Ashita boot file could not be found, so the UI scale was not saved.'; end
+    scale = math.max(st.lo, math.min(st.hi, scale));   -- (typed: kept in the slider's range)
     local mw, mh = math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5);
     local _, text = read_ini(st.file);
     if (text == nil) then return ('%s could not be read.'):fmt(st.file); end
@@ -332,6 +334,9 @@ local function uiscale_save(scale)
             if (k ~= nil) then line = ('%s%s = %d'):fmt(pre, k, k == '0037' and mw or mh); done[k] = true; end
         end
         out[#out + 1] = line .. nl;
+    end
+    if (not done['0037'] and not done['0038'] and sec ~= 'ffxi.registry') then   -- (no such section in the file: added)
+        out[#out + 1] = '\r\n[ffxi.registry]\r\n'; sec = 'ffxi.registry';
     end
     if (sec == 'ffxi.registry') then   -- (the section last in the file)
         for k, v in pairs({ ['0037'] = mw, ['0038'] = mh }) do if (not done[k]) then out[#out + 1] = ('\r\n%s = %d\r\n'):fmt(k, v); done[k] = true; end end
@@ -358,6 +363,20 @@ local function uiscale()
 end
 
 -- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
+-- imguiscale (its own addon): whether it is loaded (looked at once a second: Ashita's AddonManager, a global of its own,
+-- not one of AshitaCore's), the scale it has set, and setting it
+local imgui_seen, imgui_at = false, -9;
+local function imgui_state()
+    if (os.clock() - imgui_at > 1) then
+        imgui_at = os.clock();
+        local ok, on = pcall(function () return AddonManager:IsLoaded('imguiscale'); end);
+        imgui_seen = ok and on == true;
+    end
+    local ok, v = pcall(function () return imgui.GetStyle().FontScaleDpi; end);
+    return { loaded = imgui_seen, now = ok and type(v) == 'number' and v or 1 };
+end
+local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
+
 local function status()
     if (lib == nil) then return { 'xihdui is not running.' }; end
     local s, c = ffi.new('double[11]'), ffi.new('double[24]');
@@ -379,6 +398,8 @@ local function status()
     if (c[22] > 0) then
         lines[#lines + 1] = ('The menu canvas hit %d problems; /xh canvaslog records two frames to look into them.'):fmt(c[22]);
     end
+    local im = imgui_state();
+    lines[#lines + 1] = im.loaded and ('Ashita windows: imguiscale, %.2f.'):format(im.now) or 'Ashita windows: imguiscale is not loaded.';
     return lines;
 end
 
@@ -736,21 +757,6 @@ local function remote()
     end
     if (out) then out:close(); end
 end
-
--- imguiscale (its own addon): whether it is loaded (looked at once a second), the scale it has set, and setting it
-local imgui_seen, imgui_at = false, -9;
-local function imgui_state()
-    if (os.clock() - imgui_at > 1) then
-        imgui_at = os.clock(); imgui_seen = false;
-        pcall(function ()   -- (its manager counts from 0 or 1: both read)
-            local am = AshitaCore:GetAddonManager();
-            for i = 0, am:Count() do local n = am:Get(i); if (type(n) == 'string' and n:lower() == 'imguiscale') then imgui_seen = true; end end
-        end);
-    end
-    local ok, v = pcall(function () return imgui.GetStyle().FontScaleDpi; end);
-    return { loaded = imgui_seen and ok and type(v) == 'number', now = ok and tonumber(v) or 1 };
-end
-local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
 
 local ui_env = { core = core, save = save, status = status, uiscale = uiscale, uiscale_state = uiscale_state, uiscale_live = uiscale_live, uiscale_save = uiscale_save, imgui_state = imgui_state, imgui_set = imgui_set, version = addon.version };   -- made once, not every frame
 ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn by the DLL only when something changed)

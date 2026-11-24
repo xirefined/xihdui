@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.1 (2026-11-24)
+## 0.16.7 (2026-11-24)
 
 - For contributors: `try.cmd <piece>` makes one piece again, scores it and shows it beside the game's in seconds, or tries
   your own picture in its place (`--with mine.png`). A picture a person drew goes in `ui\art\pieces`.
@@ -8,6 +8,20 @@
   and can't be shared).
 - CONTRIBUTING.md, issue forms for art and ideas, automatic checks on GitHub, and a list of what to redo next (ASSETS.md).
 - The research notes the code cites are in `research\`.
+
+## 0.16.6 (2026-11-24)
+
+- `/xh report` lists the addons loaded (it said "?"), and a Windows name or a folder with a space in it is taken out
+  whole (the part after the space was left).
+- The resolution changed (or alt-tab) right after the UI scale: the game's device could refuse to come back.
+- The "Next start" slider has the same range as the live one; a boot file without an [ffxi.registry] section gets one.
+
+## 0.16.5 (2026-11-24)
+
+- General, Ashita windows: it said imguiscale was not loaded when it was. `/xh status` says which.
+- The UI scale slider goes from 1.05 to 5 (menus of 640x360 at the least: 4 on a 2560x1440 screen, 5 on 4K);
+  a scale typed outside it is saved as its nearest end.
+
 
 ## 0.16.0 (2026-11-24)
 
@@ -25,7 +39,7 @@
   alike (the same sizes and script) it could go to another one.
 - Names: the icons beside them follow Name size (they kept the game's own size), and Icon size sets them apart.
 - General, Ashita windows: the imguiscale addon's size from here, when it is loaded (its slider, set when let go).
-- The title screen's logo in HD, from Square Enix's own larger picture (uirt\logo.png, as it is).
+- The title screen's logo in HD, from Square Enix's own larger picture (ui\art\logo.png, as it is).
 - A crash when the menus' canvas is freed between being drawn and the end of its frame (never by the game itself;
   0.14.35 and before): the targets a frame draws are held until it ends.
 

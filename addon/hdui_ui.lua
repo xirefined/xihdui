@@ -385,8 +385,7 @@ local function draw_uiscale(imgui, env)
     if (st.live) then draw_uiscale_live(imgui, env, st); return; end
     if (st.file == nil) then note(imgui, 'Your Ashita boot file could not be found, so the scale cannot be changed here.'); return; end
     local c = cell('uiscale_next', math.floor(st.next * 20 + 0.5) / 20);
-    local hi = math.max(1.0, math.floor(st.w / 640 * 20) / 20);
-    if (fslider(imgui, 'Next start##uiscale', c, 1.0, hi, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; end
+    if (fslider(imgui, 'Next start##uiscale', c, st.lo, st.hi, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; end
     tip(imgui, 'The UI scale the game starts with next time. Bigger is bigger menus. Your current one is ' .. ('%.2f'):format(st.now) .. '.');
     imgui.SameLine();
     if (imgui.Button('Save##uiscale')) then ui.last = env.uiscale_save(c[1]); end
