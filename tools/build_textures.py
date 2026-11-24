@@ -109,6 +109,8 @@ if __name__ == '__main__':
                 ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
             elif ref.startswith('markers:'):
                 ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
+            elif ref.startswith('tabs:'):
+                ref = ref[5:]; text = 107                 # TEXT_TABS in hdui.c: the chat window's tabs
             w, h, fmt, hsh = ref_hash(ref)
             # two main pictures for one of the game's textures (two of its names, one texture): the DLL only ever uses
             # the first, so the second never shows, unnoticed (the red triangles, 2026-10-28). Stop, unless it is marked

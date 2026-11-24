@@ -69,6 +69,8 @@ PIECES = [
       [('vframe', None, 'art'), ('win1side', None, 'art')], design='left transparent', decision='as is (2026-10-27): the project author\'s deliberate design'),
     # --- menus, HUD, title screens
     P('buttons', 'Menu buttons (pills)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('buttons', None, 'art')]),
+    P('chattabs', "Chat window's tabs", 'B', 'drawn', 'fitted to ' + GAME + '; the rest of its sheet as it was, enlarged', '', 'code',
+      [('chattab', (0, 0, 64, 20), 'art'), ('chattab', (0, 20, 22, 40), 'art')]),
     P('titlebutton', 'Title screen buttons', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('titlebutton', None, 'art')]),
     P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + '; its fine detail the game\'s, enlarged', '', 'code',
       [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design='crystal style: light and glints added', decision='as is for now (2026-10-27): may be reworked later'),
@@ -93,7 +95,7 @@ PIECES = [
       decision="drawn again at the project author's request (2026-10-30)"),
     P('question', "The new adventurer's question mark (a nameplate icon)", 'A', 'drawn',
       "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
-      [('ustatshd', (224, 0, 256, 32), 'art')], decision='as is (2026-11-24)'),
+      [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
     P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign and the question mark)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),

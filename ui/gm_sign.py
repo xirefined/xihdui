@@ -98,10 +98,9 @@ if __name__ == '__main__':
     if gm is not None: hd[96 * K:128 * K, 96 * K:128 * K] = gm
     # the new adventurer's question mark (question_mark.py's pictures), as see-through as the game's
     from question_mark import icon
-    q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K)
-    if q is not None:
-        ga = p[0:32, 224:256, 3].astype(np.float32); q[..., 3] *= float(ga[ga > 100].mean()) / 255
-        hd[0:32 * K, 224 * K:256 * K] = q.round().astype(np.uint8)
+    for y, x, n in ((0, 224, 32), (16, 16, 16)):             # (its small cell too: the same picture)
+        q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n])
+        if q is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = q
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
           (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)') +

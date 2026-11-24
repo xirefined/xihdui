@@ -412,8 +412,11 @@ def run(a):
     if hasref('titlwin') and os.path.exists(logoart):
         mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
         pairs += [ref('titlwin'), U('titlwin')]
+    if hasref('chattab'):                                                # the chat window's tabs
+        mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
+        pairs += ['tabs:' + ref('chattab'), U('chattab')]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj])   # (its balls: hud's sphere; the GM sign)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
         mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)

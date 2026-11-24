@@ -59,6 +59,9 @@ if __name__ == '__main__':
     from gm_sign import sign
     gm = sign(p[32:48, 16:32], 16 * K)                     # (the GM sign: drawn again, in the gmsign role's font)
     if gm is not None: hd[32 * K:48 * K, 16 * K:32 * K] = gm
+    from question_mark import icon                          # (the new adventurer's question mark: the nameplate's picture)
+    q, _ = icon(os.path.join(here, 'art'), 16 * K, p[16:32, 16:32])
+    if q is not None: hd[16 * K:32 * K, 16 * K:32 * K] = q
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

@@ -174,15 +174,17 @@ def svg(sh):
             '<g id="top"><path fill="url(#r)" stroke="url(#r)" stroke-width="%.3f" stroke-linejoin="round" d="%s"/><path fill="url(#w)" clip-path="url(#c)" d="%s"/>' % (2 * OUTLINE, path, path)
             + circle % ('w', sh.ex, TAIL, sh.er) + '</g>\n<g id="dot">' + circle % ('d', DOT_X, DOT_Y, DOT + OUTLINE) + circle % ('e', DOT_X, DOT_Y, DOT) + '</g></svg>\n')
 
-def icon(art, px):
-    """the icon px pixels square (rgba, opaque), as kept in ui\\art: the CG picture, else the flat one, else None"""
+def icon(art, px, game):
+    """the icon px pixels square (rgba uint8), from the pictures in ui/art: the CG one, else the flat one, else None; as
+    see-through as the game's cell"""
     for n in ('question_cg.png', 'question_flat.png'):
         p = os.path.join(art, n)
         if not os.path.exists(p): continue
         a = np.asarray(Image.open(p).convert('RGBA'), np.float32); pm = np.dstack([a[..., :3] * a[..., 3:] / 255, a[..., 3]])
         s = np.stack([np.asarray(Image.fromarray(pm[..., j]).resize((px, px), Image.BOX if pm.shape[0] % px == 0 else Image.LANCZOS)) for j in range(4)], -1)
         s[..., :3] = np.where(s[..., 3:] > .3, s[..., :3] * 255 / np.maximum(s[..., 3:], 1e-3), 0)
-        return s.clip(0, 255), n
+        ga = game[..., 3].astype(np.float32); s[..., 3] *= float(ga[ga > 100].mean()) / 255
+        return s.clip(0, 255).round().astype(np.uint8), n
     return None, None
 
 if __name__ == '__main__':

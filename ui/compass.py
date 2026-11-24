@@ -23,12 +23,14 @@ def glyph(font_path, ch, h_px):
     f0 = ImageFont.truetype(font_path, 400)
     im = Image.new('L', (900, 900), 0); ImageDraw.Draw(im).text((200, 650), ch, font=f0, fill=255, anchor='ls')
     a = np.asarray(im); ys, xs = np.nonzero(a > 127)
-    crop = im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
-    s = h_px / crop.height
-    crop = crop.resize((max(1, round(crop.width * s * SS)), max(1, round(h_px * SS))), Image.LANCZOS)
+    s = h_px / (ys.max() + 1 - ys.min())
+    ys, xs = np.nonzero(a)                              # (all of its ink, the soft edge too: cut at half, and at whole
+    crop = im.crop((xs.min() - 1, ys.min() - 1, xs.max() + 2, ys.max() + 2))   # pixels, its round ends were flat)
+    crop = crop.resize((max(1, round(crop.width * s * SS)), max(1, round(crop.height * s * SS))), Image.LANCZOS)
     f = np.asarray(crop, np.float32) / 255
-    H, W = f.shape[0] // SS * SS, f.shape[1] // SS * SS
-    return f[:H, :W].reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3))
+    H, W = -(-f.shape[0] // SS) * SS, -(-f.shape[1] // SS) * SS
+    dy, dx = H - f.shape[0], W - f.shape[1]; f = np.pad(f, ((dy // 2, dy - dy // 2), (dx // 2, dx - dx // 2)))
+    return f.reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3))
 
 if __name__ == '__main__':
     p, kind = load(sys.argv[1])

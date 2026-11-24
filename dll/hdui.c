@@ -289,6 +289,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
+#define TEXT_TABS 107                      /* ... the chat window's tabs */
 #define TEXT_MARKERS 106                   /* ... the map markers' sheet (its balls drawn upright) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
@@ -1234,6 +1235,28 @@ static float pill_right(float x, float bl) {
     }
     return 0;
 }
+/* the chat window's tabs drawn this frame and the last (the body piece of each): left, top, bottom. Their words are the
+ * window titles' letters; a word on a tab takes the labels' spacing, from where the game starts it (a title keeps the
+ * game's width). The last such words (a tab's number, drawn as a picture, moves with its word's end): */
+#define NTAB 32
+static float g_tab[2][NTAB][3]; static int g_ntab[2]; static unsigned g_tab_frame[2] = { ~0u, ~0u };
+static struct { unsigned frame; float base, game_r, our_r; } g_tabword[NTAB]; static unsigned g_ntabword;
+static void note_tab(const vtx_t *q) {
+    int k = g_frame & 1;
+    if (g_tab_frame[k] != g_frame) { g_tab_frame[k] = g_frame; g_ntab[k] = 0; }
+    if (g_ntab[k] < NTAB) { float *p = g_tab[k][g_ntab[k]++]; p[0] = q[0].x; p[1] = q[0].y; p[2] = q[2].y; }
+}
+static int tab_at(float x, float bl) {
+    for (int f = 0; f < 2; f++) {
+        int k = (g_frame - f) & 1;
+        if (g_tab_frame[k] != g_frame - f) continue;
+        for (int i = 0; i < g_ntab[k]; i++) {
+            const float *p = g_tab[k][i], h = p[2] - p[1];
+            if (x >= p[0] - 1 && x <= p[0] + 2 * h && bl >= p[1] && bl <= p[2] + 2) return 1;
+        }
+    }
+    return 0;
+}
 /* a menu run's letters are s (spaces aside) */
 static int run_says(int n, const char *s) {
     for (int i = 0; i < n; i++, s++) if (!*s || g_run[i].g < 0 || g_gl[g_run[i].g].cp != (unsigned char)*s) return 0;
@@ -1837,13 +1860,25 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         } else if (title) {
             /* a window title: the whole word as the font sets it (its advances and kerning), centred on the game's */
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
+            int tab = !g_retitled && !g_sqex[STYLE_LABEL] && tab_at(gl, base);
+            if (tab && j - i > 1) {                       /* on a chat tab: the labels' spacing, never wider than the game's (the next tab cuts it) */
+                float sx = (g_run[i].v[1].x - g_run[i].v[0].x) / rr[2], tr = g_tracking[STYLE_LABEL] * 0.5f * sx;
+                float w0 = rel[j - 1] + G0->ox * k * es[i] + (G1->is[2] - G1->ox) * k * es[j - 1];
+                float most = ((gr - gl) - w0) / (j - i - 1);
+                if (tr > most) tr = most;
+                for (int m = i; m < j; m++) rel[m] += tr * (m - i);
+            }
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
-            if (j - i > 1) {                              /* the font's spacing, evenly tightened (or loosened) to the game's width */
+            if (!tab && j - i > 1) {                              /* the font's spacing, evenly tightened (or loosened) to the game's width */
                 float extra = g_retitled ? g_title_extra : ((gr - gl) - (ir - il)) / (j - i - 1);
                 for (int m = i; m < j; m++) rel[m] += extra * (m - i);
                 ir += extra * (j - 1 - i);
             }
-            float start = (g_retitled ? g_title_cx : (gl + gr) * 0.5f) - (il + ir) * 0.5f;   /* (another word: on the game's middle) */
+            float start = tab ? gl - il : (g_retitled ? g_title_cx : (gl + gr) * 0.5f) - (il + ir) * 0.5f;   /* (another word: on the game's middle) */
+            if (tab) {
+                int w = g_ntabword++ % NTAB;
+                g_tabword[w].frame = g_frame; g_tabword[w].base = base; g_tabword[w].game_r = gr; g_tabword[w].our_r = start + ir;
+            }
             /* the Help window's title, the network window hidden: moved right as far as its window grew (so it sits
              * where the network window's title was, as far from the window's right end as before) */
             const float *nb = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
@@ -3521,6 +3556,21 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             return hr;
         }
     }
+    /* a chat tab's number ("Window 1"), a picture on the titles' sheet: as far from its word's end as the game's */
+    vtx_t tabnum[4];
+    if (g_canvas_pass && g_text_set == SET_TITLE && !g_sqex[STYLE_LABEL] && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(q[0].v * 256 - 101) < 0.1f && fabsf((q[2].v - q[0].v) * 256 - 9) < 0.1f) {
+            for (int i = 0; i < NTAB; i++) {
+                if ((g_tabword[i].frame != g_frame && g_tabword[i].frame + 1 != g_frame) || !g_tabword[i].frame) continue;
+                float h = q[2].y - q[0].y, off = q[0].x - g_tabword[i].game_r;
+                if (off < -0.4f * h || off > 1.2f * h || fabsf(g_tabword[i].base - q[2].y) > 0.5f * h) continue;
+                memcpy(tabnum, q, sizeof tabnum);
+                for (int v = 0; v < 4; v++) tabnum[v].x += g_tabword[i].our_r - g_tabword[i].game_r;
+                data = tabnum; break;
+            }
+        }
+    }
     DWORD fvf = 0;
     if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
@@ -3961,6 +4011,8 @@ game:
      * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
      * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
      * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
+    if (s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == 5 && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && ((const vtx_t *)data)[0].v < 0.01f) note_tab(data);
     vtx_t sh[4];
     if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
@@ -4696,7 +4748,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_TABS ? 5 : 0 };
     }
     fclose(f);
     return g_nrepl;
