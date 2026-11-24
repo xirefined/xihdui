@@ -16,7 +16,7 @@ No game file is changed.
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/)
-- Fonts: the build tells you which, and offers a free choice for all but one ([docs/fonts.md](docs/fonts.md))
+- Fonts: the build tells you which, and offers a free choice for all but two (the character list's information and the GM sign, which keep the game's own without one) ([docs/fonts.md](docs/fonts.md))
 
 ## Install
 
@@ -79,9 +79,10 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 - Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
 - Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as above, into the Ashita folder inside the game's
-  prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix, or `/xh build` in game). It builds the
-  same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't look in
-  Linux's or macOS's own font folders. Playing under Wine is untested so far; reports welcome.
+  prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
+  Linux: the same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't
+  look in Linux's or macOS's own font folders. Untested so far: macOS, Proton, `/xh build` and playing under Wine.
+  Reports welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
 - Menus bigger or smaller: the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's saved in your
   Ashita boot file (its menu resolution, `0037` and `0038`; a copy of the file as it was is kept beside it, ending

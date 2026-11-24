@@ -1,6 +1,6 @@
 # Asset rules
 
-How hdui's art is made, checked and replaced. They apply to every piece, whoever makes it: the project's own code,
+How xihdui's art is made, checked and replaced. They apply to every piece, whoever makes it: the project's own code,
 Claude working on it, or a contributor. The tiers and every current piece are in [ASSETS.md](../ASSETS.md).
 
 ## Tiers
@@ -8,7 +8,7 @@ Claude working on it, or a contributor. The tiers and every current piece are in
 | Tier | Made | Means |
 |---|---|---|
 | **S** | human made | a person made the HD picture itself |
-| **A** | human made, AI assisted | a human-made source (a font, a licensed picture, a supplied photo) rendered, cut out, fitted, tinted or outlined by code |
+| **A** | from a human-made source | a human-made source (a font, a licensed picture, a supplied photo) rendered, cut out, fitted, tinted or outlined by code |
 | **B** | made by AI-written code | shapes, gradients and lighting computed by code, sized and coloured from the game's pixels |
 | **C** | enlarged | the game's picture enlarged by ordinary resampling or repeated: nothing recreated |
 | **D** | AI upscaled | a learned upscaler. Not used |
@@ -20,7 +20,7 @@ Claude working on it, or a contributor. The tiers and every current piece are in
 
 ## Making a piece
 
-1. **Start from the game's texture.** Save it from a capture (`/hdui capture`) into `fonts\out\ref`. A replacement
+1. **Start from the game's texture.** Save it from a capture (`/xh capture`) into `fonts\out\ref`. A replacement
    matches one exact texture by its contents; never change cells of a sheet beyond the piece being made (the map's
    arrowheads are not the menu cursor's).
 2. **Find every rectangle the game draws from it.** Scan the captures for the texture's draws (the texels each one
@@ -70,7 +70,20 @@ Claude working on it, or a contributor. The tiers and every current piece are in
 Every piece has an entry in `tools\asset_registry.py`: its tier, how it is made, what it is made from, the source's
 licence, whether the source is in the repo, the rectangles it is checked on, and any difference made on purpose.
 ASSETS.md's tier table is written from it (`tools\asset_table.py`); its sections say how each piece is made. A
-licensed source names its author, title, link, licence and the changes made to it (as CC BY asks).
+licensed source names its author, title, link, licence and the changes made to it (as CC BY asks), in the row of every
+piece it is used in, not only once.
+
+- **Every picture in the repo is recorded.** Each file in `ui\art` and `ui\prompts` has an entry in the registry's
+  `ART`: who made it, its licence, and the pieces it is in.
+- **Every texture replaced is checked, or the registry says why not** (`UNCHECKED`), and every piece with no check
+  says how it is judged instead (`JUDGED`).
+- **Every font used is in `FONTS`**, even one a script reads directly.
+- `tools\assetaudit.py` checks all three, and that ASSETS.md's tables list exactly the registry's pieces and fonts:
+  `tools\release.sh` makes no zip and `build.py --check` stops when it finds a gap.
+- **A decision keeps its evidence.** A decision names its date; the scores it was made on are in
+  ASSETS.md's tier table at the commit that recorded it (and, from 2026-10-29, in `tools\asset_scores.json`), and
+  `assetcheck.py` run at that commit draws the side-by-side again.
+  The side-by-sides themselves are never committed: they hold the game's pixels.
 
 ## Contributing a replacement
 

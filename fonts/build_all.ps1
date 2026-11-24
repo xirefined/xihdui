@@ -26,6 +26,8 @@ $root = (Resolve-Path (Join-Path $here '..')).Path
 $dll = Join-Path $root 'dll'
 $lua = Join-Path $root 'addon\xihdui.lua'
 Push-Location $here
+$priority = (Get-Process -Id $PID).PriorityClass
+(Get-Process -Id $PID).PriorityClass = 'BelowNormal'    # (and all it starts: the game may be open)
 try {
     function py { python -I @args; if ($LASTEXITCODE) { throw "python $($args[0]) failed" } }
     # 1-3. the HD files, into out\ (the fonts asked for once, then the saved choice), with the asset check
@@ -84,4 +86,4 @@ try {
         if (Test-Path out\assetcheck\scores.json) { py ..\tools\asset_table.py ..\ASSETS.md out\assetcheck\scores.json $Version }   # (ASSETS.md's tier table, this release's scores)
         if ($Reload) { & (Join-Path $root 'tools\remote.ps1') 'reload' }
     }
-} finally { Pop-Location }
+} finally { (Get-Process -Id $PID).PriorityClass = $priority; Pop-Location }

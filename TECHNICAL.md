@@ -59,8 +59,8 @@ stored in its zip, so after an update every step is made again once.
 
 **Linux, Steam Deck and macOS**: xihdui uses nothing Windows-only beyond what Ashita needs, so it should work
 wherever Ashita v4 runs, under Wine, Proton or CrossOver (playing there is untested). A release carries its own
-Windows Python (`python\`, below), which runs in the game's prefix as it is, so `build.cmd` and `/xh build` work there
-as on Windows: a 0.14.32 release built under Wine 9.0 (WSL, Ubuntu 24.04) made the same four HD files byte for byte
+Windows Python (`python\`, below), which runs in the game's prefix as it is, so `build.cmd` works there as on Windows
+(`/xh build` in game, Proton and macOS not tried): a 0.14.32 release built under Wine 9.0 (WSL, Ubuntu 24.04) made the same four HD files byte for byte
 as on Windows, in about seven times as long. The builder also runs on the system's own Python 3 with numpy and
 Pillow, from the addon folder:
 `python3 builder/tools/build.py --game <the game folder in the prefix> --install . --work build`. The build looks
@@ -94,8 +94,8 @@ never committed.
 
 - `python tools\pybundle.py` (once, on Windows) makes `build\python`: python.org's embeddable Python for 64-bit
   Windows with numpy and Pillow unpacked into it from their PyPI wheels (their tests left out), so a player installs
-  nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions are pinned
-  in the script; numpy stays at 1.26, because numpy 2's Windows build calls a function (ucrtbase's `crealf`) that
+  nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions and
+  their sha256 are pinned in the script; numpy stays at 1.26, because numpy 2's Windows build calls a function (ucrtbase's `crealf`) that
   Wine 9.0 does not have.
 - `wsl -e bash tools/release.sh` builds the DLL and packs `build\release\xihdui-<version>.zip`: the addon, the DLL,
   `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs.

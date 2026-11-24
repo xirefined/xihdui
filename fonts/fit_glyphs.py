@@ -151,7 +151,7 @@ if __name__ == '__main__':
     # (the letters on all the cores: each worker imports this file, so everything from here runs only once)
     import multiprocessing
     chars = [ch for ch in glyphs if not (only and ch not in only)]
-    jobs = int(os.environ.get('XIHDUI_JOBS', '0')) or os.cpu_count() or 1
+    jobs = int(os.environ.get('XIHDUI_JOBS', '0')) or max(1, (os.cpu_count() or 1) - 2)
     if jobs > 1 and len(chars) > 8:
         with multiprocessing.Pool(jobs) as pool: results = pool.map(fit_one, chars, chunksize=1)
     else:

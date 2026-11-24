@@ -129,7 +129,10 @@ def main():
             jobs.append((c, tag, cap, vargs + c.get('settings', []) + extra))
     # the replays, several at once (each its own process and files; they share nothing), then compared in order
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+    sys.path.insert(0, here)
+    import lowprio
+    lowprio.lower()                                # (the replays too: the game may be open)
+    with ThreadPoolExecutor(max_workers=min(8, lowprio.jobs())) as pool:
         futs = [pool.submit(replay, a.dll, cap, args, os.path.join(reg, 'run', tag + '.bmp')) for c, tag, cap, args in jobs]
         for (c, tag, cap, args), fut in zip(jobs, futs):
             img = fut.result()

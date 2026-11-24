@@ -1,10 +1,10 @@
-"""Every piece of art hdui draws or replaces: its tier, how it is made, what it is made from, and how it is checked
+"""Every piece of art xihdui draws or replaces: its tier, how it is made, what it is made from, and how it is checked
 against the game's (tools\\assetcheck.py). ASSETS.md's tier table is written from this (tools\\asset_table.py);
 change a piece here, not there.
 
 Tiers (ASSETS.md, "Tiers"):
   S  human made              a person made the HD picture itself
-  A  human made, AI assisted a human-made source (a font, a picture) that AI-written code renders, fits or tints
+  A  human-made source     a human-made source (a font, a picture) that AI-written code renders, fits or tints
   B  made by AI-written code shapes, gradients and lighting computed by code, fitted to the game's pixels
   C  enlarged                the game's own picture enlarged by ordinary resampling (or repeated): nothing recreated
   D  AI upscaled             enlarged by a learned upscaler (none)
@@ -19,17 +19,20 @@ decision: the project author's decision on a piece that does not pass ('as is' o
 PASS = 85          # a check scoring under this is flagged for the project author to decide on
 
 GAME = "Square Enix's (from your install, not shipped)"
+METAL = '"Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\\blender_ball.py)'
+CRESTS = [('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'), ('acre', 'ahturhgan'),
+          ('adcre', 'adoulin'), ('mcre', 'shadowlord')]   # (the nations' crest textures: tools\build.py, ui\crests.py)
 
 def P(id, piece, tier, made, sources, licence, repo, check=None, design='', decision=''):
     return dict(id=id, piece=piece, tier=tier, made=made, sources=sources, licence=licence, repo=repo, check=check,
                 design=design, decision=decision)
 
 PIECES = [
-    # --- text: the glyph atlas (hdui draws these letters itself; checked by fonts\fit_glyphs.py and fit_small.py)
+    # --- text: the glyph atlas (xihdui draws these letters itself; checked by fonts\fit_glyphs.py and fit_small.py)
     P('names', 'Names over characters, party names', 'A', 'font', 'Helvetica Condensed Oblique (Linotype)', 'installed font', 'no'),
     P('damage', 'Damage numbers', 'A', 'font', 'Helvetica Condensed Bold Oblique (Linotype)', 'installed font', 'no'),
     P('labels', 'Menu labels and buttons (the small font), the macro book buttons', 'A', 'font', 'Nimbus Sans L Bold Italic (URW)', 'installed font', 'no'),
-    P('wintitles', 'Window titles drawn by hdui, their digits and punctuation', 'A', 'font', 'Rockwell Bold Italic (Monotype)', 'installed font', 'no'),
+    P('wintitles', 'Window titles drawn by xihdui, their digits and punctuation', 'A', 'font', 'Rockwell Bold Italic (Monotype)', 'installed font', 'no'),
     P('ellipsis', 'The ellipsis after a shortened name', 'B', 'drawn', 'three discs, the names\' period\'s size', '', 'code'),
     P('slash', 'The fraction slash (33/50)', 'B', 'drawn', 'a stroke as thick as the digits\' stems', '', 'code'),
     P('prompts', 'Controller buttons and the Numpad + keycap in menu hints', 'A', 'provided', "Kenney's Input Prompts", 'CC0', 'ui\\prompts'),
@@ -86,7 +89,7 @@ PIECES = [
       "drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; " + GAME + ' colours', 'installed font', 'code',
       [('ustatshd', (96, 96, 128, 128), 'art'), ('icons128', (16, 32, 32, 48), 'art')],
       decision="drawn again at the project author's request (2026-10-30)"),
-    P('nameplateicons', 'The nameplate icons (the rest: enlarged smoothly)', 'B', 'enlarged', GAME, '', 'code', [('ustatshd', None, 'art')]),
+    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
     P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
@@ -94,8 +97,9 @@ PIECES = [
       '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png',
       [('markers', (0, 0, 64, 16), 'art'), ('markers', (32, 16, 48, 32), 'art')], design='drawn upright (their light never turns)', decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
     P('mapgems', 'The map\'s square gems and red X', 'C', 'enlarged', GAME, '', 'no', [('markers', (0, 16, 32, 48), 'art')]),
-    P('badges', 'Item badges (Aug, Rare, Ex, Tmp)', 'A', 'drawn', 'rendered in Blender (Blender\'s own sphere, ui\\render_badges.ps1); the game\'s letters drawn again; ' + GAME + ' colours',
-      '', 'ui\\art\\badges', [('itemgenr', None, 'art')],
+    P('badges', 'Item badges (Aug, Rare, Ex, Tmp; and Alt)', 'B', 'drawn',
+      'Blender\'s own UV sphere (no one\'s art), its coat and lights set by ui\\blender_ball.py, rendered by ui\\render_badges.ps1; the game\'s letters drawn again; ' + GAME + ' colours',
+      '', 'ui\\art\\badges, ui\\art\\badge_ball.png', [('itemgenr', None, 'art'), ('itm2genr', None, 'art')],
       design='the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball\'s dark rim'),
     P('slant', "The character creator's slanted line (the name's box to the guide's name)", 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('slant', (0, 0, 32, 30), 'art')], design="anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in"),
@@ -106,13 +110,18 @@ PIECES = [
       design='one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game\'s at that place to compare it with'),
     P('barfill', 'HP/MP/TP bars: the fill, and the track (the game\'s glass, each row smoothed along the bar)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('bars', (0, 0, 64, 8), 'art'), ('bars', (0, 0, 64, 8), 'art', 'bars_track')]),
-    P('barcaps', 'Bar end caps', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 8, 8, 16), 'art')], decision='as is (2026-10-27)'),
-    P('mpbar', 'Party MP bar', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (8, 8, 64, 16), 'art')], decision='as is (2026-10-27)'),
+    P('barcaps', 'Bar end caps', 'A', 'render', METAL + '; ' + GAME + ' cap\'s colours', 'CC BY 4.0', 'ui\\art\\metal_ball.png',
+      [('bars', (0, 8, 8, 16), 'art')], decision='as is (2026-10-27)'),
+    P('mpbar', 'Party MP bar', 'B', 'drawn', 'fitted to ' + GAME + '; its ends the bar caps\' metal ball (' + METAL + ')', 'CC BY 4.0 (its ends)',
+      'code, ui\\art\\metal_ball.png', [('bars', (8, 8, 64, 16), 'art')], decision='as is (2026-10-27)'),
     P('underline', 'Red underline (Config: the chosen setting)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (9, 21, 19, 26), 'art')], decision='as is (2026-10-27)'),
     P('redcorner', 'Target window\'s red corner', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 31, 34, 56), 'art')]),
     P('macrotile', 'Macro palette button tile', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (32, 32, 64, 64), 'art')]),
-    P('scrollbar', 'Scroll bar: ball, thumb ends, and the track (the game\'s glass, each column smoothed along it)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
-      [('scroll', (48, 0, 56, 8), 'art'), ('scroll', (48, 8, 56, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art', 'scroll_track')], decision='as is (2026-10-27)'),
+    P('scrollball', 'Scroll bar ball', 'A', 'render', METAL + '; ' + GAME + ' ball\'s colours', 'CC BY 4.0', 'ui\\art\\metal_ball.png',
+      [('scroll', (48, 0, 56, 8), 'art')], decision='as is (2026-10-27, decided with the scroll bar)'),
+    P('scrollbar', 'Scroll bar: thumb, its ends, and the track (the game\'s glass, each column smoothed along it)', 'B', 'drawn',
+      'fitted to ' + GAME + '; the thumb\'s ends the bar caps\' metal ball (' + METAL + ')', 'CC BY 4.0 (the thumb\'s ends)', 'code, ui\\art\\metal_ball.png',
+      [('scroll', (48, 8, 56, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art', 'scroll_track')], decision='as is (2026-10-27)'),
     P('compassring', 'Compass ring', 'C', 'enlarged', GAME + ', smoothed and sharpened by ordinary filters', '', 'no', [('compassring', None, 'art')], decision='as is (2026-10-27)'),
     P('compassdot', 'Compass dot', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('compassdot', None, 'art')], decision='as is (2026-10-27)'),
     P('compassletters', 'Compass letters (N E S W)', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('compass', None, 'place:16')]),
@@ -120,13 +129,21 @@ PIECES = [
       [('icons128', (80, 48, 96, 64), 'place')], decision='as is (2026-10-27)'),
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
-    P('icons', 'The rest of the icon sheets (nation crests, GM sign, mentor leaf, ...)', 'C', 'enlarged', GAME, '', 'no',
+    P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
+      'the player\'s own copy of fuzzyren\'s "FFXI - Vana\'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\\crests.py; '
+      'without them the game\'s own crest', 'the artist\'s (never shipped: the player supplies it)', 'no', [(n, None, 'art') for n, _ in CRESTS]),
+    P('keyboard', 'The software keyboard\'s letters, accented letters and symbols (the text-input sheet)', 'A', 'font',
+      'Nimbus Sans L Bold (URW), as the title screen\'s button letters', 'installed font', 'no'),
+    P('keyboardmarks', 'The software keyboard\'s arrows and lone accents', 'C', 'enlarged', GAME + ', sharpened', '', 'no'),
+    P('conquestballs', 'The conquest map\'s region balls (a grey and a tan one on the small icon sheet)', 'A', 'sphere',
+      '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png'),
+    P('icons', 'The rest of the icon sheets (the small nation crests, the mentor leaf, ...)', 'C', 'enlarged', GAME, '', 'no',
       [('icons128', None, 'art'), ('icons256', None, 'art')]),
     P('resthud', 'The rest of each HUD sheet (the gil coin, the kana sheet, ...)', 'C', 'enlarged', GAME, '', 'no'),
 ]
 
 # Every font the build renders from: who made it, what it draws, its licence, how to get it, and a free alternative
-# for anyone building hdui without it (the alternatives are suggestions, not yet built with or checked against the
+# for anyone building xihdui without it (the alternatives are suggestions, not yet built with or checked against the
 # game: build with one by pointing its path in fonts\build_all.ps1 at it, then run the native-size check). None is
 # shipped: the build reads each from your installed fonts.
 def F(font, maker, used, licence, get, alternative):
@@ -164,3 +181,37 @@ FONTS = [
       'Rockwell Bold Italic (the window titles\' font) when Georgia is missing; without either, the game\'s GM sign '
       '(the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
 ]
+
+# Every picture in the repo that the build or a release uses, by path (globs): who made it, its licence, and the
+# pieces above it is used in. tools\assetaudit.py stops a release when a file in ui\art or ui\prompts is not here.
+def ART_(path, made, licence, pieces):
+    return dict(path=path, made=made, licence=licence, pieces=pieces)
+
+ART = [
+    ART_('ui/art/sphere.png', '"Green Sphere 2 PNG" by clipartcotttage (DeviantArt, 2014)', 'CC BY 3.0', ['dayballs', 'mapballs', 'conquestballs']),
+    ART_('ui/art/metal_ball.png', '"Metal ball" by sannas66 (Sketchfab), rendered in Blender by ui\\blender_ball.py', 'CC BY 4.0',
+         ['barcaps', 'mpbar', 'scrollball', 'scrollbar']),
+    ART_('ui/art/badge_ball.png', 'Blender\'s own UV sphere (no one\'s art) rendered by ui\\blender_ball.py', 'MIT (xihdui\'s own)', ['badges']),
+    ART_('ui/art/badges/*.png', 'Blender\'s own UV sphere with the game\'s badge letters drawn again, rendered by ui\\render_badges.ps1',
+         'MIT (xihdui\'s own; the letters\' shapes after Square Enix\'s)', ['badges']),
+    ART_('ui/art/token.png', 'made by ui\\securetoken.py from two product pictures on Square Enix\'s support site', 'Square Enix\'s', ['token']),
+    ART_('ui/art/playonline.png', 'a larger copy of Square Enix\'s PlayOnline logo, its trademark sign left out', 'Square Enix\'s', ['playonline']),
+    ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
+]
+
+# How each piece with no native-size check is judged instead (ASSETS.md's Match column; tools\assetaudit.py stops on
+# a piece with neither)
+FIT = 'fitted: each letter\'s width, height and place to the game\'s cell (fonts\\fit_glyphs.py, fit_small.py), never its weight'
+SCREEN = 'on screen only, no score of its own'
+JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'underscore': FIT,
+          'keyboard': 'with the title screen\'s button letters, the same letters (their check: titlelabels)',
+          'prompts': SCREEN + ' (Kenney\'s shapes, sized to the menu font)', 'ellipsis': SCREEN, 'slash': SCREEN,
+          'helpline': SCREEN + ' (the big font\'s letters are checked: bigfont)', 'signs_ci': SCREEN, 'signs_m2': SCREEN,
+          'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
+          'keyboardmarks': 'enlarged only: nothing drawn to judge'}
+
+# Textures the build replaces that no check above names, and why (tools\assetaudit.py stops on any other).
+UNCHECKED = {
+    'wordtool': 'the title screen\'s label sheet at half size (checked as titlelabels), with the triangles (checked on icons256)',
+    'netarrow': 'one whole arrow drawn in a free corner of the sheet: nothing of the game\'s at that place to compare it with',
+}

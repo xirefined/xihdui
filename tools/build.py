@@ -49,20 +49,54 @@ def need_libraries():
 def is_game(d):
     return d and os.path.exists(os.path.join(d, 'SquareEnix', 'FINAL FANTASY XI', 'ROM', '119', '51.DAT'))
 
-def find_game(given, addon):
-    """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui); else local.ps1
-    beside the repo's README ($game = '...'); else ask"""
-    if given: return given
-    if addon:
-        g = os.path.abspath(os.path.join(addon, '..', '..', '..'))
+def game_folder(p):
+    """the game folder a path leads to: itself, or (the path further in, SquareEnix or FINAL FANTASY XI) one above"""
+    p = os.path.abspath(p) if p else None
+    for _ in range(3):
+        if is_game(p): return p
+        p = os.path.dirname(p) if p else None
+    return None
+
+def registry_games():
+    """the folders PlayOnline's installers and the game's updates write down (a 32-bit program's part of the registry)"""
+    try: import winreg
+    except ImportError: return                      # (not Windows' Python)
+    for region in ('PlayOnlineUS', 'PlayOnlineEU', 'PlayOnline'):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, f'SOFTWARE\\{region}\\InstallFolder', 0,
+                                winreg.KEY_READ | winreg.KEY_WOW64_32KEY) as k:
+                yield str(winreg.QueryValueEx(k, '0001')[0])
+        except OSError: pass
+
+def find_game(given, addon, work):
+    """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui, or
+    <game>\\addons\\xihdui as HorizonXI's); else local.ps1 beside the repo's README ($game = '...'); else the answer
+    given before (<work>\\game.txt); else the registry's; else ask, and keep the answer"""
+    if given: return game_folder(given) or given
+    for up in ((os.path.join('..', '..', '..'), os.path.join('..', '..')) if addon else ()):
+        g = os.path.abspath(os.path.join(addon, up))
         if is_game(g): return g
     lp = os.path.join(root, 'local.ps1')
     if os.path.exists(lp):
         m = re.search(r"\$game\s*=\s*'([^']+)'", open(lp, encoding='utf-8-sig').read())
         if m: return m.group(1)
+    kept = os.path.join(work, 'game.txt')
+    if os.path.exists(kept):
+        g = game_folder(open(kept, encoding='utf-8').read().strip())
+        if g: return g
+    for p in registry_games():
+        g = game_folder(p)
+        if g: return g
     if sys.stdin.isatty():
-        return input('Where is the game? (the folder with SquareEnix and ashita in it): ').strip().strip('"')
-    return 'C:\\Games\\FFXI'
+        try: g = input('Where is the game? (the folder with SquareEnix in it): ').strip().strip('"')
+        except EOFError: g = ''
+        if game_folder(g):
+            os.makedirs(work, exist_ok=True)
+            open(kept, 'w', encoding='utf-8').write(game_folder(g))
+            return game_folder(g)
+        if g: return g
+    raise SystemExit('the game was not found (not beside this folder, nor where PlayOnline says it is): run build.cmd '
+                     'in a window and answer it, or: build.cmd --game "<the folder with SquareEnix in it>"')
 
 # --- the fonts -------------------------------------------------------------------------------------------------------
 ABSENT = set()   # roles with neither their font nor its alternative on this PC
@@ -162,7 +196,9 @@ class Build:
         """runs several of the scripts at once (each one core's work, none needing another's output), then prints each
         one's lines as py does, in the order given"""
         t0 = time.time()
-        procs = [(args, subprocess.Popen([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=s.env, stdout=subprocess.PIPE,
+        # (the workers shared between them, each worker one thread: together no more than lowprio.jobs())
+        env = dict(s.env, XIHDUI_JOBS=str(max(1, lowprio.jobs() // len(calls))), OPENBLAS_NUM_THREADS='1')
+        procs = [(args, subprocess.Popen([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=env, stdout=subprocess.PIPE,
                                          stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')) for args in calls]
         from concurrent.futures import ThreadPoolExecutor   # (each one's pipes read at once: one full pipe would stall it)
         with ThreadPoolExecutor(len(procs)) as ex:
@@ -193,9 +229,9 @@ class Build:
 
 def run(a):
     addon = os.path.abspath(a.install) if a.install else None
-    a.game = find_game(a.game, addon)
-    if not is_game(a.game): raise SystemExit(f'the game is not in {a.game} (no SquareEnix\\FINAL FANTASY XI\\ROM\\119\\51.DAT)')
     a.work = os.path.abspath(a.work)
+    a.game = find_game(a.game, addon, a.work)
+    if not is_game(a.game): raise SystemExit(f'the game is not in {a.game} (no SquareEnix\\FINAL FANTASY XI\\ROM\\119\\51.DAT)')
     os.makedirs(a.work, exist_ok=True)
     extra = [d for d in (os.path.join(addon, 'fonts') if addon else None, os.path.join(a.work, 'extfonts')) if d and os.path.isdir(d)]
     fonts, kinds = choose_fonts(os.path.join(a.work, 'fonts.json'), a.fonts, extra)
@@ -440,6 +476,9 @@ def run(a):
     if pairs and not fresh([w('hdui_textures.bin')], tex_in): py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
     # (the asset check when a picture, a reference or the check itself changed: its scores file is its output)
     chk_in = tex_in + [os.path.join(here, n) for n in ('assetcheck.py', 'asset_registry.py', 'asset_scores.json')]
+    if a.check and pairs:                                  # (every texture replaced is checked, or the registry says why not)
+        py(os.path.join('..', 'tools', 'assetaudit.py'), 'textures',
+           *sorted({os.path.splitext(os.path.basename(f))[0] for f in pair_files[0::2]}), quiet=False)
     if a.check and pairs and not fresh([w('assetcheck', 'scores.json')], chk_in):
         # every piece checked against the game's at the game's size (docs\ASSET_RULES.md)
         try: py(os.path.join('..', 'tools', 'assetcheck.py'), w('ref'), w('ui'), w('assetcheck'), quiet=False)
@@ -488,8 +527,9 @@ if __name__ == '__main__':
     result = 'ok'
     try:
         need_libraries()
-        global fontroles, game_refs
-        import fontroles, game_refs
+        global fontroles, game_refs, lowprio
+        import fontroles, game_refs, lowprio
+        lowprio.lower()
         run(a)
     except KeyboardInterrupt: result = 'stopped'
     except SystemExit as e:

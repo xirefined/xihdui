@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.14.36 (2026-11-23)
+
+- Asset records completed: the metal ball (sannas66, CC BY 4.0) credited in every piece it is in (the bar caps and
+  the scroll bar's ball, now tier A; the party MP bar's and the scroll thumb's ends), and the green sphere
+  (clipartcotttage, CC BY 3.0) in the conquest map's balls; the item badges' balls (Blender's own sphere) recorded
+  and rated B, not A; the nameplate icons that are only enlarged rated C; the nations' crests (from the player's own
+  copy of fuzzyren's flags), the software keyboard and Georgia Bold Italic (the GM sign) recorded; the Alt badge sheet
+  and the crests checked against the game's (94.2; 85.3-97.1).
+- ASSETS.md: every piece shipped in the release listed with its licence; a "how it is made" row for each newer
+  piece; a piece with no score says how it is judged; tier A renamed "from a human-made source"; "hdui" now xihdui.
+- tools\assetaudit.py: a release (tools\release.sh) and `build.py --check` stop when a picture in the repo, a texture
+  replaced or a font is not recorded, or ASSETS.md's tables are out of step with the registry.
+- `build.cmd` finds the game where PlayOnline says it is, and beside the addon in HorizonXI's layout; a folder it had
+  to ask for is remembered.
+- Building the HD files (`build.cmd`, `/xh build`) runs below normal priority and leaves two CPU threads free: it took
+  every thread twice over for the letter fits and could hold the game up for seconds.
+- The bundled Python, numpy and Pillow are checked against their sha256 when a release is made. What the docs said of
+  the bundle, of the free fonts and of Wine corrected to what was tested.
+
 ## 0.14.35 (2026-11-23)
 
 - The bars' end caps, the party MP bar's ends and the scroll bars' ball and thumb ends in the game's own colours, green

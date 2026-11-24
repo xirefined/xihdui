@@ -4,7 +4,7 @@ usage: asset_table.py <ASSETS.md> <scores.json> [version]"""
 import json, os, sys, datetime
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-from asset_registry import PIECES, PASS, FONTS
+from asset_registry import PIECES, PASS, FONTS, JUDGED
 
 ORDER = 'SABCDF'
 START, END = '<!-- tier table: written by tools\\asset_table.py -->', '<!-- end of tier table -->'
@@ -19,7 +19,7 @@ def table(scores, version):
     out.append('')
     out.append('Match: the native-size check (`tools\\assetcheck.py`), 100 the game\'s own picture; the pass mark is %d. '
                'A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their '
-               'weight. Scores from %s%s.' % (PASS, datetime.date.today().isoformat(), ', hdui ' + version if version else ''))
+               'weight. Scores from %s%s.' % (PASS, datetime.date.today().isoformat(), ', xihdui ' + version if version else ''))
     out.append('')
     out.append('| Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |')
     out.append('|---|---|---|---|---|---|---|---|')
@@ -34,7 +34,7 @@ def table(scores, version):
                 for s in sc:
                     if s['score'] < PASS: flagged.append((p, s))
             else:
-                match = 'n/a' if not p['check'] else 'not checked'
+                match = JUDGED.get(p['id'], 'not checked') if not p['check'] else 'not checked'
             notes = []
             if p['design']: notes.append('on purpose: ' + p['design'])
             if p['decision']: notes.append('decided: ' + p['decision'])
@@ -42,8 +42,7 @@ def table(scores, version):
             out.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (t, cell(p['piece']), p['made'], cell(p['sources']), p['licence'] or '',
                                                                 p['repo'], match, cell('; '.join(notes))))
     out.append('')
-    out.append('"n/a": not one of the game\'s textures (hdui draws it itself, or its letters are checked by the fitting tools '
-               'in `fonts\\`). "code": made by hdui\'s code alone, nothing else needed.')
+    out.append('A piece with no score says how it is judged instead. "code": made by xihdui\'s code alone, nothing else needed.')
     out.append('')
     out.append('### Under the pass mark')
     out.append('')

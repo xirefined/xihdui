@@ -21,6 +21,7 @@
 set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/addon/xihdui.lua")"
+python3 "$here/tools/assetaudit.py" art docs      # (every picture shipped recorded, ASSETS.md in step: else no zip)
 bash "$here/dll/build.sh" "$ver"
 [ -f "$here/build/python/python.exe" ] || { echo "no build/python: run python tools/pybundle.py (on Windows) first"; exit 1; }
 mkdir -p "$here/build/release"

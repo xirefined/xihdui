@@ -7,7 +7,8 @@ For each part you can choose:
 
 - **The font xihdui is made with.** Some are commercial: Helvetica Condensed, Rockwell, FOT-Rodin, Monotype Corsiva,
   MistralMN.
-- **A free alternative** that looks close. Every part has one but one.
+- **A free alternative** that looks close. Two parts have none: the character list's information (MistralMN), and the
+  GM sign (Georgia Bold Italic comes with Windows, Rockwell with Microsoft Office).
 - **Another font of yours.** Not tested, so it may look off.
 - **None.** That part keeps the game's own letters.
 
