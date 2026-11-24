@@ -1467,9 +1467,16 @@ static void draw_quad(IDirect3DDevice8 *d, float x0, float y0, float x1, float y
 static void draw_icon(IDirect3DDevice8 *d, IDirect3DBaseTexture8 *tex, DWORD aref, const vtx_t *q, float dx, int nudged) {
     DWORD cur = rs(d, D3DRS_ALPHAREF);
     if (cur != aref) ORIG(SetRS_t, V_SETRS)(d, D3DRS_ALPHAREF, aref);
-    ORIG(SetTex_t, V_SETTEX)(d, 0, tex);
+    /* (in the scene, beside a name: its HD picture, smoothly filtered; a sheet of letters is not one) */
+    IDirect3DBaseTexture8 *hd = g_on_swap && g_hdart && !g_canvas_pass ? replacement(tex) : NULL;
+    if (hd && g_repl_idx >= 0 && g_repl[g_repl_idx].text >= 0) hd = NULL;
+    static const D3DTEXTURESTAGESTATETYPE ft[3] = { D3DTSS_MINFILTER, D3DTSS_MAGFILTER, D3DTSS_MIPFILTER };
+    DWORD was[3] = { 0 };
+    if (hd) for (int i = 0; i < 3; i++) { was[i] = tss(d, ft[i]); ORIG(SetTSS_t, V_SETTSS)(d, 0, ft[i], D3DTEXF_LINEAR); }
+    ORIG(SetTex_t, V_SETTEX)(d, 0, hd ? hd : tex);
     if (nudged) draw_quad(d, q[0].x + dx, q[0].y, q[1].x + dx, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q);
     else ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, q, sizeof(vtx_t));
+    if (hd) for (int i = 0; i < 3; i++) ORIG(SetTSS_t, V_SETTSS)(d, 0, ft[i], was[i]);
     if (cur != aref) ORIG(SetRS_t, V_SETRS)(d, D3DRS_ALPHAREF, cur);
 }
 
