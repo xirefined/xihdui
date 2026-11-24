@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.6 (2026-11-24)
+
+- `/xh report` lists the addons loaded (it said "?"), and a Windows name or a folder with a space in it is taken out
+  whole (the part after the space was left).
+- The resolution changed (or alt-tab) right after the UI scale: the game's device could refuse to come back.
+- The "Next start" slider has the same range as the live one; a boot file without an [ffxi.registry] section gets one.
+
 ## 0.16.5 (2026-11-24)
 
 - General, Ashita windows: it said imguiscale was not loaded when it was. `/xh status` says which.

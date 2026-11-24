@@ -22,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.16.5';
+addon.version   = '0.16.6';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -181,7 +181,7 @@ end
 
 -- The UI scale (the settings window's General page): the game lays its menus out at Ashita's menu resolution (its boot
 -- file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over the menus'. The game
--- takes it once, as it starts: a new one is written to the boot file for the next start (it cannot change while it runs).
+-- takes it once, as it starts; uiscale.c changes it as the game runs, and it is written to the boot file for the next start.
 local user32 = nil;
 local function window_size()
     if (user32 == nil) then local ok, u = pcall(ffi.load, 'user32'); user32 = ok and u or false; end
@@ -334,6 +334,9 @@ local function uiscale_save(scale)
             if (k ~= nil) then line = ('%s%s = %d'):fmt(pre, k, k == '0037' and mw or mh); done[k] = true; end
         end
         out[#out + 1] = line .. nl;
+    end
+    if (not done['0037'] and not done['0038'] and sec ~= 'ffxi.registry') then   -- (no such section in the file: added)
+        out[#out + 1] = '\r\n[ffxi.registry]\r\n'; sec = 'ffxi.registry';
     end
     if (sec == 'ffxi.registry') then   -- (the section last in the file)
         for k, v in pairs({ ['0037'] = mw, ['0038'] = mh }) do if (not done[k]) then out[#out + 1] = ('\r\n%s = %d\r\n'):fmt(k, v); done[k] = true; end end

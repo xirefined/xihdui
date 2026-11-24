@@ -698,6 +698,7 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     PASS(Reset_t, Reset, self, pp);
     if (!g_active) return ORIG(Reset_t, Reset, self, pp);
     hdui_before_reset();
+    uiscale_flush();                    /* (a canvas a UI scale change left: D3D8 refuses Reset while one is there) */
     unbind_ours(self, 0);
     drop_shadow();
     forget_canvas(); g_cw = g_ch = 0;   /* before Reset: it is the game's to release */
