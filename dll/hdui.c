@@ -4768,6 +4768,7 @@ static int mod_version(HMODULE m, int v[3]) {
     return sscanf(n, "hdui-%d.%d.%d", &v[0], &v[1], &v[2]) == 3 || sscanf(n, "HDUI-%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
 }
 static int g_older_refused;                      /* an older copy loaded later tried to turn this one off (times) */
+static char g_older_path[MAX_PATH];              /* and which: its DLL */
 /* An older copy loaded after this one (the old hdui addon, loaded beside xihdui) turns every other copy off as it
  * installs: this one would go off and the old one draw. Asked off by an older copy, this one stays on and turns that
  * one off instead. */
@@ -4782,11 +4783,13 @@ static int refuse_older(void *ret) {
     if (!older) return 0;
     void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(caller, "hdui_active");
     if (act) act(0);
+    if (!GetModuleFileNameA(caller, g_older_path, sizeof g_older_path)) g_older_path[0] = 0;
     g_older_refused++;
     return 1;
 }
 /* times an older copy, loaded later, was turned off for trying to turn this one off (the addon says so) */
 EXPORT int hdui_older_refused(void) { return g_older_refused; }
+EXPORT const char *hdui_older_path(void) { return g_older_path; }
 
 /* hdui on (1) or doing nothing (0: every hook straight through, the canvas off, the game's own texture back on stage
  * 0: the game as if hdui were not loaded). Called between frames (from the addon). */

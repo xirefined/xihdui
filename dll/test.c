@@ -849,6 +849,8 @@ int main(int argc, char **argv) {
             int r0 = refused ? refused() : -1;
             CHECK(install3(dev, argv[2], argv[3]) == 0, "the older copy installed over it");
             CHECK(refused && refused() == r0 + 1, "this copy refused to be turned off by it (%d)", refused ? refused() - r0 : -1);
+            const char *(*which)(void) = (void *)GetProcAddress(m, "hdui_older_path");
+            CHECK(which && strstr(which(), "hdui-0.0.1.dll"), "and says which it was (%s)", which ? which() : "-");
             double a0[24], a1[24]; stats(a0);
             IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
             IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);

@@ -140,4 +140,16 @@ t.case('settings greyed out when they cannot take effect', function ()
     core.reset_values()
 end)
 
+t.case('another copy switched off: named by its folder and version, with what to type', function ()
+    local s = core.other_copy([[F:\Ashita\addons\xihdui\xihdui-0.16.10.dll]], 'xihduitest', '0.16.94')
+    t.ok(s:find('xihduitest 0.16.94 is newer, so xihdui 0.16.10 was switched off', 1, true), s)
+    t.ok(s:find('/addon unload xihdui;', 1, true) and s:find('/addon unload xihduitest and then /addon reload xihdui.', 1, true), s)
+    s = core.other_copy([[C:/a/addons/hdui/hdui-0.12.3.dll]], 'xihdui', '0.16.10')
+    t.ok(s:find('the old hdui addon (0.12.3)', 1, true) and s:find('/addon unload hdui', 1, true), s)
+    for _, p in ipairs({ '', [[C:\a\xihdui\xihdui-0.1.2.dll]], [[C:\odd.dll]] }) do
+        s = core.other_copy(p, 'xihdui', '0.16.10')
+        t.ok(not s:find('/addon unload', 1, true) and s:find('older copy', 1, true), s)
+    end
+end)
+
 t.done()
