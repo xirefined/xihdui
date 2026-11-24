@@ -305,13 +305,15 @@ def run(a):
                           names, dmg, small, rock, labfont, infofont, fj] + lib + ([w('macro_font.json')] if macro else [])
     if not fresh([w('hdui_glyphs.bin')], atlas_in):
         # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
-        # information; 7, the macro book's and palette's buttons (each needs the one before: they are numbered)
+        # information; 7, the macro book's and palette's buttons and the software keyboard (numbered: one not made, the
+        # information's without its font, leaves its number empty)
         args = ['--set', w('glyphs.json'), w('glyph_fit.json'), names, '19', 'names', '--set', w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'), dmg, '35', 'none',
                 '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'game', '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'natural']
         if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94']
         if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
-        if info: args += ['--titles', w('macro_font.json') if macro else w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
+        elif macro: args += ['--no-titles']
+        if info or macro: args += ['--titles', w('macro_font.json') if macro else w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         py('make_glyph_atlas.py', w('hdui_glyphs.bin'), w('glyph_atlas_preview.png'), *args)
         py('preview_names.py', dat, w('hdui_glyphs.json'), w('hdui_glyphs.bin'), w('names_preview.png'), 'sqex', '1.5', '3')
     # 4. HD replacements for the game's textures (hdui_textures.bin), each from its texture in ref\
@@ -365,7 +367,7 @@ def run(a):
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
         pairs += ['text5:' + ref('titlelabels'), U('titlelabels')]
-        if info and hasref('wordtool'): pairs += ['text7:' + ref('wordtool'), U('titlelabels')]
+        if macro: pairs += ['text7:' + ref('wordtool'), U('titlelabels')]
         if info:                                                         # the character list's information (set 6)
             mk([U('charinfo')], 'charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
             pairs += ['text6:' + ref('charinfo'), U('charinfo')]

@@ -30,6 +30,7 @@ for i, a in enumerate(sys.argv):
     if a == '--small': SMALLS.append(sys.argv[i + 1:i + 5])       # <small_font.json> <51.DAT> <font> <game|natural>
     # --titles <title_font.json> <51.DAT> <font>: the window title letters, the set after the small font's
     if a == '--titles': SMALLS.append(sys.argv[i + 1:i + 4] + ['natural', True])
+    if a == '--no-titles': SMALLS.append(None)                     # (a set not made: the ones after it keep their numbers)
 R = 6                       # atlas pixels per game texel
 SS = 4                      # supersampling for the fill
 # small-font cells the game uses inside names (found in a frame log, and in a capture's text.txt): period, comma,
@@ -345,7 +346,7 @@ for n, s in enumerate(SETS):
 if SMALLS:
     items += build_punct(0, SETS[0][2], SETS[0][3], SETS[0][1])
     for n, s in enumerate(SMALLS):
-        items += build_small(len(SETS) + n, *s)
+        if s: items += build_small(len(SETS) + n, *s)
 
 # (glyphs added since a release packed last, so every other glyph keeps its slot: a slot moved samples its neighbours
 # a little differently, and the replay gate sees the whole set change)

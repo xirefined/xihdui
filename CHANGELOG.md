@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.37 (2026-11-23)
+
+- The software keyboard, the macro book's and the macro palette's letters in HD without MistralMN (the character
+  list's font, which few have): their glyph set was left out along with that font's, and the game's letters showed,
+  blocky. Found by a build with only the free fonts; the release test checks for it.
+
 ## 0.14.36 (2026-11-23)
 
 - Asset records completed: the metal ball (sannas66, CC BY 4.0) credited in every piece it is in (the bar caps and

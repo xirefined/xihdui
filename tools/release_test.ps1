@@ -42,6 +42,7 @@ check ((Get-Content "$addon\hdui_build_done.txt" -ErrorAction SilentlyContinue) 
 foreach ($f in 'hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_help.bin', 'hdui_harvest.txt', 'hdui_build.txt') {
     check (Test-Path "$addon\$f") "$f made"
 }
+check (Test-Path "$addon\build\ui\wordtool.png") 'the software keyboard''s sheet (left out until 0.14.37 without the character list''s font)'
 check ((Get-Content "$addon\hdui_build.txt" -TotalCount 1) -eq "version $ver") "hdui_build.txt says $ver"
 # 3. the native tests on what it made (the release's own DLL)
 $dll = Join-Path $root 'dll'
