@@ -1242,6 +1242,8 @@ static float pill_right(float x, float bl) {
  * window titles' letters; a word on a tab takes the labels' spacing, from where the game starts it (a title keeps the
  * game's width). The last such words (a tab's number, drawn as a picture, moves with its word's end): */
 #define NTAB 32
+#define TAB_CLOSE 0.8f
+#define TAB_OUTLINE 0.15f                   /* the titles' dark outline, on a tab: hardly there (whole, it was a haze round the letters: the words are taken off the tab) */
 static float g_tab[2][NTAB][3]; static int g_ntab[2]; static unsigned g_tab_frame[2] = { ~0u, ~0u };
 static struct { unsigned frame; float base, game_r, our_r; } g_tabword[NTAB]; static unsigned g_ntabword;
 static void note_tab(const vtx_t *q) {
@@ -1249,17 +1251,18 @@ static void note_tab(const vtx_t *q) {
     if (g_tab_frame[k] != g_frame) { g_tab_frame[k] = g_frame; g_ntab[k] = 0; }
     if (g_ntab[k] < NTAB) { float *p = g_tab[k][g_ntab[k]++]; p[0] = q[0].x; p[1] = q[0].y; p[2] = q[2].y; }
 }
-static int tab_at(float x, float bl) {
+static int tab_near(float x, float bl, float reach) {   /* reach: how far from a tab's left, in its heights */
     for (int f = 0; f < 2; f++) {
         int k = (g_frame - f) & 1;
         if (g_tab_frame[k] != g_frame - f) continue;
         for (int i = 0; i < g_ntab[k]; i++) {
             const float *p = g_tab[k][i], h = p[2] - p[1];
-            if (x >= p[0] - 1 && x <= p[0] + 2 * h && bl >= p[1] && bl <= p[2] + 2) return 1;
+            if (x >= p[0] - 1 && x <= p[0] + reach * h && bl >= p[1] && bl <= p[2] + 2) return 1;
         }
     }
     return 0;
 }
+static int tab_at(float x, float bl) { return tab_near(x, bl, 2); }
 /* a menu run's letters are s (spaces aside) */
 static int run_says(int n, const char *s) {
     for (int i = 0; i < n; i++, s++) if (!*s || g_run[i].g < 0 || g_gl[g_run[i].g].cp != (unsigned char)*s) return 0;
@@ -1864,10 +1867,11 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             /* a window title: the whole word as the font sets it (its advances and kerning), centred on the game's */
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             int tab = !g_retitled && !g_sqex[STYLE_LABEL] && tab_at(gl, base);
-            if (tab && j - i > 1) {                       /* on a chat tab: the labels' spacing, never wider than the game's (the next tab cuts it) */
-                float sx = (g_run[i].v[1].x - g_run[i].v[0].x) / rr[2], tr = g_tracking[STYLE_LABEL] * 0.5f * sx;
+            if (tab && j - i > 1) {                       /* on a chat tab: the labels' spacing, from a texel of which TAB_CLOSE is taken (the
+                                                           * font's own sets a word that much looser than the game's); up to a fifth wider than the game's */
+                float sx = (g_run[i].v[1].x - g_run[i].v[0].x) / rr[2], tr = (g_tracking[STYLE_LABEL] * 0.5f - TAB_CLOSE) * sx;
                 float w0 = rel[j - 1] + G0->ox * k * es[i] + (G1->is[2] - G1->ox) * k * es[j - 1];
-                float most = ((gr - gl) - w0) / (j - i - 1);
+                float most = ((gr - gl) * 1.2f - w0) / (j - i - 1);
                 if (tr > most) tr = most;
                 for (int m = i; m < j; m++) rel[m] += tr * (m - i);
             }
@@ -2778,6 +2782,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
          * 49): drawn sharp, its fill alone (its dark outline, that faint, only smeared it). */
         DWORD a0 = g_run[0].v[0].c >> 24;
         int small = g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL;
+        int on_tab = g_canvas_pass && small && g_gl[g_run[ref].g].set == SET_TITLE && tab_at(ink_left(&g_run[0]), g_run[ref].bl);
         int soft = g_canvas_pass && a0 < 0x40 && small, passes = soft ? 9 : 1;
         int faint = g_canvas_pass && a0 >= 0x40 && a0 < 0x60 && small;
         /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
@@ -2813,6 +2818,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     vtx_t src = e->v[0];
                     if (soft) src.c = (src.c & 0xffffff) | ((a0 / 10) << 24);   /* together, lighter than the game's */
                     if (sh) src.c = 0x00808080 | ((0x31 / 10) << 24);
+                    if (on_tab && !layer) src.c = (src.c & 0xffffff) | ((DWORD)(a0 * TAB_OUTLINE) << 24);
                     add_quad(&g_batch, x0, y0, x0 + sl[2] * k * es[i], y0 + sl[3] * k * ey[i],
                              sl[0] / g_aw, sl[1] / g_ah, (sl[0] + sl[2]) / g_aw, (sl[1] + sl[3]) / g_ah, &src);
                     if (layer && p == passes - 1) g_stats_glyphs++;
@@ -3581,7 +3587,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     }
     /* a chat tab's number ("Window 1"), a picture on the titles' sheet: as far from its word's end as the game's */
     vtx_t tabnum[4];
-    if (g_canvas_pass && g_text_set == SET_TITLE && !g_sqex[STYLE_LABEL] && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+    if (g_canvas_pass && g_text_set == SET_TITLE && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         if (fabsf(q[0].v * 256 - 101) < 0.1f && fabsf((q[2].v - q[0].v) * 256 - 9) < 0.1f) {
             for (int i = 0; i < NTAB; i++) {
@@ -3591,6 +3597,30 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                 memcpy(tabnum, q, sizeof tabnum);
                 for (int v = 0; v < 4; v++) tabnum[v].x += g_tabword[i].our_r - g_tabword[i].game_r;
                 data = tabnum; break;
+            }
+            /* and without its outline: outline and fill are one picture, so its brightness is taken as its alpha (a dot
+             * product's result goes to all four channels): raised by 0.2 first, then 1.2 x (2c - 1): white (0.93) 1, the
+             * outline (0.06) 0, halfway between still half */
+            q = data;
+            if (tab_near(q[0].x, q[2].y, 5.4f)) {
+                FLUSH(self);
+                static const D3DTEXTURESTAGESTATETYPE T[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2 };
+                static const DWORD S[4][6] = {
+                    { D3DTOP_ADDSIGNED, D3DTA_TEXTURE, D3DTA_TFACTOR, D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_TFACTOR },
+                    { D3DTOP_DOTPRODUCT3, D3DTA_CURRENT, D3DTA_TFACTOR, D3DTOP_SELECTARG1, D3DTA_CURRENT, D3DTA_TFACTOR },
+                    { D3DTOP_MODULATE2X, D3DTA_CURRENT, D3DTA_DIFFUSE, D3DTOP_MODULATE, D3DTA_CURRENT, D3DTA_DIFFUSE },
+                    { D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT, D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT } };
+                DWORD was[4][6], tf = rs(self, D3DRS_TEXTUREFACTOR);
+                struct saved st = before_draw(self);
+                g_own++;
+                for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) { IDirect3DDevice8_GetTextureStageState(self, s, T[i], &was[s][i]); ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], S[s][i]); }
+                IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, 0xffb3b3b3);
+                HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, q, stride);
+                for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], was[s][i]);
+                IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, tf);
+                g_own--;
+                after_draw(self, st);
+                return hr;
             }
         }
     }
