@@ -1,0 +1,1 @@
+- For contributors: `tools\suite.py` keeps the files the five addons share the same.
