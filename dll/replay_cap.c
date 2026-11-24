@@ -3,6 +3,7 @@
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * screen=<width> (the capture on a screen that wide, 16:9: the menus' layout as captured, as for a player there with the matching UI scale),
  * clock=<ms> (each frame that many ms after the last, whatever the PC's time: the Help line's scroll at the game's frame rate),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size, iconsize and dmgsize (numbers),
  * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
@@ -25,6 +26,7 @@
 #include <string.h>
 
 static int BW = 3840, BH = 2160;                 /* (the capture's own width, 16:9, when it says another) */
+static float g_sc = 1;                           /* screen=<width>: that wide instead, what the game drew straight to the screen scaled to it */
 #define MAXTEX 512
 
 static struct { char id[24]; IDirect3DTexture8 *t; } g_tex[MAXTEX];
@@ -153,6 +155,9 @@ int main(int argc, char **argv) {
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
     char *text = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
     { const char *bw = strstr(text, "back buffer "); UINT n = bw ? (UINT)atoi(bw + 12) : 0; if (n >= 640 && n <= 8192) { BW = (int)n; BH = (int)n * 9 / 16; } }
+    int CW = BW;                                     /* (the capture's width) */
+    for (int a = 7; a < argc; a++) if (!strncmp(argv[a], "screen=", 7)) { int n = atoi(argv[a] + 7); if (n >= 640 && n <= 8192) { g_sc = (float)n / CW; BW = n; BH = n * 9 / 16; } }
+    int on_bb = 1;                                   /* the screen is what is drawn to */
     snprintf(g_texdir, sizeof g_texdir, "%s", argv[4]);              /* <capture's folder>\tex */
     { char *sl = strrchr(g_texdir, '\\'), *s2 = strrchr(g_texdir, '/'); if (s2 > sl) sl = s2;   /* (either slash) */
       if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
@@ -342,7 +347,7 @@ int main(int argc, char **argv) {
     }
     for (int pass = 0; pass < 3 + bench && !saved; pass++) {   /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
         if (pass == 2 && !nohdui && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
-        g_ticks = 0;
+        g_ticks = 0; on_bb = 1;
         g_prof_on = pass >= 3;
         IDirect3DDevice8_BeginScene(dev);
         char *p = text;
@@ -377,14 +382,18 @@ int main(int argc, char **argv) {
                            &mm[8], &mm[9], &mm[10], &mm[11], &mm[12], &mm[13], &mm[14], &mm[15]) == 17)
                     TM(IDirect3DDevice8_SetTransform(dev, t, (const D3DMATRIX *)mm));
             } else if (c == 'W') {
-                D3DVIEWPORT8 vp; if (sscanf(p + 2, "%lu %lu %lu %lu %f %f", &vp.X, &vp.Y, &vp.Width, &vp.Height, &vp.MinZ, &vp.MaxZ) == 6) TM(IDirect3DDevice8_SetViewport(dev, &vp));
+                D3DVIEWPORT8 vp; if (sscanf(p + 2, "%lu %lu %lu %lu %f %f", &vp.X, &vp.Y, &vp.Width, &vp.Height, &vp.MinZ, &vp.MaxZ) == 6) {
+                    if (on_bb && g_sc != 1) { vp.X = (DWORD)(vp.X * g_sc + 0.5f); vp.Y = (DWORD)(vp.Y * g_sc + 0.5f); vp.Width = (DWORD)(vp.Width * g_sc + 0.5f); vp.Height = (DWORD)(vp.Height * g_sc + 0.5f); }
+                    TM(IDirect3DDevice8_SetViewport(dev, &vp));
+                }
             } else if (c == 'C') {
                 unsigned long n, fl, col, sten; float z;
                 if (sscanf(p + 2, "%lu %lu %lx %f %lu", &n, &fl, &col, &z, &sten) == 5) TM(IDirect3DDevice8_Clear(dev, 0, NULL, fl, col, z, sten));
             } else if (c == 'G') {
                 unsigned rw, rh; int z;
                 if (sscanf(p + 2, "%u %u %d", &rw, &rh, &z) == 3) {
-                    if (rw >= BW || rw == 0) TM(IDirect3DDevice8_SetRenderTarget(dev, bb, zs));
+                    on_bb = rw >= (unsigned)CW || rw == 0;
+                    if (on_bb) TM(IDirect3DDevice8_SetRenderTarget(dev, bb, zs));
                     else {
                         int r = 0;
                         while (r < nrt && (rts[r].w != rw || rts[r].h != rh)) r++;
@@ -407,6 +416,8 @@ int main(int argc, char **argv) {
                     char *q = p + 2 + used;
                     DWORD *wds = (DWORD *)vbuf;
                     for (unsigned i = 0; i < nv * stride / 4; i++) wds[i] = strtoul(q, &q, 16);
+                    if (on_bb && g_sc != 1 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW)
+                        for (unsigned i = 0; i < nv; i++) { float *v = (float *)(vbuf + i * stride); v[0] = (v[0] + 0.5f) * g_sc - 0.5f; v[1] = (v[1] + 0.5f) * g_sc - 0.5f; }
                     if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) TM(IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride));
                     else if (!nohdui) TM(other());
                 }
