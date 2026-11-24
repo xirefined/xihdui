@@ -235,6 +235,52 @@ t.case('the preset and defaults buttons', function ()
     for _, s in ipairs(core.settings) do t.eq(core.values[s.key], s.default, 'default ' .. s.key) end
 end)
 
+t.case('the UI scale: followed as it is dragged, saved once when let go', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local st = { w = 3840, h = 2160, now = 3.8, next = 3.8, live = true, lo = 1.25, hi = 5.4, file = 'C:\\boot\\xi.ini' }
+    local live, saved, held = {}, {}, false
+    e.uiscale_state = function () return st end
+    e.uiscale_live = function (v) live[#live + 1] = v; st.now = v; return true end
+    e.uiscale_save = function (v) saved[#saved + 1] = v; return 'saved' end
+    local function go(v, hold)
+        local im = fake_imgui(); im.open_tabs['*'] = true; im.IsItemActive = function () return hold end
+        im.clicks['UI scale##uiscale'] = v
+        ui.render(im, e); return im
+    end
+    local im = go(nil, false)
+    t.ok(has(im, 'slider', 'UI scale##uiscale'), 'the live slider'); t.eq(#live, 0); t.eq(#saved, 0, 'nothing saved by drawing it')
+    go(4.02, true); t.same(live, { 4 }, 'in steps of 0.05'); t.eq(#saved, 0, 'not saved while dragged')
+    go(4.01, true); t.eq(#live, 1, 'the same step asked for once')
+    go(4.31, true); t.same(live, { 4, 4.3 })
+    go(nil, false); t.same(saved, { 4.3 }, 'saved when let go'); go(nil, false); t.eq(#saved, 1, 'once')
+    st.start = 3.8
+    local im2 = fake_imgui(); im2.open_tabs['*'] = true; im2.IsItemActive = function () return false end
+    im2.clicks['Undo##uiscale'] = true
+    ui.render(im2, e); t.eq(live[#live], 3.8, 'Undo'); t.eq(saved[#saved], 3.8, 'Undo saved')
+    st.live = false
+    local im3 = go(nil, false)
+    t.ok(has(im3, 'slider', 'Next start##uiscale') and not has(im3, 'slider', 'UI scale##uiscale'), 'where it cannot change live: for the next start')
+end)
+
+t.case('Ashita windows: set once the slider is let go', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local st, sent = { loaded = true, now = 2.5 }, {}
+    e.imgui_state = function () return st end
+    e.imgui_set = function (n) sent[#sent + 1] = n; st.now = n end
+    local function go(v, hold)
+        local im = fake_imgui(); im.open_tabs['*'] = true; im.IsItemActive = function () return hold end
+        im.clicks['Size##imguiscale'] = v
+        ui.render(im, e); return im
+    end
+    go(nil, false); t.eq(#sent, 0, 'nothing set by drawing it')
+    go(1.71, true); go(1.66, true); t.eq(#sent, 0, 'not while dragged')
+    go(nil, false); t.same(sent, { 1.65 }, 'when let go'); go(nil, false); t.eq(#sent, 1, 'once')
+    st.loaded = false
+    t.ok(not has(go(nil, false), 'slider', 'Size##imguiscale'), 'no slider without imguiscale')
+end)
+
 t.case('the damage number preview: the number typed, drawn by the DLL', function ()
     core.reset_values()
     local im, e = fake_imgui(), env(mocklib())

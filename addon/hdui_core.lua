@@ -159,6 +159,9 @@ core.settings = {
       words = function (v) return MODE_WORDS[v] or v; end },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
       apply = apply_size(NAMES), words = size_words },
+    { key = 'iconsize', group = 'Names', label = 'Icon size beside names', default = '1', check = check_size,
+      apply = function (lib, v) lib.hdui_iconsize(tonumber(v)); end,
+      words = function (v) return tonumber(v) == 1 and 'as big as the name makes them' or ('%g times as big beside the name'):format(tonumber(v)); end },
     { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
       apply = apply_spacing(NAMES), words = spacing_words },
     { key = 'top', group = 'Names', label = 'Names near walls', default = '2', check = check_depth,
@@ -263,12 +266,12 @@ core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', shape = 'game', wordspace = 'off', size = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', shape = 'game', wordspace = 'off', size = '1', iconsize = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Distance', 'Network' };
 -- the order the window shows a group's settings in, where it differs from the table's: in Menus, behaviour, then the
 -- look, then spacing
 core.order = {
-    Names = { 'namemode', 'size', 'spacing', 'shape', 'top', 'stars' },
+    Names = { 'namemode', 'size', 'iconsize', 'spacing', 'shape', 'top', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
     Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };

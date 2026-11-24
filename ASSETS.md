@@ -67,7 +67,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model: the bar caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends) | CC BY 4.0 (credited below) |
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
-| The HD security token and the PlayOnline logo (`builder\ui\art\token.png`, `playonline.png`) | Square Enix's (below) |
+| The HD security token, the PlayOnline logo and the title screen's logo (`builder\ui\art\token.png`, `playonline.png`, `logo.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Arvo, Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Heros, Heros Cn, Chorus | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
 
@@ -90,9 +90,10 @@ them to the graphics card. A few exist only in the game's memory (the big font's
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
 in `hdui_harvest.txt`), and the next build uses it.
 
-Two pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
-product pictures on its support site, and a larger copy of the PlayOnline logo. Both are Square Enix's; xihdui is
-free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for either to be
+Three pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
+product pictures on its support site, and a larger copy of the PlayOnline logo, and the
+FINAL FANTASY XI logo from its site (its background cut out, nothing else changed). All are Square Enix's; xihdui is
+free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be
 taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from
 the pictures when they are in `fonts\out\ref`).
 
@@ -140,6 +141,7 @@ Words used in the "made" column:
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
 | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |
+| The title screen's logo | provided | the logo from Square Enix's site, cut out by the project's owner (`ui\art\logo.png`), used as it is: black letters and TM where the game's are white with a registered sign; laid on the game's own by size and place (`ui\logo.py`) |
 | GEO and RUN (on a second sheet) | font | Rockwell Bold; the Japanese option labels around them enlarged |
 | Everything else on the sheet | enlarged | |
 
@@ -224,9 +226,9 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 25, B 28, C 9, D 0, F 0.
+Pieces by tier: S 0, A 26, B 28, C 9, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.15.0.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.0.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -252,6 +254,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 94 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
+| A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
 | A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Nimbus Sans L Bold (URW), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |

@@ -58,7 +58,8 @@ local function note(imgui, t) imgui.PushTextWrapPos(0); imgui.TextDisabled(lit(t
 -- what each setting does (keyed by setting), shown when the pointer rests on it
 local TIPS = {
     active = 'Off: the game as it is without hdui. Your settings are kept for when it is on again.',
-    size = '1: the game\'s size.',
+    size = '1: the game\'s size. The icons beside names follow it.',
+    iconsize = 'The icons beside names, on top of the name\'s size. 1: as big as the name makes them.',
     dmgsize = '1: the game\'s size.',
     netsize = 'The numbers and the arrows together. 1: the game\'s size.',
     namemode = 'A hidden name is not drawn at all.',
@@ -299,10 +300,11 @@ ui.TABS = {
         { title = 'xihdui', keys = { { 'active', 'xihdui on' } } },
         { title = 'Presets', presets = true },
         { title = 'UI scale', info = 'uiscale' },
+        { title = 'Ashita windows', info = 'imgui' },
     } },
     { name = 'Names', note = 'The names over characters, and the numbers that pop up in battle.', sections = {
         { title = 'Which names', keys = { { 'namemode', 'Names shown' } } },
-        { title = 'Names', keys = { { 'size', 'Size' }, { 'spacing', 'Letter spacing' } } },
+        { title = 'Names', keys = { { 'size', 'Size' }, { 'iconsize', 'Icon size' }, { 'spacing', 'Letter spacing' } } },
         { title = 'Near walls', keys = { { 'top', 'Near walls' } } },
         { title = 'Job Mastery', keys = { { 'stars', 'Stars over names' } } },
         { title = 'Damage numbers', keys = { { 'dmgsize', 'Size' }, { 'dmgspacing', 'Letter spacing' } }, preview = true },
@@ -356,11 +358,31 @@ local function draw_presets(imgui, env)
     tip(imgui, 'Every setting back to xihdui\'s default.');
 end
 
--- the UI scale for the next start: a slider (1, the menus at the window's size, up to the menus 640 wide) and a button
--- that writes it to the boot file (env.uiscale_save); the slider starts at what the boot file has
+-- the UI scale: a slider the menus follow as it is dragged (env.uiscale_live), saved to the boot file when let go
+-- (env.uiscale_save). Where it cannot change as the game runs: the scale for the next start, and a button to save it
+local function draw_uiscale_live(imgui, env, st)
+    local c = cell('uiscale_live', st.now);
+    local s = state['uiscale_drag'] or {}; state['uiscale_drag'] = s;
+    if (not s.on) then c[1] = math.floor(st.now * 20 + 0.5) / 20; end   -- (what it is, unless being dragged)
+    if (fslider(imgui, 'UI scale##uiscale', c, st.lo, st.hi, '%.2f')) then
+        c[1] = math.floor(c[1] * 20 + 0.5) / 20;
+        if (c[1] ~= s.last) then s.last = c[1]; env.uiscale_live(c[1]); end
+        s.on = true;
+    end
+    local held = imgui.IsItemActive ~= nil and imgui.IsItemActive() or false;
+    tip(imgui, 'Bigger is bigger menus. They change as you drag, and it is saved when you let go.');
+    if (s.on and not held) then s.on = false; s.last = nil; ui.last = env.uiscale_save(c[1]); end
+    if (st.start ~= nil and math.abs(st.start - st.now) > 0.01) then
+        imgui.SameLine();
+        if (imgui.Button('Undo##uiscale')) then env.uiscale_live(st.start); ui.last = env.uiscale_save(st.start); end
+        tip(imgui, ('Back to %.2f, the scale the game started with this time.'):format(st.start));
+    end
+    if (st.file == nil) then note(imgui, 'Your Ashita boot file could not be found, so the scale is not kept for the next start.'); end
+end
 local function draw_uiscale(imgui, env)
     local st = env.uiscale_state and env.uiscale_state();
     if (st == nil) then return; end
+    if (st.live) then draw_uiscale_live(imgui, env, st); return; end
     if (st.file == nil) then note(imgui, 'Your Ashita boot file could not be found, so the scale cannot be changed here.'); return; end
     local c = cell('uiscale_next', math.floor(st.next * 20 + 0.5) / 20);
     local hi = math.max(1.0, math.floor(st.w / 640 * 20) / 20);
@@ -370,6 +392,21 @@ local function draw_uiscale(imgui, env)
     if (imgui.Button('Save##uiscale')) then ui.last = env.uiscale_save(c[1]); end
     tip(imgui, 'Writes it to ' .. (st.file:match('[^\\/]+$') or st.file) .. ' (its menu resolution, 0037 and 0038), after keeping a copy of the file as it was. It takes effect the next time the game starts.');
     if (math.abs(st.next - st.now) > 0.01) then note(imgui, ('Saved for the next start: %.2f.'):format(st.next)); end
+end
+
+-- the size of Ashita's ImGui windows (this one too), which the imguiscale addon sets: changed when the slider is let go,
+-- as the window under the pointer changes with it
+local function draw_imguiscale(imgui, env)
+    local st = env.imgui_state and env.imgui_state();
+    if (st == nil) then return; end
+    if (not st.loaded) then note(imgui, 'The size of these windows is set by the imguiscale addon, which is not loaded.'); return; end
+    local c = cell('imguiscale', st.now);
+    local s = state['imguiscale_drag'] or {}; state['imguiscale_drag'] = s;
+    if (not s.on) then c[1] = math.floor(st.now * 20 + 0.5) / 20; end
+    if (fslider(imgui, 'Size##imguiscale', c, 0.5, 4.0, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; s.on = true; end
+    local held = imgui.IsItemActive ~= nil and imgui.IsItemActive() or false;
+    tip(imgui, 'Every addon\'s settings windows, through the imguiscale addon (/imguiscale), which keeps one size for each screen size. It changes when you let go.');
+    if (s.on and not held) then s.on = false; env.imgui_set(c[1]); ui.last = ('Ashita windows: %.2f.'):format(c[1]); end
 end
 
 local function draw_tab(imgui, env, tb)
@@ -389,6 +426,7 @@ local function draw_tab(imgui, env, tb)
         elseif (sec.info) then   -- (lines to read, not settings: env[sec.info] gives them)
             if (env[sec.info] ~= nil) then for _, line in ipairs(env[sec.info]()) do note(imgui, line); end end
             if (sec.info == 'uiscale') then draw_uiscale(imgui, env); end
+            if (sec.info == 'imgui') then draw_imguiscale(imgui, env); end
         else
             if (sec.note) then note(imgui, sec.note); end
             for _, k in ipairs(sec.keys) do

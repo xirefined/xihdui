@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.16.0 (2026-11-24)
+
+- The UI scale changes as the game runs: drag the slider on the General page and the menus follow, HD and all; let go
+  and it is saved in your Ashita boot file, as before (and in the settings Ashita keeps in memory). `/xh uiscale <n>`
+  the same; Undo goes back to the scale the game started with. The menus, the chat log (its width and wrapping), the
+  Help line, the party list and the windows open at the time all take the new size; menus opened after it lay
+  themselves out. (A new menu canvas made with the game's own functions, its layout rectangle set, the open windows put
+  back by their anchors: dll\uiscale.c, TECHNICAL.md. Found by the game's code; where an update changes that code, the
+  slider saves for the next start, as it did.)
+- The Network window's numbers and arrows at a menu width under 800 (a UI scale over 4.8 on a 4K screen): they were
+  looked for by a share of the width, where the window is always 128 from the right.
+- HD at every UI scale: the menus were the game's own at any scale under 2.5 (1.8 on a 2560x1440 screen: nothing HD).
+- The UI scale is saved in the boot file the game started with, as Ashita's log for this start names it: with several
+  alike (the same sizes and script) it could go to another one.
+- Names: the icons beside them follow Name size (they kept the game's own size), and Icon size sets them apart.
+- General, Ashita windows: the imguiscale addon's size from here, when it is loaded (its slider, set when let go).
+- The title screen's logo in HD, from Square Enix's own larger picture (uirt\logo.png, as it is).
+- A crash when the menus' canvas is freed between being drawn and the end of its frame (never by the game itself;
+  0.14.35 and before): the targets a frame draws are held until it ends.
+
 ## 0.15.0 (2026-11-24)
 
 - Free fonts come with xihdui (Arvo, Noto Sans JP and Symbols 2, TeX Gyre Heros and Chorus, unchanged, their licences
