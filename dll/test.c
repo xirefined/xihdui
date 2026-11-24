@@ -59,6 +59,9 @@ __declspec(dllexport) int xi_chain_relink(void *hook, void *next) {
     if (hook == (void *)p_Present) { p_present = next; return 1; }
     return 0;
 }
+/* (and asks to be first, while p_first: as ximap does) */
+static int p_first;
+__declspec(dllexport) int xi_chain_first(void *hook) { return p_first && (hook == (void *)p_SetTexture || hook == (void *)p_Present); }
 static void pdummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; p_settex = d_vt[61]; p_present = d_vt[15]; d_put(61, p_SetTexture); d_put(15, p_Present); }
 static void pdummy_uninstall(void) { d_put(61, p_settex); d_put(15, p_present); }
 
@@ -705,6 +708,28 @@ int main(int argc, char **argv) {
         CHECK(install(dev, argv[2], argv[3]) == 0, "installed again");
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
         CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "working again");
+        hd = bound(dev);
+    }
+    /* a hook that asks to be first (ximap): hdui loaded after it goes in under it, every time, and leaves from there */
+    {
+        CHECK(uninstall() == 0, "uninstall before the first-in-chain test");
+        pdummy_install(dev); p_first = 1;
+        int kept = 1, works = 1, clean = 1;
+        for (int k = 0; k < 40; k++) {
+            if (install(dev, argv[2], argv[3]) != 0) { works = 0; break; }
+            kept &= vt[61] == (void *)p_SetTexture && vt[15] == (void *)p_Present && p_settex != setTex && p_present != present;
+            p_calls = 0;
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            works &= p_calls == 1 && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL;
+            clean &= uninstall() == 0 && p_settex == setTex && p_present == present;
+        }
+        CHECK(kept, "40 loads under a hook that is to be first: it stays on top, hdui under it");
+        CHECK(works, "... seen by it first, and hdui works");
+        CHECK(clean, "... and leaves cleanly each time");
+        CHECK(install(dev, argv[2], argv[3]) == 0, "installed under it once more");
+        p_first = 0; pdummy_uninstall();            /* (it goes: the slots its, hdui's hooks put back as it was told) */
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        CHECK(vt[61] != setTex && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "that hook gone: hdui on top, working");
         hd = bound(dev);
     }
 
