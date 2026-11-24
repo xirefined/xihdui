@@ -26,11 +26,6 @@ is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fon
 
 - The campaign map: not started.
 
-## Parked
-
-- **The Target window's side wedges**: the game draws them with the small red flag squeezed to 10x44. Plan: their
-  own picture for that shape, used only at that size.
-
 ## Known issues
 
 - Status icons (paused).

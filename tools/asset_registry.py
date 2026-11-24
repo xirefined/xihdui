@@ -77,6 +77,8 @@ PIECES = [
       decision='fitted to the game\'s texels by the check, 93 (2026-10-28)'),
     P('flags', 'Red flags beside the target window and the menus', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], decision='as is (2026-10-27)'),
+    P('wedges', 'Target window\'s side wedges', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
+      design='drawn for the shape the game stretches its small flag to (its colour at the join the window frame\'s): judged in the replayer against the game\'s Target window'),
     P('brackets', 'The chat log\'s auto-translate brackets (a green and a red ball)', 'B', 'drawn',
       'the bars\' end-cap ball, its colours a ramp from ' + GAME + ' ball', '', 'code', [('at_open', None, 'art'), ('at_close', None, 'art')],
       decision='as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here'),

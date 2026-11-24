@@ -795,7 +795,7 @@ static void after_draw(IDirect3DDevice8 *d, struct saved s) {
 }
 
 /* a draw with the bound replacement's other picture on stage 0 (the bars' and scroll bars' track: the game's glass,
- * smoothed), or the game's own where it has none (smoothed as all menu art on the canvas) */
+ * smoothed; the Target window's wedges), or the game's own where it has none (smoothed as all menu art on the canvas) */
 static HRESULT draw_track(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     IDirect3DBaseTexture8 *t = g_bound_repl >= 0 && g_repl[g_bound_repl].extra ? (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra : g_tex0;
     struct saved s = before_draw(self);
@@ -3123,12 +3123,6 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
     int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 33;
     if (name) g_twc_ny = fmaxf(g_twc_ny, y0 - g_twc[1]);
     int grows = g_tt_text[0] && g_tw_frame != ~0u && g_frame - g_tw_frame <= 1;
-    /* the wedges either side (the window's height, against its sides): a pixel in, against the red frame (the
-     * window's background showed between them), grown or not */
-    float wdx = 0;
-    if (g_tw_frame != ~0u && g_frame - g_tw_frame <= 1 && w < 16 && fabsf(y0 - b[1]) < 0.6f && fabsf(y1 - b[3]) < 0.6f)
-        wdx = fabsf(x1 - b[0]) < 0.6f ? 1 : fabsf(x0 - b[2]) < 0.6f ? -1 : 0;
-    for (int i = 0; i < 4; i++) c[i].x += wdx;
     if (!g_tw_live) {
         /* a window in its column (a background as wide as it, not its own): noted; one stacked above it last frame
          * goes up a row, each piece drawn from its background on inside it */
@@ -3139,7 +3133,7 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
         for (int i = 0; col && !g_ta_live && i < g_nabove; i++)
             if (fabsf(y0 - g_above[i][1]) < 0.6f && fabsf(y1 - g_above[i][3]) < 0.6f) { memcpy(g_ta, g_above[i], sizeof g_ta); g_ta_live = 1; }
         if (g_ta_live) { for (int i = 0; i < 4; i++) c[i].y -= TROW_H; return c; }
-        if (!grows || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f || fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return wdx ? c : q;
+        if (!grows || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f || fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
         g_tw_live = 1;
     } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 20 || y1 > b[3] + 4 || y0 > b[3] + 1) {
         g_tw_live = 0;                            /* (an icon in the title row starts 10 above the top: a player's
@@ -3158,7 +3152,7 @@ static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
             for (int i = 0; i < 4; i++) { f[i].v = v; f[i].c = q[2 + (i & 1)].c; f[i].y = i < 2 ? y1 - TROW_H : y1; }
             ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, f, sizeof(vtx_t));
         }
-    } else return wdx ? c : q;
+    } else return q;
     return c;
 }
 
@@ -3758,6 +3752,23 @@ game:
                 c[i].u = (r ? u1 - 0.25f : u0 + 0.25f) / 64; c[i].v = (b ? v1 - 0.25f : v0 + 0.25f) / 64;
             }
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        }
+    }
+    /* The Target window's side wedges: the parts sheet's shaded flag (texels 40-60, 50-61) drawn about 10 wide and 44
+     * tall (56 with the distance row): the sheet's other picture, made for that shape (ui\wedge.py), in its place. The
+     * flag drawn at its own shape is the sheet's */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        !g_repl[g_bound_repl].bars && g_repl[g_bound_repl].extra && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+        if (fabsf(u0 - 40) < 0.01f && fabsf(u1 - 60) < 0.01f && fabsf(v0 - 50) < 0.01f && fabsf(v1 - 61) < 0.01f &&
+            fabsf(q[2].y - q[0].y) > 3 * fabsf(q[1].x - q[0].x)) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) {            /* (the wedge is the picture's middle: U0-U1, V0-V1 in ui\wedge.py) */
+                c[i].u = (c[i].u * 64 - 40) / 20 * 0.75f + 0.125f;
+                c[i].v = (c[i].v * 64 - 50) / 11 * 0.875f + 0.0625f;
+            }
+            return draw_track(self, pt, count, c, stride);
         }
     }
     /* The scroll bar (the scroll sheet): its ball and the thumb's ends HD; its track (texels 56-64, all its length) and

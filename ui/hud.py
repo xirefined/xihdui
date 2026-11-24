@@ -552,13 +552,12 @@ def bars(p, sh):
     # (the corner's outer quarter: square, as the game's; left out, it showed as a dark notch where the arms meet)
     d_corner = np.where((X < cx) & (Y < cy), np.maximum(cx - X, cy - Y), 9)
     d = np.minimum(np.minimum(d_top, d_side), d_corner)
-    core = np.clip((0.85 - d) * S / SS * 0.9 + 0.5, 0, 1)   # (two texels thick, as the game's)
+    core = np.clip((1.0 - d) * S / SS * 0.9 + 0.5, 0, 1)   # (two texels thick, as the game's)
     # (a soft edge, as the game's line has when drawn larger, the same either side: the row above is the coin's, so
     # it ends within a texel; in the line's own colour, not darker: a darker one read as a black shadow over the map)
-    glow = np.exp(-0.5 * ((d - 0.85).clip(0) / 0.25) ** 2) * np.clip((1.05 - d) * 8, 0, 1)
-    # (a little see-through, as the game's soft line is: the Target window's pink wedges show through it at its
-    # sides, so it blends into them instead of standing on them as a solid orange stroke)
-    A = np.maximum(core * 0.85, glow * 0.6) * np.clip((Y - 31.9) * 8, 0, 1)
+    glow = np.exp(-0.5 * ((d - 1.0).clip(0) / 0.25) ** 2) * np.clip((1.2 - d) * 8, 0, 1)
+    # (as strong as the game's: 85% of it, thinner, when the wedges lay over it; they now sit beside it, ui\wedge.py)
+    A = np.maximum(core, glow * 0.6) * np.clip((Y - 31.9) * 8, 0, 1)
     ct = smooth_fall(top_means, top_mids, np.clip(X, 1, 32))
     cs = smooth_fall(side_means, side_mids, np.clip(Y, 32, 63))
     c = np.where((d_top <= d_side)[..., None], ct, cs)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.38 (2026-11-24)
+
+- The Target window's side wedges have their own picture, made for their shape (the game stretches a small flag four
+  times taller): a clean outline from the frame's corners to a slightly round tip, the flag's shading without its dark
+  edge texels, and at the frame the frame's own colour. They are where the game draws them, beside the frame: since
+  0.14.6 they were a pixel in, over it.
+- The Target window's red frame (and Wide Scan's crosshair, the same picture) as wide and as strong as the game's: it
+  was thinner and 85% of it.
+
 ## 0.14.37 (2026-11-23)
 
 - The software keyboard, the macro book's and the macro palette's letters in HD without MistralMN (the character
