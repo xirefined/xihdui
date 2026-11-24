@@ -16,7 +16,9 @@ No game file is changed.
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/)
-- Fonts: the build tells you which, and offers a free choice for all but two (the character list's information and the GM sign, which keep the game's own without one) ([docs/fonts.md](docs/fonts.md))
+- No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
+  when you have them. Two parts have no free one: the character list's information (MistralMN) and the GM sign (Georgia,
+  which comes with Windows) ([docs/fonts.md](docs/fonts.md))
 
 ## Install
 
@@ -24,8 +26,8 @@ No game file is changed.
    Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xihdui`.
-3. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It asks which font to use for each
-   part of the interface and makes the HD files from your game. It changes nothing in the game. It brings its own
+3. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It shows which
+   font each part of the interface gets (press Enter, or choose your own) and makes the HD files from your game. It changes nothing in the game. It brings its own
    Python (`addons\xihdui\python`), so there is nothing else to install.
 4. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
 

@@ -34,10 +34,11 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 builder's own files are also checked by content (`<work>\builder.fingerprint`): a release's files keep the dates
 stored in its zip, so after an update every step is made again once.
 
-1. **Fonts** (`tools\fontroles.py`): twelve roles (names, damage numbers, the menu font, window titles, the big
+1. **Fonts** (`tools\fontroles.py`): thirteen roles (names, damage numbers, the menu font, window titles, the big
    font's Latin and kana, ...). For each, the made-with font, a free alternative, another font (untested) or none.
-   Installed fonts are found by their family and style names (Pillow), in the user's and Windows' font folders and
-   the addon's `fonts\` folder. The answers are kept in `<work>\fonts.json` and handed to the scripts in
+   Fonts are found by their family and style names (Pillow), in the addon's `fonts\` folder, the user's and Windows'
+   font folders and, last, the free ones that come with xihdui (`fonts\free`; a release's `builder\fonts\free`). A
+   first build shows what each part gets and which have no free font (`explain_fonts`). The answers are kept in `<work>\fonts.json` and handed to the scripts in
    `XIHDUI_FONTS`.
 2. **The game's textures** (`tools\game_refs.py`): 26 are read from the DAT files by their texture names
    (ROM\119\51.DAT, 119\50, 0\13, 0\14), byte for byte as the game hands them to the graphics card (DXT1/DXT3), and
@@ -99,10 +100,11 @@ never committed.
   Wine 9.0 does not have.
 - `wsl -e bash tools/release.sh` builds the DLL and packs `build\release\xihdui-<version>.zip`: the addon, the DLL,
   `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs.
-  It refuses any .bin, .tex, font or capture, and stops if `build\python` is not made.
-- `powershell -File tools\release_test.ps1 -Fonts <folder> [-Python <python.exe>]` unzips it into an empty folder,
-  runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts given as files
-  (`-Recommended`: this PC's fonts), checks what it made and that the bundled Python made it, and runs the native
+  It refuses any .bin, .tex or capture and any font but the free ones (`fonts\free`, checked against their recorded
+  sha256), and stops if `build\python` is not made.
+- `powershell -File tools\release_test.ps1 [-Fonts <folder>] [-Python <python.exe>]` unzips it into an empty folder,
+  runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts it carries
+  (`-Recommended`: this PC's fonts; `-Fonts`: more, as files), checks what it made and that the bundled Python made it, and runs the native
   tests on the result.
 
 ## Finding the game's code

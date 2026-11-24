@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 (2026-11-24)
+
+- Free fonts come with xihdui (Arvo, Noto Sans JP and Symbols 2, TeX Gyre Heros and Chorus, unchanged, their licences
+  beside them): a new player needs none. The fonts it was made with are still used when they are on the PC.
+- `build.cmd` shows first what each part gets, what it was made with and where that comes from, and which parts have no
+  free font (the character list's information, MistralMN; the GM sign, Georgia Bold Italic). Enter builds with that;
+  `c` chooses part by part. A later build says when a made-with font has turned up.
+- The compass letters, "Prev" and "Next" without Monotype Corsiva: TeX Gyre Chorus (94.3) in place of Z003 (93.4).
+
 ## 0.14.37 (2026-11-23)
 
 - The software keyboard, the macro book's and the macro palette's letters in HD without MistralMN (the character
