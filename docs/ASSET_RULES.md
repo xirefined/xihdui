@@ -108,4 +108,4 @@ it matches the game at least as well.
 ## Releasing
 
 Before a release that changes art: the native-size check run and its flags decided on, the replay looked at,
-ASSETS.md written (`tools\asset_table.py`), a CHANGELOG entry, and a tag.
+ASSETS.md written and the CHANGELOG entry (`tools\work.py land` does both), and a tag.

@@ -208,6 +208,7 @@ def main():
         print(f'regress: no region changed, but {len(missing)} case(s) did not run ({", ".join(missing)}): the build '
               f'stops. Give it what they need (--ximap <ximap dll>, the capture in fonts\\out\\regress\\captures)')
         return 4
+    for f in glob.glob(os.path.join(reg, 'run', '*.bmp')) + glob.glob(os.path.join(reg, 'run', '*.log')): os.remove(f)   # (about 6 GB)
     print('regress: no region changed')
     return 0
 

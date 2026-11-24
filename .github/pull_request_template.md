@@ -1,5 +1,7 @@
 **What this changes, and why**
 
+- [ ] What changes for a player is in a file in `changes/` (not CHANGELOG.md)
+
 **How it was checked** (in game, `try.cmd`, your captures, tests)
 
 **For art**

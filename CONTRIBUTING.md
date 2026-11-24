@@ -34,10 +34,10 @@ To add it yourself, in a pull request:
 - the picture as `ui/art/pieces/<piece>.png`,
 - its entry in `ART` in `tools/asset_registry.py` (who made it, licence, pieces), and the piece's new tier, sources and
   licence in `PIECES`,
-- its row and credit in `ASSETS.md`, and a line in `CHANGELOG.md`.
+- its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` (its README says how).
 
-`python tools/assetaudit.py art` says if a picture is missing its record. The tables in ASSETS.md are written by the
-project's build, so leave those.
+`python tools/assetaudit.py art` says if a picture is missing its record. The tables in ASSETS.md, the
+changelog and the version are written when a change lands, so leave those.
 
 Pieces drawn from a **font** (names, menus, titles) take a font, not a picture. Know a closer one, or a free one for
 MistralMN? Open an asset issue.
@@ -65,6 +65,10 @@ everything on screen, chat and names too: look before you share.
   `python tools/regress.py --dll dll/xihdui-0.0.1.dll --base-hd <old .bin files> --captures <folder>` for art
 
   It lists each screen that changed and draws old, new and the difference. The author runs the whole set before merging.
+
+**A change in its own copy:** `python tools/work.py new <name>` makes one beside the repo, and the author lands it with
+`work.py land`, which runs every check and the replay gate. A pull request works the same: a branch, and a file in
+`changes/`.
 
 A change should say what it fixes or shows better, and read like the code around it. AI-written code is welcome: say so,
 and that you checked it in game. AI-generated or AI-upscaled **art** is not.

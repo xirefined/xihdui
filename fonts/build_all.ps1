@@ -84,7 +84,6 @@ try {
         $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin, out\hdui_harvest.txt, out\hdui_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed xihdui $Version to $addon (/addon reload xihdui in game)"
-        if (Test-Path out\assetcheck\scores.json) { py ..\tools\asset_table.py ..\ASSETS.md out\assetcheck\scores.json $Version }   # (ASSETS.md's tier table, this release's scores)
         if ($Reload) { & (Join-Path $root 'tools\remote.ps1') 'reload' }
     }
 } finally { (Get-Process -Id $PID).PriorityClass = $priority; Pop-Location }

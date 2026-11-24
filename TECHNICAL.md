@@ -92,6 +92,14 @@ put `$game = '<your game folder>'` in a `local.ps1` beside the README (never com
 fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits. Everything built stays in `fonts\out` and is
 never committed.
 
+## Landing a change
+
+`python tools\work.py new <name>` makes a copy (a git worktree) with the built files and a link to the gate's captures;
+`work.py land` there takes a change to main: one landing at a time, main's newest merged in, the audit, the build, the
+tests and the replay gate run on the result, `changes\*.md` made into the changelog under the next version, ASSETS.md's
+tables written, and main moved on only if it is still where it was. The gate's approved images are each copy's own;
+those approved in it go to the main folder as it lands, and one approved in two places at once stops.
+
 ## Releases
 
 - `python tools\pybundle.py` (once, on Windows) makes `build\python`: python.org's embeddable Python for 64-bit
