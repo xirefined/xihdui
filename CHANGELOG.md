@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.11 (2026-11-24)
+
+- The new adventurer's question mark over names is drawn in HD: Times New Roman's (the letter the game's is made from),
+  lit as a computer rendering of its time; a flat version is kept beside it (ui\question_mark.py; docs/CG_ICONS.md).
+- Icons beside names are HD in the world too, the GM sign among them (they were only in menus).
+- Menu, chat and party text is sharp at any UI scale: at one like 2.3 the menus were drawn at twice their size and enlarged to
+  the screen; they are drawn larger than the screen and reduced now (at most scales under 4K they were soft).
+- The compass's N (ximap's too): its tail was cut at the left, and its round ends were flat.
+- The chat window's tabs are HD, with a soft even edge; their words follow the label spacing (they kept the game's width
+  whatever it was), without the titles' outline, which was a haze round them.
+- The new adventurer's question mark is the same picture everywhere the game uses it (the small icon sheets too).
+- The italic digits after a window title's word ("Window 1") are in the title's own font (they were in the menus', another slant).
+
 ## 0.16.10 (2026-11-24)
 
 - Menus on screens under 4K: drawn on the canvas 4K has (4x) where the menus' layout fits it, so letters and edges are
