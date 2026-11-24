@@ -87,7 +87,7 @@ static int g_nest;                /* 1 while a nested call (above) runs */
 
 /* settings */
 static int g_on = 1, g_on_req = 1;   /* redirect on (a change takes effect at the next Present) */
-static int g_mode = 0;               /* 0 int: K = round(bb / canvas); 1 exact: shadow = back buffer size; 2 fixed K */
+static int g_mode = 0;               /* 0 int: K = bb / canvas rounded up; 1 exact: shadow = back buffer size; 2 fixed K */
 static int g_fixk = 4;
 static int g_fixhalf = 1;            /* move the composite quad by -0.5 px when it is drawn from the shadow */
 
@@ -223,7 +223,9 @@ static int shadow_size(UINT *w, UINT *h, float *kx, float *ky) {
     if (g_mode == 1) {
         *w = g_bb_w; *h = g_bb_h; *kx = (float)g_bb_w / g_cw; *ky = (float)g_bb_h / g_ch;
     } else {
-        int k = g_mode == 2 ? g_fixk : (int)lroundf((float)g_bb_w / g_cw);
+        /* (the next whole multiple up, the screen's copy reduced from it: rounded down, as 2 for a scale of 2.3, it was
+         * enlarged to the screen and every letter in the menus was soft) */
+        int k = g_mode == 2 ? g_fixk : (int)ceilf((float)g_bb_w / g_cw - 0.02f);
         if (g_mode != 2 && k < 2) k = 2;         /* (a UI scale under 1.5: doubled all the same, and reduced when the game draws it on the screen) */
         if (k > 8) k = 8;
         while (k > 1 && (g_cw * k > g_max_tw || g_ch * k > g_max_th)) k--;

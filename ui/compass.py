@@ -15,6 +15,7 @@ from small_render import ink_of
 
 K = 8                                   # HD pixels per texel (16-texel cells -> 128 px)
 SS = 4
+EDGE = 8                                # HD pixels a letter's strokes keep from its cell's sides (their outline is 5)
 CELLS = {'N': (0, 0), 'E': (16, 0), 'W': (0, 16), 'S': (16, 16)}
 
 def glyph(font_path, ch, h_px):
@@ -46,6 +47,12 @@ if __name__ == '__main__':
         # centred on the game's letter, the same height
         gx = (cx + (l + r) / 2) * K - f.shape[1] / 2; gy = (cy + t) * K
         canvas = np.zeros((32 * K, 32 * K), np.float32)
+        # (whole in its cell, its outline too, and a texel's half clear of the edge the game draws to: Monotype Corsiva's N
+        # is wider than the game's, and its tail was cut at the left)
+        room = 16 * K - 2 * EDGE
+        if f.shape[1] > room:
+            h1 = f.shape[0] * room / f.shape[1]; f = glyph(font, ch, h1); gx = (cx + (l + r) / 2) * K - f.shape[1] / 2; gy += ((b - t) * K - f.shape[0]) / 2
+        gx = min(max(gx, cx * K + EDGE), (cx + 16) * K - EDGE - f.shape[1])
         x0, y0 = int(round(gx)), int(round(gy))
         hh, ww = f.shape
         ys0, xs0 = max(0, y0), max(0, x0)
