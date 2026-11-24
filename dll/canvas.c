@@ -200,12 +200,13 @@ static void forget_canvas(void) {
     if (g_canvas_tex) IDirect3DTexture8_Release(g_canvas_tex);
     g_canvas_tex = NULL; g_canvas_surf = NULL;
 }
+static int g_npc;                                 /* (the last frame's composites, below) */
 /* let go of the canvas once ours is the only reference left (the game released it, and nothing stands in for it) */
 static void canvas_tidy(void) {
     if (!g_canvas_tex || g_redir) return;
     for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) return;
     ULONG c = IDirect3DTexture8_AddRef(g_canvas_tex); IDirect3DTexture8_Release(g_canvas_tex);
-    if (c <= 2) { LOG("f%u canvas %p released by the game: let go\n", g_frame, (void *)g_canvas_tex); forget_canvas(); }
+    if (c <= 2) { LOG("f%u canvas %p released by the game: let go\n", g_frame, (void *)g_canvas_tex); forget_canvas(); g_npc = 0; }   /* (its frames running too: a new texture may have the address of one freed with it) */
 }
 static void drop_shadow(void) {
     if (g_shadow_surf) { IDirect3DSurface8_Release(g_shadow_surf); g_shadow_surf = NULL; }
@@ -306,7 +307,7 @@ static int negi;
 #define NCOMP 6
 typedef struct { IDirect3DBaseTexture8 *t; D3DSURFACE_DESC d; int run; } comp_t;
 static comp_t g_fc[NCOMP]; static int g_nfc;      /* this frame's composites, in the order last drawn */
-static comp_t g_pc[NCOMP]; static int g_npc;      /* the last frame's, each with its frames running */
+static comp_t g_pc[NCOMP];                        /* the last frame's (g_npc), each with its frames running */
 static void comps_clear(void) { g_nfc = g_npc = 0; }
 static void comp_note(IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
     int i = 0;
@@ -767,8 +768,8 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
             if (!g_on_req) { unbind_ours(self, 1); g_ready = 0; }
             g_on = g_on_req;
         }
+        canvas_tidy();                           /* (first: a canvas the game freed is no canvas, and what was drawn with it no history) */
         detect_frame(self);
-        canvas_tidy();
         if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
         else LOG("---- f%u Present\n", g_frame);
     }

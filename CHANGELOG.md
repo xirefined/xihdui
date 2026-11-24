@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.35 (2026-11-23)
+
+- The bars' end caps, the party MP bar's ends and the scroll bars' ball and thumb ends in the game's own colours, green
+  and brown, with a thinner dark rim: they were green all over, and since the metal caps the bars' right ends were
+  darker than the game's. The bullets beside list entries, drawn from the caps' ball, too.
+- The menu canvas made again by the game (without a Reset): now and then another target was taken for it for a few
+  frames (0.14.33's history of the targets drawn kept a freed one's address, which a new texture can get).
+
 ## 0.14.34 (2026-11-12)
 
 - The bars' glass tube is the game's everywhere: the HP/MP/TP bars' track (the Target window's, the party list's,

@@ -27,6 +27,8 @@
    "regions": {"status": [0, 0, 130, 295], "submenu": [835, 15, 1010, 265], "help": [0, 0, 830, 42]}},
   {"name": "help_line_spacing", "capture": "ko_help", "settings": ["help=../fonts/out/hdui_help.bin", "clock=8.3333"], "why": "0.14.33: the Help line drawn whole by xihdui (the revamped scroll; the K.O. screen's, 8 frames of the test server's capture 20261101_122112) kept Square Enix's spacing whatever chatspacing said",
    "regions": {"help": [0, 0, 880, 42]}},
+  {"name": "char_list", "capture": "char_list", "why": "0.14.34: the character list's bars in the game's glass, smoothed (the HD tube's walls showed as bands); 0.14.35: their end caps in the game's colours",
+   "regions": {"bars": [655, 322, 990, 478]}},
   {"name": "char_creator", "capture": "char_creator", "why": "0.14.16: the character creator: STR, DEX, AGI, INT (the sheet's word pictures) in HD; \"Press the + Key\" as the key; the slanted line's pale edge; 0.14.17: the Change View hint, as on PS2",
    "regions": {"hint": [95, 100, 270, 140], "stats": [50, 210, 115, 330], "slant": [55, 55, 95, 92], "view": [840, 530, 980, 566]}},
   {"name": "char_creator_pad", "capture": "char_creator", "settings": ["prompt=0,1,1", "viewhint=1,1"], "why": "0.14.17: the character creator's hints on a controller (PlayStation): \"Press <cross> button to\", R3 Change View",

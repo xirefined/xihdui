@@ -361,7 +361,7 @@ METAL_BALL = os.path.join(here, 'art', 'metal_ball.png')   # (a neutral metal ba
                                                            #  from "Metal ball" by sannas66, CC BY 4.0: ASSETS.md)
 METAL_RIM = 0.8                               # its dark rim, texels wide (the game's ball has one)
 METAL_FLOOR = 0.4                             # its shade side, 0-1 of the game's colours (the game's right cap is a mid green)
-def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
+def metal_ball(ramp, S, d, inset=0.1, glint=0.35, rim=METAL_RIM):
     """the rendered metal ball d texels across, in the ramp's colours: its shading (how bright each point is) mapped
     through the game's own darkest-to-lightest colours, its highlights lifted toward white, a dark rim round it as the
     game's; its soft edge its own"""
@@ -377,11 +377,29 @@ def metal_ball(ramp, S, d, inset=0.1, glint=0.35):
     col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
     col = col + (1 - col) * (np.clip((L - hi) / max(1 - hi, 1e-3), 0, 1) * glint)[..., None]   # (above the 97th: a glint)
     k = n - 2 * m; yy, xx = np.mgrid[0:k, 0:k] + 0.5 - k / 2
-    w = np.clip(1 - (k / 2 - np.hypot(xx, yy)) / (METAL_RIM * S), 0, 1) ** 1.5   # (the rim: METAL_RIM in from the edge)
+    w = np.clip(1 - (k / 2 - np.hypot(xx, yy)) / (rim * S), 0, 1) ** 1.5   # (the rim: that far in from the edge)
     col = col * (1 - w[..., None]) + ramp[0] * 0.5 * w[..., None]
     out = np.zeros((n, n, 4), np.float32)
     out[m:n - m, m:n - m] = np.dstack([col.clip(0, 1), A])
     return out
+
+def cap_fit(cap, game, sigma):
+    """a cap (S per texel, rgba 0-1) brought to the game's (its texels, rgba 0-1): each point scaled by how the game's
+    colour there compares with the cap's, both smoothed (sigma texels: the game's light and colours, not its texels'
+    steps). The game's ball is green above and brown below; its right half as dark as the game's, not darker"""
+    h, w = game.shape[:2]; S = cap.shape[0] // h
+    X, Y = np.meshgrid((np.arange(w * S) + 0.5) / S, (np.arange(h * S) + 0.5) / S)
+    ty, tx = np.mgrid[0:h, 0:w] + 0.5
+    k = np.exp(-0.5 * ((X[..., None] - tx.ravel()) ** 2 + (Y[..., None] - ty.ravel()) ** 2) / sigma ** 2)
+    out = cap.copy()
+    mean = lambda v: v.reshape(h, S, w, S, -1).mean((1, 3))
+    for _ in range(4):
+        cov = mean(out[..., 3:]); ours = mean(out[..., :3] * out[..., 3:]) / np.maximum(cov, 1e-3)
+        kw = k * ((game[..., 3] > 0.5) & (cov[..., 0] > 0.5)).ravel()
+        sm = lambda v: (kw @ v.reshape(-1, 3)) / np.maximum(kw.sum(-1), 1e-9)[..., None]
+        g, o = sm(game[..., :3]), sm(ours)
+        out[..., :3] = np.clip(out[..., :3] * np.clip(g / np.maximum(o, 0.004), 0.5, 2), 0, 1)
+    return out.astype(np.float32)
 
 def ball(ramp, S, d, inset=0.1):
     """a gold ball d texels across (rgba at S per texel), its colours the ramp by how lit, a glint where most lit;
@@ -424,11 +442,12 @@ def tube(hue, S, w, h, inner):
     out[wall] = np.concatenate([np.repeat(rim[wall][:, None, :], w * S, 1), np.ones((wall.sum(), w * S, 1), np.float32)], -1)
     return out
 
-def minibar(hue, ramp, S, L=54, H=6):
+def minibar(hue, ramp, S, game, L=54, H=6):
     """a small bar L x H texels: a cylinder with a half ball (H across) at each end (the metal ball, as the caps', when
-    its picture is there)"""
+    its picture is there, in the colours of the game's ends: game, its L x H texels, rgba 0-1)"""
     out = cylinder(hue, S, L, H)
-    bl = metal_ball(ramp, S, H, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, H)
+    ends = np.concatenate([game[:, :H // 2], game[:, -(H // 2):]], 1)
+    bl = cap_fit(metal_ball(ramp, S, H, 0.0, rim=0.5), ends, 1.2 * H / 8) if os.path.exists(METAL_BALL) else ball(ramp, S, H)
     hs = H * S // 2
     out[:, :hs] = 0; out[:, -hs:] = 0
     out[:, :hs] = bl[:, :hs]
@@ -490,11 +509,13 @@ def bars(p, sh):
     sh.put(tube(hue, S, 64, 8, 1), 0, 0)
     # the gold caps (rows 8-15): the ball
     sh.clear(0, 8, 8, 16)
-    sh.put(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), 0, 8)   # (round: squarer scored higher but looked wrong)
+    # (round: squarer scored higher but looked wrong; its colours the game's, green above and brown below, 70.8 against 69.0)
+    cap = cap_fit(metal_ball(ramp, S, 8, 0.0, rim=0.5), a[8:16, 0:8], 1.2) if os.path.exists(METAL_BALL) else ball(ramp, S, 8)
+    sh.put(cap, 0, 8)
     # the party MP bar (rows 9-14, columns 9-62): a small bar, its body the game's hue, its ends half balls
     hue = np.median(a[9:15, 13:59, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(8, 8, 64, 16)
-    sh.put(minibar(hue, ramp, S), 9, 9)   # (its ends the metal ball, as the caps)
+    sh.put(minibar(hue, ramp, S, a[9:15, 9:63]), 9, 9)   # (its ends the metal ball, as the caps)
     sh.clear(12, 9, 60, 15)                             # (its middle, where its fill is drawn: as the bars')
     sh.put(tube(hue, S, 48, 6, 1), 12, 9)
     # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
@@ -595,10 +616,11 @@ def scroll(p, sh):
     cap = a[0:8, 48:56]
     ramp = ball_ramp(cap[cap[..., 3] > 0.5][:, :3])
     sh.clear(48, 0, 56, 8)
-    sh.put(np.rot90(metal_ball(ramp, S, 8, 0.0) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), -1).copy(), 48, 0)   # (metal: by score, 89.3 against 85.1)
+    bl = np.rot90(metal_ball(ramp, S, 8, 0.0, rim=0.5) if os.path.exists(METAL_BALL) else ball(ramp, S, 8), -1).copy()   # (metal: by score, 89.3 against 85.1)
+    sh.put(cap_fit(bl, cap, 1.2) if os.path.exists(METAL_BALL) else bl, 48, 0)   # (in the game's colours, as the bars' caps)
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
-    sh.put(np.rot90(minibar(hue, ramp, S), -1).copy(), 49, 9)
+    sh.put(np.rot90(minibar(hue, ramp, S, np.rot90(a[9:63, 49:55])), -1).copy(), 49, 9)
     # the track (texels 56-64, the whole height: the game repeats it down the bar; hdui now draws it, and the thumb the
     # game draws from it, from the game's own picture, so this is no longer seen): a cylinder centred on the track, lit
     # from the front as the game's is (its highlight a little left of the middle, the edges only a little darker, so
