@@ -32,12 +32,12 @@ python3 - "$here" "$ver" "$zip" <<'EOF'
 import glob, os, sys, zipfile
 here, ver, out = sys.argv[1:]
 files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.lua'), ('addon/hdui_ui.lua', 'hdui_ui.lua'), ('addon/xiupdate.lua', 'xiupdate.lua'), ('addon/xireport.lua', 'xireport.lua'),
-         (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'),
+         (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTRIBUTING.md', 'CONTRIBUTING.md'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*'):
+for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*', 'ui/art/pieces/*.png', 'tools/asset_scores.json'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat)))]
 files += [('LICENSE', 'builder/LICENSE')]

@@ -1,7 +1,7 @@
 # Roadmap
 
 Where the game's UI stands in xihdui, and what is next. How each piece is made, and its score against the game's,
-is in ASSETS.md; texture names and offsets in `xi-interp\research_notes\FFXI fonts\ui_textures_dive.md`
+is in ASSETS.md; texture names and offsets in `research\ui_textures_dive.md`
 (ROM/119/51.DAT unless noted).
 
 ## Done

@@ -35,7 +35,8 @@ Claude working on it, or a contributor. The tiers and every current piece are in
    alternative for anyone building without it. A new font is added there before it is used.
 5. **Everything is built from source.** Each HD picture is written by a script in the repo (`ui\`, `fonts\`) from
    its sources: the game's texture, an installed font, or a picture in `ui\art\` with its licence. No hand-edited
-   output; the same sources give the same pixels.
+   output; the same sources give the same pixels. A picture a person drew for one piece goes in `ui\art\pieces`
+   (`<piece>.png`, with its ART entry): the build puts it in the piece's place (`tools\pieces.py`).
 6. **Transparency is handled properly.** Resize premultiplied (colour times alpha), and keep hard edges where the
    game's texture is drawn with on/off transparency.
 7. **Pieces the game turns or animates** are drawn as they should look at every angle (the map's balls are drawn
@@ -85,7 +86,15 @@ piece it is used in, not only once.
   `assetcheck.py` run at that commit draws the side-by-side again.
   The side-by-sides themselves are never committed: they hold the game's pixels.
 
+## Voting
+
+An exception to the tier rule is voted on in its GitHub issue ("Asset proposal"): a thumbs up or down on the first post,
+open for at least a week. The project author decides ties and may decline; the result, its date and a link to the issue
+go in the piece's `decision` in `tools\asset_registry.py`, so it shows in ASSETS.md.
+
 ## Contributing a replacement
+
+(CONTRIBUTING.md walks through it.)
 
 1. Its tier, with proof: the source's link, author, licence and date (and the source file where there is one: SVG,
    PSD, a model); for S, how it was made.

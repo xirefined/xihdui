@@ -11,6 +11,11 @@ the approved image, the new one and their difference (x4) side by side into font
 A case with "ximap" replays with ximap installed over xihdui, as the game loads them (--ximap: its DLL; the case is
 skipped without one): the suite's interplay, what ximap hides or draws in the same chain, not xihdui alone.
 
+Your own captures (no approved images needed: a contributor has none): every capture in a folder replayed with two
+DLLs, or the same DLL with two builds' HD files, and the screens compared. Each that differs is written side by side
+into fonts\\out\\regress\\own; the exit code is 3 (to be looked at, not a failure in itself).
+  regress.py --dll <new.dll> --captures <folder> [--base <old.dll>] [--hd <folder of .bin files>] [--base-hd <folder>]
+
 usage: regress.py --dll <xihdui-v.dll> [--cfg <xihdui.cfg>] [--ximap <ximap-v.dll>] [--accept] [--only <case>[,...]]"""
 import argparse, glob, json, os, subprocess, sys, time
 import numpy as np
@@ -52,12 +57,13 @@ def user_settings(cfg):
         args.append(f'viewhint={0 if hint.get("viewhint") == "off" else 1},{1 if pad else 0}')
     return args, skipped
 
-def replay(dll, cap, settings, dst):
+def replay(dll, cap, settings, dst, hd=None):
     """the capture replayed: the last frame's picture (a capture of several frames saves each)"""
+    hd = hd or out
     for f in glob.glob(dst[:-4] + '*.bmp'): os.remove(f)
-    cmd = [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(out, 'hdui_sheet.bin'), os.path.join(out, 'hdui_glyphs.bin'),
-           cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(out, 'hdui_textures.bin'),
-           'bigfont=' + os.path.join(out, 'hdui_bigfont.bin')] + settings
+    cmd = [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(hd, 'hdui_sheet.bin'), os.path.join(hd, 'hdui_glyphs.bin'),
+           cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(hd, 'hdui_textures.bin'),
+           'bigfont=' + os.path.join(hd, 'hdui_bigfont.bin')] + settings
     try:                                           # (a replay that hangs fails its case, never the whole build's wait)
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.join(root, 'dll'), timeout=120)
     except subprocess.TimeoutExpired:
@@ -78,11 +84,41 @@ def compare(a, b):
     d = np.abs(a.astype(np.int16) - b.astype(np.int16)).max(-1)
     return float((d > 24).mean()), float(d.mean())
 
+def own(a):
+    """a contributor's captures: each replayed the old way and the new, and the difference shown"""
+    import lowprio
+    lowprio.lower()
+    caps = sorted(glob.glob(os.path.join(a.captures, '**', 'capture.txt'), recursive=True))
+    if not caps: print(f'regress: no capture.txt under {a.captures} (make some in game: /xh capture)'); return 4
+    if not a.base and not a.base_hd: print('regress: compare with what? --base <old.dll>, or --base-hd <folder of the old HD files>'); return 5
+    dst = os.path.join(out, 'regress', 'own'); os.makedirs(dst, exist_ok=True)
+    base = os.path.abspath(a.base) if a.base else a.dll
+    hd, base_hd = (os.path.abspath(x) if x else out for x in (a.hd, a.base_hd))
+    changed = 0
+    for c in caps:
+        name = os.path.basename(os.path.dirname(c))
+        x = replay(base, os.path.abspath(c), [], os.path.join(dst, 'old.bmp'), base_hd)
+        y = replay(a.dll, os.path.abspath(c), [], os.path.join(dst, 'new.bmp'), hd)
+        d = np.abs(x.astype(np.int16) - y.astype(np.int16)).max(-1) if x.shape == y.shape else np.full(y.shape[:2], 255)
+        n = int((d > 8).sum())
+        if not n: print(f'  same     {name}'); continue
+        changed += 1
+        ys, xs = np.nonzero(d > 8); m = 40
+        b = slice(max(0, ys.min() - m), ys.max() + m), slice(max(0, xs.min() - m), xs.max() + m)
+        f = os.path.join(dst, name + '.png')
+        if x.shape == y.shape: Image.fromarray(np.concatenate([x[b], y[b], np.repeat((d[b] * 4).clip(0, 255)[..., None], 3, -1).astype(np.uint8)], 1)).save(f)
+        print(f'  CHANGED  {name}: {n} pixels, at {xs.min()},{ys.min()} to {xs.max()},{ys.max()} (old | new | difference: {f})')
+    for f in glob.glob(os.path.join(dst, '*.bmp')) + glob.glob(os.path.join(dst, '*.log')): os.remove(f)
+    print(f'regress: {len(caps)} capture(s), {changed} changed' + (': look at each. The Help line and the network arrows move with the clock' if changed else ''))
+    return 3 if changed else 0
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dll', required=True); ap.add_argument('--cfg'); ap.add_argument('--accept', action='store_true')
     ap.add_argument('--only'); ap.add_argument('--ximap')
+    ap.add_argument('--captures'); ap.add_argument('--base'); ap.add_argument('--hd'); ap.add_argument('--base-hd')
     a = ap.parse_args()
+    sys.path.insert(0, here)
     # every setting the addon has is replayed, or listed here as one that cannot be (a setting the gate could not
     # replay hid a bug: "Split run-together words"). A new setting stops the build until it is one or the other.
     import re
@@ -93,6 +129,7 @@ def main():
               f'Add each to tools\\regress.py CFG (and replay_cap.c), or to NOT_REPLAYED with the reason')
         return 5
     a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
+    if a.captures: return own(a)
     cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
     if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
     variants = [('default', [])]

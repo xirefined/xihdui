@@ -242,6 +242,16 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
           'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'wedges': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
           'keyboardmarks': 'enlarged only: nothing drawn to judge'}
 
+# How much a player sees of it: 3 always or nearly (the HUD, every menu), 2 often, 1 now and then. Claude's judgement
+# (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
+SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
+        2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
+            'compassdot', 'macrotile', 'resthud']}
+# Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
+SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
+           'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'keyboardmarks': 'letters',
+           'trim': 'deliberate', 'corners': 'deliberate'}
+
 # Textures the build replaces that no check above names, and why (tools\assetaudit.py stops on any other).
 UNCHECKED = {
     'wordtool': 'the title screen\'s label sheet at half size (checked as titlelabels), with the triangles (checked on icons256)',

@@ -1,0 +1,16 @@
+# Starter issues
+
+Ready to open once the repository is public (label each `good first issue` and the kind). Delete this file then.
+
+1. **A hand-drawn menu cursor** (asset, `cursor.1` and `cursor.2`): on screen in every menu, six frames, marked for rework.
+2. **A hand-drawn compass ring** (asset, `compassring`): only enlarged today.
+3. **Nameplate icons by a person** (asset, `nameplateicons`): only enlarged; redrawing them in code was tried and rejected.
+4. **Bar end caps** (asset, `barcaps`): a rendered ball today; they are on every HP, MP and TP bar.
+5. **The red flags** (asset, `flags`).
+6. **A free font close to MistralMN** (asset): the one part with no free font on any system.
+7. **A free font for the GM sign**: try Gelasio Bold Italic (Open Font License) and score it (`gmsign`).
+8. **The music note with the free fonts** (`musicnote`): 65 with Noto Sans Symbols 2, 80 with Segoe UI Symbol.
+9. **Does it play under Proton, Wine or CrossOver?** The build is tested there; playing isn't.
+10. **Japanese players: does Noto Sans JP look right in the chat log?** Not checked by anyone who reads it.
+11. **Status icons** (paused) and **the campaign map** (not started): what would you want?
+12. **Other resolutions:** everything is tuned at 4K. Screenshots at 1080p and 1440p, please.

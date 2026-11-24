@@ -1,0 +1,51 @@
+name: Asset proposal
+description: A better picture or font for a piece, or an offer to make one
+labels: [asset]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        What would help most: [What to redo next](https://github.com/petreman/xihdui/blob/main/ASSETS.md#what-to-redo-next).
+        How to try a picture in place: [CONTRIBUTING.md](https://github.com/petreman/xihdui/blob/main/CONTRIBUTING.md#art).
+  - type: input
+    id: piece
+    attributes:
+      label: Which piece
+      description: Its name from `try.cmd --list`, or what it is on screen.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: This is
+      options:
+        - A picture I made
+        - A picture someone else made, with a licence that allows it
+        - A font that fits better, or a free one
+        - I'd like to make this one
+        - This piece should be redone, but I can't make it
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: The picture
+      description: Drag the PNG in (with transparency), and the source file if there is one (zipped). And what `try.cmd` showed, if you ran it.
+    validations:
+      required: false
+  - type: textarea
+    id: source
+    attributes:
+      label: Who made it, how, and its licence
+      description: The name to credit, a link if it's from somewhere, the licence (CC0 or CC BY 4.0 for your own, please), and how it was made.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: No AI model generated or enlarged it.
+          required: true
+        - label: It isn't traced from or cut out of Square Enix's art, or I say where it is.
+          required: true

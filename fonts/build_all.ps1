@@ -70,6 +70,7 @@ try {
         python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg" @xa
         if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }
     }
+    else { 'the replay gate: no captures in out\regress\captures, so nothing was replayed (your own: CONTRIBUTING.md)' }
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
         # (the same version again, loaded by the open game: a loaded DLL can be renamed, not overwritten; moved aside,

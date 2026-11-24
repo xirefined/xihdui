@@ -3,7 +3,7 @@ is two fonts: its kana, kanji and JIS symbols are FOT-Rodin Pro DB with an em of
 the game's there), its Latin letters (ASCII, Latin-1, Windows-1252) a condensed Helvetica (an R with a straight leg,
 a G with a spur), drawn here from a Latin font if one is given (Nimbus Sans L Condensed: Helvetica Condensed's
 design) at the size whose H is as tall as the game's, else from Rodin at 28.5 (its Latin's height matches). See
-bigfont_map.py for which cell is which character; xi-interp's research_notes\\hdui\\bigfont_identity.md for the fonts.
+bigfont_map.py for which cell is which character; research\\bigfont_identity.md for the fonts.
 Each named cell: the letter at 2x, white anti-aliased in the colour channels, alpha 128 wherever it has ink, as the
 game's (its colour carries the letter's soft edge; its alpha only says where the letter is, at the game's opaque,
 which it doubles). Across, its ink is centred where the game's is. Up and down: a Latin, Greek or Cyrillic letter (or

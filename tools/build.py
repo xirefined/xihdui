@@ -291,6 +291,8 @@ def run(a):
     stamp, fp = os.path.join(a.work, 'builder.fingerprint'), builder_fingerprint()
     try: b.builder_changed = open(stamp, encoding='utf-8').read().strip() != fp
     except OSError: b.builder_changed = True
+    only = set(a.only.split(',')) if a.only else None      # (tools\try.py: just these HD pictures made again)
+    if only: b.builder_changed = False
     if b.builder_changed: say('  the builder changed since the last build (or there was none): every step is made again')
     W, w, has, fresh, py = a.work, b.w, b.has, b.fresh, b.py
     F = lambda k: fonts.get(k)
@@ -365,10 +367,17 @@ def run(a):
     # an art step only when something it is made from changed: the files named in its arguments, the art scripts
     # (any of them: they share helpers) and tools	extures.py. A build with nothing changed then makes nothing again.
     art_deps = glob.glob(os.path.join(here, '..', 'ui', '*.py')) + [os.path.join(here, 'textures.py')]
+    import pieces
+    drawn = pieces.drawn()
     def isfile(x): return isinstance(x, str) and os.path.isfile(x if os.path.isabs(x) else os.path.join(fontsdir, x))
     def mk(outs, *args, show=None, ins=()):
         made = lambda x: x in outs or 'preview' in os.path.basename(x)      # (a preview it writes is an output too)
-        if not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins)): py(*args, show=show)
+        stems = [os.path.splitext(os.path.basename(o))[0] for o in outs]
+        if only and not only & set(stems) and all(os.path.exists(o) for o in outs): return
+        over = [(o, drawn[n]) for o, n in zip(outs, stems) if n in drawn]          # (a person's picture in its place: ui\art\pieces)
+        if (only and only & set(stems)) or not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins) + [f for _, l in over for _, _, f in l]):
+            py(*args, show=show)
+            for o, l in over: pieces.apply(o, l, w('ref'))
     pairs = []
     if titles:
         trock = f'{rock}@upright=6'
@@ -506,8 +515,11 @@ def run(a):
     if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track')); pairs += ['extra:' + ref('bars'), U('bars_track')]
     if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); pairs += ['extra:' + ref('scroll'), U('scroll_track')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
-        if not fresh([U('cursor')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor'), 'crystal')   # (half a minute each)
-        if not fresh([U('cursor_faithful')], [uip('cursor'), ref('cursor')]): py(uip('cursor'), ref('cursor'), U('cursor_faithful'), 'faithful')
+        for n, style in (('cursor', 'crystal'), ('cursor_faithful', 'faithful')):              # (half a minute each: its own script's changes only)
+            if only and n not in only and has(os.path.join('ui', n + '.png')): continue
+            if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f in drawn.get(n, [])]):
+                py(uip('cursor'), ref('cursor'), U(n), style)
+                if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
         pairs += ['cursor:' + ref('cursor'), U('cursor'), 'extra:' + ref('cursor'), U('cursor_faithful')]
     # a texture the game made uncompressed (fastdxt's no-compression switch) has other bytes: its saved copy
     # ref\<name>_u.tex gets the same HD picture
@@ -553,7 +565,8 @@ def run(a):
         os.makedirs(addon, exist_ok=True)
         for n in built + ['hdui_harvest.txt', 'hdui_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))
         say(f'installed into {addon} (in game: /addon reload xihdui)')
-    with open(stamp, 'w', encoding='utf-8') as f: f.write(fp + '\n')   # (only once everything was made)
+    if not only:
+      with open(stamp, 'w', encoding='utf-8') as f: f.write(fp + '\n')   # (only once everything was made)
     untested = [r.draws for r in fontroles.ROLES if kinds[r.key] == 'other']
     if untested: say('untested fonts (another font of yours) for: ' + '; '.join(untested))
     for r in fontroles.ROLES:
@@ -565,6 +578,7 @@ if __name__ == '__main__':
     ap.add_argument('--install'); ap.add_argument('--fonts', choices=['ask', 'saved', 'recommended', 'free'], default='saved')
     ap.add_argument('--force', action='store_true'); ap.add_argument('--skip-fits', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--only', help=argparse.SUPPRESS)                # (tools\try.py)
     ap.add_argument('--flags', help='a folder of nation flag pictures for the crests (default: <install>\\flags)')
     ap.add_argument('--harvested', help='where the DLL saved the game\'s textures (default: <install>\\ref)')
     ap.add_argument('--from-game', action='store_true', help=argparse.SUPPRESS)   # (/xh build: tells the addon when done)

@@ -1,0 +1,33 @@
+# What can be checked without the game: the DLL compiles, the Lua tests pass, every picture and font in the repo is recorded,
+# the Python parses, and nothing that must not be shared was added. The replay gate needs game content: the author runs it.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-i686 luajit
+      - name: The DLL and its test programs compile
+        run: bash dll/build.sh 0.0.0
+      - name: Lua tests
+        run: bash tests/run.sh
+      - name: Every picture and font recorded
+        run: python3 -I tools/assetaudit.py art fonts
+      - name: Python parses
+        run: python3 -m compileall -q tools ui fonts
+      - name: The gate's cases and the recorded scores are valid
+        run: python3 -c "import json; json.load(open('tools/regress_cases.json')); json.load(open('tools/asset_scores.json'))"
+      - name: Nothing that must not be shared
+        run: |
+          bad=$(git ls-files | grep -iE '\.(tex|bin|dat|dll|exe|npz|bmp|log|ttc)$' ; git ls-files | grep -iE '\.(ttf|otf)$' | grep -v '^fonts/free/' || true)
+          if [ -n "$bad" ]; then echo "$bad"; exit 1; fi

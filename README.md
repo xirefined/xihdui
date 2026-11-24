@@ -94,6 +94,11 @@ Every command and setting: [docs/commands.md](docs/commands.md).
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
 
+## Contributing
+
+Art is the best way to help: [ASSETS.md](ASSETS.md#what-to-redo-next) ranks what to redo next, and `try.cmd` shows your
+picture in place in seconds. [CONTRIBUTING.md](CONTRIBUTING.md) says how, for art and for code.
+
 ## Credits and licence
 
 MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the author;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.1 (2026-11-24)
+
+- For contributors: `try.cmd <piece>` makes one piece again, scores it and shows it beside the game's in seconds, or tries
+  your own picture in its place (`--with mine.png`). A picture a person drew goes in `ui\art\pieces`.
+- `tools\regress.py --captures`: your own captures compared between two builds (the project's captures hold game content
+  and can't be shared).
+- CONTRIBUTING.md, issue forms for art and ideas, automatic checks on GitHub, and a list of what to redo next (ASSETS.md).
+- The research notes the code cites are in `research\`.
+
 ## 0.15.0 (2026-11-24)
 
 - Free fonts come with xihdui (Arvo, Noto Sans JP and Symbols 2, TeX Gyre Heros and Chorus, unchanged, their licences

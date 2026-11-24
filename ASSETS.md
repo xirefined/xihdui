@@ -127,7 +127,7 @@ Words used in the "made" column:
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
 | Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle); for the character creator's Change View hint, the right stick pressed (Xbox, PlayStation R3, Switch) and the 5 key (Kenney has no Numpad 5). Drawn as glyphs of the menu font (its colour and outline) |
 | The Help line and the title screens' bottom line (the big font) | game's | drawn by xihdui on its own clock (scrolling evenly, holding, fading), in the letters below; a closing quote is the opening one turned half round |
-| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in xi-interp's research_notes\xihdui\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the user's installed copy and is not shipped |
+| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in research\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the user's installed copy and is not shipped |
 
 ### Window title sheet (menu2fon, `ui\titles.py`, `ui\menu2fon_extras.py`)
 
@@ -220,13 +220,48 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 
 <!-- end of font table -->
 
+## What to redo next
+
+Where a person's own picture would change the game most: how much a player sees of it, times how far it is from tier S,
+a little more when it matches the game poorly. "As is" means it was accepted, not that it can't be bettered: a higher
+tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor plain shapes.
+
+<!-- next table: written by tools\asset_table.py -->
+
+| | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
+|---|---|---|---|---|---|
+| 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
+| 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 92 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign) (`nameplateicons`) | C | 95 | always |  |
+| 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
+| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
+| 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
+| 7 | Party MP bar (`mpbar`) | B | 86 | always | as is (2026-10-27) |
+| 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
+| 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
+| 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see, above all on minimapnative's map |
+| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30) |
+| 12 | Red flags beside the target window and the menus (`flags`) | B | 72 | often | as is (2026-10-27) |
+| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim |
+| 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
+| 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
+| 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
+| 17 | Submenu triangles (and the red ones beside "Locked") (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
+| 18 | Target window's red corner (`redcorner`) | B | 96 | often |  |
+| 19 | Macro palette button tile (`macrotile`) | B | 99 | often |  |
+| 20 | The equipment menu's slot tiles (`itemslot`) | B | 100 | often |  |
+
+<!-- end of next table -->
+
+Nothing is drawn yet for: the status icons, the campaign map.
+
 ## Tier table
 
 <!-- tier table: written by tools\asset_table.py -->
 
 Pieces by tier: S 0, A 25, B 28, C 9, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.15.0.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.15.1.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|

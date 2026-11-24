@@ -4,7 +4,7 @@ usage: asset_table.py <ASSETS.md> <scores.json> [version]"""
 import json, os, sys, datetime
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-from asset_registry import PIECES, PASS, FONTS, JUDGED
+from asset_registry import PIECES, PASS, FONTS, JUDGED, SEEN, SETTLED
 
 ORDER = 'SABCDF'
 START, END = '<!-- tier table: written by tools\\asset_table.py -->', '<!-- end of tier table -->'
@@ -58,6 +58,26 @@ def table(scores, version):
             out.append('| %s | %s | %.1f | %s | %s |' % (cell(p['piece']), s['check'], s['score'], s['detail'], cell(p['design'])))
     return '\n'.join(out)
 
+NSTART, NEND = '<!-- next table: written by tools\\asset_table.py -->', '<!-- end of next table -->'
+
+def next_up(scores):
+    """what to redo next: how much it is seen (1-3) times how far it is from a person's own picture (A 1, B 2, C 3),
+    more when it matches the game poorly (up to 1 more)"""
+    seen = {i: n for n, l in SEEN.items() for i in l}
+    rows = []
+    for p in PIECES:
+        if p['tier'] not in 'ABC' or p['made'] in ('font', 'provided') or p['id'] in SETTLED: continue
+        sc = [c['score'] for c in scores.get(p['id'], [])]
+        m = min(sc) if sc else None
+        far = {'A': 1, 'B': 2, 'C': 3}[p['tier']] + (0 if m is None else (100 - m) / 100)
+        rows.append((seen.get(p['id'], 1) * far, p, seen.get(p['id'], 1), m))
+    rows.sort(key=lambda r: -r[0])
+    out = ['| | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |', '|---|---|---|---|---|---|']
+    for i, (v, p, s, m) in enumerate(rows[:20], 1):
+        out.append('| %d | %s (`%s`) | %s | %s | %s | %s |' % (i, cell(p['piece']), p['id'], p['tier'], 'n/a' if m is None else '%.0f' % m,
+                   {3: 'always', 2: 'often', 1: 'now and then'}[s], cell(p['decision'] or p['design'] or '')))
+    return '\n'.join(out)
+
 def fonts():
     out = ['| Font | Maker | Draws | Licence | How to get it | Free alternative |', '|---|---|---|---|---|---|']
     for f in FONTS:
@@ -77,5 +97,6 @@ if __name__ == '__main__':
     s = s.replace('\r\n', '\n')
     s = put(s, START, END, table(scores, version))
     s = put(s, FSTART, FEND, fonts())
+    s = put(s, NSTART, NEND, next_up(scores))
     open(path, 'w', encoding='utf-8', newline='').write(s.replace('\n', '\r\n') if crlf else s)
     print('tier table written:', len(PIECES), 'pieces,', len(FONTS), 'fonts')
