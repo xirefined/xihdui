@@ -408,6 +408,10 @@ def run(a):
         pairs += [ref('token'), U('token')]
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += [ref('token'), token]
+    logoart = os.path.join(here, '..', 'ui', 'art', 'logo.png')         # the title screen's logo
+    if hasref('titlwin') and os.path.exists(logoart):
+        mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
+        pairs += [ref('titlwin'), U('titlwin')]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
         mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj])   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]

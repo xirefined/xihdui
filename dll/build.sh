@@ -8,7 +8,7 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 v="${1:-0.0.0}"
 # (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels)
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -o "$here/xihdui-$v.dll" "$here/hdui.c" "$here/canvas.c" "$here/crashrec.c"
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -o "$here/xihdui-$v.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c"
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32
 i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_code.exe" "$here/test_code.c"

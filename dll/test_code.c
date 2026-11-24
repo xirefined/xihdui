@@ -103,6 +103,8 @@ int main(int argc, char **argv) {
     CHECK(code(base, 1) == 1 && calls_hdui(base + OPEN) && calls_hdui(base + CLOSE) && diffs_only_at(text, before, textLen, SITES(0)),
           "Window Effect: hdui's at both places (0x%x, 0x%x), nothing else changed", OPEN, CLOSE);
     CHECK(code(base, 0) == 0 && !memcmp(text, before, textLen), "Window Effect off: the game's code exactly as it was");
+    int (*scale)(void) = (void *)GetProcAddress(g_dll, "hdui_uiscale_sites");
+    CHECK(scale && scale() == 7, "UI scale: its seven places found, each once (%d)", scale ? scale() : -1);
     uintptr_t ft = font_table(dump);
     CHECK(ft == want_fonts, "font table found through its getter (0x%x): %p", FONTGET, (void *)ft);
 

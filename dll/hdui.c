@@ -123,7 +123,7 @@ static float g_net_prev[4];                     /* where the contents were last 
 static int net_area(const void *v) {
     const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
     UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-    return cw && q[0] > cw * 0.84f && q[1] < ch * 0.1f;
+    return cw && q[0] > cw - 132.0f && q[1] < 56;   /* (the window: 128 from the right, rows 16-46, whatever the menus' size) */
 }
 static const float *nbox(void) { return g_nbox_cur[2] > g_nbox_cur[0] ? g_nbox_cur : g_nbox[2] > g_nbox[0] ? g_nbox : g_abox[2] > g_abox[0] ? g_abox : NULL; }
 static void net_seen(float l, float r, float t, float b) { const float *x = nbox(); if (x) memcpy(g_seen_box, x, sizeof g_seen_box); if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
@@ -675,7 +675,7 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
     defer_draw(self);                              /* the scene's damage numbers, before it is left */
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
-        g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2.5f;
+        g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2;   /* (the canvas at least doubled, as it always is: canvas.c) */
         g_rt_full = surface_width(rt) >= g_bb_w || g_canvas_pass;
         if (g_tex0) bind0(self);                   /* the sheet or a replacement, or the game's own, for this target */
     }
@@ -1542,6 +1542,10 @@ static int name_hidden(const char *s) {
     return 0;
 }
 
+/* An icon beside a name, its size: the name's (hdui_style) times its own (1: the game's beside the game's name) */
+static float g_icon_size = 1.0f;
+EXPORT void hdui_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
+
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
  * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
 static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *gd) {
@@ -1559,7 +1563,7 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
     for (int i = 0; i < n; i++) {
         const elem_t *e = &g_run[i];
         gd[i] = e->g; es[i] = sx; ey[i] = sy;
-        if (e->g < 0) { pens[i] = pen; pen += (e->v[1].x - e->v[0].x) / sx; prev = -1; trail = 0; continue; }
+        if (e->g < 0) { pens[i] = pen; pen += (e->v[1].x - e->v[0].x) * (e->tex ? g_size[set] * g_icon_size : 1) / sx; prev = -1; trail = 0; continue; }
         const glyph_t *g = &g_gl[e->g];
         if (sqex) {                         /* Square Enix's cell widths, punctuation's too (centred in its cell) */
             if (g->kind == K_CELL) { pens[i] = pen + g->sq; pen += g->cw; }
@@ -2771,11 +2775,19 @@ static void flush_impl(IDirect3DDevice8 *d) {
             }
         }
         g_nudge_extra = 0; g_skew = 0; g_defer = 0; g_retitled = 0;
-        if (foreign) {                                    /* icons: moved with the name, at their own size */
+        if (foreign) {                                    /* icons: moved with the name, at its size and their own */
+            int nset = g_gl[g_run[ref].g].set < STYLE_MENU ? g_gl[g_run[ref].g].set : 0;
+            float isz = g_canvas_pass ? 1 : g_size[nset] * g_icon_size;
             for (int i = 0; i < n; i++) {
                 const vtx_t *q = g_run[i].v;
                 if (g_run[i].g >= 0) continue;
                 float dx = px[i] - q[0].x;
+                if (g_run[i].tex && isz != 1) {           /* (its middle as far over the baseline as the name's size puts it) */
+                    vtx_t z[4]; memcpy(z, q, sizeof z);
+                    float w = (q[1].x - q[0].x) * isz, h = (q[2].y - q[0].y) * isz, my = base + ((q[0].y + q[2].y) * 0.5f - base) * g_size[nset];
+                    z[0].x = z[2].x = px[i]; z[1].x = z[3].x = px[i] + w; z[0].y = z[1].y = my - h * 0.5f; z[2].y = z[3].y = my + h * 0.5f;
+                    draw_icon(d, g_run[i].tex, g_run[i].aref, z, 0, 1); continue;
+                }
                 if (g_run[i].tex) { draw_icon(d, g_run[i].tex, g_run[i].aref, q, dx, 1); continue; }
                 ORIG(SetTex_t, V_SETTEX)(d, 0, (IDirect3DBaseTexture8 *)g_hd);
                 draw_quad(d, q[0].x + dx, q[0].y, q[1].x + dx, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q);
@@ -4053,7 +4065,7 @@ static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
 }
 
 /* --- the game's Window Effect: its speed, and smooth at any frame rate --------------------------------------------
- * (xi-interp research_notes\hdui\window_effect.md) The game opens and closes a window over N steps, N one int in
+ * The game opens and closes a window over N steps, N one int in
  * FFXiMain (25 with the option on, 0 off), every window's opening and closing measured against it (p = steps done /
  * N). Each update takes away max(1, the frame's time in 60 Hz ticks, truncated): at more than 60 frames a second one
  * step a frame, so it runs faster than meant and in 25 coarse steps. hdui calls its own function at the two places
@@ -4139,6 +4151,7 @@ static uint8_t *ffx_find(const char *pat) {
     }
     return c == 1 ? f : NULL;
 }
+uint8_t *hdui_code_find(const char *pat) { return ffx_find(pat); }   /* (uiscale.c) */
 /* Window Effect: N's store ("neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax": 25 or 0), and the two
  * places that take steps away (the time call, another call, then "sub [esi+0x26], ax; cmp [esi+0x26], bp; jge" when
  * opening, "sub [esi+0x64], ax; jmp" when closing) */

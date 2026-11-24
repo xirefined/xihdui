@@ -123,6 +123,9 @@ in this FFXiMain.dll) until a new version.
 | Window Effect: N, its length in steps | `neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax` (0x199542) | N's address from the `mov` |
 | Window Effect: opening | the time call, another call, `sub [esi+0x26], ax; cmp [esi+0x26], bp; jge` (0x11966c) | the time call is the one replaced; its function must start `mov ecx, [object]; fld [ecx+0x28]`, the same for both |
 | Window Effect: closing | the time call, another call, `sub [esi+0x64], ax; jmp` (0x1177a2) | as above |
+| UI scale (`dll\uiscale.c`): the menus' layout rectangle | the menus' set-up: `mov [l], bx; mov [t], bx; mov [r], ax; mov [b], si` | the rectangle's address from the first `mov`; the menu manager is 0x7C before it |
+| UI scale: the graphics manager, the app object | the canvas taken to be bound (`mov edi, [eax+0x1E0]; mov ebp, [eax+0x1E8]`); the menu width's getter (`mov ax, [eax+0x14]; ret`) | their addresses from the `mov eax, [..]` before |
+| UI scale: a render texture and a depth surface made, a window moved, the chat log laid out | each function's first bytes | called |
 | The font table (`hdui_fontdump`, research) | its getter: `mov eax, [esp+4]; test; jl; cmp eax, 18; jge; mov eax, [eax*4+table]; ret` (0x1c8c30) | the table's address from the getter |
 
 `dll\test_code.exe <dll> <unpacked FFXiMain image> [load address]` checks this on the real image (never committed;

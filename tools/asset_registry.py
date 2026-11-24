@@ -131,6 +131,8 @@ PIECES = [
       [('icons128', (80, 48, 96, 64), 'place')], decision='as is (2026-10-27)'),
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
+    P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
+      [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
       'the player\'s own copy of fuzzyren\'s "FFXI - Vana\'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\\crests.py; '
       'without them the game\'s own crest', 'the artist\'s (never shipped: the player supplies it)', 'no', [(n, None, 'art') for n, _ in CRESTS]),
@@ -228,6 +230,7 @@ ART = [
          'MIT (xihdui\'s own; the letters\' shapes after Square Enix\'s)', ['badges']),
     ART_('ui/art/token.png', 'made by ui\\securetoken.py from two product pictures on Square Enix\'s support site', 'Square Enix\'s', ['token']),
     ART_('ui/art/playonline.png', 'a larger copy of Square Enix\'s PlayOnline logo, its trademark sign left out', 'Square Enix\'s', ['playonline']),
+    ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
 ]
 

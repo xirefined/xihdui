@@ -47,6 +47,7 @@ DAT_REFS = {
     'itm2genr':    ('119/51', 'menu    itm2genr', 3639015286481911317),    # and the other sheet: Alt, Rare, Ex, Tmp
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
+    'titlwin':     ('119/50', 'menu    titlwin ', 11608004056313295258),   # the title screen's logo
     'icons128':    ('0/13',   'menu    ustats  ', 10205985846898825367),
     'win1bg':      ('0/14',   'menu    newtex  ', 4422574362156008323),
     'hline':       ('0/14',   'menu    hfr1    ', 15175882176582237779),
@@ -63,6 +64,7 @@ HARVEST = {
     'bigfont':    (2048, 4096, 21, 7107581770875402170),  # the big font's sheet, A8R8G8B8, built by the game
     'charinfo_u': (256, 256, 25, 5941604036353452454),    # (uncompressed copies: fastdxt's no-compression switch)
     'token_u':    (64, 64, 21, 10161153770404466475),
+    'titlwin_u':  (1024, 1024, 21, 11990902951948245287),
 }
 FOURCC = {b'DXT1': (0x31545844, 8), b'DXT3': (0x33545844, 16)}
 

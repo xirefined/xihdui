@@ -86,9 +86,9 @@ Every command and setting: [docs/commands.md](docs/commands.md).
   look in Linux's or macOS's own font folders. Untested so far: macOS, Proton, `/xh build` and playing under Wine.
   Reports welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
-- Menus bigger or smaller: the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's saved in your
-  Ashita boot file (its menu resolution, `0037` and `0038`; a copy of the file as it was is kept beside it, ending
-  `.xihdui-bak`) and takes effect the next time the game starts.
+- Menus bigger or smaller, as you play: drag the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's
+  saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
+  is kept beside it, ending `.xihdui-bak`).
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
   in this order:
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
@@ -103,5 +103,5 @@ picture in place in seconds. [CONTRIBUTING.md](CONTRIBUTING.md) says how, for ar
 
 MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the author;
 no art is AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); the
-security token and PlayOnline logo are Square Enix's. Every asset and its source: [ASSETS.md](ASSETS.md). How it
+security token, PlayOnline logo and title logo are Square Enix's. Every asset and its source: [ASSETS.md](ASSETS.md). How it
 works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

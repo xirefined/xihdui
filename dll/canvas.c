@@ -201,12 +201,14 @@ static void forget_canvas(void) {
     g_canvas_tex = NULL; g_canvas_surf = NULL;
 }
 static int g_npc;                                 /* (the last frame's composites, below) */
+static int comps_hold(IDirect3DBaseTexture8 *t);  /* (1: this frame's composites hold t, below) */
+void uiscale_frame(void); void uiscale_flush(void);   /* uiscale.c */
 /* let go of the canvas once ours is the only reference left (the game released it, and nothing stands in for it) */
 static void canvas_tidy(void) {
     if (!g_canvas_tex || g_redir) return;
     for (DWORD s = 0; s < NSTAGE; s++) if (g_subst[s]) return;
     ULONG c = IDirect3DTexture8_AddRef(g_canvas_tex); IDirect3DTexture8_Release(g_canvas_tex);
-    if (c <= 2) { LOG("f%u canvas %p released by the game: let go\n", g_frame, (void *)g_canvas_tex); forget_canvas(); g_npc = 0; }   /* (its frames running too: a new texture may have the address of one freed with it) */
+    if (c <= 2 + (ULONG)comps_hold((IDirect3DBaseTexture8 *)g_canvas_tex)) { LOG("f%u canvas %p released by the game: let go\n", g_frame, (void *)g_canvas_tex); forget_canvas(); g_npc = 0; }   /* (its frames running too: a new texture may have the address of one freed with it) */
 }
 static void drop_shadow(void) {
     if (g_shadow_surf) { IDirect3DSurface8_Release(g_shadow_surf); g_shadow_surf = NULL; }
@@ -222,6 +224,7 @@ static int shadow_size(UINT *w, UINT *h, float *kx, float *ky) {
         *w = g_bb_w; *h = g_bb_h; *kx = (float)g_bb_w / g_cw; *ky = (float)g_bb_h / g_ch;
     } else {
         int k = g_mode == 2 ? g_fixk : (int)lroundf((float)g_bb_w / g_cw);
+        if (g_mode != 2 && k < 2) k = 2;         /* (a UI scale under 1.5: doubled all the same, and reduced when the game draws it on the screen) */
         if (k > 8) k = 8;
         while (k > 1 && (g_cw * k > g_max_tw || g_ch * k > g_max_th)) k--;
         *w = g_cw * k; *h = g_ch * k; *kx = *ky = (float)k;
@@ -306,14 +309,17 @@ static int negi;
  * frame's last, put right three frames later if it was not). */
 #define NCOMP 6
 typedef struct { IDirect3DBaseTexture8 *t; D3DSURFACE_DESC d; int run; } comp_t;
-static comp_t g_fc[NCOMP]; static int g_nfc;      /* this frame's composites, in the order last drawn */
+static comp_t g_fc[NCOMP]; static int g_nfc;      /* this frame's composites, in the order last drawn: each held until the frame ends (the game may free one it has drawn) */
 static comp_t g_pc[NCOMP];                        /* the last frame's (g_npc), each with its frames running */
-static void comps_clear(void) { g_nfc = g_npc = 0; }
+static int comps_hold(IDirect3DBaseTexture8 *t) { for (int i = 0; i < g_nfc; i++) if (g_fc[i].t == t) return 1; return 0; }
+static void comps_release(void) { for (int i = 0; i < g_nfc; i++) IDirect3DBaseTexture8_Release(g_fc[i].t); g_nfc = 0; }
+static void comps_clear(void) { comps_release(); g_npc = 0; }
 static void comp_note(IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
     int i = 0;
     while (i < g_nfc && g_fc[i].t != t) i++;
     if (i < g_nfc) { comp_t c = g_fc[i]; memmove(&g_fc[i], &g_fc[i + 1], (g_nfc - i - 1) * sizeof *g_fc); g_fc[g_nfc - 1] = c; return; }
-    if (g_nfc == NCOMP) { memmove(&g_fc[0], &g_fc[1], (NCOMP - 1) * sizeof *g_fc); g_nfc--; }
+    if (g_nfc == NCOMP) { IDirect3DBaseTexture8_Release(g_fc[0].t); memmove(&g_fc[0], &g_fc[1], (NCOMP - 1) * sizeof *g_fc); g_nfc--; }
+    IDirect3DBaseTexture8_AddRef(t);
     g_fc[g_nfc].t = t; g_fc[g_nfc].d = *d; g_fc[g_nfc].run = 0; g_nfc++;
 }
 static void adopt(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const D3DSURFACE_DESC *d) {
@@ -347,6 +353,12 @@ static void detect(IDirect3DDevice8 *self, IDirect3DBaseTexture8 *t, const uint8
 /* at Present: the last drawn of the targets composited three frames running is the canvas (none yet: this frame's
  * last) */
 static void detect_frame(IDirect3DDevice8 *self) {
+    for (int i = 0; i < g_nfc; i++) {              /* (one only we hold now, the game freed after drawing it: not the canvas any more) */
+        ULONG c = IDirect3DBaseTexture8_AddRef(g_fc[i].t); IDirect3DBaseTexture8_Release(g_fc[i].t);
+        if (c > 2 + (ULONG)(g_fc[i].t == (IDirect3DBaseTexture8 *)g_canvas_tex)) continue;
+        IDirect3DBaseTexture8_Release(g_fc[i].t);
+        memmove(&g_fc[i], &g_fc[i + 1], (g_nfc - i - 1) * sizeof *g_fc); g_nfc--; i--;
+    }
     for (int i = 0; i < g_nfc; i++) {
         g_fc[i].run = 1;
         for (int j = 0; j < g_npc; j++) if (g_pc[j].t == g_fc[i].t) { g_fc[i].run = g_pc[j].run + 1; break; }
@@ -355,7 +367,7 @@ static void detect_frame(IDirect3DDevice8 *self) {
     for (int i = g_nfc - 1; i >= 0 && !pick; i--) if (g_fc[i].run >= 3) pick = &g_fc[i];
     if (!pick && !g_canvas_tex && g_nfc) pick = &g_fc[g_nfc - 1];
     if (pick && pick->t != (IDirect3DBaseTexture8 *)g_canvas_tex) adopt(self, pick->t, &pick->d);
-    memcpy(g_pc, g_fc, sizeof g_fc); g_npc = g_nfc; g_nfc = 0;
+    memcpy(g_pc, g_fc, sizeof g_fc); g_npc = g_nfc; comps_release();   /* (g_pc: addresses only, never used as textures) */
 }
 
 /* --- hooks ------------------------------------------------------------------------------------------------------- */
@@ -770,6 +782,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
         }
         canvas_tidy();                           /* (first: a canvas the game freed is no canvas, and what was drawn with it no history) */
         detect_frame(self);
+        uiscale_frame();                         /* (the menus' size changed, if asked: after this frame's canvas is done with) */
         if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
         else LOG("---- f%u Present\n", g_frame);
     }
@@ -870,6 +883,7 @@ EXPORT int hdui_canvas_install(void *dev) {
 EXPORT int hdui_canvas_uninstall(void) {
     if (!g_active) return -1;
     unbind_ours(g_dev, 1);
+    uiscale_flush();
     g_active = 0;
     int stale = 0;
     for (int i = 0; i < NSLOT; i++) {
@@ -879,6 +893,7 @@ EXPORT int hdui_canvas_uninstall(void) {
         if (g_top[i]) stale = 1;   /* an instance may still sit in another hook's chain, as a pass-through */
     }
     drop_shadow();
+    comps_clear();
     forget_canvas(); hold_z(NULL);
     if (g_log) { fclose(g_log); g_log = NULL; }
     g_dev = NULL;

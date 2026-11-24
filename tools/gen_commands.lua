@@ -18,7 +18,7 @@ for _, c in ipairs({
     { '/xh', 'Opens the settings window' },
     { '/xh status', 'Says what is in HD right now, and every setting' },
     { '/xh uiscale', 'Says the UI scale (how big the menus are)' },
-    { '/xh uiscale <n>', 'Saves a UI scale (1 or more; bigger is bigger menus) in your Ashita boot file, for the next start' },
+    { '/xh uiscale <n>', 'Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file' },
     { '/xh help', 'Lists every setting and its values' },
     { '/xh on', 'Turns xihdui on' },
     { '/xh off', 'Turns xihdui off' },

@@ -58,6 +58,7 @@ static void free_canvas(void) {
     if (effect2) { IDirect3DTexture8_Release(effect2); effect2 = NULL; }
 }
 
+static int free_late;                            /* this frame: the canvas freed between its composite and Present */
 static void frame(void) {
     vtx_t q[4];
     IDirect3DDevice8_SetRenderTarget(dev, bb, bbz);
@@ -163,7 +164,16 @@ static void frame(void) {
         for (int y = 0; y < BH; y++) memcpy(img + (size_t)y * BW, (uint8_t *)lr.pBits + (size_t)y * lr.Pitch, BW * 4);
         IDirect3DSurface8_UnlockRect(bb);
     } else memset(img, 0, (size_t)BW * BH * 4);
+    if (free_late) {                             /* (the canvas freed after this frame drew it, a new one in its place) */
+        free_late = 0;
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        IDirect3DSurface8_Release(cs); IDirect3DTexture8_Release(canvas); canvas = NULL; cs = NULL;
+    }
     IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+    if (!canvas) {
+        IDirect3DDevice8_CreateTexture(dev, CW, CH, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &canvas);
+        IDirect3DTexture8_GetSurfaceLevel(canvas, 0, &cs);
+    }
 }
 
 /* bounding box of pixels of one colour (r, g, b each > 160 or < 60 as given by mask bits r4 g2 b1) */
@@ -438,6 +448,10 @@ int main(int argc, char **argv) {
     free_canvas(); make_canvas();
     frame(); frame(); frame();
     CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "canvas made again without Reset: found and upscaled");
+    /* freed between its composite and Present (as the menus' size changing does), a few times over */
+    for (int i = 0; i < 12; i++) { free_late = 1; frame(); if (i & 1) frame(); }
+    frame(); frame(); frame(); frame();
+    CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "canvas freed between its composite and Present, 12 times: found and upscaled");
 
     /* a texture ruled out as the canvas (no render-target use), freed, and a canvas made in its place: looked at again */
     {

@@ -4,7 +4,7 @@
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
  * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * clock=<ms> (each frame that many ms after the last, whatever the PC's time: the Help line's scroll at the game's frame rate),
- * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size and dmgsize (numbers),
+ * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size, iconsize and dmgsize (numbers),
  * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
@@ -24,8 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define BW 3840
-#define BH 2160
+static int BW = 3840, BH = 2160;                 /* (the capture's own width, 16:9, when it says another) */
 #define MAXTEX 512
 
 static struct { char id[24]; IDirect3DTexture8 *t; } g_tex[MAXTEX];
@@ -132,11 +131,11 @@ static int save_bmp(IDirect3DSurface8 *bb, const char *path) {
     memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &dib, 4); memcpy(hdr + 18, &wd, 4); memcpy(hdr + 22, &ht, 4);
     memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
     fwrite(hdr, 1, 54, f);
-    static uint8_t row[BW * 3];
+    static uint8_t row[8192 * 3];
     for (int y = BH - 1; y >= 0; y--) {
         const uint32_t *px = (const uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch);
         for (int x = 0; x < BW; x++) { row[x * 3] = px[x] & 255; row[x * 3 + 1] = (px[x] >> 8) & 255; row[x * 3 + 2] = (px[x] >> 16) & 255; }
-        fwrite(row, 1, sizeof row, f);
+        fwrite(row, 1, rowb, f);
     }
     fclose(f);
     IDirect3DSurface8_UnlockRect(bb);
@@ -153,6 +152,7 @@ int main(int argc, char **argv) {
     if (!f) { printf("no capture\n"); return 2; }
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
     char *text = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
+    { const char *bw = strstr(text, "back buffer "); UINT n = bw ? (UINT)atoi(bw + 12) : 0; if (n >= 640 && n <= 8192) { BW = (int)n; BH = (int)n * 9 / 16; } }
     snprintf(g_texdir, sizeof g_texdir, "%s", argv[4]);              /* <capture's folder>\tex */
     { char *sl = strrchr(g_texdir, '\\'), *s2 = strrchr(g_texdir, '/'); if (s2 > sl) sl = s2;   /* (either slash) */
       if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
@@ -289,6 +289,8 @@ int main(int argc, char **argv) {
         if (wordspace && !strcmp(k, "wordspace")) wordspace(!strcmp(v, "on"));
         /* (the rest of the player's settings the gate passes: tools\regress.py CFG) */
         if (style && !strcmp(k, "size")) style(0, -1, -1000, (float)atof(v));       /* the names' size */
+        void (*iconsize)(float) = (void *)GetProcAddress(m, "hdui_iconsize");
+        if (iconsize && !strcmp(k, "iconsize")) iconsize((float)atof(v));
         if (style && !strcmp(k, "dmgsize")) style(1, -1, -1000, (float)atof(v));    /* the damage numbers' */
         void (*paced)(int) = (void *)GetProcAddress(m, "hdui_paced");
         if (paced && !strcmp(k, "paced")) paced(atoi(v));

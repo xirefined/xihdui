@@ -9,7 +9,7 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `/xh` | Opens the settings window |
 | `/xh status` | Says what is in HD right now, and every setting |
 | `/xh uiscale` | Says the UI scale (how big the menus are) |
-| `/xh uiscale <n>` | Saves a UI scale (1 or more; bigger is bigger menus) in your Ashita boot file, for the next start |
+| `/xh uiscale <n>` | Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file |
 | `/xh help` | Lists every setting and its values |
 | `/xh on` | Turns xihdui on |
 | `/xh off` | Turns xihdui off |
@@ -37,10 +37,11 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 |---|---|---|
 | `namemode`: Names shown | all, none, hideself, hidepc, hidepcself, hidenpc or hidenpcself | `all` (all of them) |
 | `size`: Name size | a number from 0.5 to 3 (1 is the game's size) | `1` (the game's size) |
+| `iconsize`: Icon size beside names | a number from 0.5 to 3 (1 is the game's size) | `1` (as big as the name makes them) |
 | `spacing`: Name spacing | a number from -5 to 10, or sqex for Square Enix's spacing | `1.5` (the font's own, plus 1.5) |
 | `top`: Names near walls | how many yalms a name may sit inside a wall and still show (0 to 10), off, or all | `2` (readable up to 2 yalms inside a wall) |
 | `shape`: Letter shape of names and damage numbers | true (the letters' own proportions) or game (a little narrow, as the game draws them) | `game` (the game's (a little narrow)) |
-| `stars`: Job Mastery stars over names | on (shown) or off (not drawn) | `on` (shown, as in the game) |
+| `stars`: Job Mastery stars over names | on or off | `on` (shown, as in the game) |
 
 ### Damage numbers
 
