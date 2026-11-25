@@ -85,7 +85,7 @@ def main():
     ap = argparse.ArgumentParser(description='A zip ready to publish, from main (publishes nothing).')
     ap.add_argument('--check', action='store_true'); ap.add_argument('--since'); ap.add_argument('--first', action='store_true')
     a = ap.parse_args()
-    ver, bad = state()
+    ver, bad = state(); commit = git('rev-parse', 'HEAD')
     b, warn = private(); bad += b
     for w in warn: print('NOTE ', w)
     for x in bad: print('STOP ', x)
@@ -104,6 +104,7 @@ def main():
     run('wsl', '-e', 'bash', 'tools/release.sh')
     z = os.path.join(OUT, f'xihdui-{ver}.zip')
     print('the zip, unpacked and built as a new player would')
+    if git('rev-parse', 'HEAD') != commit: sys.exit('release: main moved on before the zip was packed: run it again')
     t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(here, 'release_test.ps1'), ok=True)
     if t.returncode or 'release test passed' not in t.stdout: sys.exit('release: the release test failed\n' + t.stdout[-2500:] + t.stderr[-800:])
     if git('status', '--porcelain', '-uno'): sys.exit('release: the build changed files that are committed:\n' + git('status', '--porcelain', '-uno'))
@@ -112,7 +113,7 @@ def main():
     np = os.path.join(OUT, f'notes-{ver}.md')
     open(np, 'w', encoding='utf-8', newline='\n').write(text + f'\nsha256 of the zip: `{h}`\n')
     print(f'\nready: {z} ({os.path.getsize(z) / 1e6:.1f} MB)\n       {z}.sha256\n       {np}')
-    print(f'\nTo publish:\n  git tag -a v{ver} -m "xihdui {ver}"\n  push main and the tag (GitHub Desktop: Push origin; tags go with it)\n'
+    print(f'\nTo publish:\n  git tag -a v{ver} -m "xihdui {ver}" {commit[:10]}\n  push main and the tag (GitHub Desktop: Push origin; tags go with it)\n'
           f'  on GitHub: Releases, Draft a new release, tag v{ver}, paste the notes, attach the zip and its .sha256' + (', tick "pre-release"' if a.first else ''))
     return 0
 
