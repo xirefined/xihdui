@@ -61,7 +61,9 @@ most others by themselves; else point it there). It says how everything works, w
   whole build first: `python tools\build.py` (it finds the game, or `--game <folder>`).
 - **The DLL** (`dll/`, C): `bash dll/build.sh 0.0.1` on Linux or WSL, with `gcc-mingw-w64-i686`.
 - **Tests:** `bash tests/run.sh` (LuaJIT). GitHub runs these, the DLL build and the asset audit on every pull request.
-- **Your own captures.** The project's are of its author's game and can't be shared. Make some (`/xh capture`), keep the old
+- **Shared captures.** `captures\` holds the project's own screens as the game's calls only: no game art, chat or names. After a build,
+  `python tools/sharecap.py fill` takes the art from your game and puts them in `fonts\out\shared`, for the commands below.
+- **Your own captures**, for a screen that is not there. Make some (`/xh capture`), keep the old
   DLL or HD files, and compare:
 
   `python tools/regress.py --dll dll/xihdui-0.0.1.dll --base old.dll --captures <folder of captures>`

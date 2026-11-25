@@ -193,8 +193,10 @@ def own(a):
     changed = 0
     for c in caps:
         name = os.path.basename(os.path.dirname(c))
-        x = replay(base, os.path.abspath(c), [], os.path.join(dst, 'old.bmp'), base_hd)
-        y = replay(a.dll, os.path.abspath(c), [], os.path.join(dst, 'new.bmp'), hd)
+        j = os.path.join(os.path.dirname(c), 'case.json')      # (a shared one, tools/sharecap.py: the settings it is for)
+        st = [s for s in json.load(open(j, encoding='utf-8'))['settings'] if '/' not in s and os.sep not in s] if os.path.exists(j) else []
+        x = replay(base, os.path.abspath(c), st, os.path.join(dst, 'old.bmp'), base_hd)
+        y = replay(a.dll, os.path.abspath(c), st, os.path.join(dst, 'new.bmp'), hd)
         d = np.abs(x.astype(np.int16) - y.astype(np.int16)).max(-1) if x.shape == y.shape else np.full(y.shape[:2], 255)
         n = int((d > 8).sum())
         if not n: print(f'  same     {name}'); continue
