@@ -113,6 +113,13 @@ if __name__ == '__main__':
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
     if a is not None: hd[64 * K:96 * K, 0:32 * K] = a
+    # round the Square Enix ball, whose ball ends inside its cell: the neighbouring cells' outermost texel at the shared edges left clear, or the
+    # game's filtering pulls their edge in beside the ball (a dark bump: the cell to its right is a ring that touches its own edge)
+    G_ = 2                                                   # (HD texels)
+    y0, x0, n0 = 96, 192, 32
+    for ys, xs in ((slice(y0 * K, (y0 + n0) * K), slice((x0 + n0) * K, (x0 + n0) * K + G_)), (slice(y0 * K, (y0 + n0) * K), slice(x0 * K - G_, x0 * K)),
+                   (slice(y0 * K - G_, y0 * K), slice(x0 * K, (x0 + n0) * K)), (slice((y0 + n0) * K, (y0 + n0) * K + G_), slice(x0 * K, (x0 + n0) * K))):
+        hd[ys, xs, 3] = 0
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
           (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)') +

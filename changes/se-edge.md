@@ -1,0 +1,1 @@
+- The Square Enix ball: no dark bump beside it (the next icon's edge no longer bleeds in).
