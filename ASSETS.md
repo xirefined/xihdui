@@ -216,12 +216,12 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 | Nimbus Sans L Regular | URW | rank letters | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Regular (GUST Font License) |
 | Nimbus Sans L Bold Condensed | URW | the big font's Latin letters (the chat log, the Help line) | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Cn Bold (GUST Font License) |
 | FOT-Rodin Pro DB | Fontworks | the big font's kana, kanji and symbols | commercial | bought (Fontworks LETS, Monotype) | Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License) |
-| Bookman Old Style Bold | Monotype | window titles (slanted: the game's own letters are an upright font slanted) | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold Italic (SIL Open Font License); not tried: TeX Gyre Bonum Bold, slanted (GUST Font License) |
-| Courier New Bold | Monotype | job and race abbreviations, GEO and RUN | commercial (Windows) | with Windows | Arvo Bold (SIL Open Font License); not tried: TeX Gyre Cursor Bold (GUST Font License) |
+| Bookman Old Style Bold | Monotype | window titles (slanted: the game's own letters are an upright font slanted) | commercial | with Microsoft Office; bought (Monotype) | TeX Gyre Bonum Bold, slanted (GUST Font License): 0.95 alike, against 0.97 (2026-11-24) |
+| Courier New Bold | Monotype | job and race abbreviations, GEO and RUN | commercial (Windows) | with Windows | TeX Gyre Cursor Bold (GUST Font License): 0.92 alike, against 0.93 (2026-11-24) |
 | MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | not with Windows or Office: search for "MistralMN"; Office's Mistral has another name, pick it as another font, untested | no close free font known: without it, keep the game's lettering (enlarged) |
 | Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003's 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL) |
 | Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
-| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | Rockwell Bold Italic (Monotype, with Microsoft Office) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
+| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | without it, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
 
 <!-- end of font table -->
 
@@ -266,7 +266,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 27, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.23.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.24.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
