@@ -104,7 +104,7 @@ PIECES = [
       [('bars', (1, 18, 9, 30), 'art')]),
     P('bangorbs', 'The green and red "!" in a glass ball (nameplate icons, and the small icon sheet\'s)', 'A', 'drawn',
       "the menus' \"!\" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to " + GAME,
-      'font (a picture of it)', 'ui\\art\\orb_*.png',
+      'font (a picture of it)', 'ui\\art\\orb_green.png, ui\\art\\orb_red.png',
       [('ustatshd', (64, 64, 96, 96), 'art'), ('ustatshd', (224, 64, 256, 96), 'art'), ('ustatshd', (48, 0, 64, 16), 'art'), ('icons128', (48, 0, 64, 16), 'art'),
        ('ustatshd', (48, 48, 64, 64), 'art'), ('icons128', (48, 48, 64, 64), 'art')],
       design="clear glass: the game's light, its coloured flecks left out; the \"!\" rounded and in its middle; one picture everywhere the icon is used"),
