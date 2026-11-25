@@ -9,11 +9,11 @@ which is not seen here: the chosen fonts (XIHDUI_FONTS) are part of the key, by 
 so is any file named in the arguments.
 XIHDUI_CACHE=off: none. XIHDUI_CACHE=check: every hit is run all the same, and stops the build when the result differs.
 usage (by build.py): stepcache.py <log> <script> [args]"""
-import hashlib, json, os, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, subprocess, sys, time
 
 LIMIT = 6 << 30                                   # (bytes kept; the least lately used go first)
-NEVER = ('assetcheck.py', 'assetaudit.py')        # (they judge the whole folder, and stop the build)
-VERSION = 1
+NEVER = ('assetaudit.py',)                        # (it judges the whole repository)
+VERSION = 2
 
 # --- running a step, and noting what it touches ----------------------------------------------------------------------
 def record(log, script, args):
@@ -85,7 +85,9 @@ class Cache:
         if k not in s.memo:
             h = hashlib.blake2b(digest_size=16)
             with open(p, 'rb') as f:
-                for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+                if p.lower().endswith('.py'): h.update(f.read().replace(b'\r\n', b'\n'))   # (git gives some copies other line endings)
+                else:
+                    for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
             s.memo[k] = h.hexdigest()
         return s.memo[k]
     def rel(s, p):
@@ -101,11 +103,12 @@ class Cache:
     def key(s, args, cwd, env):
         parts = [str(VERSION), s.libs]
         for a in map(str, args):
+            pre = re.match('(?:[a-z0-9]{2,}:)*', a).group(0); a = a[len(pre):]      # (a file with its mark: "text0:<file>")
             q = a.split('@')[0]; p = q if os.path.isabs(q) else os.path.join(cwd, q)
             isf = len(q) > 2 and os.path.exists(p)
-            parts.append((s.rel(p) if isf or os.path.isabs(q) else q) + a[len(q):])
+            parts.append(pre + (s.rel(p) if isf or os.path.isabs(q) else q) + a[len(q):])
             # (a font's contents, wherever it is kept; other files are known by what the step reads)
-            if isf and q.lower().endswith(('.ttf', '.otf', '.ttc')): parts[-1] = 'font' + str(s.hash(p)) + a[len(q):]
+            if isf and q.lower().endswith(('.ttf', '.otf', '.ttc')): parts[-1] = pre + 'font' + str(s.hash(p)) + a[len(q):]
         return hashlib.blake2b('\0'.join(parts).encode(), digest_size=16).hexdigest()
 
     def good(s, e):
