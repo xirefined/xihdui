@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.12 (2026-11-24)
+
+- Two copies of xihdui loaded at once (a trial and the real one): the message names the one that was switched off and says
+  what to type (it always spoke of the old hdui addon).
+- For contributors: `tools\release.py` makes a release from main to a zip ready to publish, with its notes, and stops on a
+  private e-mail or name.
+
 ## 0.16.11 (2026-11-24)
 
 - The new adventurer's question mark over names is drawn in HD: Times New Roman's (the letter the game's is made from),
