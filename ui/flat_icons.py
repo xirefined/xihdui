@@ -1,5 +1,5 @@
 """The Friend List's online status pictures (the sheet "msgicon": Invisible's question mark, a page, Online's pulse, Away's dots) in HD,
-drawn flat as the game's are: one ring, one pale face and one blue for all, each sign flowing into the ring where it meets it. The
+drawn flat as the game's are, in the proportions of PlayOnline's own larger copies (a thinner ring, a larger face): one ring, one pale face and one blue for all, each sign flowing into the ring where it meets it. The
 question mark is TeX Gyre Heros Cn Bold's (fonts/free), placed on the game's. The dots are the nameplates' Away icon too
 (ui/art/dots_flat.png). Fitted to the game's 32 texels, made even and in the middle.
 usage: flat_icons.py <msgicon.tex> <out.png>     the sheet
@@ -12,14 +12,14 @@ N = 1024                                                   # (drawn this large, 
 Y, X = (np.mgrid[0:N, 0:N] + 0.5) * 32 / N                 # texels
 RIM, RING, SIGN = (3, 36, 62), ((12, 76, 117), (8, 64, 102)), ((50, 106, 152), (46, 99, 144))
 FACE = (219, 234, 248), (210, 227, 243)                    # (two colours: at the top, at the bottom)
-C, OUTER, INNER = 16.0, 15.9, 13.15
+C, OUTER, INNER = 16.0, 15.9, 13.55
 DOT, SIDE = 3.5, 10.05                                     # the dots' radius; how far out the outer two are
 PULSE, PULSE_W = [(1, 16), (8.6, 16), (12.5, 9.0), (19.5, 23.0), (23.4, 16), (31, 16)], 4.1
 PULSE_T = 3.4                                              # (the slanted strokes' width)
-MARK = (9.15, 5.0, 14.3, 17.65)                            # the question mark's box (its hook: left, top, width, height)
+MARK = (8.95, 4.9, 14.6, 17.45)                            # the question mark's box (its hook: left, top, width, height)
 MARK_DOT = (16.0, 28.3, 4.15)
-PAGE = [(1.75, 3.65), (15.4, 3.65), (30.25, 16.6), (30.25, 28.35), (1.75, 28.35)]    # (the middle of its outline)
-PAGE_W = 2.95                                              # (its outline, as wide as the rings)
+PAGE = [(1.4, 3.3), (15.8, 3.3), (30.6, 16.2), (30.6, 28.7), (1.4, 28.7)]    # (the middle of its outline)
+PAGE_W = 2.2                                              # (its outline, as wide as the rings)
 PAGE_STYLE = 'b'                                           # the folded corner: a, outlined; b, its back shaded; c, its fold in the signs' blue
 FLAP = (232, 241, 250), (170, 198, 222)                    # (b: the corner's back, from its fold to its tip)
 FLOW = 1.1                                                 # (how far a sign's edge flows along the ring's where they meet)
