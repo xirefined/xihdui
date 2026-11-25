@@ -4,7 +4,7 @@
 #                                   makes is missing or older than what it is made from (its script, the game's file,
 #                                   the fonts, the step before), so a build after a small change takes a minute or two
 #   .\build_all.ps1 -Force          every step again (the fits take about six minutes)
-#   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date
+#   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date (never after a font changed, nor to install)
 #   .\build_all.ps1 -Install        also copy the DLL, the addon and the HD files into the game's addons\xihdui folder
 #   .\build_all.ps1 -Fonts ask      choose the fonts again (tools\fontroles.py; kept in out\fonts.json)
 #   .\build_all.ps1 -Cases a,b      while testing one thing: the replay gate runs only these cases (tools\regress_cases.json),

@@ -24,7 +24,7 @@ ROLES = [
          'TeX Gyre Heros Cn Italic', ['texgyreheroscnitalic'], GYRE, required=True),
     Role('damage', 'damage numbers', 'Helvetica Condensed Bold Oblique', ['helveticacondensedboldoblique'],
          'TeX Gyre Heros Cn Bold Italic', ['texgyreheroscnbolditalic'], GYRE, required=True),
-    Role('menu', 'menu labels and buttons (the small font)', 'Nimbus Sans L Bold Italic',
+    Role('menu', 'menu labels and buttons (the small font), the number on a chat tab', 'Nimbus Sans L Bold Italic',
          ['nimbussanlbolditalic', 'nimbussanslbolditalic', 'nimbussansbolditalic'], 'TeX Gyre Heros Bold Italic', ['texgyreherosbolditalic'], GYRE,
          required=True),
     Role('labels', 'title screen button letters, rank letters', 'Nimbus Sans L Bold', ['nimbussanlbold', 'nimbussanslbold', 'nimbussansbold'],
@@ -37,9 +37,9 @@ ROLES = [
     Role('kana', 'the big font\'s kana, kanji and symbols (the chat log, the Help line)', 'FOT-Rodin Pro DB',
          ['fotrodinprodb'], 'Noto Sans JP Medium', ['notosansjpmedium', 'sourcehansansjpmedium'],
          'github.com/notofonts/noto-cjk (SIL Open Font License)'),
-    Role('titles', 'window titles ("Help", "Network", ...)', 'Rockwell Bold Italic', ['rockwellbolditalic'],
+    Role('titles', 'window titles ("Help", "Network", ...)', 'Bookman Old Style Bold', ['bookmanoldstylebold'],
          'Arvo Bold Italic', ['arvobolditalic'], 'Google Fonts: fonts.google.com/specimen/Arvo (SIL Open Font License)'),
-    Role('abbrev', 'job and race abbreviations, GEO and RUN', 'Rockwell Bold', ['rockwellbold'],
+    Role('abbrev', 'job and race abbreviations, GEO and RUN', 'Courier New Bold', ['couriernewbold'],
          'Arvo Bold', ['arvobold'], 'Google Fonts: fonts.google.com/specimen/Arvo (SIL Open Font License)'),
     Role('charinfo', 'the character list\'s information and race names', 'MistralMN', ['mistralmn']),
     Role('chancery', 'the compass letters (N E S W), "Prev" and "Next"', 'Monotype Corsiva',
@@ -48,7 +48,7 @@ ROLES = [
     Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
-         'Rockwell Bold Italic', ['rockwellbolditalic'], 'with Microsoft Office: the window titles\' font', alt_free=False,
+         'Rockwell Bold Italic', ['rockwellbolditalic'], 'with Microsoft Office', alt_free=False,
          tell='Neither Georgia Bold Italic (it comes with Windows) nor Rockwell Bold Italic (with Microsoft Office) was '
               'found when the HD files were built: the GM sign keeps the game\'s own. Install one, then /xh build.'),
 ]
@@ -74,6 +74,11 @@ def scan(extra=()):
             except Exception: continue
             found.setdefault(norm((fam or '') + (sty or '')), f)
     return found
+
+def name_of(p):
+    from PIL import ImageFont
+    try: return norm(''.join(x or '' for x in ImageFont.truetype(p, 10).getname()))
+    except OSError: return ''
 
 def find(keys, found):
     for k in keys:

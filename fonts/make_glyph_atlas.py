@@ -263,7 +263,7 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
         t, b, l, r = ys_.min() - 1, ys_.max() + 2, xs_.min() - 1, xs_.max() + 2
         fill, ink = fill[t:b, l:r], ink[t:b, l:r]
         items.append(dict(ch=name, cp=cp, cell=(ix, iy, iw, ih), kind=3, set=setno, res=1, adv=adv, sq=float(sq),
-                          base=float(g['baseline'] - iy), outl=OUTL,
+                          base=float(g['baseline'] - iy) + float(o.get('drop', 0)), outl=OUTL,
                           slot=dict(fill=fill, ink=ink, flum=np.full(fill.shape, FILL), ox=ox - l, oy=oy - t)))
     if titles:                                                 # (as an 'n' of the game's, but found by codepoint only)
         have = {it['cp'] for it in items}

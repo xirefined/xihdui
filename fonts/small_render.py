@@ -11,6 +11,8 @@ from fastimg import rank
 
 SS = 4
 SLANT = 0.2126                  # tan of the obliques' 12 degrees (Helvetica Condensed Oblique and its weights)
+# upright fonts the game slanted by software: the slant (tan) that fits its own letters best
+SLANTED = {('Bookman Old Style', 'Bold'): 0.18}
 SYMBOLS = {'cursor', 'circle', 'triangle', 'square', 'cross', '©'}
 SMALL_CHAR = {'…': '…', '©': '©'}
 
@@ -52,6 +54,8 @@ class Font:
         """S: small_font.json; upright: degrees to lean the font back (capitals and digits only: the game's pixel
         artist drew their stems straight); fit: bring each letter's width toward the game's (a little)"""
         self.path, self.S, self.R, self.upright, self.weight = path, S, R, upright, weight
+        self.base = SLANTED.get(ImageFont.truetype(path, 10).getname(), 0.0)
+        if self.base: self.upright = 0.0          # (its slant is the game's already)
         self.fit = (0.8, 1.15) if fit else (1.0, 1.0)
         self.over = {}                  # per-glyph adjustments (fit_small.py): dx (texels), xscale, weight
         self.cap = S['H']['baseline'] - S['H']['fill'][1]
@@ -74,7 +78,7 @@ class Font:
         W, H = int((self.cap * 2.5 + 12) * R) * SS, int((self.cap * 2.4 + 8) * R) * SS
         px0, py0 = 6 * R * SS, int((self.cap * 1.5 + 4) * R * SS)
         im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((px0, py0), ch, font=self.fnt, fill=255, anchor='ls')
-        k = np.tan(np.radians(lean)) + kextra        # x' = x0 + (x - x0) * xs - k * (y0 - y): lean back about the baseline
+        k = np.tan(np.radians(lean)) - self.base + kextra        # x' = x0 + (x - x0) * xs - k * (y0 - y): lean back about the baseline
         im = im.transform(im.size, Image.AFFINE, (1 / xs, -k, px0 - px0 / xs + k * py0, 0, 1, 0), resample=Image.BILINEAR)
         f = np.asarray(im, np.float32).reshape(H // SS, SS, W // SS, SS).mean(axis=(1, 3)) / 255
         wt = self.weight if weight is None else weight
@@ -118,7 +122,7 @@ class Font:
         if len(cols) and ch.isalnum():   # each letter's width brought toward the game's, a little (an M as wide)
             want = min(max(fw * R / (cols.max() - cols.min() + 1), self.fit[0]), self.fit[1])
             # widening a slanted letter would slant it more: the shear is corrected so its slant stays the font's
-            if abs(want - 1) > 0.02: fill, ox, oy = self._draw(ch, self.xs * want, lean, kextra=SLANT * (1 - 1 / want))
+            if abs(want - 1) > 0.02: fill, ox, oy = self._draw(ch, self.xs * want, lean, kextra=(self.base or SLANT) * (1 - 1 / want))
             else: want = 1.0
         cols = np.nonzero((fill > 0.5).any(axis=0))[0]
         fcx = ((cols.min() + cols.max() + 1) / 2 - ox) / R if len(cols) else 0.0   # our fill's centre from the pen

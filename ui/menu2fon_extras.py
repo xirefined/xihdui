@@ -5,8 +5,7 @@
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
 alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
 size and place of the game's, white with a dark outline. Run after ui\\titles.py, on its HD sheet (changed in place).
-The italic digits ("Window 1") are in the title letters' own font, size and slant, on their baseline: they are drawn
-after a title's word. Without that font they are in the menus'.
+The italic digits are bold sans, slanted (the menus' font, narrower and further over), as the game's.
 usage: menu2fon_extras.py <menu2fon.tex> <HD menu2fon.png> [preview.png] [--title <title_font.json> <font spec>]"""
 import os, sys
 import numpy as np
@@ -22,7 +21,7 @@ AMAX = 136           # the game's opaque (its alpha is doubled when drawn)
 FILL, EDGE = 0.93, 0.06
 # the fonts chosen for the build (tools\fontroles.py), each None when there is none (that piece stays the game's)
 from fontroles import path as font_for
-ROCKB = font_for('abbrev')
+ABBF = font_for('abbrev')
 SYM = font_for('symbols')
 NIMB = font_for('labels')
 NIMR = font_for('regular')
@@ -48,11 +47,14 @@ def outlined(m, outline):
     L = np.where(A > 0, (m * FILL + (A - m) * EDGE) / np.maximum(A, 1e-6), EDGE)
     return np.dstack([L, L, L * 1.02, A]).clip(0, 1)
 
-def text_mask(font_path, text, px):
+def text_mask(font_path, text, px, stroke=0):
     font = ImageFont.truetype(font_path, max(4, int(round(px))))
     l, t, r, b = font.getbbox(text)
     img = Image.new('L', (r - l + 8, b - t + 8), 0)
     ImageDraw.Draw(img).text((4 - l, 4 - t), text, font=font, fill=255)
+    if stroke:                                               # (bolder by that many pixels all round)
+        img = Image.new('L', (img.width + 2 * stroke, img.height + 2 * stroke), 0)
+        ImageDraw.Draw(img).text((4 + stroke - l, 4 + stroke - t), text, font=font, fill=255, stroke_width=stroke, stroke_fill=255)
     m = np.asarray(img, np.float32) / 255
     ys, xs = np.nonzero(m > 0.05)
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
@@ -124,7 +126,9 @@ class Sheet:
     def save(self, path):
         Image.fromarray((self.a * 255).round().clip(0, 255).astype(np.uint8), 'RGBA').save(path)
 
-# --- the abbreviations: in the rectangles the game draws them from, Rockwell Bold upright, on the caps' baseline ---
+ACCENTED = '\u00e4\u00ea\u00fc\u00df'         # (after SCH, in the titles' slanted letters)
+BRACKET = 5.4                                # [ and ], texels, outline included
+# --- the abbreviations: in the rectangles the game draws them from, Courier New Bold, on the caps' baseline ---
 def grid(names, xs, y, w=24, h=10):
     return [(t, x, y, w, h) for t, x in zip(names, xs)]
 ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD'], [0, 25, 50, 76, 101, 126, 152, 177, 202, 228], 184) +
@@ -135,15 +139,16 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            [('/', 128, 203, 7, 11), ('[', 217, 203, 5, 12), (']', 230, 204, 6, 10)] +
            grid(['BLU', 'COR', 'PUP', 'DNC', 'SCH'], [0, 26, 51, 76, 102], 214) +
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
-CAP, BASE = 6.6, 8.0
-DIGIT_H = 7.6                                # the title digits' height, texels
+CAP, BASE = 7.0, 8.0
+DIGIT_CAP = 7.3                              # the abbreviations' digits: a little taller, as the game's
+SANS_H, SANS_W, SANS_BOLD = 7.6, 0.85, 5      # (bolder: beside a title's word its strokes are as thick, the project author's wish)
 
 def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
     CAPH = CAP if cap is None else cap
-    probe = ImageFont.truetype(ROCKB, 200)
+    probe = ImageFont.truetype(ABBF, 200)
     capp = probe.getbbox('H')[3] - probe.getbbox('H')[1]
-    font = ImageFont.truetype(ROCKB, max(4, round(200 * CAPH * S / capp)))
+    font = ImageFont.truetype(ABBF, max(4, round(200 * CAPH * S / capp)))
     asc = font.getbbox('H')[1]
     l, t, r, b = font.getbbox(text)
     big = Image.new('L', (r - l + 4 * S, h * S), 0)
@@ -163,8 +168,8 @@ def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     return outlined(out, outline)
 
 def digit_xscale(A):
-    """one widening for all the digits: Rockwell's are narrower than the game's (whose cells sit close)"""
-    font = ImageFont.truetype(ROCKB, 200)
+    """one width for all the digits: the font's are not as wide as the game's (whose cells sit close)"""
+    font = ImageFont.truetype(ABBF, 200)
     cap = font.getbbox('H')[3] - font.getbbox('H')[1]
     ours, theirs = [], []
     for t, x, y, w, h in ABBREVS:
@@ -181,16 +186,17 @@ def enlarged(p):
     col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0)
     return np.dstack([col.clip(0, 1), up[..., 3:4]]).astype(np.float32)
 
-def title_digit(font, ch, bx):
-    """a digit as the title letters are: their font at their size (a little lower: the game cuts its cell at the top row),
-    its own slant, standing where they do (the foot of the game's fill, row 109), centred on the game's box and no wider"""
-    f, px0, py0 = font._draw(ch, font.xs, 0.0)
-    ys, xs = np.nonzero(f > 0.05); m = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    room = (bx[2] - bx[0] + 0.6 - 1.8) * S
-    h = round(DIGIT_H * S); w = round(min(m.shape[1] * h / m.shape[0], room))
+def sans_digit(ch, bx):
+    """a digit as the game's: bold sans, slanted further than the menus' italic, narrow (its closest of the fonts tried,
+    2026-11-24), standing at the foot of the game's fill, centred on the game's box"""
+    m = text_mask(NIMBI, ch, 240, stroke=SANS_BOLD); k = 0.12
+    im = Image.fromarray((np.pad(m, ((0, 0), (0, int(k * m.shape[0]) + 2))) * 255).astype(np.uint8))
+    m = np.asarray(im.transform(im.size, Image.AFFINE, (1, k, -k * im.height, 0, 1, 0), Image.BILINEAR), np.float32) / 255
+    xs = np.nonzero((m > 0.05).any(0))[0]; m = m[:, xs.min():xs.max() + 1]
+    h = round(SANS_H * S); w = round(m.shape[1] * h / m.shape[0] * SANS_W)
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), np.float32) / 255
     pad = int(np.ceil(0.9 * S)) + 1
-    return outlined(np.pad(m, pad), 0.9), (bx[0] + bx[2]) / 2 - w / 2 / S - pad / S, 109 - DIGIT_H - pad / S
+    return outlined(np.pad(m, pad), 0.9), (bx[0] + bx[2]) / 2 - w / 2 / S - pad / S, 109 - SANS_H - pad / S
 
 if __name__ == '__main__' and sys.argv[1] == '--georun':
     # the second sheet GEO and RUN were added to (under Japanese option labels): enlarged, GEO and RUN drawn again
@@ -200,7 +206,7 @@ if __name__ == '__main__' and sys.argv[1] == '--georun':
         sh.clear(x, 118, x + 25, 128)
         sh.put(abbrev(t, 24, 10), x, 118)
     sh.save(sys.argv[3])
-    print('GEO and RUN drawn in Rockwell Bold; the rest enlarged')
+    print('GEO and RUN drawn; the rest enlarged')
 elif __name__ == '__main__':
     tfont = None
     if '--title' in sys.argv:
@@ -214,26 +220,46 @@ elif __name__ == '__main__':
     A = ref[..., 3].astype(int)
     sh = Sheet(sys.argv[2])
     done = []
+    # the title letters with accents (and the German ss), in the titles' own font: where the game's stand, on their foot
+    if tfont:
+        comps = components(A, 214, 224, 138, 182, gap=2, thr=60)
+        if len(comps) == len(ACCENTED):
+            boxes = [ink_box(A, 214, 224, a, b, thr=60) for a, b in comps]
+            sh.clear(138, 214, 182, 224)
+            for ch, (x0, y0, x1, y1) in zip(ACCENTED, boxes):
+                f, px0, py0 = tfont._draw(ch, tfont.xs, 0.0)
+                ys, xs = np.nonzero(f > 0.05); m = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+                foot = (ys.max() + 1 - py0) / S              # (how far it reaches under the baseline)
+                top = 222 + foot - m.shape[0] / S
+                if top < 214.6:                              # (the sheet's row above holds other letters)
+                    h = int((222 + foot - 214.6) * S); m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((m.shape[1], h), Image.LANCZOS), np.float32) / 255; top = 214.6
+                pad = int(np.ceil(0.9 * S)) + 1
+                sh.put(outlined(np.pad(m, pad), 0.9), (x0 + x1) / 2 - m.shape[1] / 2 / S - pad / S, top - pad / S)
+            done.append('%s (%s)' % ('a e u ss with their marks', os.path.basename(tfont.path)))
+        else: print('skipped the accented letters: %d pieces' % len(comps))
     # the abbreviations
-    if ROCKB:
+    if ABBF:
         dx = digit_xscale(A)
         for t, x, y, w, h in ABBREVS: sh.clear(max(0, x - 1), y, min(256, x + w + 1), y + h)
         for t, x, y, w, h in ABBREVS:
             gx0, gy0, gx1, gy1 = ink_box(A, y, y + h, x, x + w, thr=60)
+            if t in '[]':                                  # (the pair one size: the game cuts the [ at its cell's edge)
+                if t == '[': gx1 = gx0 + BRACKET
+                else: gx0 = gx1 - BRACKET
             if t in '/[]':                                 # marks: as tall as the game's, where its ink is
-                rgba, px, py = fit_text(ROCKB, t, (gx0, gy0, gx1, gy1), 0.9, squeeze=True)
+                rgba, px, py = fit_text(ABBF, t, (gx0, gy0, gx1, gy1), 0.9, squeeze=True)
                 sh.put(rgba, px, py)
                 continue
             # words and digits on the letters' baseline. The game's digits are a texel taller than its letters (it
             # draws their cells a texel lower, tops level with the letters'): ours too. A race, drawn straight after
             # the "]", starts no further left than the game's does, which clears it.
-            rgba = abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0, cap=CAP + 1 if t.isdigit() else CAP)
+            rgba = abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0, cap=DIGIT_CAP if t.isdigit() else CAP)
             if y == 204:
                 cols = np.nonzero(rgba[..., 3].max(0) > 0.1)[0]
                 if len(cols) and cols[0] < (gx0 - x - 0.25) * S:
                     rgba = abbrev(t, w, h, inset=gx0 - x - 0.9)   # (the outline's width: the game's box holds it)
             sh.put(rgba, x, y)
-        done.append('%d abbreviations, digits and marks (Rockwell Bold)' % len(ABBREVS))
+        done.append('%d abbreviations, digits and marks (%s)' % (len(ABBREVS), os.path.basename(ABBF)))
     # the rank letters (J E F G D ?) bold and thin, and the italic digits
     for (y0, y1, x0, x1), chars, font, outline in (((91, 100, 145, 196), 'JEFGD?', NIMB, 0.9), ((91, 100, 196, 243), 'JEFGD?', NIMR, 0.75),
                                                     ((100, 111, 145, 241), '0123456789', NIMBI, 0.9)):
@@ -244,9 +270,9 @@ elif __name__ == '__main__':
         boxes = [ink_box(A, y0, y1, a, b) for a, b in comps]
         sh.clear(x0, y0, x1, y1 + (chars[0] == '0'))
         for ch, bx in zip(chars, boxes):
-            rgba, px, py = title_digit(tfont, ch, bx) if tfont and chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
+            rgba, px, py = sans_digit(ch, bx) if chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
             sh.put(rgba, px, py)
-        done.append('%s (%s)' % (chars, os.path.basename(tfont.path if tfont and chars[0] == '0' else font)))
+        done.append('%s (%s)' % (chars, os.path.basename(font)))
     # the male and female signs
     if SYM:
         comps = components(A, 0, 18, 114, 162)

@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 def font():
     """the letters' font: the gmsign role's (tools\\fontroles.py: Georgia Bold Italic, heavy and slanted, with Windows;
-    else Rockwell Bold Italic, the window titles'), as chosen for the build; run by hand, the first found; None:
+    else Rockwell Bold Italic), as chosen for the build; run by hand, the first found; None:
     neither (the sign stays the game's)"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
     import fontroles

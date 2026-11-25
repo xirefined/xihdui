@@ -100,6 +100,11 @@ static int run_says(int n, const char *s) {
     return !*s;
 }
 static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
+#define NIBOX 64
+static float g_ibox[NIBOX][3]; static unsigned g_nibox;   /* the items' boxes in lists: left, top, the frame */
+/* "Storage Options" and the triangle after it (drawn before it): where the game ends the words, and how far the triangle moves,
+ * as last laid out */
+static unsigned g_so_frame = ~0u; static float g_so_x, g_so_bl, g_so_dx;
 static int g_run_dir;   /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
 static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
