@@ -49,6 +49,9 @@ ROLES = [
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
          tell='Georgia Bold Italic (it comes with Windows) was not found when the HD files were built: the GM sign keeps the '
               'game\'s own. Install it, then /xh build.'),
+    Role('copyright', 'the title screen\'s copyright line', 'Arial Black', ['arialblack', 'arialblackregular'],
+         tell='Arial Black (it comes with Windows) was not found when the HD files were built: the title screen\'s copyright line '
+              'keeps the game\'s own letters. Install it, then /xh build.'),
 ]
 BY_KEY = {r.key: r for r in ROLES}
 
