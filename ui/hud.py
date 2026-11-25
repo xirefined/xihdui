@@ -552,12 +552,11 @@ def bars_track(p, sh, neutral=False):
     9-14, columns 12-59), each row the game's, the same all along"""
     done = bars(p, sh)
     S = sh.S; a = p.astype(np.float32) / 255
-    # the red "-" of the Cancel and Drop buttons (texels 9-19, rows 22-25; the underline in the other picture): a bar, its ends at
-    # the "!"'s slant, the game's red, flat
+    # the red "-" of the Cancel and Drop buttons (texels 9-19, rows 22-25; the underline in the other picture): a straight
+    # bar (slanted ends made it a rhombus), the game's red, flat
     X, Y = grid(S, 8, 21, 12, 5)
     red = a[23:25, 10:18, :3].reshape(-1, 3).max(0)
-    X = X - (25.0 - Y) * 0.141
-    d = np.minimum(np.minimum(X - 9.62, 17.87 - X), np.minimum(Y - 22.75, 25.0 - Y))
+    d = np.minimum(np.minimum(X - 9.75, 18.0 - X), np.minimum(Y - 22.75, 25.0 - Y))
     sh.clear(8, 21, 20, 26)
     sh.put(np.dstack([np.broadcast_to(red, X.shape + (3,)), np.clip(d * S + 0.5, 0, 1)]), 8, 21)
     prof = track_profile(a[0:8].mean(1), S, neutral)

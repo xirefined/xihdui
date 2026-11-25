@@ -81,6 +81,7 @@
   {"name": "help_bag", "capture": "help_bag", "why": "0.16.26: the bag's 6/30 ran over its window's edge in close spacing", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
   {"name": "help_start", "capture": "help_start", "settings": ["help=../fonts/out/hdui_help.bin"], "why": "0.16.26: a Help line first seen part scrolled moved where every line starts (made from a capture: its first frame's line 6 left)", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
   {"name": "agreement", "capture": "agreement", "why": "0.16.20: the user agreement's buttons, not stretched as the title screen's, had a bright line at each end", "regions": {"buttons": [299.8, 194.6, 476.1, 218.3]}},
-  {"name": "synth_buttons", "capture": "synth_buttons", "why": "0.16.31: Cancel ran out of its button (the synthesis history); its ! and - enlarged pixels", "regions": {"buttons": [93.1, 41.0, 119.1, 84.7]}}
+  {"name": "synth_buttons", "capture": "synth_buttons", "why": "0.16.31: Cancel ran out of its button (the synthesis history); its ! and - enlarged pixels", "regions": {"buttons": [93.1, 41.0, 119.1, 84.7]}},
+  {"name": "synth_hover", "capture": "synth_hover", "why": "0.16.31: the orange outline off a chosen square button's middle", "regions": {"buttons": [93.1, 41.0, 119.1, 84.7]}}
  ]
 }
