@@ -10,18 +10,17 @@ from PIL import Image, ImageDraw, ImageFont
 
 N = 1024                                                   # (drawn this large, then reduced)
 Y, X = (np.mgrid[0:N, 0:N] + 0.5) * 32 / N                 # texels
-RIM, RING, LIP, SIGN = (3, 34, 60), ((14, 80, 122), (6, 60, 98)), (64, 116, 152), ((52, 108, 154), (44, 96, 141))
-FACE, SHADE = ((220, 235, 248), (206, 224, 241)), (176, 203, 222)         # (two colours: at the top, at the bottom)
+RIM, RING, SIGN = (3, 36, 62), ((12, 76, 117), (8, 64, 102)), ((50, 106, 152), (46, 99, 144))
+FACE = (219, 234, 248), (210, 227, 243)                    # (two colours: at the top, at the bottom)
 C, OUTER, INNER = 16.0, 15.9, 13.15
 DOT, SIDE = 3.5, 10.05                                     # the dots' radius; how far out the outer two are
 PULSE, PULSE_W = [(1, 16), (8.6, 16), (12.5, 9.0), (19.5, 23.0), (23.4, 16), (31, 16)], 4.1
 PULSE_T = 3.4                                              # (the slanted strokes' width)
 MARK = (9.15, 5.0, 14.3, 17.65)                            # the question mark's box (its hook: left, top, width, height)
 MARK_DOT = (16.0, 28.3, 4.15)
-PAGE = [(0.15, 2.1), (16.9, 2.1), (31.85, 15.1), (31.85, 29.9), (0.15, 29.9)]
-PAGE_FACE = [(2.95, 5.5), (15.6, 5.5), (15.6, 16.3), (29.1, 16.3), (29.1, 26.4), (2.95, 26.4)]
-PAGE_FLAP = [(18.95, 6.9), (18.95, 13.2), (25.6, 13.2)]
-PAGE_FOLD = [(15.6, 3.2), (19.0, 3.2), (19.0, 13.2), (31, 13.2), (31, 16.3), (15.6, 16.3)]
+PAGE = [(0.3, 2.2), (15.6, 2.2), (31.7, 16.2), (31.7, 29.8), (0.3, 29.8)]
+PAGE_RING = 2.95                                           # (its ring, as wide all round)
+PAGE_FOLD, PAGE_FOLD_W = [(16.4, -2), (16.4, 15.4), (34, 15.4)], 2.95
 FLOW = 1.1                                                 # (how far a sign's edge flows along the ring's where they meet)
 
 def s(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
@@ -101,11 +100,9 @@ def tone(c):
 def over(rgb, c, a): return rgb + (np.asarray(c, float) - rgb) * a[..., None]
 
 def ground(outer, inner):
-    """the ring and the face inside it (two distances): a dark line round it, a lighter one where it meets the face, whose edge is shaded"""
-    rgb = over(tone(RING), RIM, 1 - s((-outer - 0.35) / 0.7))
-    rgb = over(rgb, LIP, np.exp(-((inner - 0.35) / 0.42) ** 2) * 0.85)
-    face = over(tone(FACE), SHADE, s(1 + inner / 1.5) * 0.8)
-    return rgb + (face - rgb) * cover(inner)[..., None]
+    """the ring, a thin dark line round it, and the face inside it (two distances), each edge clean"""
+    rgb = over(tone(RING), RIM, 1 - cover(outer + 0.55))
+    return over(rgb, tone(FACE), cover(inner))
 
 def shapes(name):
     """a round picture's signs, as distances"""
@@ -121,14 +118,14 @@ def shapes(name):
 def picture(name):
     """(colour, opacity), 0-255 and 0-1, N across"""
     if name == 'page':
-        outer = polygon(rounded(PAGE, (2.6, 2.4, 1.4, 2.0, 2.6)))
-        inner = np.minimum(polygon(rounded(PAGE_FACE, (1.0, 0.5, 3.0, 0.5, 1.0, 1.0))), polygon(rounded(PAGE_FLAP, (0.5, 1.6, 0.5))))
-        rgb = ground(outer, inner)
-        return over(rgb, tone(SIGN), cover(polygon(PAGE_FOLD)) * (1 - cover(inner)) * s((Y - 3.3) / 2.4) * s((30.3 - X) / 2.4)), cover(outer)
-    rr = np.hypot(X - C, Y - C); outer, inner = rr - OUTER, rr - INNER
-    d = np.min([flow(q, -inner, FLOW) for q in shapes(name)], 0)      # (outside the face everything is ring: only the face's part shows)
-    rgb = ground(outer, np.maximum(inner, -d))             # (the face, the sign cut out of it, its edge shaded too)
-    return over(rgb, tone(SIGN), cover(d) * (1 - s((inner + 0.5) / 1.6))), cover(outer)      # (it runs into the ring)
+        outer = polygon(rounded(PAGE, (3.3, 1.2, 1.2, 3.3, 3.3)))
+        inner = outer + PAGE_RING
+        signs = [polygon(rounded(stroke(PAGE_FOLD, PAGE_FOLD_W), (0, 0.4, 0, 0, 2.6, 0)))]
+    else:
+        rr = np.hypot(X - C, Y - C); outer, inner = rr - OUTER, rr - INNER; signs = shapes(name)
+    d = np.min([flow(q, -inner, 0.35 if name == 'page' else FLOW) for q in signs], 0)  # (outside the face everything is ring: only the face's part shows)
+    rgb = ground(outer, np.maximum(inner, -d))
+    return over(rgb, tone(SIGN), cover(d) * (1 - s((inner + 0.6) / 1.8))), cover(outer)      # (it runs into the ring)
 
 def reduced(name, n):
     """the picture n pixels across, RGBA"""
