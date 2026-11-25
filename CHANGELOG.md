@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.41 (2026-11-25)
+
+- The blue "i" icon beside names drawn again, in the new adventurer's question mark's style.
+
 ## 0.16.40 (2026-11-25)
 
 - The title screen's expansion banners in HD, their logos at one size and centred; the three Abyssea ones one picture.

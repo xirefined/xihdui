@@ -1,1 +1,0 @@
-- The blue "i" icon beside names drawn again, in the new adventurer's question mark's style.
