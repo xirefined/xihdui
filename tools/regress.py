@@ -11,7 +11,7 @@ the approved image, the new one and their difference (x4) side by side into font
 Every case is also replayed as other players have it (CELLS): with only the free fonts' HD files (fonts\\out\\free), and
 on 1440p and 1080p screens. Each has its own approved images, and the text xihdui reads must be the same in all of them
 (a glyph set missing, or HD off at a scale, shows there at once). (It was only ever the author's fonts at 4K: the software
-keyboard was blocky without MistralMN, and no menu was HD under a scale of 2.5, unseen for weeks.)
+keyboard was blocky without Mistral, and no menu was HD under a scale of 2.5, unseen for weeks.)
 
 A case with "ximap" replays with ximap installed over xihdui, as the game loads them (--ximap: its DLL; the case is
 skipped without one): the suite's interplay, what ximap hides or draws in the same chain, not xihdui alone.

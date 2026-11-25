@@ -30,7 +30,7 @@ def P(id, piece, tier, made, sources, licence, repo, check=None, design='', deci
 PIECES = [
     # --- text: the glyph atlas (xihdui draws these letters itself; checked by fonts\fit_glyphs.py and fit_small.py)
     P('names', 'Names over characters, party names', 'A', 'font', 'Helvetica Condensed Oblique (Linotype)', 'installed font', 'no'),
-    P('damage', 'Damage numbers', 'A', 'font', 'Helvetica Condensed Bold Oblique (Linotype)', 'installed font', 'no'),
+    P('damage', 'Damage numbers', 'A', 'font', 'TeX Gyre Heros Cn Bold Italic (GUST)', 'comes with xihdui', 'no'),
     P('labels', 'Menu labels and buttons (the small font), the macro book buttons', 'A', 'font', 'Nimbus Sans L Bold Italic (URW)', 'installed font', 'no'),
     P('wintitles', 'Window titles drawn by xihdui, their digits and punctuation', 'A', 'font', 'Bookman Old Style Bold, slanted (Monotype)', 'installed font', 'no'),
     P('ellipsis', 'The ellipsis after a shortened name', 'B', 'drawn', 'three discs, the names\' period\'s size', '', 'code'),
@@ -44,10 +44,10 @@ PIECES = [
       'installed fonts', 'no', [('bigfont', None, 'place:32')]),
     # --- the character list
     P('charinfo', 'Character list information (name, World, Race, Job, Level, Area), the race names as pictures', 'A', 'font',
-      'MistralMN', 'installed font', 'no', [('charinfo', None, 'place')]),
-    P('viewwords', 'The Change View hint\'s words without MistralMN (with it, in that font)', 'C', 'enlarged', GAME + ' letters on the character list\'s sheet, enlarged', '', 'no'),
+      'Mistral (Monotype/ITC)', 'installed font', 'no', [('charinfo', None, 'place')]),
+    P('viewwords', 'The Change View hint\'s words without Mistral (with it, in that font)', 'C', 'enlarged', GAME + ' letters on the character list\'s sheet, enlarged', '', 'no'),
     P('signs_ci', 'The female and male signs on the character list', 'C', 'enlarged', GAME, '', 'no'),
-    P('titlelabels', 'Title screen button letters ("Select Character", "Accept")', 'A', 'font', 'Nimbus Sans L Bold (URW)', 'installed font', 'no',
+    P('titlelabels', 'Title screen button letters ("Select Character", "Accept")', 'A', 'font', 'Segoe UI Semibold (Microsoft)', 'installed font', 'no',
       [('titlelabels', None, 'place')]),
     # --- the window title sheet (menu2fon)
     P('menu2fon', 'Title letters, job and race abbreviations, rank letters and digits on the window title sheet', 'A', 'font',
@@ -145,7 +145,7 @@ PIECES = [
       'the player\'s own copy of fuzzyren\'s "FFXI - Vana\'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\\crests.py; '
       'without them the game\'s own crest', 'the artist\'s (never shipped: the player supplies it)', 'no', [(n, None, 'art') for n, _ in CRESTS]),
     P('keyboard', 'The software keyboard\'s letters, accented letters and symbols (the text-input sheet)', 'A', 'font',
-      'Nimbus Sans L Bold (URW), as the title screen\'s button letters', 'installed font', 'no'),
+      'Segoe UI Semibold (Microsoft), as the title screen\'s button letters', 'installed font', 'no'),
     P('keyboardmarks', 'The software keyboard\'s arrows and lone accents', 'C', 'enlarged', GAME + ', sharpened', '', 'no'),
     P('conquestballs', 'The conquest map\'s region balls (a grey and a tan one on the small icon sheet)', 'A', 'sphere',
       '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png'),
@@ -192,15 +192,14 @@ def F(font, maker, used, licence, get, alternative):
     return dict(font=font, maker=maker, used=used, licence=licence, get=get, alternative=alternative)
 
 FONTS = [
+    F('TeX Gyre Heros Cn Bold Italic', "GUST e-foundry, after URW's fonts", 'damage numbers', 'free (GUST Font License)', 'comes with xihdui', 'itself'),
     F('Helvetica Condensed Oblique', 'Linotype (Monotype)', 'names over characters, party names, the version underscore',
       'commercial', 'bought (Linotype, MyFonts)',
       'TeX Gyre Heros Cn Italic (GUST Font License, free); Nimbus Sans Narrow Oblique (URW, free)'),
-    F('Helvetica Condensed Bold Oblique', 'Linotype (Monotype)', 'damage numbers', 'commercial', 'bought (Linotype, MyFonts)',
-      'TeX Gyre Heros Cn Bold Italic (GUST Font License, free); Nimbus Sans Narrow Bold Oblique (URW, free)'),
     F('Nimbus Sans L Bold Italic', 'URW', 'menu labels and buttons, the macro book buttons', 'free (URW base 35, GPL with a font exception)',
       'Ghostscript\'s fonts, Linux distributions', 'TeX Gyre Heros Bold Italic (GUST Font License)'),
-    F('Nimbus Sans L Bold', 'URW', 'title screen button letters, rank letters', 'free (URW base 35, GPL with a font exception)',
-      'Ghostscript\'s fonts, Linux distributions', 'TeX Gyre Heros Bold (GUST Font License)'),
+    F('Segoe UI Semibold', 'Microsoft', 'title screen button letters, the software keyboard, rank letters', 'commercial (Windows)', 'with Windows',
+      'TeX Gyre Heros Bold (GUST Font License): 0.88 alike, against 0.91 (2026-11-25)'),
     F('Nimbus Sans L Regular', 'URW', 'rank letters', 'free (URW base 35, GPL with a font exception)',
       'Ghostscript\'s fonts, Linux distributions', 'TeX Gyre Heros Regular (GUST Font License)'),
     F('Nimbus Sans L Bold Condensed', 'URW', "the big font's Latin letters (the chat log, the Help line)",
@@ -211,9 +210,8 @@ FONTS = [
       'TeX Gyre Bonum Bold, slanted (GUST Font License): 0.95 alike, against 0.97 (2026-11-24)'),
     F('Courier New Bold', 'Monotype', 'job and race abbreviations, GEO and RUN', 'commercial (Windows)', 'with Windows',
       'TeX Gyre Cursor Bold (GUST Font License): 0.92 alike, against 0.93 (2026-11-24)'),
-    F('MistralMN', 'after Mistral (Roger Excoffon, 1953; Monotype/ITC)', 'character list information, the race names',
-      'commercial', 'not with Windows or Office: search for "MistralMN"; Office\'s Mistral has another name, pick it as another font, untested',
-      'no close free font known: without it, keep the game\'s lettering (enlarged)'),
+    F('Mistral', 'after Roger Excoffon (1953; Monotype/ITC)', 'character list information, the race names', 'commercial',
+      'with Microsoft Office; MistralMN, the same script, is used where that is missing', 'no close free font known: without it, keep the game\'s lettering (enlarged)'),
     F('Monotype Corsiva', 'Monotype', 'the compass letters (N E S W), "Prev" and "Next"', 'commercial',
       'with Windows and Microsoft Office', 'TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003\'s 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL)'),
     F('Segoe UI Symbol', 'Microsoft', 'the male and female signs, the title music\'s note', 'commercial (Windows)', 'with Windows',

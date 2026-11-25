@@ -40,7 +40,7 @@ To add it yourself, in a pull request:
 changelog and the version are written when a change lands, so leave those.
 
 Pieces drawn from a **font** (names, menus, titles) take a font, not a picture. Know a closer one, or a free one for
-MistralMN? Open an asset issue.
+Mistral? Open an asset issue.
 
 ## Bugs
 

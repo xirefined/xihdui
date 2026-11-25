@@ -21,12 +21,12 @@ GYRE = 'CTAN: ctan.org/pkg/tex-gyre (GUST Font License)'
 ROLES = [
     Role('names', 'names over characters, party names', 'Helvetica Condensed Oblique', ['helveticacondensedoblique'],
          'TeX Gyre Heros Cn Italic', ['texgyreheroscnitalic'], GYRE, required=True),
-    Role('damage', 'damage numbers', 'Helvetica Condensed Bold Oblique', ['helveticacondensedboldoblique'],
+    Role('damage', 'damage numbers', 'TeX Gyre Heros Cn Bold Italic', ['texgyreheroscnbolditalic'],       # (made with the free one: the closest)
          'TeX Gyre Heros Cn Bold Italic', ['texgyreheroscnbolditalic'], GYRE, required=True),
     Role('menu', 'menu labels and buttons (the small font), the number on a chat tab', 'Nimbus Sans L Bold Italic',
          ['nimbussanlbolditalic', 'nimbussanslbolditalic', 'nimbussansbolditalic'], 'TeX Gyre Heros Bold Italic', ['texgyreherosbolditalic'], GYRE,
          required=True),
-    Role('labels', 'title screen button letters, rank letters', 'Nimbus Sans L Bold', ['nimbussanlbold', 'nimbussanslbold', 'nimbussansbold'],
+    Role('labels', 'title screen button letters, the software keyboard, rank letters', 'Segoe UI Semibold', ['segoeuisemibold'],
          'TeX Gyre Heros Bold', ['texgyreherosbold'], GYRE),
     Role('regular', 'rank letters', 'Nimbus Sans L Regular', ['nimbussanlregular', 'nimbussanslregular', 'nimbussansregular'],
          'TeX Gyre Heros Regular', ['texgyreherosregular'], GYRE),
@@ -40,7 +40,7 @@ ROLES = [
          'TeX Gyre Bonum Bold', ['texgyrebonumbold'], GYRE),
     Role('abbrev', 'job and race abbreviations, GEO and RUN', 'Courier New Bold', ['couriernewbold'],
          'TeX Gyre Cursor Bold', ['texgyrecursorbold'], GYRE),
-    Role('charinfo', 'the character list\'s information and race names', 'MistralMN', ['mistralmn']),
+    Role('charinfo', 'the character list\'s information and race names', 'Mistral', ['mistralregular', 'mistralmn']),
     Role('chancery', 'the compass letters (N E S W), "Prev" and "Next"', 'Monotype Corsiva',
          ['monotypecorsivaregular', 'monotypecorsiva'], 'TeX Gyre Chorus', ['texgyrechorusregular', 'texgyrechorusmediumitalic', 'z003mediumitalic', 'urwchancerylmediumitalic'],
          GYRE),

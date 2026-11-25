@@ -141,7 +141,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
     auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
     kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or '')) and not (
         # (xihdui is made with another font here since: chosen again, where that one is on this PC)
-        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) not in r.keys)
+        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) != fontroles.name_of(fontroles.find(r.keys, found)))
     if not all(kept(r) for r in fontroles.ROLES):
         explain_fonts(found, extra_dirs, mode)
         if not auto and not ask_all:
@@ -170,7 +170,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
             continue
         say(f'\n{r.draws}:')
         opts = [('made-with', mine, f'{r.font} (xihdui is made with it)' + (f': found, {mine}' if mine else ': not found'))]
-        if r.alt: opts.append(('alternative', alt, f'{r.alt} (free, {r.alt_from})' + (': comes with xihdui' if alt and alt.startswith(fontroles.FREE) else f': found, {alt}' if alt else ': not found')))
+        if r.alt and r.alt != r.font: opts.append(('alternative', alt, f'{r.alt} (free, {r.alt_from})' + (': comes with xihdui' if alt and alt.startswith(fontroles.FREE) else f': found, {alt}' if alt else ': not found')))
         opts.append(('other', None, 'another font file (not tested)'))
         if not r.required: opts.append(('none', None, 'none: keep the game\'s own letters here'))
         for i, (k, p, label) in enumerate(opts, 1):
@@ -333,7 +333,7 @@ def run(a):
     titles = hasref('menu2fon') and titlefont
     if titles and not fresh([w('title_font.json')], ['title_font.py', ref('menu2fon')] + lib):
         py('title_font.py', ref('menu2fon'), w('title_font.json'), w('title_font.png'))
-    # the title screen's button letters: a glyph set of their own (set 5: upright Nimbus Sans L Bold)
+    # the title screen's button letters: a glyph set of their own (set 5: upright)
     labfont = F('labels')
     labels = titles and hasref('titlelabels') and labfont
     if labels and not fresh([w('label_font.json')], ['label_font.py', 'title_font.py', ref('titlelabels')]):
@@ -342,7 +342,7 @@ def run(a):
     macro = labels and hasref('wordtool')
     if macro and not fresh([w('macro_font.json')], ['wordtool_font.py', w('label_font.json'), ref('wordtool')]):
         py('wordtool_font.py', ref('wordtool'), w('label_font.json'), w('macro_font.json'))
-    # the character list's information (World, Race, Job, the name): MistralMN, set 6
+    # the character list's information (World, Race, Job, the name): a brush script, set 6
     infofont = F('charinfo')
     info = labels and hasref('charinfo') and infofont
     cells = labels and hasref('charinfo') and not infofont          # (no font: only known by its own letters, for the Change View hint)

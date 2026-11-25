@@ -7,7 +7,7 @@ Ready to open once the repository is public (label each `good first issue` and t
 3. **Nameplate icons by a person** (asset, `nameplateicons`): only enlarged; redrawing them in code was tried and rejected.
 4. **Bar end caps** (asset, `barcaps`): a rendered ball today; they are on every HP, MP and TP bar.
 5. **The red flags** (asset, `flags`).
-6. **A free font close to MistralMN** (asset): the one part with no free font on any system.
+6. **A free font close to Mistral** (asset): the one part with no free font on any system.
 7. **A free font for the GM sign**: try Gelasio Bold Italic (Open Font License) and score it (`gmsign`).
 8. **The music note with the free fonts** (`musicnote`): 65 with Noto Sans Symbols 2, 80 with Segoe UI Symbol.
 9. **Does it play under Proton, Wine or CrossOver?** The build is tested there; playing isn't.

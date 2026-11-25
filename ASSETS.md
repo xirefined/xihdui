@@ -116,13 +116,13 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Names over characters, party names | font | Helvetica Condensed Oblique, each letter's width, height and place fitted to the game's cell (`fonts\fit_glyphs.py`; one stroke weight for the whole font) |
-| Damage numbers | font | Helvetica Condensed Bold Oblique |
+| Damage numbers | font | TeX Gyre Heros Cn Bold Italic |
 | Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
-| Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
-| The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
-| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
-| Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
+| Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering; found as MistralMN by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
+| The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
+| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (Mistral's are thin and plain beside the game's brush strokes) |
+| Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
@@ -136,7 +136,7 @@ Words used in the "made" column:
 |---|---|---|
 | Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
-| Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
+| Rank letters (J E F G D ?) | font | Segoe UI Semibold and Nimbus Sans L Regular |
 | The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
@@ -191,7 +191,7 @@ Words used in the "made" column:
 | The blue map dot (party members, on the game's map and ximap's) | drawn | the brackets' ball, in a party member's name's light cyan rather than the game ball's navy (the project author's choice) |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags) | provided | only from flag pictures the player puts in the addon's `flags` folder; none ship. Made for fuzzyren's HD flag set (below): the picture with its background and border is fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). Without a picture, the game's own crest |
-| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Nimbus Sans L Bold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
+| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
 | The rest of the small icon sheet (the small nation crests, mentor leaf, ...) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
