@@ -109,6 +109,12 @@ if __name__ == '__main__':
     for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (o,))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
+    # the blue sphere (PlayOnline's, made by the build: ui\\pol_icons.py --sphere), when there is one
+    pa = os.environ.get('XIHDUI_POLART')
+    if pa and os.path.exists(os.path.join(pa, 'sphere.png')):
+        for y, x, n in ((32, 224, 32), (0, 0, 16)):
+            a, _ = icon(pa, n * K, p[y:y + n, x:x + n], ('sphere.png',))
+            if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
     if a is not None: hd[64 * K:96 * K, 0:32 * K] = a

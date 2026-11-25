@@ -90,6 +90,18 @@ them to the graphics card. A few exist only in the game's memory (the big font's
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
 in `hdui_harvest.txt`), and the next build uses it.
 
+Some pictures are read the same way from the player's PlayOnline, which comes with the game and keeps larger copies of
+several of its pictures (`ui\pol_icons.py`). Its interface pictures (`viewer\data\...\*.png`) are stored scrambled; the
+build unscrambles them as PlayOnline does, in memory, and never changes them. Nothing of PlayOnline's is shipped; without
+it, those pieces stay the game's own:
+
+| Piece | From PlayOnline | How |
+|---|---|---|
+| The menus' small blue round icons (the Friend List's To List, Messages, Online Stat. and nine more) | `system\skins\icnbtn00` to `05.png`, 32 pixels | the same drawings, twice the game's size, used as they are |
+| The nameplates' blue sphere (and the small icon sheet's) | its sphere on `system\wallpaper\BlueCrystal.002.png`, about 170 pixels | its lines and light, turned left to right as the game's is, on the game's blue, the game's glow at its lower right |
+| The warning triangle (the game's messages) | `pmlus\img_s\general\im03s.png`, 88 by 84 pixels | used as it is, in the game's triangle's place: a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness |
+| The Friend List's online status (Online, Away, Invisible, the page) | `system\skins\onlinestatus0`, `1.png`, 64 pixels | not used: their proportions only (a thinner ring, a larger face), for the flat pictures drawn by `ui\flat_icons.py` |
+
 Four pieces are shipped ready-made: the HD security token, made from Square Enix's own
 product pictures on its support site, and a larger copy of the PlayOnline logo, and the
 FINAL FANTASY XI logo from its site (its background cut out, nothing else changed), and the title screen's expansion banners
@@ -246,7 +258,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
 | 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star and the linkpearl) (`nameplateicons`) | C | 92 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the blue sphere and the linkpearl) (`nameplateicons`) | C | 92 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -273,9 +285,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 32, B 35, C 10, D 0, F 0.
+Pieces by tier: S 0, A 34, B 35, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.56.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -297,6 +309,8 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | ui\art\exclaim.png | 76 | **under the pass mark: for review** |
 | A | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | drawn | the menus' "!" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid in a ball of glass, modelled and rendered in Blender (ui/blender_orb.py; one drawn by code, ui/bang_orb.py, kept beside it), fitted to Square Enix's (from your install, not shipped) | font (a picture of it) | ui\art\orb_green.png, ui\art\orb_red.png, ui\art\orb_green_drawn.png, ui\art\orb_red_drawn.png | 65 | on purpose: clear glass, darker than the game's, its light set out as the game's; the "!" rounded and in its middle; one picture everywhere the icon is used; **under the pass mark: for review** |
 | A | The menus' small blue round icons (To List, Messages, Online Stat. and nine more) | provided | PlayOnline's own copies, twice the game's size, read from the player's PlayOnline (its skins, unscrambled by ui/pol_icons.py); the sheet's disk, arrow, envelope and speech bubble the game's, enlarged |  | no | 56 | on purpose: the same drawings as the game's, larger; **under the pass mark: for review** |
+| A | The nameplates' blue sphere (and the small icon sheet's) | provided | PlayOnline's sphere from its wallpaper, read from the player's PlayOnline (ui/pol_icons.py): its lines and light, turned as the game's, on the game's blue |  | no | 94 | on purpose: its lines as PlayOnline draws them; the game's colours |
+| A | The warning triangle (the game's messages) | provided | PlayOnline's warning triangle from its help pictures, read from the player's PlayOnline (ui/pol_icons.py), in the game's triangle's place |  | no | 80 | on purpose: a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness; **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact; from a human-made picture |
@@ -349,7 +363,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 92 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the blue sphere and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 92 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
@@ -372,6 +386,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | ustatshd@48,48,64,64 | 69.3 | shape 85.4%, alpha 34.9, colour 29.7 | clear glass, darker than the game's, its light set out as the game's; the "!" rounded and in its middle; one picture everywhere the icon is used |
 | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | icons128@48,48,64,64 | 64.9 | shape 82.3%, alpha 39.8, colour 29.8 | clear glass, darker than the game's, its light set out as the game's; the "!" rounded and in its middle; one picture everywhere the icon is used |
 | The menus' small blue round icons (To List, Messages, Online Stat. and nine more) | mesicon@0,0,64,48 | 55.9 | shape 74.8%, alpha 58.5, colour 17.0 | the same drawings as the game's, larger |
+| The warning triangle (the game's messages) | warning | 80.2 | shape 94.1%, alpha 16.2, colour 39.5 | a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | icons128@32,0,48,16 | 80.0 | shape 89.4%, alpha 20.2, colour 17.7 | one picture everywhere the icon is used |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,0,32,32 | 84.5 | shape 93.9%, alpha 18.4, colour 19.2 | one ring and one face for the round three; made even and in the middle |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,32,32,64 | 84.8 | shape 93.9%, alpha 18.4, colour 18.0 | one ring and one face for the round three; made even and in the middle |

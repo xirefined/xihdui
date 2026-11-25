@@ -441,8 +441,16 @@ def run(a):
     if hasref('chattab'):                                                # the chat window's tabs
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         pairs += ['keep:tabs:' + ref('chattab'), U('chattab')]
+    os.makedirs(w('pol'), exist_ok=True); os.environ['XIHDUI_POLART'] = w('pol')   # (pictures made from the player's PlayOnline)
+    try: mk([w('pol', 'sphere.png')], uip('pol_icons'), '--sphere', a.game, w('pol', 'sphere.png'), ins=[uip('pol_icons')])
+    except SystemExit: say('  no PlayOnline wallpaper on this PC: the blue sphere stays the game\'s')
+    polart = [f for f in [w('pol', 'sphere.png')] if os.path.exists(f)]
+    if hasref('warning'):                                                # the warning triangle: PlayOnline's
+        try:
+            mk([U('warning')], uip('pol_icons'), '--warning', ref('warning'), a.game, U('warning')); pairs += [ref('warning'), U('warning')]
+        except SystemExit: say('  no PlayOnline help pictures on this PC: the warning triangle stays the game\'s')
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=polart + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
         try:
@@ -451,7 +459,7 @@ def run(a):
     if hasref('msgicon'):                                                # the Friend List's online status: flat, drawn anew
         mk([U('msgicon')], uip('flat_icons'), ref('msgicon'), U('msgicon')); pairs += [ref('msgicon'), U('msgicon')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
-        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[*polart, os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
