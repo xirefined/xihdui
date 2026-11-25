@@ -55,7 +55,9 @@ GitHub runs the first three and refuses game files, DLLs and unrecorded fonts.
 **The replay gate** (`tools/regress.py`) plays recorded game frames through the DLL and compares areas of the screen with
 pictures the author approved. Each case also runs on 1440p and 1080p screens, and for a release (`build_all.ps1 -Free`) with
 only the free fonts; the words read must be the same in all. A stop is not a failure to get past: look at `fonts/out/regress/report` (approved | new |
-difference). `--accept` or `--accept-new` only after the author has looked and said yes. A bug fix adds a case. The captures
+difference). The author decides on one page: start
+`python tools/review.py` for them (before, after, score; Approve and Reject), press nothing on it yourself, and act on what
+`--list` says. `--accept` or `--accept-new` only after the author has looked and said yes. A bug fix adds a case. The captures
 and pictures hold game content and people's chat: never commit, upload or describe what people say in them.
 
 ## Art: the rules people care about most

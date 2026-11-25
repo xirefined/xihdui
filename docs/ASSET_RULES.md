@@ -56,7 +56,7 @@ Claude working on it, or a contributor. The tiers and every current piece are in
   the one before: a change is reported with both scores and the side-by-side, never on looks alone. A piece that is
   fitted (its outline, its shading) is fitted by the check's own score, searched, not by eye.
 - **No score falls unnoticed.** Each check's score is recorded in `tools\asset_scores.json`. The build stops when one
-  falls more than half a point below it; the new score is recorded (`assetcheck.py ... --accept`) only after the
+  falls more than half a point below it; the new score is recorded (`tools/review.py`, or `assetcheck.py ... --accept`) only after the
   change, with its scores, has been shown to the project author and approved.
 - **The picture checked is the one the game gets.** One game texture can have two names (the submenu triangles' sheet
   is also the title letters' sheet; the chat's green bracket ball is the compass dot): the DLL uses only the first

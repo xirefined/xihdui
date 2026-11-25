@@ -121,6 +121,9 @@ def run_registry(ref_dir, hd_dir, out, accept=False):
     drops = [(k, base[k], v) for k, v in flat.items() if k in base and v < base[k] - 0.5]
     ups = [(k, base[k], v) for k, v in flat.items() if k in base and v > base[k] + 0.5]
     new = [k for k in flat if k not in base]
+    info = {lab['check']: (pc, lab['detail']) for pc in PIECES for lab in scores.get(pc['id'], [])}
+    json.dump([dict(check=k, piece=info[k][0]['piece'], was=base.get(k), now=flat[k], detail=info[k][1], on_purpose=info[k][0]['design'] or '')
+               for k in [d[0] for d in drops] + new + [u[0] for u in ups]], open(os.path.join(out, 'changes.json'), 'w', encoding='utf-8'), indent=1)   # (for tools\review.py)
     with open(os.path.join(out, 'report.md'), 'w', encoding='utf-8') as f:
         f.write('# Native-size check (pass mark %d)\n\n| Piece | Check | Score | | Detail | On purpose |\n|---|---|---|---|---|---|\n' % PASS)
         f.write('\n'.join(lines) + '\n')
@@ -136,7 +139,7 @@ def run_registry(ref_dir, hd_dir, out, accept=False):
     elif drops:
         for k, b, v in drops: print('  DROP %-34s %5.1f -> %5.1f' % (k, b, v))
         print('assetcheck: %d score%s fell (above): the build stops. Fix the piece, or show the change to the project '
-              'author and, approved, run assetcheck.py <ref> <hd> <out> --accept' % (len(drops), '' if len(drops) == 1 else 's'))
+              'author and, approved there, build again: python tools\\review.py' % (len(drops), '' if len(drops) == 1 else 's'))
         sys.exit(3)
 
 if __name__ == '__main__':
