@@ -133,6 +133,8 @@ if __name__ == '__main__':
                 ref = ref[9:]; text = 110                 # TEXT_TITLEBTN in hdui.c: the title screen's buttons
             elif ref.startswith('token:'):
                 ref = ref[6:]; text = 111                 # TEXT_TOKEN in hdui.c: the security token
+            elif ref.startswith('banner:'):
+                ref = ref[7:]; text = 112                 # TEXT_BANNER in hdui.c: the title screen's expansion banners
             elif ref.startswith('tabs:'):
                 ref = ref[5:]; text = 108                 # TEXT_TABS in hdui.c: the chat window's tabs
             elif ref.startswith('info:'):

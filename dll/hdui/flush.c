@@ -363,6 +363,12 @@ static void flush_impl(IDirect3DDevice8 *d) {
                         (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1);
         int kp_recent = g_kp_frame != ~0u && g_kp_frame + 1 >= g_frame;
         if (small_run && n == 4 && run_says(n, "+Key")) g_name_frame = g_frame;
+        /* (the title screen's "ver.30261102_1", the game's version: the year, month and day after its 30) */
+        if (g_canvas_pass && n >= 12 && g_run[3].g >= 0 && g_gl[g_run[3].g].cp == '.' && g_run[0].g >= 0 && g_gl[g_run[0].g].cp == 'v') {
+            int v = 0, i = 4;
+            for (; i < 12 && g_run[i].g >= 0 && g_gl[g_run[i].g].cp < 128 && isdigit(g_gl[g_run[i].g].cp); i++) v = v * 10 + g_gl[g_run[i].g].cp - '0';
+            if (i == 12) g_game_ver = v;
+        }
         /* ("Current Gil": the coin beside it is the Gil item's icon, dpup) */
         if (g_canvas_pass && n == 10 && run_says(n, "CurrentGil")) { g_gil_frame = g_frame; g_gil_x = g_run[0].v[0].x; g_gil_y = g_run[0].v[0].y; }
         if (small_run && g_hdart && n == 4 && run_says(n, "+Key")) {

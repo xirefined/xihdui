@@ -214,6 +214,9 @@ core.settings = {
     { key = 'macronames', group = 'Menus', label = 'Full macro names', default = 'off', check = check_onoff,
       apply = function (lib, v) lib.hdui_macronames(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'whole, from your macro files, narrowed to fit' or 'as the game cuts them'; end },
+    { key = 'banners', group = 'Menus', label = 'Rhapsodies and Resurgence banners', default = 'on', check = check_onoff,
+      apply = function (lib, v) lib.hdui_banners(v == 'on' and 1 or 0); end,
+      words = function (v) return v == 'on' and 'shown on the title screen, under the game\'s' or 'not shown, as in the game'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
@@ -273,7 +276,7 @@ core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', '
 core.order = {
     Names = { 'namemode', 'size', 'iconsize', 'spacing', 'shape', 'top', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
-    Menus = { 'helpscroll', 'winspeed', 'macronames', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'macronames', 'banners', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): hdui on, or another setting's value
 local NEEDS = {
