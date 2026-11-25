@@ -27,6 +27,7 @@ creator's Change View hint is written in the game's letters, enlarged.)
 |---|---|---|
 | The character list's information, the character creator's race names and stats | **Mistral** (or MistralMN) | with Microsoft Office |
 | The GM sign over a Game Master's name | **Georgia Bold Italic** | comes with Windows (look for it on Linux and macOS) |
+| The title screen's copyright line | **Arial Black** | comes with Windows (look for it on Linux and macOS) |
 
 ## How close they are
 
