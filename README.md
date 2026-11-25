@@ -32,7 +32,18 @@ No game file is changed.
 3. Run `addons\xihdui\build.cmd` and follow it (a minute or two the first time; longer on a PC with fewer cores). It shows which
    font each part of the interface gets (press Enter, or choose your own) and makes the HD files from your game. It changes nothing in the game. It brings its own
    Python (`addons\xihdui\python`), so there is nothing else to install.
-4. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script.
+4. In game: `/addon load xihdui`. To load it every time, add that line to your Ashita script (the `.txt` in `scripts` your
+   boot file names), right after `/load addons` and before the other plugins:
+
+   ```
+   /load thirdparty
+   /load addons
+   /addon load xihdui
+   /load screenshot
+   ```
+
+   Lower down, the title screen shows the game's own logo and letters for a second or two before they turn HD: the game
+   draws while the script waits for slower plugins to load. The game takes as long to start either way.
 
 If xihdui says it has no HD files, run `build.cmd` again. If it says it saved a picture the game only shows while
 running, type `/xh build` to add it.
@@ -64,6 +75,8 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 - **Nothing happens after `/addon load xihdui`:** check the folder is `addons\xihdui` (not
   `addons\xihdui\xihdui` or `addons\xihdui-main`), then `/xh status`.
+- **The title screen flickers from the game's logo to the HD one at start:** load xihdui earlier in your Ashita script,
+  right after `/load addons` ([Install](#install), step 4).
 - **"xihdui-<version>.dll is missing" (or it won't load):** your antivirus may have removed it. Restore it and add
   an exception for `addons\xihdui`.
 - **Windows warns about `build.cmd`:** the zip came from the internet. Right-click the zip, Properties, tick
@@ -93,8 +106,8 @@ Every command and setting: [docs/commands.md](docs/commands.md).
   saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
   is kept beside it, ending `.xihdui-bak`).
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them all,
-  in this order:
-  `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`, `/addon load xikeys`
+  in this order, `/addon load xihdui` right after `/load addons` (so the title screen never flickers), then the rest:
+  `/addon load xihdui`, `/addon load imguiscale`, `/addon load xiperf`, `/addon load xirange`, `/addon load ximap`, `/addon load xikeys`
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
 
 ## Contributing
