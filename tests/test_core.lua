@@ -152,4 +152,11 @@ t.case('another copy switched off: named by its folder and version, with what to
     end
 end)
 
+t.case('the build: its command line, and what was saved since the last one', function ()
+    t.eq(core.build_command([[C:\W\cmd.exe]], [[F:\My Games (x86) & more\addons\xihdui]]), [["C:\W\cmd.exe" /d /c ""F:\My Games (x86) & more\addons\xihdui\build.cmd" --from-game"]])
+    local function has(n) return n == 'bigfont' or n == 'corner' end
+    t.eq(core.saved_since({ 'version 1', 'font names none -', 'missing bigfont', 'missing corner', 'missing win3bg' }, has), 2)
+    t.eq(core.saved_since({ 'version 1' }, has), 0)
+end)
+
 t.done()

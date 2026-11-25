@@ -398,6 +398,22 @@ core.install_errors = {
     [-16] = 'hdui_glyphs.bin is incomplete (rebuild it)',
 };
 
+-- the command line that runs the build in a window of its own (cmd.exe's path, the addon's folder): the whole line after /c
+-- is in quotes of its own, as cmd takes it, so a path with spaces, & or parentheses is one
+function core.build_command(comspec, dir)
+    return ('"%s" /d /c ""%s\\build.cmd" --from-game"'):format(comspec, dir);
+end
+
+-- of the pictures the last build did not have (hdui_build.txt's "missing" lines), how many have been saved since
+function core.saved_since(lines, has)
+    local n = 0;
+    for _, l in ipairs(lines) do
+        local name = l:match('^missing%s+(%S+)');
+        if (name ~= nil and has(name)) then n = n + 1; end
+    end
+    return n;
+end
+
 -- what to say of another copy switched off because this one is newer: its DLL's path, this addon's name and version
 function core.other_copy(path, name, version)
     local folder, ver = (path or ''):match('([^\\/]+)[\\/][^\\/]-hdui%-([%d%.]+)%.dll$');

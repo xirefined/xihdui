@@ -488,18 +488,45 @@ end
 local building = false;
 local older_told = 0;                      -- times an older copy was switched off, told of
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
+for _, d in ipairs({
+    'typedef struct { uint32_t cb; char rest[64]; } xh_startup_t;',
+    'typedef struct { void* process; void* thread; uint32_t pid, tid; } xh_process_t;',
+    'int CreateProcessA(const char* app, char* line, void* pa, void* ta, int inherit, uint32_t flags, void* env, const char* dir, void* si, void* pi);',
+    'uint32_t WaitForSingleObject(void* h, uint32_t ms);',
+    'int CloseHandle(void* h);',
+}) do pcall(ffi.cdef, d); end
+local build_process = nil;                 -- the build's window, while it is open
+-- (not os.execute: the game waits for that, and froze for good when its command did not come back)
+local function run_build()
+    local line = core.build_command(os.getenv('ComSpec') or 'C:\\Windows\\System32\\cmd.exe', dir);
+    local si, pi, buf = ffi.new('xh_startup_t[1]'), ffi.new('xh_process_t[1]'), ffi.new('char[?]', #line + 1, line);
+    si[0].cb = ffi.sizeof('xh_startup_t');
+    if (ffi.C.CreateProcessA(nil, buf, nil, nil, 0, 0x10, nil, dir, si, pi) == 0) then return false; end   -- (0x10: a console of its own)
+    ffi.C.CloseHandle(pi[0].thread);
+    build_process = pi[0].process;
+    return true;
+end
 local function start_build()
     if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
     if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
     os.remove(dir .. '\\hdui_build_done.txt');
-    os.execute(('start "xihdui build" /d "%s" build.cmd --from-game'):fmt(dir));
+    local ok, started = pcall(run_build);
+    if (not ok or not started) then warn('The build could not be started from here: run build.cmd in the addon folder, then /addon reload xihdui.'); return; end
     building = true;
     say('Building xihdui\'s HD files in a window of their own (several minutes the first time); xihdui reloads when it is done.');
 end
 local function build_check()
     if (building) then
         local f = io.open(dir .. '\\hdui_build_done.txt', 'r');
-        if (f == nil) then return; end
+        if (f == nil) then
+            -- (its window closed before it was done: not running any more)
+            if (build_process ~= nil and ffi.C.WaitForSingleObject(build_process, 0) == 0) then
+                ffi.C.CloseHandle(build_process); build_process = nil; building = false;
+                warn('The build\'s window was closed before it was done. Type /xh build to start it again.');
+            end
+            return;
+        end
+        if (build_process ~= nil) then ffi.C.CloseHandle(build_process); build_process = nil; end
         local r = f:read('*l') or '';
         f:close();
         os.remove(dir .. '\\hdui_build_done.txt');
@@ -587,8 +614,11 @@ ashita.events.register('load', 'load_cb', function ()
     -- what the build could not do and said so (a font not on this PC: "tell ..." lines in hdui_build.txt)
     local bt = io.open(dir .. '\\hdui_build.txt', 'r');
     if (bt ~= nil) then
-        for l in bt:lines() do local t = l:match('^tell%s+(.+)$'); if (t ~= nil) then warn(t); end end
+        local lines = {};
+        for l in bt:lines() do lines[#lines + 1] = l; local t = l:match('^tell%s+(.+)$'); if (t ~= nil) then warn(t); end end
         bt:close();
+        local n = core.saved_since(lines, function (name) return exists(('%s\\ref\\%s.tex'):fmt(dir, name)); end);
+        if (n > 0) then say(('%d of the game\'s pictures were saved since the HD files were built, the chat log\'s letters among them perhaps: type /xh build to add them.'):fmt(n)); end
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
