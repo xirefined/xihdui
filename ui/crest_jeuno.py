@@ -44,8 +44,8 @@ def draw(px):
     trace = [(60, 38), (192, 38), (217, 16), (352, 16), (374, 38), (526, 38), (548, 16), (683, 16), (708, 38), (840, 38)]
     for r in rots: line([r(x, y) for x, y in trace], 3.4, 'line', caps=False); line([r(x, y) for x, y in ((60, 14), (840, 14))], 2.4, 'line', caps=False)
     for r in rots:
-        for tri in ([(14, 7), (78, 7), (46, 39)], [(7, 14), (7, 78), (39, 46)]):
-            poly([r(*q) for q in tri], 'corner'); line([r(*q) for q in tri], 2.6, 'cream', True)
+        for tri in ([(7, 7), (80, 7), (44, 44)], [(7, 7), (7, 80), (44, 44)]): poly([r(*q) for q in tri], 'corner')
+        line([r(9, 9), r(44, 44)], 3.4, 'cream', caps=False); line([r(80, 7), r(7, 80)], 3.4, 'cream', caps=False)
     # the triangle's blue line, with a step at each top corner and a waist round the diamond
     blue = up([(X, 186), (260, 186), (240, 159), (90, 160), (175, 282), (200, 282), (402, 637), (383, 672), (X, 805)])
     line(blue + mirror(blue[-2::-1]), 4.6, 'blue', True)
@@ -71,11 +71,6 @@ def draw(px):
             w = w0 * (1 - .35 * t) * (1 - max(0, (t - .62) / .38) ** 1.4) + .5; L.append((p[0] - ty / n * w, p[1] + tx / n * w)); R.append((p[0] + ty / n * w, p[1] - tx / n * w))
         return L + R[::-1]
     curls = ([(-22, -42), (-34, -56), (-50, -68), (-64, -84), (-66, -100), (-58, -114), (-50, -120)], [(-42, -22), (-58, -32), (-80, -40), (-100, -46), (-114, -56), (-120, -70), (-117, -80)])
-    for c in curls:
-        for sx in (1, -1):
-            for sy in (1, -1):
-                pts = [(SUN[0] + sx * x * .95, SUN[1] + sy * y * .95) for x, y in smooth([(x * .92, y * .92) for x, y in c])]
-                poly(tapered(pts, 10.5), 'dred'); poly(tapered(pts, 8.8), 'red')
     def ray(ang, r1, w):
         c, s_ = math.cos(ang), math.sin(ang); L, R = [], []; n0 = 26 / (r1 - 40)
         for i in range(81):
@@ -86,16 +81,23 @@ def draw(px):
             hw = max(hw, .5); L.append((SUN[0] + r * c - hw * s_, SUN[1] + r * s_ + hw * c)); R.append((SUN[0] + r * c + hw * s_, SUN[1] + r * s_ - hw * c))
         return L + R[::-1]
     rays = [(-math.pi / 2, 257), (math.pi / 2, 262), (0, 236), (math.pi, 236)]
-    for ang, r1 in rays: poly(ray(ang, r1 + 3, 42), 'dred'); poly(ray(ang, r1, 37), 'red')
+    sun = Image.new('L', size, 0); sd = ImageDraw.Draw(sun)
+    for c in curls:
+        for sx in (1, -1):
+            for sy in (1, -1): sd.polygon(P(tapered([(SUN[0] + sx * x * .95, SUN[1] + sy * y * .95) for x, y in smooth([(x * .92, y * .92) for x, y in c])], 6.6)), fill=255)
+    for ang, r1 in rays: sd.polygon(P(ray(ang, r1, 37)), fill=255)
+    sd.ellipse(((SUN[0] - 45) * k, (SUN[1] - 45) * k, (SUN[0] + 45) * k, (SUN[1] + 45) * k), fill=255)
+    rim = sun.filter(ImageFilter.MaxFilter(2 * round(2.2 * k) + 1))
+    im.paste(Image.new('RGB', size, INK['dred']), (0, 0), rim); im.paste(Image.new('RGB', size, INK['red']), (0, 0), sun)
     glow = Image.new('RGB', size, INK['red']); gm = Image.new('L', size, 0); g = ImageDraw.Draw(glow); gd = ImageDraw.Draw(gm)
     for ang, r1 in rays:
         for w, dr, col in ((26, 18, 'orange'), (12, 60, 'yellow')): g.polygon(P(ray(ang, r1 - dr, w)), fill=INK[col])
         gd.polygon(P(ray(ang, r1 - 8, 30)), fill=255)
     glow = glow.filter(ImageFilter.GaussianBlur(3.5 * k)); gm = gm.filter(ImageFilter.GaussianBlur(2.5 * k)); im.paste(glow, (0, 0), gm)
     yy, xx = np.mgrid[0:size[1], 0:size[0]]; rr = np.hypot(xx / k - SUN[0], yy / k - SUN[1])
-    stops = [(0, INK['core']), (13, INK['core']), (24, INK['yellow']), (34, INK['orange']), (43, INK['red']), (46, INK['dred'])]
-    col = np.stack([np.interp(rr, [a for a, _ in stops], [c[j] for _, c in stops]) for j in range(3)], -1)
-    a = np.clip((47.5 - rr) / 1.5, 0, 1)[..., None]; im = Image.fromarray((np.asarray(im, float) * (1 - a) + col * a).round().astype(np.uint8)); d = ImageDraw.Draw(im)
+    stops = [(0, INK['core']), (13, INK['core']), (24, INK['yellow']), (34, INK['orange']), (44, INK['red'])]
+    col = np.stack([np.interp(rr, [a_ for a_, _ in stops], [c_[j] for _, c_ in stops]) for j in range(3)], -1)
+    a_ = np.clip((45 - rr) / 4, 0, 1)[..., None]; im = Image.fromarray((np.asarray(im, float) * (1 - a_) + col * a_).round().astype(np.uint8)); d = ImageDraw.Draw(im)
     # the banner: two side pieces with a rolled end and a tab behind, folding down into the middle piece; the words, light in green
     B = 455
     left = [(228, 780), (225, 745), (232, 742), (377, 742), (407, 782)]
