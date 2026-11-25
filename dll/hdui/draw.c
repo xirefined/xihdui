@@ -2,7 +2,7 @@
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
-        data = dl_marks(sel_box(target_grow(self, data)));
+        data = dl_marks(list_bars(sel_box(target_grow(self, data))));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
@@ -230,6 +230,24 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
             g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, mip); g_own--;
             return hr;
+        }
+    }
+    /* an item's box in a list (16 by 16, a whole 32x32 picture): noted, for the count drawn on it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(q[1].x - q[0].x - 16) < 0.1f && fabsf(q[2].y - q[0].y - 16) < 0.1f && fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 1) < 0.001f) {
+            float *b = g_ibox[g_nibox++ % NIBOX]; b[0] = q[0].x; b[1] = q[0].y; b[2] = (float)g_frame;
+        }
+    }
+    /* the triangle after "Storage Options": with the words, where they are drawn (see layout_menu; the words are last frame's) */
+    vtx_t sotri[4]; int so_tri = 0;
+    if (g_canvas_pass && g_hdart && recent(g_so_frame) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(fminf(q[0].u, q[1].u) * 256 - 243) < 0.1f && fabsf(fmaxf(q[0].u, q[1].u) * 256 - 253) < 0.1f && fabsf(q[0].v * 256 - 95) < 0.1f &&
+            fabsf(q[2].v * 256 - 107) < 0.1f && q[0].x > g_so_x - 4 && q[0].x < g_so_x + 12 && g_so_bl > q[0].y && g_so_bl < q[2].y + 4) {
+            memcpy(sotri, q, sizeof sotri);
+            for (int v = 0; v < 4; v++) { sotri[v].x += g_so_dx; sotri[v].y -= 1; }
+            data = sotri; so_tri = 1;
         }
     }
     /* a chat tab's number ("Window 1"), a picture on the titles' sheet: as far from its word's end as the game's */
@@ -544,7 +562,7 @@ game:
         }
     }
     /* The triangles beside "Locked": the title screen's letters' sheet's submenu triangles (texels 243-253), tinted red, drawn
-     * 10 by 12 unblended. In HD, a picture of their own (ui\locktri.py: 16 by 16 texels, the 10 by 12 at 3, 2 in it; the left
+     * 10 by 12 unblended. In HD, a picture of their own (ui\locktri.py: the first of two cells of 16 by 16 texels, the 10 by 12 at 3, 2 in it; the left
      * one is the right one mirrored), blended, so its edges are smooth. The menus' own are the sheet's */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
         g_repl[g_bound_repl].text == SET_MACRO && g_repl[g_bound_repl].extra && is_quad((const vtx_t *)data)) {
@@ -558,7 +576,7 @@ game:
             for (int i = 0; i < 4; i++) {
                 int r = i & 1, b = i >> 1;
                 e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
-                e[i].u = (r ^ left) ? 1.0f : 0.0f; e[i].v = b ? 1.0f : 0.0f;
+                e[i].u = (r ^ left) ? 0.5f : 0.0f; e[i].v = b ? 1.0f : 0.0f;
             }
             DWORD sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
             g_own++;
@@ -572,6 +590,28 @@ game:
             g_own--;
             return hr;
         }
+    }
+    /* the triangle after "Storage Options" (moved above): its own picture, as a letter of the words (ui	abtri.py: the second of two
+     * cells of 16x16 texels, the game's 10x12 at 3, 2), drawn blended, its edge soft (the game draws its own unblended) */
+    if (so_tri && g_bound_repl >= 0 && g_repl[g_bound_repl].extra) {
+        vtx_t e[4]; memcpy(e, sotri, sizeof e);
+        float kx = (e[1].x - e[0].x) / 10, ky = (e[2].y - e[0].y) / 12;
+        for (int i = 0; i < 4; i++) {
+            int r = i & 1, b = i >> 1;
+            e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
+            e[i].u = r ? 1.0f : 0.5f; e[i].v = b ? 1.0f : 0;
+        }
+        DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+        g_own++;
+        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        g_own--;
+        HRESULT hr = draw_track(self, pt, count, e, stride);
+        g_own++;
+        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
+        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+        g_own--;
+        return hr;
     }
     /* The scroll bar (the scroll sheet): its ball and the thumb's ends HD; its track (texels 56-64, all its length) and
      * the thumb the game draws from it (58-64), the game's glass smoothed (the sheet's other picture) */

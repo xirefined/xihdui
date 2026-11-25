@@ -82,6 +82,8 @@ PIECES = [
       [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], decision='as is (2026-10-27)'),
     P('wedges', 'Target window\'s side wedges', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
       design='drawn for the shape the game stretches its small flag to (its colour at the join the window frame\'s): judged in the replayer against the game\'s Target window'),
+    P('tabtri', 'The triangle after "Storage Options"', 'B', 'drawn', 'its shape the one in ' + GAME + ', drawn in code as a letter is', '', 'code', None,
+      design='as a letter of the words it follows: their fill, outline and opacity (at the project author request, 2026-11-24)'),
     P('brackets', 'The chat log\'s auto-translate brackets (a green and a red ball)', 'B', 'drawn',
       'the bars\' end-cap ball, its colours a ramp from ' + GAME + ' ball', '', 'code', [('at_open', None, 'art'), ('at_close', None, 'art')],
       decision='as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here'),
@@ -248,14 +250,14 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
           'keyboard': 'with the title screen\'s button letters, the same letters (their check: titlelabels)',
           'prompts': SCREEN + ' (Kenney\'s shapes, sized to the menu font)', 'ellipsis': SCREEN, 'slash': SCREEN,
           'helpline': SCREEN + ' (the big font\'s letters are checked: bigfont)', 'signs_ci': SCREEN, 'signs_m2': SCREEN,
-          'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'wedges': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
+          'dots': SCREEN, 'conquestballs': 'with the small icon sheet they are on (its check: icons128)', 'ringdots': SCREEN, 'netarrow': SCREEN, 'wedges': SCREEN, 'tabtri': SCREEN, 'resthud': 'enlarged only: nothing drawn to judge',
           'keyboardmarks': 'enlarged only: nothing drawn to judge', 'viewwords': 'enlarged only: nothing drawn to judge'}
 
 # How much a player sees of it: 3 always or nearly (the HUD, every menu), 2 often, 1 now and then. Claude's judgement
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
 SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
         2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
-            'compassdot', 'macrotile', 'resthud']}
+            'compassdot', 'macrotile', 'resthud', 'tabtri']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
            'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',

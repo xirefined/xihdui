@@ -163,9 +163,55 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
 /* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
  * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
  * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
+static const vtx_t *list_bars(const vtx_t *q) {
+    /* A list's bars (the gauge sheet's top rows, 16 tall), in the list window the item boxes are in (its right edge 179 right of
+     * a box's left; its scroll bar, when there is one, 173):
+     * - the selected row's (174 wide, red): the game's starts left of the item's box, over its icon, and stops where a scroll bar
+     *   would be whether there is one or not: from the box's right to the window's right, or the scroll bar. (A list without
+     *   boxes, the magic's: its left end the game's)
+     * - "Storage Options"' (166 wide, grey): the game's is a pixel below its box and 3 past the window's right, over a scroll bar */
+    static vtx_t moved[4];
+    static float sb[8][3]; static unsigned nsb;          /* the scroll bars: left, top, the frame */
+    if (!g_tex0 || !g_hdart) return q;
+    float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+    float u0 = q[0].u * 64, u1 = q[1].u * 64, v0 = q[0].v * 64, v1 = q[2].v * 64;
+    if (fabsf(w - 8) < 0.01f && h > 60 && fabsf(u0 - 56) < 0.05f && fabsf(u1 - 64) < 0.05f) {
+        float *s = sb[nsb++ & 7]; s[0] = q[0].x; s[1] = q[0].y; s[2] = (float)g_frame;
+        return q;
+    }
+    int sel = fabsf(w - 174) < 0.1f && (q[0].c & 0xffffff) == 0x804141, bar = fabsf(w - 166) < 0.1f && (q[0].c & 0xffffff) == 0x808080;
+    if ((!sel && !bar) || fabsf(h - 16) > 0.1f || fabsf(u0) > 0.05f || fabsf(u1 - 64) > 0.05f || fabsf(v0) > 0.05f || fabsf(v1 - 8) > 0.05f) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 64 || td.Height != 64) return q;
+    float bx = sel ? q[0].x + 1 : q[0].x - 16, by = sel ? q[0].y : q[0].y - 1, x0 = q[0].x, x1 = bx + 179;
+    int box = 0;
+    for (int b = 0; b < NIBOX && !box; b++) box = g_ibox[b][2] == (float)g_frame && fabsf(g_ibox[b][0] - bx) < 0.1f && fabsf(g_ibox[b][1] - by) < 0.1f;
+    if (bar && !box) return q;
+    if (box) x0 = bx + 16;
+    for (int i = 0; i < 8; i++) if (recent((unsigned)sb[i][2]) && sb[i][2] > 0 && fabsf(sb[i][0] - (bx + 173)) < 0.6f && sb[i][1] < q[2].y) x1 = bx + 173;
+    memcpy(moved, q, sizeof moved);
+    moved[0].x = moved[2].x = x0; moved[1].x = moved[3].x = x1;
+    if (bar) for (int i = 0; i < 4; i++) moved[i].y -= 1;
+    return moved;
+}
 static const vtx_t *sel_box(const vtx_t *q) {
     static vtx_t moved[4];
     float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    /* (round an item's box in a list, 16 by 16: four 9x9 quarters, the game's 2 right of it: round it, 1 out on each side) */
+    if (g_tex0 && fabsf(w - 9) < 0.01f && fabsf(h - 9) < 0.01f && g_hdart) {
+        float a0 = fminf(q[0].u, q[1].u) * 64, a1 = fmaxf(q[0].u, q[1].u) * 64, b0 = fminf(q[0].v, q[2].v) * 64, b1 = fmaxf(q[0].v, q[2].v) * 64;
+        if (fabsf(a0 - 2) > 0.05f || fabsf(a1 - 11) > 0.05f || fabsf(b0 - 33) > 0.05f || fabsf(b1 - 42) > 0.05f) return q;
+        for (int b = 0; b < NIBOX; b++) {
+            const float *B = g_ibox[b];
+            float x = fminf(q[0].x, q[1].x) - B[0], y = fminf(q[0].y, q[2].y) - B[1];
+            if (B[2] != (float)g_frame || (fabsf(x - 1) > 0.1f && fabsf(x - 10) > 0.1f) || (fabsf(y + 1) > 0.1f && fabsf(y - 8) > 0.1f)) continue;
+            memcpy(moved, q, sizeof moved);
+            for (int i = 0; i < 4; i++) moved[i].x -= 2;
+            return moved;
+        }
+        return q;
+    }
     if (fabsf(w - 17) > 0.01f || fabsf(h - 17) > 0.01f || !g_tex0) return q;
     float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
     if (fabsf(u0 - 1) > 0.05f || fabsf(u1 - 18) > 0.05f || fabsf(v0 - 32) > 0.05f || fabsf(v1 - 49) > 0.05f) return q;

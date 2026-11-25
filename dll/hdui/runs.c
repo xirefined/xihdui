@@ -389,6 +389,13 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             float c0 = 0;                                 /* the title screen's (in their buttons): on the game's middle */
             /* (and a label of one character, a number in a round button: on the game's character's middle) */
             if (G0->set == SET_LABELS || (n == 1 && j - i == 1)) c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
+            /* "Storage Options", a triangle after it: the two as one, on the game's middle, the triangle as far from the words as
+             * the game's (they are as wide as the game's only in its own spacing) */
+            if (g_canvas_pass && n == 14 && j - i == n && run_says(n, "StorageOptions")) {
+                c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
+                g_so_frame = g_frame; g_so_x = gr; g_so_bl = g_run[i].bl; g_so_dx = -c0;
+                base -= 1;                               /* (level with its box, as its bar: list_bars) */
+            }
             for (int m = i; m < j; m++) px[m] = gl + a + rel[m] + c0;
             last_our_r = px[j - 1] + b;                   /* its ink's right edge, as laid out */
         } else {
@@ -400,6 +407,20 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 gl0 = g_run[i].v[0].x + g_gl[gd[i]].sq * (g_run[i].v[1].x - g_run[i].v[0].x) / r0[2];
             }
             float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl0;   /* a number drawn from the right */
+            /* an item's count on its box in a list: the game's two digits are as wide as the box; hdui's, closer, were kept to
+             * their right end and stood out of it. On the box's middle (one digit: where the game has it, inside the box) */
+            if (g_canvas_pass && i == 0 && j == n && n <= 2 && gd[i] >= 0 && gd[j - 1] >= 0 && g_gl[gd[i]].cp >= '0' && g_gl[gd[i]].cp <= '9') {
+                const vtx_t *q = g_run[i].v;
+                for (int b = 0; b < NIBOX; b++) {
+                    const float *B = g_ibox[b];
+                    if (B[2] != (float)g_frame || gl < B[0] - 3 || gr > B[0] + 19 || q[0].y < B[1] - 2 || q[2].y > B[1] + 18) continue;
+                    const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
+                    float L = start + rel[i] - G0->ox * k * es[i], R = start + rel[j - 1] + (G1->is[2] - G1->ox) * k * es[j - 1];
+                    if (n == 2) start += B[0] + 8 - (L + R) * 0.5f;
+                    else if (R > B[0] + 16) start -= R - (B[0] + 16);
+                    break;
+                }
+            }
             if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
         }
