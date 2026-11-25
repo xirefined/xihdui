@@ -246,8 +246,8 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
-| 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball and the linkpearl) (`nameplateicons`) | C | 92 | always |  |
+| 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 87 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball and the linkpearl) (`nameplateicons`) | C | 91 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -274,9 +274,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 32, B 36, C 10, D 0, F 0.
+Pieces by tier: S 0, A 31, B 38, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.57.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.58.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -309,7 +309,6 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence) | provided | each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have |  | ui\art\banners.png | 87 | on purpose: the logos one size, centred, their TM beside them; the three Abyssea ones one picture |
 | A | The title screen's copyright line | font | Arial Black (Monotype) | installed font | no | 94 (font) |  |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
-| A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | on screen only, no score of its own |  |
@@ -348,15 +347,17 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
+| B | The nations' crests (the Profile's flags): the player's flag pictures, else xihdui's own (Bastok, Windurst, Jeuno, San d'Oria) | drawn | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren) when there, fitted by ui\crests.py; else Bastok's and Windurst's drawn in code after the game manual (ui\crest_bastok.py, ui\crest_windurst.py), Jeuno's and San d'Oria's from the printed game manual (Square Enix's); the other nations the game's own crest | MIT (xihdui's own; the designs Square Enix's); the manual's Square Enix's | ui\art\crests | 85 | on purpose: the official flags as printed: their borders and colours, where the game's are simplified |
+| B | The nations' crests on the nameplate and small icon sheets (San d'Oria, Bastok, Windurst) | drawn | the same pictures as the crests (the player's flags, else xihdui's own), fitted by ui\crests.py | as the crests | ui\art\crests | 89 | on purpose: the official flags as printed, as the crests |
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 92 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 91 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
-| C | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 88 |  |
+| C | The rest of the icon sheets (the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 87 |  |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | enlarged only: nothing drawn to judge |  |
 
 A piece with no score says how it is judged instead. "code": made by xihdui's code alone, nothing else needed.

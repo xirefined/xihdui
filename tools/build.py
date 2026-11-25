@@ -296,6 +296,15 @@ def run(a):
     say(f'  {len(written)} of the game\'s textures read' + (f'; changed by a game update (check them in game): {", ".join(changed)}' if changed else ''))
     if missing: say(f'  not yet saved from the game\'s memory ({", ".join(missing)}): load xihdui in game and look around, then build again')
     b = Build(a, fonts)
+    flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)        # (the nations' crests: the player's flag pictures)
+    flagdir = flagdir if flagdir and os.path.isdir(flagdir) else '-'
+    sys.path.insert(0, os.path.join(here, '..', 'ui'))
+    import crests
+    picks = {n: crests.pick(flagdir, n) for n in crests.NAMES}
+    stamp = os.path.join(a.work, 'crests.txt'); said = '; '.join(f'{n} {p}' for n, p in sorted(picks.items()))   # (which picture each crest is made from:
+    if not os.path.exists(stamp) or open(stamp, encoding='utf-8').read() != said:                     # changed, every step with a crest is made again)
+        open(stamp, 'w', encoding='utf-8').write(said)
+    crestpics = [p for p in picks.values() if p] + [stamp]
     # the builder itself (its scripts and the art it ships) by content, not by date: a release's files keep the dates
     # stored in its zip, older than what the last build made, so after an update every step would look up to date.
     # Changed since the last build that finished: every step made again
@@ -442,7 +451,7 @@ def run(a):
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         pairs += ['keep:tabs:' + ref('chattab'), U('chattab')]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), flagdir, ins=crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
         try:
@@ -451,7 +460,7 @@ def run(a):
     if hasref('msgicon'):                                                # the Friend List's online status: flat, drawn anew
         mk([U('msgicon')], uip('flat_icons'), ref('msgicon'), U('msgicon')); pairs += [ref('msgicon'), U('msgicon')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
-        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'se_ball.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), flagdir, ins=crestpics + [os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'se_ball.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
@@ -506,20 +515,18 @@ def run(a):
         if hasref(sheet):
             mk([U(sheet)], uip('badges'), ref(sheet), 'pixel', U(sheet), sheet, ins=passes + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'menu2fon_extras.py')])
             pairs += [ref(sheet), U(sheet)]
-    # the nations' crests: only from flag pictures the player put in the flags folder (ui\crests.py: none ship; made
-    # for fuzzyren's HD flags, credit the artist); a nation with no picture keeps the game's
-    flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)
-    if flagdir and os.path.isdir(flagdir):
-        sys.path.insert(0, os.path.join(here, '..', 'ui'))
-        import crests
-        made = []
-        for n, nation in (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'),
-                          ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord')):
-            pics = crests.pictures(flagdir, nation)
-            if not hasref(n) or not pics: continue
-            mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=pics)
-            pairs += [ref(n), U(n)]; made.append(nation)
-        say(f'  nations\' crests from your flag pictures: {", ".join(made) if made else "none found in " + flagdir}')
+    # the nations' crests: from the flag pictures the player put in the flags folder (fuzzyren's HD flags: credit the
+    # artist), else xihdui's own (ui\art\crests); a nation with neither keeps the game's
+    sys.path.insert(0, os.path.join(here, '..', 'ui'))
+    import crests
+    made = []
+    for n, nation in (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'),
+                      ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord')):
+        pic = picks[nation]
+        if not hasref(n) or not pic: continue
+        mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=[pic, stamp])
+        pairs += [ref(n), U(n)]; made.append(nation + ('' if os.path.dirname(pic) == crests.OURS else ' (yours)'))
+    say('  nations\' crests: ' + (', '.join(made) if made else 'the game\'s'))
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
     # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel). It is
     # the label sheet at half size only in places: its text-entry grid and the software keyboard's symbols (accents,

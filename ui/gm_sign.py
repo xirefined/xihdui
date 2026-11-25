@@ -113,6 +113,9 @@ if __name__ == '__main__':
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
     if a is not None: hd[64 * K:96 * K, 0:32 * K] = a
+    import crests                                            # (the nations' crests: the player's flags, else xihdui's own)
+    crests.cells(hd, p, ((128, 0, 32, 'sandoria'), (160, 0, 32, 'bastok'), (192, 0, 32, 'windurst'),
+                         (64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[3] if len(sys.argv) > 3 else None)
     # round the Square Enix ball, whose ball ends inside its cell: the neighbouring cells' outermost texel at the shared edges left clear, or the
     # game's filtering pulls their edge in beside the ball (a dark bump: the cell to its right is a ring that touches its own edge)
     G_ = 2                                                   # (HD texels)
