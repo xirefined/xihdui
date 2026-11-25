@@ -205,6 +205,7 @@ Words used in the "made" column:
 | The blue "i" (a nameplate icon) | drawn | a ball with a bar and a dot raised on it, modelled and rendered in Blender (`ui\blender_icons.py`); a flat one kept beside it (`ui\info_icon.py`), used without it |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | a white ball with a blue border and three dimples, modelled and rendered in Blender (`ui\blender_icons.py`); a flat one kept beside it (`ui\dots_icon.py`), used without it |
 | The yellow star (a nameplate icon, and the small icon sheet's) | drawn | a five-pointed star with straight sides, flat, its gold shaded as the game's by a smooth gradient, a thin dark edge (`ui\star_icon.py`); the small cells' a little taller, as the game's |
+| The Square Enix ball (a nameplate icon) | drawn | Square Enix's E from its logo (its outline and colours, as a plain picture) on a grey ball lit in Blender, inside the "!" orbs' glass (`ui\blender_orb.py`, piece se) |
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |
 | Item badges (Aug, Rare, Ex, Tmp, and Alt on the second sheet) | drawn | Blender's own UV sphere (no one's art), its clear coat and lights set by `ui\blender_ball.py`, rendered by `ui\render_badges.ps1` with the game's badge letters drawn again printed under the coat; coloured from the game's badges, the game ball's dark rim round it |
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
@@ -257,8 +258,8 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
-| 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the blue sphere and the linkpearl) (`nameplateicons`) | C | 92 | always |  |
+| 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 87 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere and the linkpearl) (`nameplateicons`) | C | 91 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -285,7 +286,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 34, B 35, C 10, D 0, F 0.
+Pieces by tier: S 0, A 33, B 38, C 10, D 0, F 0.
 
 Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25.
 
@@ -322,7 +323,6 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence) | provided | each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have |  | ui\art\banners.png | 87 | on purpose: the logos one size, centred, their TM beside them; the three Abyssea ones one picture |
 | A | The title screen's copyright line | font | Arial Black (Monotype) | installed font | no | 94 (font) |  |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
-| A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | on screen only, no score of its own |  |
@@ -349,6 +349,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | drawn flat by code (ui/flat_icons.py: Away of the Friend List's online status), its shapes and colours fitted to Square Enix's (from your install, not shipped) |  | ui\art\dots_flat.png | 80 | on purpose: one picture everywhere the icon is used; **under the pass mark: for review** |
 | B | The Friend List's online status (Online, Away, Invisible) and its page | drawn | drawn flat by code (ui/flat_icons.py), their shapes and colours fitted to Square Enix's (from your install, not shipped) |  | code | 84 | on purpose: one ring and one face for the round three; made even and in the middle; **under the pass mark: for review** |
 | B | The yellow star (a nameplate icon, and the small icon sheet's) | drawn | a five-pointed star with straight sides, flat, gold shaded as the game's by a smooth gradient, a thin dark edge (ui/star_icon.py), fitted to Square Enix's (from your install, not shipped) |  | ui\art\star_flat.png, ui\art\star_small.png | 66 | on purpose: every point and side made even; the shading smooth where the game's is dithered, its contrast raised; **under the pass mark: for review** |
+| B | The Square Enix ball (a nameplate icon) | drawn | Square Enix's E, as its logo's SVG has it (outline and colours), a plain picture on a grey ball lit in Blender, inside a ball of glass (ui/blender_orb.py, piece se); after Square Enix's (from your install, not shipped) | Square Enix's (its logo) | ui\art\se_ball.png | 85 | on purpose: the E whole, straight and unshaded, where the game's is half lost in a reflection; **under the pass mark: for review** |
 | B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24) |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red (the game's is a third opaque); decided: as is (2026-10-27): easier to see on the map |
@@ -360,15 +361,17 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
+| B | The nations' crests (the Profile's flags): the player's flag pictures, else xihdui's own (Bastok, Windurst, Jeuno, San d'Oria) | drawn | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren) when there, fitted by ui\crests.py; else Bastok's and Windurst's drawn in code after the game manual (ui\crest_bastok.py, ui\crest_windurst.py), Jeuno's and San d'Oria's from the printed game manual (Square Enix's); the other nations the game's own crest | MIT (xihdui's own; the designs Square Enix's); the manual's Square Enix's | ui\art\crests | 85 | on purpose: the official flags as printed: their borders and colours, where the game's are simplified |
+| B | The nations' crests on the nameplate and small icon sheets (San d'Oria, Bastok, Windurst) | drawn | the same pictures as the crests (the player's flags, else xihdui's own), fitted by ui\crests.py | as the crests | ui\art\crests | 89 | on purpose: the official flags as printed, as the crests |
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the blue sphere and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 92 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 91 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
-| C | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 88 |  |
+| C | The rest of the icon sheets (the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 87 |  |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | enlarged only: nothing drawn to judge |  |
 
 A piece with no score says how it is judged instead. "code": made by xihdui's code alone, nothing else needed.
@@ -393,6 +396,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The yellow star (a nameplate icon, and the small icon sheet's) | ustatshd@192,64,224,96 | 84.9 | shape 93.8%, alpha 25.5, colour 10.2 | every point and side made even; the shading smooth where the game's is dithered, its contrast raised |
 | The yellow star (a nameplate icon, and the small icon sheet's) | ustatshd@112,16,128,32 | 66.2 | shape 82.0%, alpha 48.6, colour 14.5 | every point and side made even; the shading smooth where the game's is dithered, its contrast raised |
 | The yellow star (a nameplate icon, and the small icon sheet's) | icons128@112,16,128,32 | 81.4 | shape 92.2%, alpha 29.4, colour 13.7 | every point and side made even; the shading smooth where the game's is dithered, its contrast raised |
+| The Square Enix ball (a nameplate icon) | ustatshd@192,96,224,128 | 84.6 | shape 98.0%, alpha 20.3, colour 33.0 | the E whole, straight and unshaded, where the game's is half lost in a reflection |
 
 <!-- end of tier table -->
 

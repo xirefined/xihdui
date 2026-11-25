@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.58 (2026-11-25)
+
+- The nations' flags in HD without any download: Bastok's and Windurst's drawn anew, Jeuno's and San d'Oria's from the printed game
+  manual, in the Profile and by names. Your own flag pictures (fuzzyren's) are still used first where you have them.
+
+## 0.16.57 (2026-11-25)
+
+- The Square Enix ball redrawn: the logo's E, as it is, in a grey glass ball rendered in Blender.
+
 ## 0.16.56 (2026-11-25)
 
 - The Friend List's status pictures in PlayOnline's proportions: a thinner ring, a larger face, the page rounder.
