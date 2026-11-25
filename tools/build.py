@@ -530,7 +530,7 @@ def run(a):
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); pairs += ['extra:' + ref('parts'), U('wedge')]
     # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui
     # draws the track from (the fill and the rest from the first)
-    if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track')); pairs += ['extra:' + ref('bars'), U('bars_track')]
+    if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track'), ins=[ref('gilitem')] if hasref('gilitem') else []); pairs += ['extra:' + ref('bars'), U('bars_track')]
     if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); pairs += ['extra:' + ref('scroll'), U('scroll_track')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
         for n, style in (('cursor', 'crystal'), ('cursor_faithful', 'faithful')):              # (half a minute each: its own script's changes only)

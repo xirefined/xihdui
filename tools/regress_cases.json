@@ -4,7 +4,7 @@
   {"name": "macro_names", "capture": "macro_names", "settings": ["macros=../fonts/out/regress/captures/macro_names/mcr.dat", "labelspacing=-2"], "why": "0.14.30: full macro names (NameSW, InviteSW) narrowed into their buttons in the font's own spacing too (they spilled into the next button) (the test server)",
    "regions": {"palette": [0, 40, 500, 70]}},
   {"name": "equip_slots", "capture": "equip_slots", "why": "0.14.30: the equipment menu's slot tiles (itemslot, redrawn), their faint labels (\"Head\", 49) drawn sharp, the selected one orange (the test server)",
-   "regions": {"slots": [125, 60, 292, 195]}},
+   "regions": {"slots": [125, 60, 292, 195], "gil": [15, 238, 125, 264]}},
   {"name": "keyboard_tooltip", "capture": "keyboard_tooltip", "why": "0.14.30: Config Misc. 2's keyboard size tooltip: the minus, [ and ] keys (set 7) recognised, not garbled (the test server)",
    "regions": {"keys": [100, 225, 425, 330]}},
   {"name": "software_keyboard", "capture": "software_keyboard", "why": "0.14.30: the software keyboard: its symbols (guillemets, Enter's arrow, accents) from its own sheet, not the label sheet's (the test server)",

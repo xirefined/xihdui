@@ -565,6 +565,24 @@ game:
         const vtx_t *q = data;
         float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
         float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        /* the coin beside "Current Gil" (as last drawn there): the Gil item's icon, in its place on the sheet's other picture, its
+         * edge soft (the game draws its coin unblended) */
+        if (g_repl[g_bound_repl].extra && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && fabsf(u0 - 32) < 0.01f && fabsf(u1 - 48) < 0.01f &&
+            fabsf(v0 - 16) < 0.01f && fabsf(v1 - 32) < 0.01f && recent(g_gil_frame) && fabsf(q[0].y - g_gil_y) < 12 && q[0].x > g_gil_x + 40 && q[0].x < g_gil_x + 130) {
+            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_own--;
+            HRESULT hr2 = draw_track(self, pt, count, data, stride);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+            g_own--;
+            return hr2;
+        }
         int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
         /* the caps: the game draws the big ones with blending off (their soft edge drawn hard) and the MP bar's added
          * onto what is behind (washed out, pale); drawn blended as the rest of the menus are, both are solid gold

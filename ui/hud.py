@@ -593,6 +593,15 @@ def bars_track(p, sh, neutral=False):
     prof = track_profile(a[9:15, 12:60].mean(1), S, neutral)
     sh.clear(12, 9, 60, 15)
     sh.put(np.repeat(prof[:, None, :], 48 * S, 1), 12, 9)
+    # the Gil item's icon (gilitem.tex beside this sheet: from the game's item DAT) in the small coin's place (32-48, 16-32):
+    # drawn by hdui for the coin beside "Current Gil" (the one beside an amount, under its G, is the other picture's)
+    f = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'gilitem.tex')
+    if os.path.exists(f):
+        g = load(f)[0].astype(np.float32) / 255; n = 16 * sh.K
+        pm = np.dstack([g[..., :3] * g[..., 3:4], g[..., 3:4]])
+        up = np.stack([np.asarray(Image.fromarray(pm[..., i], 'F').resize((n, n), Image.BICUBIC)) for i in range(4)], -1).clip(0, 1)
+        sh.a[16 * sh.K:32 * sh.K, 32 * sh.K:48 * sh.K] = np.dstack([(up[..., :3] / np.maximum(up[..., 3:4], 1e-4)).clip(0, 1) * (up[..., 3:4] > 1e-4), up[..., 3:4]])
+        done = done + ['the Gil item\'s icon']
     return done + ['the track: the game\'s rows, smoothed along the bar' + (' (grey)' if neutral else '')]
 
 def scroll_track(p, sh, neutral=False):

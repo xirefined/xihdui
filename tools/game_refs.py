@@ -92,6 +92,18 @@ def textures(d, name):
         n = ((w + 3) // 4) * ((abs(h) + 3) // 4) * bs
         yield w, abs(h), fmt, bytes(d[k + 12:k + 12 + n])
 
+# the Gil item's icon (item 65535), beside "Current Gil": in the item DAT, not among the DAT textures above
+GIL_DAT = '174/48'
+def gil_icon(d):
+    """the currency DAT's first item's icon, 32x32 BGRA with whole alpha 255, or None. Each item is 0xC00 bytes, every byte
+    turned 5 bits right; at 0x280 the icon's length, then a flag 0x91, its 16-byte name, a BITMAPINFOHEADER, 256 BGRA colours
+    (alpha 128 is whole), and the rows from the bottom up"""
+    r = bytes(((b >> 5) | (b << 3)) & 255 for b in d[:0xC00])
+    if len(r) < 0xC00 or r[0x284] != 0x91 or struct.unpack_from('<iiHH', r, 0x284 + 21) != (32, 32, 1, 8): return None
+    k = 0x284 + 57; pal, px = r[k:k + 1024], r[k + 1024:k + 2048]
+    out = b''.join(pal[i * 4:i * 4 + 3] + bytes([min(255, pal[i * 4 + 3] * 255 // 128)]) for y in range(31, -1, -1) for i in px[y * 32:y * 32 + 32])
+    return out if len(out) == 4096 else None
+
 def write_tex(path, w, h, fmt, level0):
     """a capture's .tex: 'HDTX', u32 width, height, format, pitch, rows, then the rows (a row of 4x4 blocks)"""
     bs = 8 if fmt == 0x31545844 else 16
@@ -130,6 +142,10 @@ def extract(game, ref, harvested=None):
         if pick is None: pick = found[0]; changed.append(n)
         write_tex(os.path.join(ref, n + '.tex'), *pick)
         written.append(n)
+    p = os.path.join(rom, *GIL_DAT.split('/')) + '.DAT'
+    gil = gil_icon(open(p, 'rb').read(0xC00)) if os.path.exists(p) else None
+    if gil: write_if_changed(os.path.join(ref, 'gilitem.tex'), b'HDTX' + struct.pack('<5I', 32, 32, 21, 128, 32) + gil); written.append('gilitem')
+    else: missing.append('gilitem')
     for n, (w, h, fmt, want) in HARVEST.items():
         src = os.path.join(harvested, n + '.tex') if harvested else None
         if src and os.path.exists(src) and tex_hash(src) == (w, h, fmt, want):

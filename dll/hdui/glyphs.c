@@ -99,6 +99,7 @@ static int run_says(int n, const char *s) {
     for (int i = 0; i < n; i++, s++) if (!*s || g_run[i].g < 0 || g_gl[g_run[i].g].cp != (unsigned char)*s) return 0;
     return !*s;
 }
+static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
 static int g_run_dir;   /* menus: 1 drawn left to right, -1 right to left (numbers), 0 not known */
 static int g_run_sort;                     /* menus: a letter came out of order; sort the run by position */
 static vtx_t g_cand[4];                     /* the held quad and its texture (a ref) */
