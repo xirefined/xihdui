@@ -3,3 +3,5 @@
   pair, and its ä ê ü ß drawn again (they were the game's, enlarged). Its slanted
   digits are bold sans, as the game's.
 - For contributors: the build's step cache no longer reuses a step that changes a file in place when that file is another.
+- The triangles beside "Locked" and in menu buttons have one black border all round (their back edge was dark red or grey).
+- Window titles and the chat tabs' words sit where the game's do (a quarter of a texel lower).

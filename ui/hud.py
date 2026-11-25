@@ -169,7 +169,7 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
 
 def triangle(sh, p, back, top, bot, tip, edge, edge_k, col_w, col_k):
     """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: its fill,
-    a dark edge `edge` texels wide on the slanted sides (edge_k times the fill: the game's half-covered texels, over
+    an edge `edge` texels wide on the slanted sides (edge_k times the fill: the game's half-covered texels, over
     black), and a darker column col_w texels either side of the back (col_k times the fill). Hard edged, at the HD
     sheet's own texels: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole."""
     K = sh.K; x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
@@ -191,7 +191,7 @@ def icons(p, sh):
     """the submenu triangles (and the red pair beside "Locked"), fitted to the game's texels by the native-size check
     (tools\assetcheck.py's score, searched over the outline and the shading: 94.4 and 93.9, from 69.5 and 76.5). Each
     outline is its own sprite's (the game's two are not mirror images); the shading is the pair's, so they match."""
-    shade = dict(edge=0.58, edge_k=0.0, col_w=0.56, col_k=0.30)
+    shade = dict(edge=0.58, edge_k=0.0, col_w=0.58, col_k=0.0)     # (the back edge black as the slanted ones: the project author's wish; the game's is darker red)
     sh.a[80 * sh.K:108 * sh.K, 240 * sh.K:256 * sh.K] = 0    # (the game's, enlarged, gone: clear, black under it)
     triangle(sh, p, 243.16, 94.81, 107.46, (254.06, 101.15), **shade)   # right
     triangle(sh, p, 252.99, 81.93, 94.51, (242.08, 88.09), **shade)     # left
