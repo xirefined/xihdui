@@ -13,8 +13,8 @@ or come with Windows or Office, so they can't be included.
 | Rank letters | Nimbus Sans L Regular | free (Ghostscript, Linux distributions) | TeX Gyre Heros Regular |
 | Chat log and Help line | Nimbus Sans L Bold Condensed | free (Ghostscript, Linux distributions) | TeX Gyre Heros Cn Bold |
 | Japanese in the chat log and Help line | FOT-Rodin Pro DB | commercial (Fontworks) | Noto Sans JP Medium |
-| Window titles, the chat tabs' words | Bookman Old Style Bold (slanted by the build) | with Microsoft Office | Arvo Bold Italic |
-| Job and race abbreviations | Courier New Bold | with Windows | Arvo Bold |
+| Window titles, the chat tabs' words | Bookman Old Style Bold (slanted by the build) | with Microsoft Office | TeX Gyre Bonum Bold (slanted too) |
+| Job and race abbreviations | Courier New Bold | with Windows | TeX Gyre Cursor Bold |
 | Compass letters, "Prev" and "Next" | Monotype Corsiva | with Microsoft Office | TeX Gyre Chorus |
 | Male and female signs, the music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
 
@@ -26,20 +26,16 @@ creator's Change View hint is written in the game's letters, enlarged.)
 | Part | Font | Where |
 |---|---|---|
 | The character list's information, the character creator's race names and stats | **MistralMN** | commercial; not with Windows or Office (Office's Mistral has another name, so it is not found as this one) |
-| The GM sign over a Game Master's name | **Georgia Bold Italic**, or Rockwell Bold Italic | Georgia comes with Windows (look for it on Linux and macOS); Rockwell with Microsoft Office |
+| The GM sign over a Game Master's name | **Georgia Bold Italic** | comes with Windows (look for it on Linux and macOS) |
 
 ## How close they are
 
-In 2026-11-24's comparison (every font on the author's
-PC, each letter against the game's pixels; 1 is the same):
+Each letter against the game's pixels (1 is the same; 2026-11-24, every font on the author's PC tried):
 
-| Part | Now | Before |
+| Part | Made with | Comes with xihdui |
 |---|---|---|
-| Window titles | Bookman Old Style Bold, slanted: 0.97 | Rockwell Bold Italic: 0.91 |
-| Job and race abbreviations | Courier New Bold: 0.93 | Rockwell Bold: 0.69 |
-
-The free fonts were compared the same way: Arvo Bold Italic 0.91, Arvo Bold 0.66. TeX Gyre Bonum Bold (a Bookman) and TeX Gyre Cursor
-Bold (a Courier), both free, should be closer and were not tried.
+| Window titles | Bookman Old Style Bold, slanted: 0.97 | TeX Gyre Bonum Bold, slanted: 0.95 |
+| Job and race abbreviations | Courier New Bold: 0.93 | TeX Gyre Cursor Bold: 0.92 |
 
 ## Choosing
 
@@ -54,8 +50,8 @@ name doesn't matter: fonts are known by the name inside them. Then run `build.cm
 keeps your last choices, and says when a font xihdui is made with has turned up).
 
 When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had
-chosen the free font, one of your own or none for that part. (0.16.22: Bookman Old Style Bold and Courier New Bold, in place of
-Rockwell.)
+chosen the free font, one of your own or none for that part. (0.16.22: Bookman Old Style Bold for the window titles, Courier
+New Bold for the abbreviations.)
 
 ## Licences
 

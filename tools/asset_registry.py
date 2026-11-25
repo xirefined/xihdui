@@ -162,14 +162,14 @@ def BUNDLED_(file, maker, licence, text, source, sha256):
     return dict(file=file, maker=maker, licence=licence, text=text, source=source, sha256=sha256)
 
 BUNDLED = [
-    BUNDLED_('Arvo-Bold.ttf', 'Anton Koovit', 'SIL Open Font License 1.1', 'Arvo-OFL.txt', 'github.com/google/fonts ofl/arvo',
-             '6239b2edee762db0ab99343137c9ba15ae81fc843da2e76a0a395781748cc21f'),
-    BUNDLED_('Arvo-BoldItalic.ttf', 'Anton Koovit', 'SIL Open Font License 1.1', 'Arvo-OFL.txt', 'github.com/google/fonts ofl/arvo',
-             'fc29e57f5558873e41ca9ff9a9c77521565f12c6972756d0fbcc592e1f0f4edb'),
     BUNDLED_('NotoSansJP-Medium.otf', 'Adobe, for Google', 'SIL Open Font License 1.1', 'NotoSansJP-OFL.txt', 'github.com/notofonts/noto-cjk Sans/SubsetOTF/JP',
              'f396a3b57256e4515be9cb41f7aac54766d654890082a9f1b5c2451b5c093d8a'),
     BUNDLED_('NotoSansSymbols2-Regular.ttf', 'The Noto Project Authors', 'SIL Open Font License 1.1', 'NotoSansSymbols2-OFL.txt', 'github.com/google/fonts ofl/notosanssymbols2',
              '7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21'),
+    BUNDLED_('texgyrebonum-bold.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             '173710158270252ec1ddd5e69a07fc71853680c7188d67a84d794a465a4dff81'),
+    BUNDLED_('texgyrecursor-bold.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
+             '95e9755bfa05759e8d1f8fba21a919ba46091e1275aeb5bf831dffd9c93b041e'),
     BUNDLED_('texgyrechorus-mediumitalic.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
              'b26e0f8edc4c56d881be73c871fb3fbeed045873f9a3202ccad967256d192e65'),
     BUNDLED_('texgyreheros-bold.otf', "GUST e-foundry (B. Jackowski, J. M. Nowacki), after URW's fonts", 'GUST Font License (LPPL 1.3c or later)', 'GUST-FONT-LICENSE.txt', 'CTAN fonts/tex-gyre (opentype)',
@@ -206,9 +206,9 @@ FONTS = [
     F('FOT-Rodin Pro DB', 'Fontworks', "the big font's kana, kanji and symbols", 'commercial', 'bought (Fontworks LETS, Monotype)',
       'Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License)'),
     F('Bookman Old Style Bold', 'Monotype', 'window titles (slanted: the game\'s own letters are an upright font slanted)', 'commercial', 'with Microsoft Office; bought (Monotype)',
-      'Arvo Bold Italic (SIL Open Font License); not tried: TeX Gyre Bonum Bold, slanted (GUST Font License)'),
+      'TeX Gyre Bonum Bold, slanted (GUST Font License): 0.95 alike, against 0.97 (2026-11-24)'),
     F('Courier New Bold', 'Monotype', 'job and race abbreviations, GEO and RUN', 'commercial (Windows)', 'with Windows',
-      'Arvo Bold (SIL Open Font License); not tried: TeX Gyre Cursor Bold (GUST Font License)'),
+      'TeX Gyre Cursor Bold (GUST Font License): 0.92 alike, against 0.93 (2026-11-24)'),
     F('MistralMN', 'after Mistral (Roger Excoffon, 1953; Monotype/ITC)', 'character list information, the race names',
       'commercial', 'not with Windows or Office: search for "MistralMN"; Office\'s Mistral has another name, pick it as another font, untested',
       'no close free font known: without it, keep the game\'s lettering (enlarged)'),
@@ -218,8 +218,7 @@ FONTS = [
       'Noto Sans Symbols 2 or DejaVu Sans (free)'),
     F('Georgia Bold Italic', 'Matthew Carter (Microsoft)', 'the GM sign\'s letters', 'commercial (Windows)',
       'with Windows',
-      'Rockwell Bold Italic (Monotype, with Microsoft Office) when Georgia is missing; without either, the game\'s GM sign '
-      '(the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
+      'without it, the game\'s GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
 ]
 
 # Every picture in the repo that the build or a release uses, by path (globs): who made it, its licence, and the

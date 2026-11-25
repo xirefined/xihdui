@@ -12,10 +12,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 FREE = os.path.normpath(os.path.join(here, '..', 'fonts', 'free'))
 
 class Role:
-    def __init__(self, key, draws, font, keys, alt=None, alt_keys=(), alt_from='', required=False, alt_free=True, tell=''):
+    def __init__(self, key, draws, font, keys, alt=None, alt_keys=(), alt_from='', required=False, tell=''):
         self.key, self.draws, self.font, self.keys = key, draws, font, keys
         self.alt, self.alt_keys, self.alt_from, self.required = alt, alt_keys, alt_from, required
-        self.alt_free = alt_free     # (the alternative a free font: the release test, --fonts free, takes only those)
         self.tell = tell             # said in game when neither font was found (the piece stays the game's)
 
 GYRE = 'CTAN: ctan.org/pkg/tex-gyre (GUST Font License)'
@@ -38,9 +37,9 @@ ROLES = [
          ['fotrodinprodb'], 'Noto Sans JP Medium', ['notosansjpmedium', 'sourcehansansjpmedium'],
          'github.com/notofonts/noto-cjk (SIL Open Font License)'),
     Role('titles', 'window titles ("Help", "Network", ...)', 'Bookman Old Style Bold', ['bookmanoldstylebold'],
-         'Arvo Bold Italic', ['arvobolditalic'], 'Google Fonts: fonts.google.com/specimen/Arvo (SIL Open Font License)'),
+         'TeX Gyre Bonum Bold', ['texgyrebonumbold'], GYRE),
     Role('abbrev', 'job and race abbreviations, GEO and RUN', 'Courier New Bold', ['couriernewbold'],
-         'Arvo Bold', ['arvobold'], 'Google Fonts: fonts.google.com/specimen/Arvo (SIL Open Font License)'),
+         'TeX Gyre Cursor Bold', ['texgyrecursorbold'], GYRE),
     Role('charinfo', 'the character list\'s information and race names', 'MistralMN', ['mistralmn']),
     Role('chancery', 'the compass letters (N E S W), "Prev" and "Next"', 'Monotype Corsiva',
          ['monotypecorsivaregular', 'monotypecorsiva'], 'TeX Gyre Chorus', ['texgyrechorusregular', 'texgyrechorusmediumitalic', 'z003mediumitalic', 'urwchancerylmediumitalic'],
@@ -48,9 +47,8 @@ ROLES = [
     Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
-         'Rockwell Bold Italic', ['rockwellbolditalic'], 'with Microsoft Office', alt_free=False,
-         tell='Neither Georgia Bold Italic (it comes with Windows) nor Rockwell Bold Italic (with Microsoft Office) was '
-              'found when the HD files were built: the GM sign keeps the game\'s own. Install one, then /xh build.'),
+         tell='Georgia Bold Italic (it comes with Windows) was not found when the HD files were built: the GM sign keeps the '
+              'game\'s own. Install it, then /xh build.'),
 ]
 BY_KEY = {r.key: r for r in ROLES}
 

@@ -68,7 +68,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model: the bar caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends) | CC BY 4.0 (credited below) |
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
 | The HD security token, the PlayOnline logo and the title screen's logo (`builder\ui\art\token.png`, `playonline.png`, `logo.png`) | Square Enix's (below) |
-| The free fonts (`builder\fonts\free`, unchanged): Arvo, Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Heros, Heros Cn, Chorus | SIL Open Font License 1.1; GUST Font License (each text beside it) |
+| The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
 
 | Made on the player's PC (never shipped, never committed) | From |

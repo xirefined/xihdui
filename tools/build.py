@@ -109,7 +109,7 @@ def explain_fonts(found, extra_dirs, mode):
     here_, free, hunt = [], [], []
     for r in fontroles.ROLES:
         p = fontroles.find(r.keys, found) if mode != 'free' else None
-        alt = fontroles.find(r.alt_keys, found) if r.alt and (r.alt_free or mode != 'free') else None
+        alt = fontroles.find(r.alt_keys, found) if r.alt else None
         (here_ if p else free if alt else hunt).append((r, p or alt))
     say('\nFONTS')
     say('xihdui draws the game\'s letters again from fonts. It comes with free ones, so it works as it is. The fonts it is')
@@ -159,7 +159,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
     for r in fontroles.ROLES:
         mine, alt = fontroles.find(r.keys, found), (fontroles.find(r.alt_keys, found) if r.alt else None)
         rec = ('made-with', mine) if mine else ('alternative', alt) if alt else None
-        if mode == 'free': rec = ('alternative', alt) if alt and r.alt_free else None   # (the release test: the free fonts only)
+        if mode == 'free': rec = ('alternative', alt) if alt else None   # (the release test: the free fonts only)
         if not mine and not alt: ABSENT.add(r.key)                       # (neither on this PC: told of in game, if the role says)
         old = saved.get(r.key)
         if kept(r): chosen[r.key] = old; continue
@@ -170,7 +170,7 @@ def choose_fonts(saved_path, mode, extra_dirs):
             continue
         say(f'\n{r.draws}:')
         opts = [('made-with', mine, f'{r.font} (xihdui is made with it)' + (f': found, {mine}' if mine else ': not found'))]
-        if r.alt: opts.append(('alternative', alt, f'{r.alt} ({"free, " if r.alt_free else ""}{r.alt_from})' + (': comes with xihdui' if alt and alt.startswith(fontroles.FREE) else f': found, {alt}' if alt else ': not found')))
+        if r.alt: opts.append(('alternative', alt, f'{r.alt} (free, {r.alt_from})' + (': comes with xihdui' if alt and alt.startswith(fontroles.FREE) else f': found, {alt}' if alt else ': not found')))
         opts.append(('other', None, 'another font file (not tested)'))
         if not r.required: opts.append(('none', None, 'none: keep the game\'s own letters here'))
         for i, (k, p, label) in enumerate(opts, 1):
@@ -328,9 +328,9 @@ def run(a):
            '--extra', w('hd4_cells_dmg.npz'), w('dmg', 'glyphs.json'))
     ref = lambda n: w('ref', n + '.tex')
     hasref = lambda n: os.path.exists(ref(n))
-    rock = F('titles')
+    titlefont = F('titles')
     # the window titles' letters (menu2fon): their sheet's map, read by the label and atlas steps below (set 4)
-    titles = hasref('menu2fon') and rock
+    titles = hasref('menu2fon') and titlefont
     if titles and not fresh([w('title_font.json')], ['title_font.py', ref('menu2fon')] + lib):
         py('title_font.py', ref('menu2fon'), w('title_font.json'), w('title_font.png'))
     # the title screen's button letters: a glyph set of their own (set 5: upright Nimbus Sans L Bold)
@@ -351,7 +351,7 @@ def run(a):
     prompts = glob.glob(os.path.join(root, 'ui', 'prompts', '*.png'))
     atlas_in = prompts + ['make_glyph_atlas.py', w('glyphs.json'), w('glyph_fit.json'), w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'),
                           w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py', 'titles_narrow.json',
-                          names, dmg, small, rock, labfont, infofont, fj, ref('charinfo')] + lib + ([w('macro_font.json')] if macro else [])
+                          names, dmg, small, titlefont, labfont, infofont, fj, ref('charinfo')] + lib + ([w('macro_font.json')] if macro else [])
     if not fresh([w('hdui_glyphs.bin')], atlas_in):
         # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
         # information; 7, the macro book's and palette's buttons and the software keyboard (numbered: one not made, the
@@ -360,8 +360,8 @@ def run(a):
                 '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'game', '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'natural']
         # (its E and r narrower: "Ear" on the equipment slots, as narrow as the game's, overlapped; all a quarter of a texel lower,
         # where the game's letters sit on the screen)
-        narrow = '@fitfile=titles_narrow.json' if rock and fontroles.name_of(rock) == 'bookmanoldstylebold' else ''
-        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94@drop=0.27{narrow}']
+        narrow = '@fitfile=titles_narrow.json' if titlefont and fontroles.name_of(titlefont) in ('bookmanoldstylebold', 'texgyrebonumbold') else ''
+        if titles: args += ['--titles', w('title_font.json'), dat, f'{titlefont}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94@drop=0.27{narrow}']
         if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
         elif cells: args += ['--cells', w('charinfo_font.json'), ref('charinfo')]
@@ -390,17 +390,17 @@ def run(a):
             for o, l in over: pieces.apply(o, l, w('ref'))
     pairs = []
     if titles:
-        trock = f'{rock}@upright=6'
+        titlespec = f'{titlefont}@upright=6'
         if not os.path.exists(w('title_fit.json')) or (not a.skip_fits and not fresh([w('title_fit.json')], ['fit_small.py', w('title_font.json'), fj] + lib)):
-            py('fit_small.py', w('title_font.json'), trock, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean')
+            py('fit_small.py', w('title_font.json'), titlespec, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean')
         caps = glob.glob(w('captures', '*.txt'))
         if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
         # (the two write one picture, the second over the first: made again together)
         logo = os.path.join(here, '..', 'ui', 'art', 'playonline.png')   # (menu2fon_extras reads these two itself)
-        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), rock, 'titles.py', logo, F('abbrev')]
+        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev')]
                      + art_deps):
-            py(uip('titles'), ref('menu2fon'), w('title_font.json'), trock, w('title_fit.json'), U('menu2fon'))
-            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), trock)     # the rest of the sheet: abbreviations, dots, signs, rank letters
+            py(uip('titles'), ref('menu2fon'), w('title_font.json'), titlespec, w('title_fit.json'), U('menu2fon'))
+            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), titlespec)     # the rest of the sheet: abbreviations, dots, signs, rank letters
         pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
         if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
             mk([U('georun')], uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'), ins=[F('abbrev')])
