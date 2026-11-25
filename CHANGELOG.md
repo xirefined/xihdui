@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.57 (2026-11-25)
+
+- The Square Enix ball redrawn: the logo's E, as it is, in a grey glass ball rendered in Blender.
+
 ## 0.16.56 (2026-11-25)
 
 - The Friend List's status pictures in PlayOnline's proportions: a thinner ring, a larger face, the page rounder.
