@@ -915,6 +915,8 @@ game:
         g_own--;
     }
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);
     if (clamp) {
         g_own++;
         IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, au);

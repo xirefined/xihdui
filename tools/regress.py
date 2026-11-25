@@ -37,7 +37,7 @@ CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspa
        'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'cursorstyle': 'cursorstyle',
        'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
        'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace', 'size': 'size', 'iconsize': 'iconsize', 'dmgsize': 'dmgsize',
-       'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed', 'namemode': 'namemode', 'top': 'top', 'stars': 'stars'}
+       'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed', 'namemode': 'namemode', 'top': 'top', 'stars': 'stars', 'banners': 'banners'}
 HINTS = ('prompts', 'promptstyle', 'promptbutton', 'promptkey', 'viewhint')   # (passed together: prompt= and viewhint=)
 # the settings a replay cannot take, and why (each case sets what it needs itself)
 NOT_REPLAYED = {'active': 'xihdui on or off: the gate replays it on',

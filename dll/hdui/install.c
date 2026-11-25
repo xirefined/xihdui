@@ -318,7 +318,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : text == TEXT_LOGO ? BARS_LOGO : text == TEXT_TITLEBTN ? BARS_TITLEBTN : text == TEXT_TOKEN ? BARS_TOKEN : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : text == TEXT_LOGO ? BARS_LOGO : text == TEXT_TITLEBTN ? BARS_TITLEBTN : text == TEXT_TOKEN ? BARS_TOKEN : text == TEXT_BANNER ? BARS_BANNER : 0 };
     }
     fclose(f);
     return g_nrepl;

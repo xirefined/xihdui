@@ -53,6 +53,7 @@ ffi.cdef[[
     void hdui_targetrowon(int on);
     void hdui_netdist(int on);
     void hdui_shape(int on);
+    void hdui_banners(int on);
     void hdui_stars(int on);
     void hdui_hidenames(int all, const char* list);
     void* hdui_preview(const char* text, int w, int h);
