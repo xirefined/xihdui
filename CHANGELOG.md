@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.52 (2026-11-25)
+
+- The "!" orbs' glass rendered anew: the light lies along the edge and melts inward, with no ring round it, and the "!" sits behind the glass's sheen.
+- docs/BLENDER_ICONS.md: how the icons made in Blender are made, changed and added to; ui/render_icons.ps1 renders them all.
+
 ## 0.16.51 (2026-11-25)
 
 - Building the HD files no longer stops for want of a file the release left out; icons beside an enlarged name stay level with it at every icon size.

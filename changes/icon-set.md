@@ -1,2 +1,0 @@
-- The "!" orbs' glass rendered anew: the light lies along the edge and melts inward, with no ring round it, and the "!" sits behind the glass's sheen.
-- docs/BLENDER_ICONS.md: how the icons made in Blender are made, changed and added to; ui/render_icons.ps1 renders them all.
