@@ -242,9 +242,11 @@ static int ensure_shadow(void) {
     UINT w, h; float kx, ky;
     if (!shadow_size(&w, &h, &kx, &ky)) return 0;
     if (g_shadow_tex && w == g_sw && h == g_sh) { g_kx = kx; g_ky = ky; return 1; }
+    static UINT bad_w, bad_h; static unsigned bad_at;   /* (a size that could not be made: tried again some seconds on, not at every bind) */
+    if (w == bad_w && h == bad_h && g_frame - bad_at < 600) return 0;
     drop_shadow();
     if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, w, h, 1, D3DUSAGE_RENDERTARGET, g_cfmt, D3DPOOL_DEFAULT, &g_shadow_tex))) {
-        g_shadow_tex = NULL; st_fails++; LOG("f%u could not create the shadow %ux%u fmt %d\n", g_frame, w, h, (int)g_cfmt); return 0;
+        g_shadow_tex = NULL; st_fails++; bad_w = w; bad_h = h; bad_at = g_frame; LOG("f%u could not create the shadow %ux%u fmt %d\n", g_frame, w, h, (int)g_cfmt); return 0;
     }
     IDirect3DTexture8_GetSurfaceLevel(g_shadow_tex, 0, &g_shadow_surf);
     g_sw = w; g_sh = h; g_kx = kx; g_ky = ky; g_ready = 0;
@@ -910,7 +912,7 @@ EXPORT int hdui_canvas_uninstall(void) {
 /* on: redirect the canvas (1) or not (0); takes effect at the next Present */
 EXPORT void hdui_canvas_enable(int on) { g_on_req = on ? 1 : 0; if (!g_active) g_on = g_on_req; }
 
-/* mode: 0 int (K = round(back buffer / canvas)), 1 exact (shadow = back buffer size), 2 fixed K = k;
+/* mode: 0 int (K = back buffer / canvas rounded up, at least 2, up to 4 below 4096 wide), 1 exact (shadow = back buffer size), 2 fixed K = k;
  * fixhalf: 1 = move the composite quad by half a pixel when drawing from the shadow. -1 = unchanged. A new size
  * applies the next time the game sets the canvas as render target. */
 EXPORT void hdui_canvas_config(int mode, int k, int fixhalf) {

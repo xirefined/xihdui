@@ -288,7 +288,8 @@ local function uiscale_state()
     if (u[3] > 0) then st.start = w / u[3]; end   -- (what the game started at, once changed)
     -- (not 1: menus as big as the picture have no canvas of their own; and the menus 640x360 at the least: at 512x288
     -- the game's own do not follow)
-    st.lo, st.hi = 1.05, math.max(1.3, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
+    -- (nor more than 4096 either way, as large as the game's own canvas can be made)
+    st.lo, st.hi = math.max(1.05, math.ceil(math.max(w, h) / 4096 * 20) / 20), math.max(1.3, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
     if (next_menu_w == nil and st.file ~= nil) then   -- (read once, then kept: the window draws every frame)
         local ini = read_ini(st.file);
         next_menu_w = ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0;

@@ -136,6 +136,9 @@ static void change(int w, int h) {
 void uiscale_frame(void) {
     old_tick(0);
     if (!want_w || GetTickCount() - last < 60) return;
+    int kept = 0;                                   /* (no more than three old canvases kept at once: each is large, dragged at a low scale) */
+    for (int i = 0; i < NOLD; i++) kept += old[i].frames > 0;
+    if (kept >= 3) return;
     if (ready()) { change(want_w, want_h); last = GetTickCount(); }
     want_w = 0;
 }

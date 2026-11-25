@@ -2888,8 +2888,8 @@ done:
 /* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
  * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
  * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
-#define VIEW_RIGHT 960.0f
-#define VIEW_BL 550.5f        /* (its ink, the key's and the words', 538.8-558: centred between the help window's
+#define VIEW_RIGHT 50.0f      /* in from the canvas's right edge and up from its bottom, whatever the menus' size: */
+#define VIEW_BL 17.5f         /* (on the 1010x568 one, at 960 and 550.5: its ink, the key's and the words', 538.8-558: centred between the help window's
                                * bottom, 524.6 with its glow, and the screen's, 568) */
 /* the character creator's "Face 7 ..." drawn by the game (no font for its letters: the atlas's set 6 is then the game's own,
  * enlarged): the Change View hint drawn at its first four, once a frame */
@@ -2914,19 +2914,22 @@ static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     static const char text[] = "Change View";
     int gc = g_info_cp['C'];
     if (gc < 0 || g_s3plus < 0) return;
+    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+    if (!cw || !ch) { cw = 1010; ch = 568; }
+    const float right = cw - VIEW_RIGHT, bl = ch - VIEW_BL;
     float w = 0;
     for (const char *c = text; *c; c++) {
         int gi = *c == ' ' ? -1 : g_info_cp[(unsigned char)*c];
         w += gi < 0 ? 6 : g_gl[gi].cw - 1;
     }
-    float pen = VIEW_RIGHT - w, start = pen; int m = 0;
+    float pen = right - w, start = pen; int m = 0;
     for (const char *c = text; *c && m < MAXRUN; c++) {
         int gi = *c == ' ' ? -1 : g_info_cp[(unsigned char)*c];
         if (gi < 0) { pen += 6; continue; }
         const glyph_t *G = &g_gl[gi];
         elem_t *e = &g_run[m++];
-        e->g = gi; e->tex = NULL; e->aref = 0; e->bl = VIEW_BL;
-        float x0 = pen, x1 = pen + G->cw, y0 = VIEW_BL - G->base, y1 = y0 + G->ch;
+        e->g = gi; e->tex = NULL; e->aref = 0; e->bl = bl;
+        float x0 = pen, x1 = pen + G->cw, y0 = bl - G->base, y1 = y0 + G->ch;
         float u0 = G->cx / 256.0f, u1 = (G->cx + G->cw) / 256.0f, v0 = G->cy / 256.0f, v1 = (G->cy + G->ch) / 256.0f;
         e->v[0] = tm; e->v[0].x = x0; e->v[0].y = y0; e->v[0].u = u0; e->v[0].v = v0;
         e->v[1] = tm; e->v[1].x = x1; e->v[1].y = y0; e->v[1].u = u1; e->v[1].v = v0;
@@ -2947,7 +2950,7 @@ static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     g_nrun = m; g_run_dir = 0; g_why = "change view hint"; flush_impl(d);
     /* the key: centred on the capitals' middle, its outline 4 left of the words */
     const glyph_t *P = &g_gl[g_s3plus], *C = &g_gl[gc];
-    float cy = VIEW_BL - (C->base - 1) * 0.5f, kw = P->cw * VIEW_KEY_K;
+    float cy = bl - (C->base - 1) * 0.5f, kw = P->cw * VIEW_KEY_K;
     elem_t *e = &g_run[0];
     e->g = g_s3plus; e->tex = NULL; e->aref = 0;
     float x1 = start - 4, x0 = x1 - kw, y0 = cy - P->ch * 0.5f, y1 = cy + P->ch * 0.5f;
@@ -3599,7 +3602,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     if (g_canvas_pass && g_text_set == SET_TITLE && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         if (fabsf(q[0].v * 256 - 101) < 0.1f && fabsf((q[2].v - q[0].v) * 256 - 9) < 0.1f) {
-            for (int i = 0; i < NTAB; i++) {
+            if (tab_near(q[0].x, q[2].y, 5.4f)) FLUSH(self);   /* (its word, held, laid out first: its place is this frame's) */
+            for (int j = 1; j <= NTAB; j++) {
+                int i = (int)((g_ntabword - (unsigned)j) % NTAB);
                 if ((g_tabword[i].frame != g_frame && g_tabword[i].frame + 1 != g_frame) || !g_tabword[i].frame) continue;
                 float h = q[2].y - q[0].y, off = q[0].x - g_tabword[i].game_r;
                 if (off < -0.4f * h || off > 1.2f * h || fabsf(g_tabword[i].base - q[2].y) > 0.5f * h) continue;
@@ -3612,7 +3617,6 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
              * outline (0.06) 0, halfway between still half */
             q = data;
             if (tab_near(q[0].x, q[2].y, 5.4f)) {
-                FLUSH(self);
                 static const D3DTEXTURESTAGESTATETYPE T[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2 };
                 static const DWORD S[4][6] = {
                     { D3DTOP_ADDSIGNED, D3DTA_TEXTURE, D3DTA_TFACTOR, D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_TFACTOR },
