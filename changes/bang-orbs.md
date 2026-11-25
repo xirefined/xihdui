@@ -1,1 +1,0 @@
-- The green and red "!" icons beside names drawn again: a clear glass ball, the "!" a lit solid in its middle.

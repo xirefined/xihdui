@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.38 (2026-11-25)
+
+- The green and red "!" icons beside names drawn again: a clear glass ball, the "!" a lit solid in its middle.
+
 ## 0.16.37 (2026-11-25)
 
 - docs/features.md: everything xihdui does, by where you see it.

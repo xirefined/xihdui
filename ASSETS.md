@@ -238,8 +238,8 @@ tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from 
 | | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
-| 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 91 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign and the question mark) (`nameplateicons`) | C | 94 | always |  |
+| 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark and the "!" orbs) (`nameplateicons`) | C | 93 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -266,9 +266,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 28, B 30, C 10, D 0, F 0.
+Pieces by tier: S 0, A 29, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.37.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.38.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -288,6 +288,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
 | A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | uirt\exclaim.png | 76 | **under the pass mark: for review** |
+| A | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | drawn | the menus' "!" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to Square Enix's (from your install, not shipped) | font (a picture of it) | ui\art\orb_green.png, ui\art\orb_red.png | 62 | on purpose: clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used; **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
@@ -333,12 +334,12 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign and the question mark) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 94 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark and the "!" orbs) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 93 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
-| C | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 91 |  |
+| C | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 88 |  |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | enlarged only: nothing drawn to judge |  |
 
 A piece with no score says how it is judged instead. "code": made by xihdui's code alone, nothing else needed.
@@ -350,6 +351,11 @@ Each waits for the project author's decision (rework, or keep as is), recorded i
 | Piece | Check | Match | Detail | On purpose |
 |---|---|---|---|---|
 | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | bars@1,18,9,30 | 75.8 | shape 85.9%, alpha 36.6, colour 4.0 |  |
+| The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | ustatshd@224,64,256,96 | 80.2 | shape 95.7%, alpha 26.2, colour 35.9 | clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used |
+| The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | ustatshd@48,0,64,16 | 68.6 | shape 85.4%, alpha 34.7, colour 32.4 | clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used |
+| The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | icons128@48,0,64,16 | 63.1 | shape 82.3%, alpha 42.5, colour 34.0 | clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used |
+| The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | ustatshd@48,48,64,64 | 66.8 | shape 85.4%, alpha 37.4, colour 37.0 | clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used |
+| The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | icons128@48,48,64,64 | 62.2 | shape 82.3%, alpha 42.5, colour 37.8 | clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used |
 
 <!-- end of tier table -->
 
