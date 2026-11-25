@@ -68,7 +68,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model: the bar caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends) | CC BY 4.0 (credited below) |
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
-| The HD security token, the PlayOnline logo and the title screen's logo (`builder\ui\art\token.png`, `playonline.png`, `logo.png`) | Square Enix's (below) |
+| The HD security token, the PlayOnline logo, the title screen's logo and its expansion banners (`builder\ui\art\token.png`, `playonline.png`, `logo.png`, `banners.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, `docs\`, an empty `fonts\` folder for the player's own font files | |
 
@@ -91,9 +91,11 @@ them to the graphics card. A few exist only in the game's memory (the big font's
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
 in `hdui_harvest.txt`), and the next build uses it.
 
-Three pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
+Four pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
 product pictures on its support site, and a larger copy of the PlayOnline logo, and the
-FINAL FANTASY XI logo from its site (its background cut out, nothing else changed). All are Square Enix's; xihdui is
+FINAL FANTASY XI logo from its site (its background cut out, nothing else changed), and the title screen's expansion banners
+(each expansion's key art and logo, gathered by the project's owner and put together as the game's are; the Rise of the Zilart logo
+is a copy from LaunchBox, probably redrawn by a fan; the project author's decision, 2026-11-25). All are Square Enix's; xihdui is
 free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be
 taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from
 the pictures when they are in `fonts\out\ref`).
