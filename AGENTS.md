@@ -45,7 +45,7 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 | The DLL compiles | `bash dll/build.sh 0.0.0` (needs gcc-mingw-w64-i686) | anyone |
 | Every picture and font recorded | `python -I tools/assetaudit.py art fonts` | anyone |
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | anyone with the game |
-| One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`) | anyone with the game |
+| One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | anyone with the game |
 | Your own captures, old against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | anyone with the game, on Windows |
 | Everything, and the replay gate | `fonts\build_all.ps1 -SkipFits` | the author's PC |
 | A release: everything above, the zip, the test of it, its notes | `python tools/release.py` (`--check` first); it publishes nothing | the author's PC |

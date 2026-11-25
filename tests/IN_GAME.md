@@ -38,7 +38,6 @@ show the same screen, with a note of what ended each run of letters. (`/xh log` 
 
 - Party list, chat, the command and battle menus: sharp, nothing missing or offset, the cursor where it should be.
 - Windows over windows (open the main menu over the chat), scrolling the chat log, the map: all as before.
-- `/xh canvas off` and on: the game's way and back, with no leftovers.
 - Party list names: Square Enix's spacing by default; try `/xh menuspacing 1`.
 - Party list and status digits on one baseline (1163: the 6 level with the 1s and the 3).
 - Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/xh menuspacing 1`
