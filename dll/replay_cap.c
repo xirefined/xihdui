@@ -144,7 +144,81 @@ static int save_bmp(IDirect3DSurface8 *bb, const char *path) {
     return 0;
 }
 
+/* what a replay holds: let go of before the next of a batch, which has a fresh copy of the DLL and a fresh device. (The
+ * D3D8 object itself is kept: making one takes most of a second, four fifths of a short replay.) */
+static IDirect3D8 *g_d3d;
+static IDirect3DDevice8 *g_rdev; static HWND g_rwin; static HMODULE g_rmod; static IDirect3DTexture8 *g_rfont;
+static IDirect3DSurface8 *g_rbb, *g_rzs; static char *g_rtext;
+static struct { UINT w, h; IDirect3DTexture8 *t; IDirect3DSurface8 *s; } rts[8]; static int nrt;
+
+/* the DLL keeps itself loaded for good (in the game it must): here that request only finds it */
+static BOOL WINAPI no_pin(DWORD flags, LPCSTR name, HMODULE *m) {
+    if (flags & GET_MODULE_HANDLE_EX_FLAG_PIN) flags = (flags & ~GET_MODULE_HANDLE_EX_FLAG_PIN) | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+    return GetModuleHandleExA(flags, name, m);
+}
+static void unpin(HMODULE m) {
+    BYTE *b = (BYTE *)m; IMAGE_NT_HEADERS *nh = (IMAGE_NT_HEADERS *)(b + ((IMAGE_DOS_HEADER *)b)->e_lfanew);
+    DWORD rva = nh->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(b + rva); rva && d->Name; d++) {
+        IMAGE_THUNK_DATA *nt = (IMAGE_THUNK_DATA *)(b + d->OriginalFirstThunk), *t = (IMAGE_THUNK_DATA *)(b + d->FirstThunk);
+        for (; d->OriginalFirstThunk && nt->u1.AddressOfData; nt++, t++) {
+            if (nt->u1.Ordinal & IMAGE_ORDINAL_FLAG) continue;
+            if (strcmp((char *)((IMAGE_IMPORT_BY_NAME *)(b + nt->u1.AddressOfData))->Name, "GetModuleHandleExA")) continue;
+            DWORD old; VirtualProtect(&t->u1.Function, sizeof t->u1.Function, PAGE_READWRITE, &old);
+            t->u1.Function = (DWORD)(uintptr_t)no_pin;
+            VirtualProtect(&t->u1.Function, sizeof t->u1.Function, old, &old);
+        }
+    }
+}
+/* 0 when nothing of the last replay is left */
+static int let_go(void) {
+    int bad = 0;
+    char name[MAX_PATH] = ""; if (g_rmod) GetModuleFileNameA(g_rmod, name, sizeof name);
+    int (*un)(void) = g_rmod ? (void *)GetProcAddress(g_rmod, "hdui_uninstall") : NULL;
+    if (g_rdev && un) { int r = un(); if (r > 0) bad |= 1; }
+    if (g_rdev) {
+        IDirect3DDevice8_SetTexture(g_rdev, 0, NULL); IDirect3DDevice8_SetTexture(g_rdev, 1, NULL);
+        IDirect3DDevice8_SetRenderTarget(g_rdev, g_rbb, g_rzs);
+        for (int i = 0; i < nrt; i++) { if (rts[i].s) IDirect3DSurface8_Release(rts[i].s); if (rts[i].t) IDirect3DTexture8_Release(rts[i].t); }
+        for (int i = 0; i < g_ntex; i++) if (g_tex[i].t) IDirect3DTexture8_Release(g_tex[i].t);
+        if (g_rfont) IDirect3DTexture8_Release(g_rfont);
+        if (g_rbb) IDirect3DSurface8_Release(g_rbb);
+        if (g_rzs) IDirect3DSurface8_Release(g_rzs);
+        if (IDirect3DDevice8_Release(g_rdev) > 0) bad |= 2;
+    }
+    if (g_rwin) DestroyWindow(g_rwin);
+    if (g_rmod) { FreeLibrary(g_rmod); if (GetModuleHandleA(name)) bad |= 4; }
+    free(g_rtext);
+    g_rdev = NULL; g_rwin = NULL; g_rmod = NULL; g_rfont = NULL; g_rbb = g_rzs = NULL; g_rtext = NULL;
+    memset(rts, 0, sizeof rts); nrt = 0; memset(g_tex, 0, sizeof g_tex); g_ntex = 0; BW = 3840; BH = 2160; g_sc = 1; g_ticks = 0;
+    return bad;
+}
+
+static int replay(int argc, char **argv);
+/* replay_cap batch <file>: each line's arguments (tabs between them) replayed in turn, "done <line> <result>" said after each.
+ * Stops (exit 9) when a replay left something behind, so the next would not start fresh: the rest are for another process */
+static int batch(const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) { printf("no %s\n", path); return 2; }
+    static char line[16384]; int n = 0;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (!*line) { n++; continue; }
+        char *av[256] = { "replay_cap" }; int ac = 1;
+        for (char *p = line; p && ac < 255; ) { av[ac++] = p; p = strchr(p, '\t'); if (p) *p++ = 0; }
+        int r = replay(ac, av), left = let_go();
+        printf("done %d %d\n", n++, r); fflush(stdout);
+        if (left) { printf("left behind: %d\n", left); fflush(stdout); fclose(f); ExitProcess(9); }
+    }
+    fclose(f); fflush(stdout);
+    ExitProcess(0);
+}
+
 int main(int argc, char **argv) {
+    if (argc == 3 && !strcmp(argv[1], "batch")) return batch(argv[2]);
+    return replay(argc, argv);
+}
+
+static int replay(int argc, char **argv) {
     if (argc < 6) { printf("usage: replay_cap dll sheet glyphs capture.txt out.bmp [runlog] [setting=value ...]\n"); return 2; }
     static uint8_t ref[0x10000];
     FILE *f = fopen(argv[2], "rb");
@@ -153,7 +227,7 @@ int main(int argc, char **argv) {
     f = fopen(argv[4], "rb");
     if (!f) { printf("no capture\n"); return 2; }
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
-    char *text = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
+    char *text = g_rtext = malloc(size + 1); fread(text, 1, size, f); text[size] = 0; fclose(f);
     { const char *bw = strstr(text, "back buffer "); UINT n = bw ? (UINT)atoi(bw + 12) : 0; if (n >= 640 && n <= 8192) { BW = (int)n; BH = (int)n * 9 / 16; } }
     int CW = BW;                                     /* (the capture's width) */
     for (int a = 7; a < argc; a++) if (!strncmp(argv[a], "screen=", 7)) { int n = atoi(argv[a] + 7); if (n >= 640 && n <= 8192) { g_sc = (float)n / CW; BW = n; BH = n * 9 / 16; } }
@@ -162,8 +236,9 @@ int main(int argc, char **argv) {
     { char *sl = strrchr(g_texdir, '\\'), *s2 = strrchr(g_texdir, '/'); if (s2 > sl) sl = s2;   /* (either slash) */
       if (sl) snprintf(sl, sizeof g_texdir - (sl - g_texdir), "\\tex"); else snprintf(g_texdir, sizeof g_texdir, "tex"); }
 
-    HMODULE m = LoadLibraryA(argv[1]);
+    HMODULE m = g_rmod = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
+    unpin(m);
     int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "hdui_install");
     void (*layout)(int, int, float) = (void *)GetProcAddress(m, "hdui_layout");
     void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
@@ -175,8 +250,9 @@ int main(int argc, char **argv) {
 
     WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdrc";
     RegisterClassA(&wc);
-    HWND w = CreateWindowA("hdrc", "hdrc", WS_OVERLAPPEDWINDOW, 0, 0, 640, 360, NULL, NULL, wc.hInstance, NULL);
-    IDirect3D8 *d3d = Direct3DCreate8(D3D_SDK_VERSION);
+    HWND w = g_rwin = CreateWindowA("hdrc", "hdrc", WS_OVERLAPPEDWINDOW, 0, 0, 640, 360, NULL, NULL, wc.hInstance, NULL);
+    if (!g_d3d) g_d3d = Direct3DCreate8(D3D_SDK_VERSION);
+    IDirect3D8 *d3d = g_d3d;
     D3DPRESENT_PARAMETERS pp = { 0 };
     pp.BackBufferWidth = BW; pp.BackBufferHeight = BH; pp.BackBufferFormat = D3DFMT_X8R8G8B8; pp.SwapEffect = D3DSWAPEFFECT_DISCARD;
     pp.Windowed = TRUE; pp.hDeviceWindow = w; pp.EnableAutoDepthStencil = TRUE; pp.AutoDepthStencilFormat = D3DFMT_D24S8;
@@ -185,11 +261,12 @@ int main(int argc, char **argv) {
     HRESULT hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev);
     if (FAILED(hr)) { pp.AutoDepthStencilFormat = D3DFMT_D16; hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev); }
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
+    g_rdev = dev;
 
-    int bench = 0, nohdui = 0;
-    for (int a = 7; a < argc; a++) { if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
+    int bench = 0, nohdui = 0, last = 0;                 /* (last=1: of several frames, only the last one's picture) */
+    for (int a = 7; a < argc; a++) { if (!strcmp(argv[a], "last=1")) last = 1; if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
     IDirect3DTexture8 *font = NULL;
-    IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font);
+    IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font); g_rfont = font;
     D3DLOCKED_RECT lr;
     IDirect3DTexture8_LockRect(font, 0, &lr, NULL, 0);
     for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) {
@@ -334,10 +411,9 @@ int main(int argc, char **argv) {
     }
 
     IDirect3DSurface8 *bb = NULL, *zs = NULL;
-    IDirect3DDevice8_GetRenderTarget(dev, &bb); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs);
+    IDirect3DDevice8_GetRenderTarget(dev, &bb); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs); g_rbb = bb; g_rzs = zs;
     /* render targets the game draws to, by size (the menu canvas, and any small ones): a texture of the same size
      * bound later is that target */
-    struct { UINT w, h; IDirect3DTexture8 *t; IDirect3DSurface8 *s; } rts[8]; int nrt = 0;
     static uint8_t vbuf[1 << 20];
     int saved = 0, frames = 0, frame = 0;
     for (const char *s = text; s; s = strchr(s, '\n')) { if (*s == '\n') s++; if (*s == 'F') frames++; }
@@ -443,7 +519,7 @@ int main(int argc, char **argv) {
                     char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
                     char *dot = strrchr(out, '.'); if (dot) *dot = 0;
                     snprintf(out + strlen(out), sizeof out - strlen(out), "_%03d.bmp", frame++);
-                    if (save_bmp(bb, out)) return 2;
+                    if (!last && save_bmp(bb, out)) return 2;
                     IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
                     IDirect3DDevice8_BeginScene(dev);
                     if (!e) break;

@@ -14,7 +14,7 @@ a mip chain (a picture too large to keep uncompressed: the big font's sheet at 2
 usage: build_textures.py <out.bin> [dup:][text<N>:|faded:|extra:|dxt5:|keep:]<ref.tex> <hd.png> [...]
 File: 'HDR2', u32 count; each: u32 width, height, format, u64 hash, i32 text set (-1 none), u32 HD width, height,
 levels, then each level's BGRA rows (levels with 0x100 set: one level of DXT5 blocks)."""
-import struct, sys
+import os, re, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -22,9 +22,11 @@ FOURCC = {0x31545844: 8, 0x32545844: 16, 0x33545844: 16, 0x34545844: 16, 0x35545
 BPP = {21: 4, 22: 4, 25: 2, 24: 2, 23: 2, 26: 2, 28: 1, 41: 1, 50: 1}
 
 def ref_hash(path):
-    """(width, height, format, FNV-1a of level 0's rows without the pitch's padding): as tex_hash in hdui.c"""
-    b = open(path, 'rb').read()
-    assert b[:4] == b'HDTX', path
+    return hash_of(open(path, 'rb').read())
+
+def hash_of(b):
+    """of a saved texture's bytes: (width, height, format, FNV-1a of level 0's rows without the pitch's padding): as tex_hash in hdui.c"""
+    assert b[:4] == b'HDTX'
     w, h, fmt, pitch, rows = struct.unpack_from('<5I', b, 4)
     rb = ((w + 3) // 4) * FOURCC[fmt] if fmt in FOURCC else w * BPP[fmt]
     hsh = 1469598103934665603
@@ -82,13 +84,29 @@ def dxt5(rgba):
     out[..., 12:16] = cbits.astype('<u4')[..., None].view(np.uint8)
     return out
 
+def pack(png, dxt, keep):
+    im = np.asarray(Image.open(png).convert('RGBA'))
+    return im, [dxt5(im)] if dxt else mips(im, keep)
+
 if __name__ == '__main__':
     out, pairs = sys.argv[1], sys.argv[2:]
     assert len(pairs) % 2 == 0
+    # the game's textures named (a hash made a byte at a time: in processes of their own) and the pictures read, several at once.
+    # (The files are opened here, not there: the step cache sees what this process opens)
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+    jobs = max(1, min(8, int(os.environ.get('XIHDUI_JOBS') or 0) or (os.cpu_count() or 2) - 2))
+    bare = lambda r: r[[m.end() for m in re.finditer(r'(?:[a-z0-9]{2,}:)*', r)][0]:]
+    refs = list(dict.fromkeys(bare(r) for r in pairs[0::2])); data = [open(r, 'rb').read() for r in refs]
+    order = sorted(range(len(refs)), key=lambda i: -len(data[i]))      # (the largest first)
+    with ThreadPoolExecutor(jobs) as th, ProcessPoolExecutor(min(6, jobs)) as pr:
+        hashes = dict(zip([refs[i] for i in order], pr.map(hash_of, [data[i] for i in order])))
+        packed_ = {(r, p): th.submit(pack, p, 'dxt5:' in r[:len(r) - len(bare(r))], r.startswith(('keep:', 'dup:keep:'))) for r, p in zip(pairs[0::2], pairs[1::2])}
+        packed_ = {k: v.result() for k, v in packed_.items()}
     with open(out, 'wb') as f:
         f.write(b'HDR2' + struct.pack('<I', len(pairs) // 2))
         primary = {}                                      # (texture -> its main picture: the DLL uses the first)
         for ref, png in zip(pairs[0::2], pairs[1::2]):
+            whole = ref
             dup = ref.startswith('dup:')                  # (a known second picture for a texture: see below)
             if dup: ref = ref[4:]
             text = -1; packed = ref.startswith('dxt5:')
@@ -119,7 +137,7 @@ if __name__ == '__main__':
                 ref = ref[5:]; text = 108                 # TEXT_TABS in hdui.c: the chat window's tabs
             elif ref.startswith('info:'):
                 ref = ref[5:]; text = 107                 # TEXT_INFO in hdui.c: the character information's sheet, its letters the game's
-            w, h, fmt, hsh = ref_hash(ref)
+            w, h, fmt, hsh = hashes[ref]
             # two main pictures for one of the game's textures (two of its names, one texture): the DLL only ever uses
             # the first, so the second never shows, unnoticed (the red triangles, 2026-10-28). Stop, unless it is marked
             # dup: (known, and waiting on the project author's decision). Other styles (faded:, extra:) are not main.
@@ -130,8 +148,7 @@ if __name__ == '__main__':
                              f'({primary[k][1]} is). Make one picture for both, or mark the pair dup: in tools\\build.py.')
                 if k in primary: print(f'  (dup: {png} is never used: {primary[k][1]} is, for the same texture)')
                 primary.setdefault(k, (ref, png))
-            im = np.asarray(Image.open(png).convert('RGBA'))
-            levels = [dxt5(im)] if packed else mips(im, keep)
+            im, levels = packed_[whole, png]
             f.write(struct.pack('<3IQi3I', w, h, fmt, hsh, text, im.shape[1], im.shape[0], len(levels) | (0x100 if packed else 0)))
             for l in levels: f.write(l.tobytes())
             print(f'{ref}: {w}x{h} format {fmt} hash {hsh:016x} -> {png} {im.shape[1]}x{im.shape[0]}, ' + ('DXT5' if packed else f'{len(levels)} levels'))

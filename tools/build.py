@@ -556,7 +556,10 @@ def run(a):
     pairs += more
     pair_files = [re.sub(r'^[a-z0-9]+:', '', x) for x in pairs]   # (each with its mark: "keep:", "text4:"...)
     tex_in = pair_files + [os.path.join(here, 'build_textures.py'), os.path.join(here, 'textures.py')]
-    if pairs and not fresh([w('hdui_textures.bin')], tex_in): py(os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs)
+    packing = None                                         # (at once with the art check, below)
+    if pairs and not fresh([w('hdui_textures.bin')], tex_in):
+        from concurrent.futures import ThreadPoolExecutor
+        packing = ThreadPoolExecutor(1).submit(b.cache.run, (os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs), fontsdir, b.env, sys.executable)
     # (the asset check when a picture, a reference or the check itself changed: its scores file is its output)
     chk_in = tex_in + [os.path.join(here, n) for n in ('assetcheck.py', 'asset_registry.py', 'asset_scores.json')]
     if a.check and pairs:                                  # (every texture replaced is checked, or the registry says why not)
@@ -568,6 +571,9 @@ def run(a):
         except SystemExit:                                 # (failed: no scores left behind, or the next build would
             if os.path.exists(w('assetcheck', 'scores.json')): os.remove(w('assetcheck', 'scores.json'))   # skip it)
             raise
+    if packing:
+        code, pout, perr = packing.result()
+        if code: say(pout[-3000:], perr[-3000:]); raise SystemExit('build_textures.py failed')
     # the game's help lines (ROM\165\75.DAT) and the big font's advances, for the Help line drawn whole
     hdat = os.path.join(rom, '165', '75.DAT')
     if os.path.exists(hdat):

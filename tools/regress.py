@@ -63,25 +63,110 @@ def user_settings(cfg):
         args.append(f'viewhint={0 if hint.get("viewhint") == "off" else 1},{1 if pad else 0}')
     return args, skipped
 
-def replay(dll, cap, settings, dst, hd=None):
+def command(dll, cap, settings, dst, hd=None):
+    hd = hd or out
+    return [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(hd, 'hdui_sheet.bin'), os.path.join(hd, 'hdui_glyphs.bin'),
+            cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(hd, 'hdui_textures.bin'),
+            'bigfont=' + os.path.join(hd, 'hdui_bigfont.bin')] + settings
+
+def replay(dll, cap, settings, dst, hd=None, read=True):
     """the capture replayed: the last frame's picture (a capture of several frames saves each)"""
     hd = hd or out
     for f in glob.glob(dst[:-4] + '*.bmp'): os.remove(f)
-    cmd = [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(hd, 'hdui_sheet.bin'), os.path.join(hd, 'hdui_glyphs.bin'),
-           cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(hd, 'hdui_textures.bin'),
-           'bigfont=' + os.path.join(hd, 'hdui_bigfont.bin')] + settings
+    cmd = command(dll, cap, settings, dst, hd)
     try:                                           # (a replay that hangs fails its case, never the whole build's wait)
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.join(root, 'dll'), timeout=120)
     except subprocess.TimeoutExpired:
         raise RuntimeError(f'replay of {cap} did not finish in 120 s')
     shots = sorted(glob.glob(dst[:-4] + '*.bmp'))
     if r.returncode or not shots: raise RuntimeError(f'replay failed ({r.returncode}): {r.stdout[-400:]} {r.stderr[-400:]}')
-    return np.asarray(Image.open(shots[-1]).convert('RGB'))
+    if read: return np.asarray(Image.open(shots[-1]).convert('RGB'))
+
+def bmp(path):
+    """a replay's picture (24 bits, its rows from the bottom), only the parts asked for read"""
+    with open(path, 'rb') as f: hdr = f.read(54)
+    w, h = int.from_bytes(hdr[18:22], 'little'), int.from_bytes(hdr[22:26], 'little')
+    assert hdr[:2] == b'BM' and hdr[28] == 24 and w % 4 == 0, path
+    return np.fromfile(path, np.uint8, offset=54).reshape(h, w, 3)[::-1, :, ::-1]
+
+class Replays:
+    """replays for the gate, remembered by everything they are made from: the DLL, the replayer, the HD files, the capture, the
+    settings and the regions. In the repository's own .git (xihdui-made), so any working copy's serve the others"""
+    LIMIT = 1 << 30
+    def __init__(s, dll):
+        sys.path.insert(0, here)
+        import native
+        s.dll, s.dir, s.memo, s.digest = dll, native.cache_dir('replays'), {}, native.digest
+        s.base = s.digest(dll, os.path.join(root, 'dll', 'replay_cap.exe'), os.path.join(here, 'regress.py'))
+    def of(s, p):
+        if p not in s.memo: s.memo[p] = s.digest(p) if os.path.exists(p) else '-'
+        return s.memo[p]
+    def key(s, j):
+        c, tag, cap, args, hd, sc = j
+        if cap not in s.memo:                      # (a capture's textures: by name, size and time; they are never edited)
+            t = os.path.join(os.path.dirname(cap), 'tex')
+            s.memo[cap] = s.digest(cap, text=repr(sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in os.scandir(t)) if os.path.isdir(t) else ''))
+        files = [os.path.join(hd or out, 'hdui_%s.bin' % n) for n in ('sheet', 'glyphs', 'textures', 'bigfont')]
+        named = []                                 # (a setting that names a file: that file, wherever the copy is)
+        for x in args:
+            k, _, v = x.partition('='); p = v.split(':replace')[0].split(':zoning')[0]
+            q = p if os.path.isabs(p) else os.path.join(root, 'dll', p)
+            named.append(k + '=' + (s.of(q) + v[len(p):] if v and os.path.isfile(q) else v))
+        return s.digest(text='|'.join([s.base, s.memo[cap]] + [s.of(f) for f in files] + named + [json.dumps(c['regions'], sort_keys=True), str(sc)]))
+    def find(s, j):
+        if not s.dir: return None
+        p = os.path.join(s.dir, s.key(j) + '.npz')
+        try:
+            with np.load(p) as z: got = dict(pics={k[2:]: z[k] for k in z.files if k.startswith('p_')}, words=set(json.loads(str(z['words']))))
+            os.utime(p); return got
+        except (OSError, ValueError, KeyError, EOFError): return None
+    def result(s, j, shot):
+        c, tag, cap, args, hd, sc = j
+        img = bmp(shot)
+        got = dict(pics={r: region(img, b, sc).copy() for r, b in c['regions'].items()}, words=read_text(os.path.join(reg, 'run', tag + '.txt')))
+        for f in glob.glob(os.path.join(reg, 'run', tag + '*.bmp')) + [os.path.join(reg, 'run', tag + '.log')]:
+            if os.path.exists(f) and re.fullmatch(re.escape(tag) + r'(_\d+)?\.(bmp|log)', os.path.basename(f)): os.remove(f)
+        if s.dir:
+            t = os.path.join(s.dir, f'{os.getpid()}-{tag}.part.npz')
+            np.savez_compressed(t, words=json.dumps(sorted(got['words'])), **{'p_' + k: v for k, v in got['pics'].items()})
+            os.replace(t, os.path.join(s.dir, s.key(j) + '.npz'))
+        return got
+    def together(s, js):
+        """{tag: its pictures and words}; one a batch did not get to (or that failed in it) is replayed by itself"""
+        got = {}
+        shots = lambda tag: sorted(f for f in glob.glob(os.path.join(reg, 'run', tag + '*.bmp')) if re.fullmatch(re.escape(tag) + r'(_\d+)?\.bmp', os.path.basename(f)))
+        for j in js:
+            for f in shots(j[1]) + [os.path.join(reg, 'run', j[1] + '.txt')]:
+                if os.path.exists(f): os.remove(f)
+        if len(js) > 1:
+            lst = os.path.join(reg, 'run', f'batch-{js[0][1]}.lst')
+            with open(lst, 'w', encoding='utf-8', newline='\n') as f:
+                for j in js: f.write('\t'.join(command(s.dll, j[2], j[3] + ['last=1', 'text=' + os.path.join(reg, 'run', j[1] + '.txt')], os.path.join(reg, 'run', j[1] + '.bmp'), j[4])[1:]) + '\n')
+            try: r = subprocess.run([os.path.join(root, 'dll', 'replay_cap.exe'), 'batch', lst], capture_output=True, text=True, errors='replace', cwd=os.path.join(root, 'dll'), timeout=60 + 30 * len(js)).stdout
+            except subprocess.TimeoutExpired: r = ''
+            os.remove(lst)
+            for n in re.findall(r'^done (\d+) 0$', r, re.M):
+                j = js[int(n)]; sh = shots(j[1])
+                if sh: got[j[1]] = s.result(j, sh[-1])
+        for j in js:
+            if j[1] in got: continue
+            replay(s.dll, j[2], j[3] + ['last=1', 'text=' + os.path.join(reg, 'run', j[1] + '.txt')], os.path.join(reg, 'run', j[1] + '.bmp'), j[4], read=False)
+            got[j[1]] = s.result(j, shots(j[1])[-1])
+        return got
+    def trim(s):
+        if not s.dir: return
+        es = sorted(((e.stat().st_mtime, e.stat().st_size, e.path) for e in os.scandir(s.dir)), reverse=True); n = 0
+        for _, sz, p in es:
+            n += sz
+            if n > s.LIMIT:
+                try: os.remove(p)
+                except OSError: pass
 
 def region(img, box, scale=1):
     if box is None:                                # (the whole screen, an eighth the size: broad changes, not detail)
         h, w = img.shape[0] // 8 * 8, img.shape[1] // 8 * 8
-        return img[:h, :w].reshape(h // 8, 8, w // 8, 8, 3).mean((1, 3)).astype(np.uint8)
+        a = sum(img[i:h:8, :w].astype(np.uint16) for i in range(8))       # (an 8x8 mean, the fast way)
+        return (sum(a[:, i::8].astype(np.uint32) for i in range(8)) // 64).astype(np.uint8)
     x0, y0, x1, y1 = (int(round(v * K * scale)) for v in box)
     return img[y0:y1, x0:x1]
 
@@ -188,22 +273,33 @@ def main():
             if hd: sets = [x.replace('out/hdui_', 'out/free/hdui_') for x in sets]
             jobs.append((c, f"{c['name']}_{cell}", cap, sets + extra + ([f'screen={screen}'] if screen else []), hd, screen / wide if screen else 1))
     texts, took = {}, []
-    # the replays, several at once (each its own process and files; they share nothing), then compared in order
+    # the replays, several at once, many to a process (starting one costs more than a replay), each with a fresh DLL and device;
+    # none done before: a replay's pictures and words are kept by what it is made from
     from concurrent.futures import ThreadPoolExecutor
     sys.path.insert(0, here)
     import lowprio
     lowprio.lower()                                # (the replays too: the game may be open)
-    with ThreadPoolExecutor(max_workers=min(8, lowprio.jobs())) as pool:
-        txt = lambda tag: os.path.join(reg, 'run', tag + '.txt')
-        for j in jobs:
-            if os.path.exists(txt(j[1])): os.remove(txt(j[1]))
-        futs = [pool.submit(replay, a.dll, cap, args + ['text=' + txt(tag)], os.path.join(reg, 'run', tag + '.bmp'), hd) for c, tag, cap, args, hd, sc in jobs]
-        for (c, tag, cap, args, hd, sc), fut in zip(jobs, futs):
-            img = fut.result()
+    made = Replays(a.dll)
+    before = {j[1]: made.find(j) for j in jobs}
+    todo = [j for j in jobs if before[j[1]] is None]
+    size = lambda j: os.path.getsize(j[2])          # (the longest first, and each batch with its share of them)
+    todo.sort(key=size, reverse=True)
+    alone = [j for j in todo if any(x.startswith(('ximap=', 'targetrow=', 'macros=', 'help=')) for x in j[3])]      # (what they set up outlives a replay)
+    rest = [j for j in todo if j not in alone]
+    workers = min(8, lowprio.jobs()); per = max(1, min(10, -(-len(rest) // workers)))
+    chunks = [rest[k::max(1, -(-len(rest) // per))] for k in range(max(1, -(-len(rest) // per)))] if rest else []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {}
+        for ch in chunks:
+            f = pool.submit(made.together, ch)
+            for j in ch: futs[j[1]] = f
+        for j in alone: futs[j[1]] = pool.submit(made.together, [j])
+        for c, tag, cap, args, hd, sc in jobs:
+            got = before[tag] or futs[tag].result()[tag]
             ran += 1
-            if not tag.endswith('_user'): texts.setdefault(c['name'], {})[tag[len(c['name']) + 1:]] = read_text(txt(tag))
+            if not tag.endswith('_user'): texts.setdefault(c['name'], {})[tag[len(c['name']) + 1:]] = got['words']
             for rname, box in c['regions'].items():
-                cur = region(img, box, sc)
+                cur = got['pics'][rname]
                 ap_path = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
                 if a.accept: Image.fromarray(cur).save(ap_path); continue
                 if not os.path.exists(ap_path) and a.accept_new: Image.fromarray(cur).save(ap_path); took.append(ap_path); continue
@@ -223,7 +319,8 @@ def main():
                         diff = np.clip(np.abs(cur.astype(np.int16) - ok_img.astype(np.int16)) * 4, 0, 255).astype(np.uint8)
                         Image.fromarray(diff).save(dp)
                         Image.fromarray(np.concatenate([ok_img, cur, diff], 1)).save(os.path.join(reg, 'report', f'{tag}_{rname}.png'))
-    print(f'regress: {ran} replays of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
+    made.trim()
+    print(f'regress: {ran} replays ({ran - len(todo)} done before) of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
           (f'; skipped (no capture): {", ".join(missing)}' if missing else ''))
     # the text read in each cell against the author's: the same words, wherever they are
     case = {c['name']: c for c in cases}

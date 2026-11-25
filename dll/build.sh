@@ -6,13 +6,14 @@
 #   ./replay_cap.exe xihdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
 set -e
 pids=()
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT      # (the same bytes whenever the source is: no build time, no version in its own name)
 here="$(cd "$(dirname "$0")" && pwd)"
 v="${1:-0.0.0}"
 # (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels)
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -o "$here/xihdui-$v.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
-i686-w64-mingw32-gcc -O1 -Wall -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
-i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
-i686-w64-mingw32-gcc -O1 -Wall -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)
-i686-w64-mingw32-gcc -O1 -Wall -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32 -lwinmm & pids+=($!)
-for p in "${pids[@]}"; do wait "$p"; done          # (all at once; set -e stops at one that failed)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -o "$tmp/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
+i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
+i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)
+i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32 -lwinmm & pids+=($!)
+for p in "${pids[@]}"; do wait "$p"; done; cp "$tmp/xihdui.dll" "$here/xihdui-$v.dll"          # (all at once; set -e stops at one that failed)
 echo "built $here/xihdui-$v.dll, test.exe, test_canvas.exe, test_code.exe and replay_cap.exe"
