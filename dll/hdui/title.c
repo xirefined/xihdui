@@ -23,6 +23,11 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
         } else if (!up || r < 0.5f * (1 + f)) return 0;
         x0 = g_logo_cx + (x0 - g_logo_cx) / f; x1 = g_logo_cx + (x1 - g_logo_cx) / f;
     } else if (b == BARS_TITLEBTN) {                         /* (three pieces: an end, the middle, stretched, an end) */
+        /* (only a stretched one: the user agreement's page draws its buttons as they are, their ends narrowed there met the
+         * middle in a bright line; the middle, whose width says nothing, as the ends last drawn) */
+        static int wide = 1;
+        if (tu > 90) wide = r > TITLEBTN_R * 0.5f * (1 + f);
+        if (!wide) return 0;
         if (tu > 90 && u < 1) x1 = x0 + w / f;
         else if (tu > 90) x0 = x1 - w / f;
         else { float d = TITLEBTN_END * h * (f - 1) / hdui_canvas_stretch(); x0 -= d; x1 += d; }

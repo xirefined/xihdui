@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.27 (2026-11-25)
+
+- The user agreement's Accept and Decline buttons had a bright line at each end (since 0.16.20).
+
 ## 0.16.26 (2026-11-24)
 
 - A list's selected item: its box is lit as the row is, under the item's icon and count.

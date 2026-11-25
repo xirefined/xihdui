@@ -76,6 +76,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_TOKEN 111                     /* ... the security token */
 #define BARS_TOKEN 9
 #define TITLEBTN_END 1.584f                /* a button's end piece's width on a 4:3 screen, in its heights */
+#define TITLEBTN_R 1.056f                  /* (and how much wider than tall an end's texels are there) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
