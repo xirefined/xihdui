@@ -2427,6 +2427,11 @@ static void flush_impl(IDirect3DDevice8 *d) {
         if (g_log) fprintf(g_log, "   run \"%s\" (%d) ended by %s\n", text, n, g_why);
         cap("# run \"%s\" (%d) ended by %s\n", text, n, g_why);
     }
+    int sorted = g_run_sort;
+    if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
+        for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
+        g_run_sort = 0;
+    }
     if (g_textf && (g_cap || !g_textf_cap)) {        /* (a capture's: from its first frame) */
         int set = -1, unknown = 0;
         float x = 1e9f, y = 1e9f, bl = NAN;
@@ -2457,7 +2462,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         fputc('\n', g_textf);
     }
     g_why = "";
-    if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
+    if (g_run_dir < 0 && !sorted)               /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
     /* the hidden network window's title and numbers: in its box, or (the box not drawn: the menus closed, when the game
      * still draws the numbers) the numbers known by their alpha (0x90: no other menu text) in the top right */
@@ -2478,10 +2483,6 @@ static void flush_impl(IDirect3DDevice8 *d) {
         t[k] = 0;
         const char *name = t; while (*name == ' ') name++;
         if (set == 0 && name_hidden(name)) { release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return; }
-    }
-    if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
-        for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
-        g_run_sort = 0;
     }
     /* the Target window's title: the window it is in (the background drawn just before it, round its middle) noted
      * for the next frame; with the window grown, the distance row drawn after the title, under where the name is */
