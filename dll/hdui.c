@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "hdmath.h"
+#include "layout.h"
 #include "crashrec.h"
 #include <stddef.h>
 #include <ctype.h>
@@ -89,6 +90,7 @@ void hdui_canvas_enable(int on);
 int hdui_canvas_redirecting(void);
 float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
+static canvas_t canvas(void) { UINT w = 0, h = 0; hdui_canvas_size(&w, &h); canvas_t c = { (float)w, (float)h }; return c; }   /* (places on it: layout.h) */
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
 static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
@@ -122,8 +124,7 @@ static float g_seen_box[4], g_abox[4];          /* the box the contents were see
 static float g_net_prev[4];                     /* where the contents were last frame (the game's places), or 0s */
 static int net_area(const void *v) {
     const float *q = v;                          /* x0, y0 of the first vertex; x1 and y1 of the last */
-    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-    return cw && q[0] > cw - 132.0f && q[1] < 56;   /* (the window: 128 from the right, rows 16-46, whatever the menus' size) */
+    return at_network(canvas(), q[0], q[1]);
 }
 static const float *nbox(void) { return g_nbox_cur[2] > g_nbox_cur[0] ? g_nbox_cur : g_nbox[2] > g_nbox[0] ? g_nbox : g_abox[2] > g_abox[0] ? g_abox : NULL; }
 static void net_seen(float l, float r, float t, float b) { const float *x = nbox(); if (x) memcpy(g_seen_box, x, sizeof g_seen_box); if (l < g_net_l) g_net_l = l; if (r > g_net_r) g_net_r = r; if (t < g_net_t) g_net_t = t; if (b > g_net_b) g_net_b = b; }
@@ -2888,9 +2889,6 @@ done:
 /* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
  * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
  * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
-#define VIEW_RIGHT 50.0f      /* in from the canvas's right edge and up from its bottom, whatever the menus' size: */
-#define VIEW_BL 17.5f         /* (on the 1010x568 one, at 960 and 550.5: its ink, the key's and the words', 538.8-558: centred between the help window's
-                               * bottom, 524.6 with its glow, and the screen's, 568) */
 /* the character creator's "Face 7 ..." drawn by the game (no font for its letters: the atlas's set 6 is then the game's own,
  * enlarged): the Change View hint drawn at its first four, once a frame */
 static void info_letter(IDirect3DDevice8 *d, const vtx_t *q) {
@@ -2914,9 +2912,9 @@ static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     static const char text[] = "Change View";
     int gc = g_info_cp['C'];
     if (gc < 0 || g_s3plus < 0) return;
-    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-    if (!cw || !ch) { cw = 1010; ch = 568; }
-    const float right = cw - VIEW_RIGHT, bl = ch - VIEW_BL;
+    canvas_t cv = canvas();
+    if (cv.w <= 0) return;
+    const float right = view_right(cv), bl = view_baseline(cv);
     float w = 0;
     for (const char *c = text; *c; c++) {
         int gi = *c == ' ' ? -1 : g_info_cp[(unsigned char)*c];
@@ -3017,8 +3015,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     g_own++;
     if (have_vp && vp0.X + vp0.Width < (DWORD)ceilf(R)) {
         vp1 = vp0; vp1.Width = (DWORD)ceilf(R) + 1 - vp0.X;
-        UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-        if (cw && vp1.X + vp1.Width > cw) vp1.Width = cw - vp1.X;
+        vp1.Width = far_edge(canvas().w, vp1.X, vp1.Width);
         vp_set = SUCCEEDED(IDirect3DDevice8_SetViewport(self, &vp1));
     }
     g_own--;
@@ -3052,7 +3049,6 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
  * it ends from its right, holding, gliding at 55 pixels a second, holding at its end, fading out and in again. A
  * line that fits is the game's (it centres it). Returns 1: the game's letter is not drawn. */
 #define BAR_MAX 512
-#define BAR_PAD 24.0f                                   /* canvas pixels in from the bar's ends, either side */
 static hglyph_t g_bf[2][BAR_MAX]; static int g_nbf[2]; static unsigned g_bf_frame = ~0u; static int g_bfi;
 static hglyph_t g_bl[BAR_MAX]; static int g_nbl; static char g_bl_text[BAR_MAX + 1]; static float g_bl_w;
 static float g_bl_x0, g_bl_gw;                   /* the line's first letter and its width, as the game laid it out */
@@ -3060,9 +3056,8 @@ static int64_t g_bl_q; static unsigned g_bl_drawn = ~0u;
 static const vtx_t *g_big_q;                    /* the big-font letter being drawn, as the game gave it (or NULL) */
 /* a big-font letter of the bottom line: in the bar's band, the line's colour, the big font's sheet, out of the game */
 static int bar_band(const vtx_t *q) {
-    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
     float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
-    if (!cw || !ch || w < 8 || w > 24 || fabsf(w - h) > 0.5f || q[0].y < ch * 0.85f || q[2].y > ch * 0.95f) return 0;
+    if (w < 8 || w > 24 || fabsf(w - h) > 0.5f || !at_bar(canvas(), q[0].y, q[2].y)) return 0;
     /* (its letters are grey at half alpha, 80808080, as the menus' titles; the chat log's, whose last rows reach this
      * band too, are at 7f: without this, with the network window not drawn, a chat row was taken for the line) */
     if (q[0].c != 0x80808080) return 0;
@@ -3112,14 +3107,14 @@ static void bar_new_frame(void) {
 }
 static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     if (!bar_band(q)) return 0;
-    UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
+    canvas_t cv = canvas();
     float w = q[1].x - q[0].x;
     bar_new_frame();
     if (g_nbf[g_bfi] < BAR_MAX) {
         hglyph_t *g = &g_bf[g_bfi][g_nbf[g_bfi]++];
         g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
     }
-    float L = BAR_PAD, R = cw - BAR_PAD, room = R - L;
+    float L = BAR_PAD, room = bar_room(cv), R = L + room;
     /* (a line that fits: the game's, centred; in the font's spacing, moved to the game's centre in hk_DPUP) */
     if (!g_nbl || g_bl_w <= room) return 0;
     if (g_bl_drawn == g_frame) return 1;
@@ -3430,9 +3425,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                  * half the difference, to be centred by the font's; every copy the game draws of it alike) */
                 /* (the line made from last frame's letters before its first letter is placed, not after: else that
                  * letter went where the line before had it, "S elect a character...") */
-                UINT cw = 0, chh = 0; hdui_canvas_size(&cw, &chh);
+                canvas_t cv = canvas();
                 if (g_help_scroll && g_canvas_pass && bar_band(q)) bar_new_frame();
-                if (g_help_scroll && g_nbl && cw && q[0].c == 0x80808080 && g_bl_w <= cw - 2 * BAR_PAD && fabsf(q[0].y - g_bl[0].y0) < 0.5f && q[0].y > chh * 0.85f)
+                if (g_help_scroll && g_nbl && cv.w > 0 && q[0].c == 0x80808080 && g_bl_w <= bar_room(cv) && fabsf(q[0].y - g_bl[0].y0) < 0.5f && below_bar_top(cv, q[0].y))
                     shift += (g_bl_gw - g_bl_w) * 0.5f;
             }
             g_big_q = q;
@@ -3459,9 +3454,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
              * stays cut, as the game's) */
             if (have_vp && lift > 0 && q[2].y <= (float)(vp.Y + vp.Height) + 0.5f && q[2].y + lift > (float)(vp.Y + vp.Height)) {
                 D3DVIEWPORT8 v2 = vp;
-                UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-                v2.Height = (DWORD)ceilf(q[2].y + lift) - vp.Y;
-                if (ch && v2.Y + v2.Height > ch) v2.Height = ch - v2.Y;
+                v2.Height = far_edge(canvas().h, v2.Y, (DWORD)ceilf(q[2].y + lift) - vp.Y);
                 g_own++;
                 if (v2.Height > vp.Height && SUCCEEDED(IDirect3DDevice8_SetViewport(self, &v2))) { g_tail_vp = vp; g_tail_vp_set = 1; }
                 g_own--;
@@ -3771,8 +3764,7 @@ game:
     FLUSH(self);
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
-        UINT cw = 0, ch = 0; hdui_canvas_size(&cw, &ch);
-        if (net_area(q) && q[0].y < ch * 0.05f && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
+        if (net_area(q) && at_network_top(canvas(), q[0].y) && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
             g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
             g_nbox_a = q[0].c >> 24;
         }

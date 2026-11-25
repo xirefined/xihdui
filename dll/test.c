@@ -12,6 +12,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include "layout.h"
 
 static int fails;
 #define CHECK(c, ...) do { if (c) printf("ok    "); else { printf("FAIL  "); fails++; } printf(__VA_ARGS__); printf("\n"); } while (0)
@@ -76,8 +77,27 @@ static int write_variant(const char *src, const char *dst, long at, const void *
     return 1;
 }
 
+/* layout.h: the places measured on the 1010x568 canvas, and the same distances from the edges on others */
+static void layout_test(void) {
+    static const canvas_t C[] = { { 1010, 568 }, { 1113, 626 }, { 640, 360 }, { 1707, 960 }, { 2560, 1440 }, { 800, 600 } };
+    canvas_t none = { 0, 0 };
+    int net = 1, bar = 1, view = 1;
+    for (int i = 0; i < (int)(sizeof C / sizeof C[0]); i++) {
+        canvas_t c = C[i];
+        net &= at_network(c, c.w - 127.5f, 16) && at_network(c, c.w - 20, 45) && !at_network(c, c.w - 140, 20) && !at_network(c, c.w - 20, 60) && at_network_top(c, 16) && !at_network_top(c, 30);
+        bar &= at_bar(c, c.h - 63, c.h - 47) && !at_bar(c, c.h - 100, c.h - 84) && !at_bar(c, c.h - 40, c.h - 24) && bar_room(c) == c.w - 48;
+        view &= view_right(c) == c.w - 50 && view_baseline(c) == c.h - 17.5f;
+    }
+    CHECK(net, "layout: the network window, the same from the top right at every canvas size");
+    CHECK(bar, "layout: the bottom bar's line, the same from the bottom (it was a share of the canvas: not known on very small or large ones)");
+    CHECK(view, "layout: the Change View hint, the same from the bottom right");
+    CHECK(view_right(C[0]) == 960 && view_baseline(C[0]) == 550.5f && below_bar_top(C[0], 483) && !below_bar_top(C[0], 482), "layout: the places measured at 1010x568");
+    CHECK(!at_network(none, 5000, 20) && !at_bar(none, 500, 516), "layout: no canvas known yet, nothing is anywhere");
+    CHECK(far_edge(626, 600, 40) == 26 && far_edge(626, 500, 40) == 40 && far_edge(0, 600, 40) == 40, "layout: a viewport kept on the canvas");
+}
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);       /* every line out before a crash */
+    layout_test();
     if (argc < 4) { printf("usage: test.exe <dll> <sheet.bin> <glyphs.bin>\n"); return 2; }
     FILE *f = fopen(argv[2], "rb");
     if (!f) { printf("no sheet\n"); return 2; }
