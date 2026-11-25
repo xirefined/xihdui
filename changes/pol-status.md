@@ -1,1 +1,0 @@
-- The Friend List's status pictures in PlayOnline's proportions: a thinner ring, a larger face, the page rounder.
