@@ -122,7 +122,7 @@ those approved in it go to the main folder as it lands, and one approved in two 
 
 ## Finding the game's code
 
-Where xihdui reads or changes FFXiMain.dll, it finds the code with `ffx_find` (`dll\hdui.c`, copied from xiperf's
+Where xihdui reads or changes FFXiMain.dll, it finds the code with `ffx_find` (`dll\hdui\gamecode.c`, copied from xiperf's
 `xi_find`): a pattern of hex bytes, `?` for any byte, searched in the image's executable sections. Only a pattern
 found exactly once is used; none, or two or more, and that feature stays off and nothing is written. The `?` bytes
 are the ones that change with where the code sits (calls out of the function); offsets and constants must match, so a

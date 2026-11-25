@@ -159,4 +159,14 @@ t.case('the build: its command line, and what was saved since the last one', fun
     t.eq(core.saved_since({ 'version 1' }, has), 0)
 end)
 
+t.case('the UI scale kept for each screen size', function ()
+    local a = core.scales_parse('2560x1440=1113x626\r\n3840x2160 = 1010x568\r\n')
+    t.eq(a['2560x1440'], '1113x626'); t.eq(a['3840x2160'], '1010x568')
+    a['1920x1080'] = '1010x568'
+    t.eq(core.scales_text(a), '1920x1080=1010x568\r\n2560x1440=1113x626\r\n3840x2160=1010x568\r\n')
+    t.eq(core.scales_text(core.scales_parse(core.scales_text(a))), core.scales_text(a))
+    t.eq(next(core.scales_parse('rubbish\n2560x1440=9000x9\n=x\n')), nil)
+    t.eq(next(core.scales_parse(nil)), nil)
+end)
+
 t.done()

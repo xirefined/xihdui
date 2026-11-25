@@ -1,0 +1,203 @@
+/* the big font's lines, the Target window's row, the stars, the selection boxes (a piece of hdui.c, included by it) */
+static struct { unsigned frame; float y0, w, gx, nx; int code; float pnx; int pcode; } g_bt[8]; static unsigned g_bti;
+/* (pnx, pcode: the letter before the last: a letter the game draws where the last was, the text cursor's next (the
+ * cursor takes no room), goes from it) */
+static int g_bt_last = -1;                       /* the line the last draw was part of, for the next draw only */
+/* where the big font's letters were placed this frame (a ring): a letter drawn on a row out of its line's order, at
+ * a place a letter of the row was drawn at, goes where that one went */
+#define BIGPLACED 2048
+static struct { unsigned frame; float y0, gx, nx; } g_bp[BIGPLACED]; static unsigned g_bpi;
+static int big_placed(float y0, float gx, float *nx) {
+    int best = -1; float bx = -1e9f;
+    for (int i = 0; i < BIGPLACED; i++) {
+        unsigned f = g_bp[i].frame;
+        if (f != g_frame || fabsf(g_bp[i].y0 - y0) > 0.5f || fabsf(g_bp[i].gx - gx) > 0.01f) continue;
+        if (g_bp[i].gx > bx) { bx = g_bp[i].gx; best = i; }   /* (at its place exactly: a line start elsewhere is its own) */
+    }
+    if (best < 0) return 0;
+    *nx = g_bp[best].nx + (gx - g_bp[best].gx);
+    return 1;
+}
+
+/* How much of a big-font row cut at its top by its window's clip is drawn (clip: how far, in screen px, the clip's top
+ * is below the row's; h: the row's height): whole while only the empty texels above its capitals are cut, then
+ * fading evenly as more of it goes, gone once two thirds are (only its tails would be left). Faded, not cut off at
+ * once: the chat log's top line, scrolling away a pixel at a time, popped out and back (it flickered). */
+static float big_fade(float clip, float h) {
+    float f = 1 - (clip / h - 0.15f) / (0.67f - 0.15f);
+    return f >= 1 ? 1 : f <= 0 ? 0 : f;
+}
+
+/* a big-font letter's tail below its window's clip (the bottom row): the viewport opened down while it is drawn,
+ * put back after (g_tail_vp_set) */
+static D3DVIEWPORT8 g_tail_vp; static int g_tail_vp_set;
+static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride);
+/* The Target window grown a row upward for the distance row (a menu quad q, as the game draws it; returns what to draw
+ * instead). The window is the one its title was in last frame: from its background (the first of its pieces, the
+ * size of the window, 112 by 44), each piece drawn after it inside it is moved until one is drawn outside it.
+ * Pieces from its top: the background and the wedges either side, the window's height, reach up a row (the
+ * background's texels kept a pixel each: its texture is tiled); the rest from its top down to above the HP bar (the
+ * borders, corners, the shading at the sides, the title, the name) go up a row, and the corners and the shading, which
+ * meet the bottom's, have the row they leave filled with their own bottom row stretched (the window's sides). The
+ * name's letters go up wherever they start (a long name's second line starts lower, a door's third lower still, where a
+ * monster's HP bar is; its lowest top is noted for the next frame's distance row, under it). The windows stacked right above it in its column last frame (the spell's
+ * MP cost and recast, 2 above its top, drawn before it or after it), and any stacked above those, go up a row whole. */
+#define MAXCOL 8
+static float g_col[MAXCOL][4]; static int g_ncol;        /* this frame's windows in its column (their backgrounds) */
+static float g_above[MAXCOL][4]; static int g_nabove;    /* last frame's stacked above it */
+static const void *target_grow(IDirect3DDevice8 *d, const vtx_t *q) {
+    float x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[2].y, w = x1 - x0, h = y1 - y0;
+    if (w > 100 && w < 130 && h > 38 && h < 50) {
+        if (g_twc_target) g_tw_ny = g_twc_ny;      /* (the window before it was the Target window: its name kept) */
+        g_twc[0] = x0; g_twc[1] = y0; g_twc[2] = x1; g_twc[3] = y1; g_twc_frame = g_frame; g_twc_ny = 0; g_twc_target = 0;
+    }
+    const float *b = g_tw;
+    static vtx_t c[4]; memcpy(c, q, sizeof c);
+    /* the game's letters in this window (kept if its title is "Target"): their lowest top, from the window's top (a
+     * name's third line, a door's, starts 30 below it, where a monster's HP bar is) */
+    int name = g_tex0 && g_tex0 == g_font && g_twc_frame == g_frame && x0 > g_twc[0] && x1 < g_twc[2] && y0 > g_twc[1] && y0 < g_twc[1] + 33;
+    if (name) g_twc_ny = fmaxf(g_twc_ny, y0 - g_twc[1]);
+    int grows = g_tt_text[0] && g_tw_frame != ~0u && g_frame - g_tw_frame <= 1;
+    if (!g_tw_live) {
+        /* a window in its column (a background as wide as it, not its own): noted; one stacked above it last frame
+         * goes up a row, each piece drawn from its background on inside it */
+        int col = grows && fabsf(x0 - b[0]) < 0.6f && fabsf(x1 - b[2]) < 0.6f && h > 16 && fabsf(y0 - b[1]) > 0.6f;
+        if (col && g_ncol < MAXCOL) { g_col[g_ncol][0] = x0; g_col[g_ncol][1] = y0; g_col[g_ncol][2] = x1; g_col[g_ncol][3] = y1; g_ncol++; }
+        if (g_ta_live && (x0 < g_ta[0] - 14 || x1 > g_ta[2] + 14 || y0 < g_ta[1] - 20 || y1 > g_ta[3] + 4 || y0 > g_ta[3] + 1 || !(y0 == y0)))
+            g_ta_live = 0;
+        for (int i = 0; col && !g_ta_live && i < g_nabove; i++)
+            if (fabsf(y0 - g_above[i][1]) < 0.6f && fabsf(y1 - g_above[i][3]) < 0.6f) { memcpy(g_ta, g_above[i], sizeof g_ta); g_ta_live = 1; }
+        if (g_ta_live) { for (int i = 0; i < 4; i++) c[i].y -= TROW_H; return c; }
+        if (!grows || fabsf(x0 - b[0]) > 0.6f || fabsf(y0 - b[1]) > 0.6f || fabsf(x1 - b[2]) > 0.6f || fabsf(y1 - b[3]) > 0.6f) return q;
+        g_tw_live = 1;
+    } else if (x0 < b[0] - 14 || x1 > b[2] + 14 || y0 < b[1] - 20 || y1 > b[3] + 4 || y0 > b[3] + 1) {
+        g_tw_live = 0;                            /* (an icon in the title row starts 10 above the top: a player's
+                                                   * "?"; the window under it starts 2 below the bottom) */
+        return target_grow(d, q);                 /* (perhaps the window above's background) */
+    }
+    int top = fabsf(y0 - b[1]) < 0.6f;
+    if (top && fabsf(y1 - b[3]) < 0.6f) {        /* the background, the wedges */
+        float dv = x0 > b[0] - 0.6f && x1 < b[2] + 0.6f ? (q[2].v - q[0].v) / h * TROW_H : 0;
+        for (int i = 0; i < 2; i++) { c[i].y -= TROW_H; c[i].v -= dv; }
+    } else if (y1 <= b[1] + 27 || name) {         /* (the HP bar starts 29 below the top; the name's cells end 25 below) */
+        for (int i = 0; i < 4; i++) c[i].y -= TROW_H;
+        if (top && h >= 16) {
+            vtx_t f[4]; memcpy(f, q, sizeof f);
+            float v = q[0].v + (q[2].v - q[0].v) * (h - 1.5f) / h;   /* (a pixel and a half up from its bottom) */
+            for (int i = 0; i < 4; i++) { f[i].v = v; f[i].c = q[2 + (i & 1)].c; f[i].y = i < 2 ? y1 - TROW_H : y1; }
+            ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, f, sizeof(vtx_t));
+        }
+    } else return q;
+    return c;
+}
+
+/* xirange's shared block, Local\xirange_<pid> (its TECHNICAL.md, "The shared block"): read at each Present for the
+ * next frame's distance row. A seqlock: seq odd while xirange writes; read, copy, read again: equal and even. Its frame
+ * unchanged for half a second: xirange stopped. Drawn only with flags bit 0 ("Controlled by xihdui") and a target. */
+typedef struct {
+    uint32_t magic, version, seq, frame;
+    uint32_t t_index; float t_dist; uint32_t t_argb; char t_text[24];
+    uint32_t track_req, track_index; float track_dist; uint32_t track_argb; char track_text[24];
+    uint32_t flags;
+} xr_block_t;
+static void trow_frame(void) {
+    static HANDLE map; static const volatile xr_block_t *blk; static unsigned tries;
+    static uint32_t last; static double changed;
+    g_tw_live = 0; g_ta_live = 0; g_tt_text[0] = 0; g_xr_text[0] = 0; g_xr_live = 0;
+    /* the windows stacked above the Target window this frame, each 2 above the one below, for the next */
+    g_nabove = 0;
+    for (float top = g_tw[1]; g_nabove < MAXCOL; ) {
+        int k = -1;
+        for (int i = 0; i < g_ncol && k < 0; i++) if (fabsf(g_col[i][3] + 2 - top) < 2.5f) k = i;
+        if (k < 0) break;
+        memcpy(g_above[g_nabove++], g_col[k], sizeof g_col[k]); top = g_col[k][1];
+    }
+    g_ncol = 0;
+    if (g_twc_target) g_tw_ny = g_twc_ny;
+    g_tw_ny_prev = g_tw_ny; g_tw_ny = 0; g_twc_target = 0; g_twc_ny = 0;
+    if (!g_trow_on && !g_net_dist) return;
+    if (!blk) {                                  /* (xirange not loaded yet: looked for again every second or so) */
+        if (tries++ % 60) return;
+        char name[48]; snprintf(name, sizeof name, "Local\\xirange_%lu", GetCurrentProcessId());
+        map = OpenFileMappingA(FILE_MAP_READ, FALSE, name);
+        if (!map) return;
+        blk = MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(xr_block_t));
+        if (!blk) { CloseHandle(map); map = NULL; return; }
+    }
+    if (blk->magic != 0x474E5258 || blk->version != 1) return;
+    xr_block_t b; int ok = 0;
+    for (int i = 0; i < 4 && !ok; i++) {
+        uint32_t s = blk->seq;
+        if (s & 1) continue;
+        memcpy(&b, (const void *)blk, sizeof b);
+        ok = blk->seq == s;
+    }
+    if (!ok) return;
+    double t = now_ms();
+    if (b.frame != last) { last = b.frame; changed = t; }
+    if (t - changed > 500 || !(b.flags & 1)) return;
+    g_xr_live = 1;
+    if (!b.t_index) return;
+    b.t_text[23] = 0;
+    snprintf(g_xr_text, sizeof g_xr_text, "%s", b.t_text); g_xr_c = b.t_argb;
+    if (g_trow_on && !(g_net_dist && g_net_window)) { snprintf(g_tt_text, sizeof g_tt_text, "%s", b.t_text); g_tt_c = b.t_argb; }   /* (the network window's overrides it) */
+}
+
+/* A Job Mastery star over a name: in the 3D pass, a screen-space quad of the game's 256x256 icon sheet (ROM/119/51
+ * "keytop"), its star cell (texels 192,64 to 224,96). The game draws one big and up to two small. */
+static int g_stars = 1;
+static int star_quad(const vtx_t *q) {
+    if (fabsf(fminf(q[0].u, q[1].u) - 0.75f) > 0.002f || fabsf(fmaxf(q[0].u, q[1].u) - 0.875f) > 0.002f ||
+        fabsf(fminf(q[0].v, q[2].v) - 0.25f) > 0.002f || fabsf(fmaxf(q[0].v, q[2].v) - 0.375f) > 0.002f || !g_tex0) return 0;
+    D3DSURFACE_DESC td;
+    return IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE &&
+           SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 256 && td.Height == 256;
+}
+
+static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    HRESULT hr = dpup(self, pt, count, data, stride);
+    if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
+    return hr;
+}
+/* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
+ * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
+ * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
+static const vtx_t *sel_box(const vtx_t *q) {
+    static vtx_t moved[4];
+    float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    if (fabsf(w - 17) > 0.01f || fabsf(h - 17) > 0.01f || !g_tex0) return q;
+    float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+    if (fabsf(u0 - 1) > 0.05f || fabsf(u1 - 18) > 0.05f || fabsf(v0 - 32) > 0.05f || fabsf(v1 - 49) > 0.05f) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 64 || td.Height != 64) return q;
+    memcpy(moved, q, sizeof moved);
+    for (int i = 0; i < 4; i++) { moved[i].x -= 1; moved[i].y -= 1; }
+    return moved;
+}
+
+/* "Downloading data…"'s four marks (the title sheet's texels 73-113, rows 1-16, drawn mirrored, widest first): the
+ * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
+ * so at TrueFPS's 120 a second they ran twice as fast as at the game's 60. Dimmed here by the clock instead: the same
+ * twenty-step cycle at 60 steps a second. */
+static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
+EXPORT void hdui_paced(int on) { g_paced = on ? 1 : 0; }
+static const vtx_t *dl_marks(const vtx_t *q) {
+    static vtx_t paced[4];
+    if (!g_paced) return q;
+    float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+    if (q[0].u <= q[1].u || fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
+    static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the last drawn first) */
+    int mark = -1;
+    for (int i = 0; i < 4; i++) if (fabsf(u0 - starts[i]) < 0.05f) mark = i;
+    if (mark < 0) return q;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
+        td.Width != 256 || td.Height != 256) return q;
+    int step = (int)((int64_t)(now_ms() * 60 / 1000) % 20);
+    DWORD rgb = step / 4 == mark ? 0x616161 : 0x808080;
+    memcpy(paced, q, sizeof paced);
+    for (int i = 0; i < 4; i++) paced[i].c = (paced[i].c & 0xff000000) | rgb;
+    return paced;
+}

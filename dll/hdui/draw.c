@@ -1,0 +1,850 @@
+/* the game's draws, as they come (hk_DPUP and the other device hooks) (a piece of hdui.c, included by it) */
+static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
+    const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
+        data = dl_marks(sel_box(target_grow(self, data)));
+    /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(fminf(q[0].u, q[1].u) - 0.5f) < 0.002f && fabsf(fmaxf(q[0].u, q[1].u) - 1) < 0.002f &&
+            fabsf(fminf(q[0].v, q[2].v) - 0.5f) < 0.002f && fabsf(fmaxf(q[0].v, q[2].v) - 1) < 0.002f && (q[0].c & 0xf0f0f0) != 0 && g_tex0) {
+            D3DSURFACE_DESC td;
+            if (IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+                td.Width == 64 && td.Height == 64)
+                note_mtile(q);
+        }
+    }
+    cap_up(pt, count, game, stride, nverts(pt, count));
+    if (!g_stars && !g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        is_quad((const vtx_t *)data) && star_quad((const vtx_t *)data)) return D3D_OK;
+    g_big_q = NULL;
+    int bt_last = g_bt_last; g_bt_last = -1;
+    log_draw(self, "DPUP", pt, count, data, stride, 0, 0);
+    /* The big font (the Help line, the title screen's bottom line) has one double quote, an opening one (“): one
+     * closing a quotation (straight after a letter: its pen where that letter's advance ends, "We are Vana'diel")
+     * is drawn turned half round (”), moved back to where the opening one sits in its cell (ink: rows 6-13,
+     * columns 3-11 of 32). */
+    if (pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_tex0 && is_quad((const vtx_t *)data) &&
+        IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        D3DSURFACE_DESC td;
+        if (w >= 6 && w <= 40 && h >= 6 && h <= 40 && fabsf(w - h) < 0.5f && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+            td.Width == 2048 && td.Height == 4096 && fabsf((q[1].u - q[0].u) * 2048 - 32) < 0.5f) {
+            hglyph_t cur = { q[0].x, w, q[0].y, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q[0].c };
+            int code = help_code(&cur);
+            if (g_canvas_pass && g_hdart && code >= 32 && code < 128 && macro_big_glyph(self, q, code)) return D3D_OK;
+            g_big_hd = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 2048 && g_repl[g_bound_repl].h == 4096;
+            /* (the game draws its spaces too, each letter at the one before's advance: after anything but a space,
+             * on the same line, straight after it) */
+            static hglyph_t prev; static unsigned prev_frame = ~0u; static int prev_code;
+            int closing = code == '"' && prev_frame == g_frame && fabsf(prev.y0 - q[0].y) < 0.5f && prev.c == q[0].c &&
+                          prev_code != ' ' && fabsf(q[0].x - (prev.off + help_adv(prev_code, prev.w))) < 0.3f * w;
+            prev = cur; prev_code = code; prev_frame = g_frame;
+            /* The font's spacing: a line's first letter where the game put it, each after it the font's step from
+             * the one before (the game draws a line's letters, spaces too, left to right, each at the one before's
+             * advance: a letter on the same row, straight after the last). */
+            float shift = 0;
+            if (big_font()) {
+                int k = -1, same = 0;
+                for (int i = 0; i < 8 && k < 0; i++)
+                    if (g_bt[i].frame == g_frame && fabsf(g_bt[i].y0 - q[0].y) < 0.5f && fabsf(g_bt[i].w - w) < 0.01f &&
+                        q[0].x > g_bt[i].gx - 0.01f && q[0].x - g_bt[i].gx < 1.6f * w) { k = i; same = q[0].x - g_bt[i].gx < 0.01f; }
+                /* (after a bracket: the game's gap from it, as it does not change; where the last letter was, the text
+                 * cursor's next: from the letter before the cursor, as the cursor takes no room) */
+                float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) :
+                           same ? (g_bt[k].pcode > 0 && big_known(g_bt[k].pcode) && big_known(code) ? g_bt[k].pnx + big_step(g_bt[k].pcode, code, w) : g_bt[k].nx) :
+                           big_known(g_bt[k].code) && big_known(code) ? g_bt[k].nx + big_step(g_bt[k].code, code, w) :
+                           g_bt[k].nx + (q[0].x - g_bt[k].gx);   /* (a letter without the font's metrics: the game's gap) */
+                if (k < 0) big_placed(q[0].y, q[0].x, &nx);   /* (drawn where a letter on its row was placed: as that one) */
+                g_bp[g_bpi % BIGPLACED].frame = g_frame; g_bp[g_bpi % BIGPLACED].y0 = q[0].y; g_bp[g_bpi % BIGPLACED].gx = q[0].x; g_bp[g_bpi % BIGPLACED].nx = nx; g_bpi++;
+                if (k < 0) { k = g_bti++ & 7; g_bt[k].pcode = 0; }
+                else if (!same) { g_bt[k].pnx = g_bt[k].nx; g_bt[k].pcode = g_bt[k].code; }
+                g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code;
+                g_bt_last = k;
+                shift = nx - q[0].x;
+                /* (the title screens' bottom line, when it fits: the game centres it, by its own widths; moved by
+                 * half the difference, to be centred by the font's; every copy the game draws of it alike) */
+                /* (the line made from last frame's letters before its first letter is placed, not after: else that
+                 * letter went where the line before had it, "S elect a character...") */
+                canvas_t cv = canvas();
+                if (g_help_scroll && g_canvas_pass && bar_band(q)) bar_new_frame();
+                if (g_help_scroll && g_nbl && cv.w > 0 && q[0].c == 0x80808080 && g_bl_w <= bar_room(cv) && fabsf(q[0].y - g_bl[0].y0) < 0.5f && below_bar_top(cv, q[0].y))
+                    shift += (g_bl_gw - g_bl_w) * 0.5f;
+            }
+            g_big_q = q;
+            float lift = big_lift(code, h);             /* (a letter raised in its HD cell for its tail: drawn lower) */
+            /* The text cursor (a |, drawn where the next letter starts, taking no room): centred on the gap between
+             * the two letters, not over the next one's edge (its pen there: half its advance left, in either spacing;
+             * the pen chain is not moved, so nothing after it moves as it blinks) */
+            if (g_hdart && g_big_hd && g_bfo && code == '|' && !isnan(g_bfo['|' - 32]))
+                shift -= ((big_font() ? 0 : g_bfo['|' - 32]) + g_bfa['|' - 32] * 0.5f + 2.0f) * w / 32;   /* (2: clear of the next letter's ink, which starts a texel or so past its pen) */
+            /* (each letter sampled half an HD texel inside its cell: a letter whose ink reaches its cell's edge, the
+             * g's bowl, does not show at the edge of its neighbour's quad, now that quads land anywhere) */
+            if (!g_hdart) goto big_done;              /* (no art: the game's letter, as it is) */
+            /* a row the window's clip cuts into at its top (the chat log's top line as it scrolls away, or as its window
+             * shrinks): faded out as it goes (big_fade), so the tails left when only its lower part shows, lower in the
+             * HD sheet, never hang over the row below; a row with only its empty top clipped is the top visible line */
+            D3DVIEWPORT8 vp; int have_vp = 0; float fade = 1;
+            if (g_big_hd) {
+                g_own++; have_vp = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
+                if (have_vp) fade = big_fade((float)vp.Y - q[0].y, h);
+                if (fade <= 0) return D3D_OK;          /* (also one wholly above: drawn lower, its tails would show) */
+            }
+            /* a row inside the window's clip whose letter, drawn lower for its tail, reaches below it (the bottom row's
+             * g, p, q): the clip opened down to the tail while it is drawn (a row the clip cuts into at its bottom
+             * stays cut, as the game's) */
+            if (have_vp && lift > 0 && q[2].y <= (float)(vp.Y + vp.Height) + 0.5f && q[2].y + lift > (float)(vp.Y + vp.Height)) {
+                D3DVIEWPORT8 v2 = vp;
+                v2.Height = far_edge(canvas().h, v2.Y, (DWORD)ceilf(q[2].y + lift) - vp.Y);
+                g_own++;
+                if (v2.Height > vp.Height && SUCCEEDED(IDirect3DDevice8_SetViewport(self, &v2))) { g_tail_vp = vp; g_tail_vp_set = 1; }
+                g_own--;
+            }
+            static vtx_t c[4]; memcpy(c, q, sizeof c);
+            float cu = (q[0].u + q[1].u) * 0.5f, cv = (q[0].v + q[2].v) * 0.5f;
+            for (int i = 0; i < 4; i++) {
+                if (g_big_hd) { c[i].u += c[i].u < cu ? 0.5f / 4096 : -0.5f / 4096; c[i].v += c[i].v < cv ? 0.5f / 8192 : -0.5f / 8192; }
+                if (closing) {
+                    float u = c[i].u; c[i].u = 2 * cu - u; c[i].v = 2 * cv - c[i].v;
+                    c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
+                }
+                c[i].x += shift; c[i].y += lift;
+                if (fade < 1) c[i].c = (c[i].c & 0xffffff) | (DWORD)((c[i].c >> 24) * fade) << 24;
+            }
+            data = c;
+        big_done:;
+        } else if (bt_last >= 0 && w <= 16.5f && h <= 16.5f && fabsf(q[0].y - g_bt[bt_last].y0) < 0.5f && g_bt[bt_last].frame == g_frame &&
+                   q[0].x >= g_bt[bt_last].gx && q[0].x - g_bt[bt_last].gx < 1.6f * g_bt[bt_last].w && big_font()) {
+            /* An auto-translate bracket (green before a phrase, red after it): drawn between the letters, as two
+             * small pieces of its own picture (8x8 at the pen, a half pill 2 to its right; the next letter 8 on). In
+             * the font's spacing it moves with the line: to where the font's pen is after the letter before it, and
+             * the letters after it keep the game's gap from it. */
+            int k = bt_last;
+            float fade = 1;                             /* (in a row cut at its top, as the row's letters: faded) */
+            if (g_big_hd) {
+                D3DVIEWPORT8 vp;
+                g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
+                if (ok) fade = big_fade((float)vp.Y - g_bt[k].y0, g_bt[k].w);
+                if (fade <= 0) { g_bt_last = k; return D3D_OK; }
+            }
+            if (g_bt[k].code != BIG_ICON) {
+                float pen = g_bt[k].nx + big_step(g_bt[k].code, ' ', g_bt[k].w);
+                g_bt[k].nx = pen; g_bt[k].gx = q[0].x; g_bt[k].code = BIG_ICON;
+            }
+            float shift = g_bt[k].nx - g_bt[k].gx;
+            g_bt_last = k;
+            if (shift != 0 || fade < 1) {
+                static vtx_t c[4]; memcpy(c, q, sizeof c);
+                for (int i = 0; i < 4; i++) {
+                    c[i].x += shift;
+                    if (fade < 1) c[i].c = (c[i].c & 0xffffff) | (DWORD)((c[i].c >> 24) * fade) << 24;
+                }
+                data = c;
+            }
+        }
+        /* an auto-translate bracket's half ball (an 8x8 ball, half of it drawn 4x16 from the top of its row): drawn
+         * from just above the capitals to just below the baseline (rows 5-30 of the row's 32 texels), not the whole
+         * row: as tall as the words it brackets */
+        q = data;
+        if (g_hdart && g_canvas_pass && is_quad(q) && fabsf(q[2].y - q[0].y - 16) < 0.6f && q[1].x - q[0].x < 6 &&
+            fabsf(fabsf(q[1].u - q[0].u) - 0.5f) < 0.01f && SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) &&
+            td.Width == 8 && td.Height == 8) {
+            static vtx_t c2[4]; memcpy(c2, q, sizeof c2);
+            float top = q[0].y, s = (q[2].y - q[0].y) / 32;
+            for (int i = 0; i < 4; i++) c2[i].y = top + (i & 2 ? 30 : 5) * s;
+            data = c2;
+        }
+    }
+    /* the title screen's security token (its sheet's top half, about 54 by 21 pixels): where, for "Secured" beside it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 0.5f) < 0.001f &&
+            w > 45 && w < 65 && h > 17 && h < 26 && w > 2.2f * h) {
+            /* (its middle: the token's rows in its half sheet, 1-30 of 32) */
+            g_tok[0] = q[1].x; g_tok[1] = q[0].y + h * (15.5f / 32); g_tok[2] = q[0].y; g_tok[3] = q[2].y; g_tok_frame = g_frame;
+        }
+    }
+    /* a round button (the title music's: fifteen texels at the top left of its sheet, drawn fifteen pixels across,
+     * and its black shadow): where, for the number in it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[1].u * 64 - 15) < 0.1f && fabsf(q[2].v * 64 - 15) < 0.1f &&
+            fabsf(q[1].x - q[0].x - 15) < 0.6f && fabsf(q[2].y - q[0].y - 15) < 0.6f) {
+            float *b = g_rbtn[g_nrbtn & 31]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
+            g_rbtn_frame[g_nrbtn & 31] = g_frame; g_nrbtn++;
+        }
+        /* (the software keyboard's key: sixteen texels of the same sheet drawn sixteen pixels across, over its
+         * shadow, the round button's; its letter follows it) */
+        if (fabsf(q[0].u) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[1].u * 64 - 16) < 0.1f && fabsf(q[2].v * 64 - 16) < 0.1f &&
+            fabsf(q[1].x - q[0].x - 16) < 0.6f && fabsf(q[2].y - q[0].y - 16) < 0.6f) {
+            float *b = g_kball[g_nkball % KBALLS]; b[0] = (q[0].x + q[1].x) * 0.5f; b[1] = (q[0].y + q[2].y) * 0.5f;
+            g_kball_frame[g_nkball % KBALLS] = g_frame; g_nkball++;
+        }
+    }
+    /* The title screen config's "random" title music: a ring of six dots, each one of the window title sheet's dots
+     * (texels 79-86, 5-12) drawn three pixels across, on whole pixels (an uneven ring), without mipmaps (the HD
+     * disc, sampled that small, looks square). Drawn with mipmaps, each moved onto an even ring round last
+     * frame's ring's middle (a menu stays put). */
+    if (g_canvas_pass && g_text_set == SET_TITLE && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = q[0].u * 256, v0 = q[0].v * 256, u1 = q[1].u * 256, v1 = q[2].v * 256, w = q[1].x - q[0].x;
+        if (fabsf(u0 - 79) < 0.1f && fabsf(v0 - 5) < 0.1f && fabsf(u1 - 86) < 0.1f && fabsf(v1 - 12) < 0.1f && w > 2 && w < 5) {
+            float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
+            ring_dot_t *rd = &g_rdots[g_nrdot++ & 31]; rd->x = cx; rd->y = cy; rd->c = q[0].c; rd->frame = g_frame;
+            float mx = 0, my = 0; int m = 0;             /* last frame's ring of this colour, near this dot */
+            for (int i = 0; i < 32; i++) {
+                const ring_dot_t *o = &g_rdots[i];
+                if (o->frame + 1 != g_frame || o->c != q[0].c || fabsf(o->x - cx) > 8 || fabsf(o->y - cy) > 8) continue;
+                mx += o->x; my += o->y; m++;
+            }
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            if (m == 6) {
+                mx /= m; my /= m;
+                float rr = 0;
+                for (int i = 0; i < 32; i++) {
+                    const ring_dot_t *o = &g_rdots[i];
+                    if (o->frame + 1 != g_frame || o->c != q[0].c || fabsf(o->x - cx) > 8 || fabsf(o->y - cy) > 8) continue;
+                    rr += hypotf(o->x - mx, o->y - my) / m;
+                }
+                /* (the game's: a dot straight up and one straight down; the rest a sixth of a turn apart) */
+                float a = atan2f(cy - my, cx - mx), st = 3.14159265f / 3;
+                a = roundf((a - st * 0.5f) / st) * st + st * 0.5f;
+                float nx = mx + rr * RING_OPEN * cosf(a), ny = my + rr * RING_OPEN * sinf(a);
+                for (int i = 0; i < 4; i++) { c[i].x += nx - cx; c[i].y += ny - cy; }
+                cx = nx; cy = ny;
+            }
+            /* (each dot a little smaller, the ring a little wider: dots apart, not touching; and a texel more of the
+             * sheet round it, the quad as much larger: the dot's dark rim reaches its cell's edge, so cut there it
+             * was a square frame. The sheet's next dots are clear of it.) */
+            float gx = (q[1].x - q[0].x) / 7, gy = (q[2].y - q[0].y) / 7;
+            for (int i = 0; i < 4; i++) {
+                int r = i & 1, b = i >> 1;
+                c[i].x = cx + (c[i].x - cx + (r ? gx : -gx)) * RING_DOT; c[i].y = cy + (c[i].y - cy + (b ? gy : -gy)) * RING_DOT;
+                c[i].u += (r ? 1.0f : -1.0f) / 256; c[i].v += (b ? 1.0f : -1.0f) / 256;
+            }
+            FLUSH(self);                                 /* (text held before the dot is drawn before it) */
+            DWORD mip = tss(self, D3DTSS_MIPFILTER);
+            g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR); g_own--;
+            HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            g_own++; IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_MIPFILTER, mip); g_own--;
+            return hr;
+        }
+    }
+    /* a chat tab's number ("Window 1"), a picture on the titles' sheet: as far from its word's end as the game's */
+    vtx_t tabnum[4];
+    if (g_canvas_pass && g_text_set == SET_TITLE && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (fabsf(q[0].v * 256 - 101) < 0.1f && fabsf((q[2].v - q[0].v) * 256 - 9) < 0.1f) {
+            if (tab_near(q[0].x, q[2].y, 5.4f)) FLUSH(self);   /* (its word, held, laid out first: its place is this frame's) */
+            for (int j = 1; j <= NTAB; j++) {
+                int i = (int)((g_ntabword - (unsigned)j) % NTAB);
+                if ((g_tabword[i].frame != g_frame && g_tabword[i].frame + 1 != g_frame) || !g_tabword[i].frame) continue;
+                float h = q[2].y - q[0].y, off = q[0].x - g_tabword[i].game_r;
+                if (off < -0.4f * h || off > 1.2f * h || fabsf(g_tabword[i].base - q[2].y) > 0.5f * h) continue;
+                memcpy(tabnum, q, sizeof tabnum);
+                for (int v = 0; v < 4; v++) tabnum[v].x += g_tabword[i].our_r - g_tabword[i].game_r;
+                data = tabnum; break;
+            }
+            /* and without its outline: outline and fill are one picture, so its brightness is taken as its alpha (a dot
+             * product's result goes to all four channels): raised by 0.2 first, then 1.2 x (2c - 1): white (0.93) 1, the
+             * outline (0.06) 0, halfway between still half */
+            q = data;
+            if (tab_near(q[0].x, q[2].y, 5.4f)) {
+                static const D3DTEXTURESTAGESTATETYPE T[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2 };
+                static const DWORD S[4][6] = {
+                    { D3DTOP_ADDSIGNED, D3DTA_TEXTURE, D3DTA_TFACTOR, D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_TFACTOR },
+                    { D3DTOP_DOTPRODUCT3, D3DTA_CURRENT, D3DTA_TFACTOR, D3DTOP_SELECTARG1, D3DTA_CURRENT, D3DTA_TFACTOR },
+                    { D3DTOP_MODULATE2X, D3DTA_CURRENT, D3DTA_DIFFUSE, D3DTOP_MODULATE, D3DTA_CURRENT, D3DTA_DIFFUSE },
+                    { D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT, D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT } };
+                DWORD was[4][6], tf = rs(self, D3DRS_TEXTUREFACTOR);
+                struct saved st = before_draw(self);
+                g_own++;
+                for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) { IDirect3DDevice8_GetTextureStageState(self, s, T[i], &was[s][i]); ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], S[s][i]); }
+                IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, 0xffb3b3b3);
+                vtx_t f[4]; memcpy(f, q, sizeof f);
+                for (int v = 0; v < 4; v++) f[v].c = (f[v].c & 0xffffff) | ((DWORD)((f[v].c >> 24) * TAB_NUM) << 24);
+                HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, f, stride);
+                for (int s = 0; s < 4; s++) for (int i = 0; i < 6; i++) ORIG(SetTSS_t, V_SETTSS)(self, s, T[i], was[s][i]);
+                IDirect3DDevice8_SetRenderState(self, D3DRS_TEXTUREFACTOR, tf);
+                g_own--;
+                after_draw(self, st);
+                return hr;
+            }
+        }
+    }
+    DWORD fvf = 0;
+    if (g_on_layout && g_atlas && !g_in_flush && g_rt_full && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
+        const vtx_t *q = data;
+        if (g_bound_repl >= 0 && g_repl[g_bound_repl].bars == BARS_INFO && g_canvas_pass && is_quad(q)) info_letter(self, q);
+        int titles = !g_swapped && g_canvas_pass && g_text_set >= 0 && g_text_set < 64;
+        /* (a sheet of letters wider than 256 texels, the title screen's 512: its quad read in its own texels, as
+         * rect_of reads 256 ones; the letters are drawn from the atlas, so its texture coordinates go no further. The
+         * labels' letters are measured on the title screen's 512 sheet; the macro book's 256 one (set 7), the same
+         * sheet at half size, is read in the 512's texels too.) */
+        vtx_t qs[4];
+        float ks = 1, kv = 1;
+        if (titles && g_bound_repl >= 0) {
+            if (g_text_set == SET_LABELS || g_text_set == SET_MACRO) ks = kv = 2;
+            else { ks = g_repl[g_bound_repl].w / 256.0f; kv = g_repl[g_bound_repl].h / 256.0f; }
+        }
+        if (ks > 1 && is_quad(q)) {
+            memcpy(qs, q, sizeof qs);
+            for (int i = 0; i < 4; i++) { qs[i].u *= ks; qs[i].v *= kv; }
+            q = qs;
+        }
+        /* (the small font's brackets: upright on the sheet, the game tilts them to go with the italic letters, the top
+         * a pixel right of the bottom and the right side a pixel lower: read as the upright quad they are tilted
+         * about; the HD font's own brackets lean already. As a glyph only: anything else so drawn stays the game's.) */
+        if (g_swapped && q == data && !is_quad(q) && q[1].x > q[0].x && q[2].y > q[0].y &&
+            fabsf((q[1].x - q[0].x) - (q[3].x - q[2].x)) < 0.01f && fabsf((q[1].y - q[0].y) - (q[3].y - q[2].y)) < 0.01f &&
+            fabsf(q[0].x - q[2].x) <= 3 && fabsf(q[0].y - q[1].y) <= 3 &&
+            q[0].u == q[2].u && q[1].u == q[3].u && q[0].v == q[1].v && q[2].v == q[3].v) {
+            memcpy(qs, q, sizeof qs);
+            float x0 = (q[0].x + q[2].x) * 0.5f, x1 = (q[1].x + q[3].x) * 0.5f, y0 = (q[0].y + q[1].y) * 0.5f, y1 = (q[2].y + q[3].y) * 0.5f;
+            qs[0].x = qs[2].x = x0; qs[1].x = qs[3].x = x1; qs[0].y = qs[1].y = y0; qs[2].y = qs[3].y = y1;
+            if (find_glyph(qs, g_canvas_pass) >= 0) q = qs;
+        }
+        if (is_quad(q) && (g_swapped || titles)) {
+            int gi = titles ? find_title(q, g_text_set) : find_glyph(q, g_canvas_pass);
+            if (titles && gi < 0 && g_text_set == SET_MACRO && g_nrun > 0 && g_ncomp < 64) {   /* an accent over the letter before it */
+                const elem_t *l = &g_run[g_nrun - 1];
+                int acc = accent_of(q), pre = acc >= 0 && l->g >= 0 ? composed(g_gl[l->g].cp, acc) : -1;
+                float lx = (l->v[0].x + l->v[1].x) * 0.5f, ax = (q[0].x + q[1].x) * 0.5f;
+                if (pre >= 0 && fabsf(lx - ax) < 4 && q[2].y <= l->v[2].y) {
+                    g_comp[g_ncomp].x = l->v[0].x; g_comp[g_ncomp].y = l->v[0].y; g_comp[g_ncomp].gi = pre; g_ncomp++;
+                    return D3D_OK;
+                }
+            }
+            if (titles && gi < 0) goto game;          /* not a letter (a logo, an abbreviation): the HD sheet draws it */
+            /* Without the art, the game draws its own letters (it changes states around each of them, which a run
+             * drawn at once cannot repeat): all but the network window's (its options) and a hint's "+" (its button);
+             * a colon on its own is noted, as a hint's is in flush */
+            const float *nbb = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
+            int title_band = titles && nbb && q[0].y >= nbb[1] - 8 && q[0].y <= nbb[1] + 8;   /* (the Help window's title's row) */
+            if (!g_hdart && !(g_canvas_pass && net_area(q)) && !title_band) {
+                int small = gi >= 0 && g_gl[gi].kind == K_SMALL;
+                if (small && g_gl[gi].cp == ':' && g_canvas_pass) {
+                    elem_t e = { gi, NULL, 0, baseline_of(gi, q) }; memcpy(e.v, q, sizeof e.v);
+                    g_hint_colon_x = ink_left(&e); g_hint_colon_bl = e.bl; g_hint_colon_frame = g_frame;
+                }
+                if (!(small && g_gl[gi].cp == '+' && g_canvas_pass)) goto game;
+            }
+            /* states changed since the last glyph: set back, or the run ends (a space is never drawn: the states it
+             * comes with do not matter) */
+            if (g_npend && !(gi >= 0 && g_gl[gi].kind == K_SPACE)) {
+                if (pend_settled(g_whybuf, sizeof g_whybuf)) g_npend = 0;
+                else { g_why = g_whybuf; sync(self); }
+            }
+            float bl = baseline_of(gi, q);
+            const elem_t *last = g_nrun ? &g_run[g_nrun - 1] : NULL;
+            /* an apostrophe the game draws as a comma raised to the letters' height ("San d'Oria"): the font's own
+             * apostrophe, on the word's baseline, and the word goes on */
+            if (last && g_canvas_pass && gi >= 0 && g_gl[gi].kind == K_SMALL && g_gl[gi].cp == ',' && g_gl[gi].set < 8 &&
+                g_apos[g_gl[gi].set] >= 0 && last->g >= 0 && g_gl[last->g].kind == K_SMALL && !isnan(bl) && !isnan(last->bl) &&
+                q[0].c == last->v[0].c) {
+                float h = last->v[2].y - last->v[0].y, up = last->bl - bl, dx = q[0].x - last->v[1].x;
+                if (up > 0.2f * h && up < 0.7f * h && dx > -0.4f * h && dx < 0.45f * h) { gi = g_apos[g_gl[gi].set]; bl = last->bl; }
+            }
+            int dir = 0, cont = 0;
+            if (last && g_canvas_pass) cont = (dir = menu_next(last, q, gi, bl)) != 0;
+            else cont = last && fabsf(q[0].x - last->v[1].x) < 0.05f && q[0].c == last->v[0].c && fabsf(q[0].z - last->v[0].z) < 1e-5f &&
+                        !(gi >= 0 && last->g >= 0 && g_gl[gi].set != g_gl[last->g].set);
+            /* a letter the game draws out of order ("Magic": M, g, i, a, c): on the run's line and within its span,
+             * it belongs to the run; the run is put back in order when it is drawn */
+            if (last && g_canvas_pass && !cont && gi >= 0 && last->g >= 0 && family(gi) == family(last->g) &&
+                q[0].c == last->v[0].c && !isnan(bl) && !isnan(last->bl) && fabsf(bl - last->bl) < 1.0f) {
+                float lo = 1e9f, hi = -1e9f, h = q[2].y - q[0].y;
+                for (int i = 0; i < g_nrun; i++) { lo = fminf(lo, g_run[i].v[0].x); hi = fmaxf(hi, g_run[i].v[1].x); }
+                if (q[0].x >= lo - h && q[0].x <= hi + 1.2f * h && (g_gl[gi].set != SET_MACRO || same_mtile(g_run[0].v, q))) {
+                    cont = 1; g_run_sort = 1;                /* up to a letter past its end (in its button, a macro's) */
+                }
+            }
+            if (!g_nrun && gi >= 0 && g_have_cand && fabsf(g_cand[1].x - q[0].x) < 0.05f && fabsf(g_cand[0].z - q[0].z) < 1e-5f) {
+                elem_t *e = &g_run[g_nrun++];               /* the icon just left of this name: part of the name */
+                e->g = -1; e->tex = g_cand_tex; e->aref = g_cand_aref; memcpy(e->v, g_cand, sizeof e->v);
+                g_have_cand = 0; g_cand_tex = NULL;
+                cont = 1;
+            }
+            if (g_have_cand) emit_cand(self);
+            if (g_textf && (g_cap || !g_textf_cap) && gi < 0 && !cont) {              /* drawn as the game's: nobody would see it in a run */
+                int r[4]; rect_of(q, r);
+                fprintf(g_textf, "f%-4u %-6s x %7.1f y %7.1f  not recognised: %s rectangle %d,%d %dx%d (drawn as the game's)\n", g_frame,
+                        g_canvas_pass ? "menu" : "screen", q[0].x, q[0].y, titles ? "title-sheet" : "font-sheet", r[0], r[1], r[2], r[3]);
+            }
+            if (gi >= 0 || cont) {
+                if ((!cont || g_nrun == MAXRUN) && g_nrun) {
+                    const elem_t *l = &g_run[g_nrun - 1];
+                    WHY("the next glyph (%s %d) at x %.1f y %.1f baseline %.1f is not next to the last (x %.1f..%.1f, baseline %.1f)",
+                             gi >= 0 ? "cp" : "cell", gi >= 0 ? g_gl[gi].cp : -1, q[0].x, q[0].y, bl, l->v[0].x, l->v[1].x, l->bl);
+                    g_why = g_nrun == MAXRUN ? "a full run" : g_whybuf;
+                    sync(self);                     /* under the run's own states (a space may have come with others) */
+                }
+                if (gi >= 0 || g_nrun) {
+                    if (g_nrun == 1 && dir) g_run_dir = dir;     /* the second glyph tells which way the text goes */
+                    elem_t *e = &g_run[g_nrun++];
+                    e->g = gi; e->tex = NULL; e->bl = bl;
+                    /* (no art: a window title's letter, drawn from its own sheet if drawn as the game's) */
+                    if (!g_hdart && titles && g_tex0) { e->tex = g_tex0; IDirect3DBaseTexture8_AddRef(e->tex); e->aref = rs(self, D3DRS_ALPHAREF); }
+                    memcpy(e->v, q, sizeof e->v);
+                    return D3D_OK;
+                }
+            }
+        } else if (is_quad(q) && !g_canvas_pass && g_tex0 && !(g_font && g_tex0 == g_font) && (q[1].x - q[0].x) * 4 < g_bb_w) {
+            /* a quad of another texture, perhaps the icon in front of a name: held until the next draw tells */
+            FLUSH(self);
+            memcpy(g_cand, q, sizeof g_cand);
+            g_cand_tex = g_tex0; IDirect3DBaseTexture8_AddRef(g_cand_tex);
+            g_cand_aref = rs(self, D3DRS_ALPHAREF);
+            g_have_cand = 1;
+            return D3D_OK;
+        }
+    }
+game:
+    FLUSH(self);
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        if (net_area(q) && at_network_top(canvas(), q[0].y) && q[1].x - q[0].x > 60 && q[2].y - q[0].y > 20 && (!g_nbox_cur[2] || q[0].y < g_nbox_cur[1])) {
+            g_nbox_cur[0] = q[0].x; g_nbox_cur[1] = q[0].y; g_nbox_cur[2] = q[1].x; g_nbox_cur[3] = q[2].y;
+            g_nbox_a = q[0].c >> 24;
+        }
+        /* (the Help line and the bottom line learn the game's places, and lay themselves out) */
+        const vtx_t *lq = g_big_q ? g_big_q : q;
+        if (g_help_scroll && help_letter(self, lq)) return D3D_OK;   /* (the network window shown or hidden) */
+        if (g_help_scroll && bar_letter(self, lq)) return D3D_OK;    /* (the title screens' bottom line) */
+        if (!g_net_window) {
+            if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
+            vtx_t w[4]; memcpy(w, q, sizeof w);
+            if (help_widen(w, 4)) {
+                /* (a corner the game fades, its vertex alpha differing across it: the corners' faded copy, without
+                 * the upright edges, as in the draws below) */
+                IDirect3DBaseTexture8 *fd = NULL;
+                if (g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].faded && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd)
+                    for (int i = 1; i < 4 && !fd; i++) if ((w[i].c >> 24) != (w[0].c >> 24)) fd = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
+                struct saved s2 = before_draw(self);
+                if (fd) ORIG(SetTex_t, V_SETTEX)(self, 0, fd);
+                HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride);
+                if (fd) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+                after_draw(self, s2);
+                return hr2;
+            }
+        }
+    }
+    /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
+     * moves). With the HD sheet bound, the head is drawn as hdui's whole glass arrow (rod and head, from the sheet's
+     * unused bottom rows) over both pieces' place and the shaft not at all; while the game's shaft moves, a soft light
+     * slides along the rod toward the head */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&
+        IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && is_quad((const vtx_t *)data) && net_area(data)) {
+        const vtx_t *q = data;
+        D3DSURFACE_DESC td;
+        float tw = fabsf(q[1].u - q[0].u) * 32, th = fabsf(q[2].v - q[0].v) * 32;
+        int left = q[1].u < q[0].u;                     /* (the lower arrow, pointing left: its picture mirrored) */
+        int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
+        if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_arrow_piece(q) &&
+            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
+            /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
+             * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
+             * at the game's speed and stops when the game's does */
+            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2];
+            DWORD now = (DWORD)now_ms();                 /* (to the millisecond: GetTickCount steps in 16 ms) */
+            if (shaft) {
+                float v = fminf(q[0].v, q[2].v) * 32;
+                if (fabsf(v - last_v[left]) > 0.1f) {
+                    float dt = (float)(now - moved[left]);
+                    if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
+                    last_v[left] = v; moved[left] = now;
+                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: grooves at 6.5, 0.5, 2.5, 4.5 */
+                    static const float gc[4] = { 6.5f, 0.5f, 2.5f, 4.5f };
+                    groove[left] = gc[k];
+                }
+                return D3D_OK;
+            }
+            float fa = net_alpha();
+            if (!net_shown() || !g_net_arrows || fa <= 0) return D3D_OK;
+            float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
+            float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
+            vtx_t c[8];
+            float u0 = 1.0f / 32, u1 = 14.1f / 32;
+            for (int i = 0; i < 4; i++) {
+                c[i] = q[i];
+                c[i].x = i & 1 ? X1 : X0; c[i].y = i & 2 ? Y1 : Y0;
+                c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
+            }
+            int n = 4;
+            float since = (float)(now - moved[left]);
+            if (since < step_ms[left] * 2.5f + 50) {
+                float ph = fmodf(groove[left] + 2.0f * fminf(since / step_ms[left], 1.0f), 8.0f) / 8.0f;
+                float f = 0.04f + ph * 0.5f;                     /* along the rod, from its end to the head's notch */
+                float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
+                DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
+                DWORD r = (q[0].c >> 16) & 255, gg = (q[0].c >> 8) & 255, bl = q[0].c & 255;   /* paler than the arrow: a glint */
+                DWORD pale = (r + (255 - r) * 6 / 10) << 16 | (gg + (255 - gg) * 6 / 10) << 8 | (bl + (255 - bl) * 6 / 10);
+                for (int i = 0; i < 4; i++) {
+                    c[4 + i] = q[i];
+                    c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
+                    c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
+                    c[4 + i].c = pale | a << 24;
+                }
+                n = 8;
+            }
+            if (!net_shown() || net_moving()) {
+                float ax, ay, wx, wy;
+                net_seen(X0, X1, Y0, Y1);
+                if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
+                for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
+            }
+            if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
+            HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
+            return hr;
+        }
+    }
+    /* The map's markers: the game turns the player's marker to where they face, its ball (the stem) with it. A ball
+     * (the markers sheet's top row, the red one under it, the small red dot) is drawn upright, as big and where the
+     * game's is, so its light is always from the upper left; the point still turns. */
+    if (pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_repl[g_bound_repl].bars == 4) {
+        const vtx_t *q = data;
+        float u0 = 64, u1 = 0, v0 = 64, v1 = 0;
+        for (int i = 0; i < 4; i++) {
+            u0 = fminf(u0, q[i].u * 64); u1 = fmaxf(u1, q[i].u * 64); v0 = fminf(v0, q[i].v * 64); v1 = fmaxf(v1, q[i].v * 64);
+        }
+        int ball = (v1 <= 16.01f) || (u0 >= 31.99f && v0 >= 15.99f && v1 <= 32.01f);
+        if (ball && !is_quad(q)) {
+            float cx = 0, cy = 0;
+            for (int i = 0; i < 4; i++) { cx += q[i].x / 4; cy += q[i].y / 4; }
+            float hw = hypotf(q[1].x - q[0].x, q[1].y - q[0].y) / 2, hh = hypotf(q[2].x - q[0].x, q[2].y - q[0].y) / 2;
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) {   /* (each corner where its texel corner is: left for the least u, top for the least v;
+                                             * its texels a quarter texel in, or the next picture's edge shows along it) */
+                int r = q[i].u * 64 > (u0 + u1) / 2, b = q[i].v * 64 > (v0 + v1) / 2;
+                c[i].x = cx + (r ? hw : -hw); c[i].y = cy + (b ? hh : -hh);
+                c[i].u = (r ? u1 - 0.25f : u0 + 0.25f) / 64; c[i].v = (b ? v1 - 0.25f : v0 + 0.25f) / 64;
+            }
+            return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        }
+    }
+    /* The Target window's side wedges: the parts sheet's shaded flag (texels 40-60, 50-61) drawn about 10 wide and 44
+     * tall (56 with the distance row): the sheet's other picture, made for that shape (ui\wedge.py), in its place. The
+     * flag drawn at its own shape is the sheet's */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        !g_repl[g_bound_repl].bars && g_repl[g_bound_repl].extra && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+        if (fabsf(u0 - 40) < 0.01f && fabsf(u1 - 60) < 0.01f && fabsf(v0 - 50) < 0.01f && fabsf(v1 - 61) < 0.01f &&
+            fabsf(q[2].y - q[0].y) > 3 * fabsf(q[1].x - q[0].x)) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) {            /* (the wedge is the picture's middle: U0-U1, V0-V1 in ui\wedge.py) */
+                c[i].u = (c[i].u * 64 - 40) / 20 * 0.75f + 0.125f;
+                c[i].v = (c[i].v * 64 - 50) / 11 * 0.875f + 0.0625f;
+            }
+            return draw_track(self, pt, count, c, stride);
+        }
+    }
+    /* The scroll bar (the scroll sheet): its ball and the thumb's ends HD; its track (texels 56-64, all its length) and
+     * the thumb the game draws from it (58-64), the game's glass smoothed (the sheet's other picture) */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        /* its track and the thumb drawn from it: the game's glass, smoothed (as the bars') */
+        if (fabsf(u1 - 64) < 0.01f && (fabsf(u0 - 56) < 0.01f || fabsf(u0 - 58) < 0.01f))
+            return draw_track(self, pt, count, data, stride);
+    }
+    /* The bars' value fill: the game draws it shorter than its track (the dim full-height piece the caps end), and
+     * not always in the same place against it: a texel inside it top and bottom in the party list, flush with its top
+     * and a pixel left of it in battle, a pixel right of it on the party's MP bar. In HD the fill is a cylinder lit as
+     * the caps are, drawn on its track from its left end (its length the game's), a texel inside the track top and
+     * bottom, in the game's glass tube (its track, the game's rows smoothed along it).
+     * The track is drawn after the fill, so it is last frame's (bars do not move between frames); a fill with no
+     * track near it is drawn as the game draws it. */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].bars == 1 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
+        float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
+        /* the caps: the game draws the big ones with blending off (their soft edge drawn hard) and the MP bar's added
+         * onto what is behind (washed out, pale); drawn blended as the rest of the menus are, both are solid gold
+         * with a smooth edge */
+        int cap = (fabsf(v0 - 8) < 0.01f && fabsf(v1 - 16) < 0.01f && u1 <= 8.01f) ||
+                  (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && (u1 <= 12.01f || u0 >= 59.99f));
+        if (cap && fabsf(v0 - 8) < 0.01f && u0 >= 3.99f) {   /* (a right cap: where it starts, for the track after it) */
+            g_rcaps[g_nrcap & 15][0] = fminf(q[0].x, q[1].x); g_rcaps[g_nrcap & 15][1] = q[0].y; g_rcap_frame[g_nrcap & 15] = g_frame; g_nrcap++;
+        }
+        if (cap) {
+            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_own--;
+            struct saved s2 = before_draw(self);
+            HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+            after_draw(self, s2);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+            g_own--;
+            return hr2;
+        }
+        /* the character list's selected bar: its coloured highlight drawn from the track's rows, a pixel up and left
+         * of the grey track drawn before it (the bar seemed to jump up when chosen): drawn on the track */
+        if (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) {
+            float x0 = fminf(q[0].x, q[1].x), y0 = q[0].y, w = fabsf(q[1].x - q[0].x), h = q[2].y - q[0].y;
+            if ((q[0].c & 0xffffff) == 0x808080 && (q[0].c >> 24) < 0x60) {
+                float *b = g_bbase[g_nbbase & 15]; b[0] = x0; b[1] = y0; b[2] = w; b[3] = h; g_bbase_frame[g_nbbase & 15] = g_frame; g_nbbase++;
+            } else if ((q[0].c & 0xffffff) != 0x808080) {
+                for (int i = 0; i < 16; i++) {
+                    const float *b = g_bbase[i];
+                    if (g_bbase_frame[i] != g_frame || fabsf(b[0] - (x0 + 1)) > 0.01f || fabsf(b[1] - (y0 + 1)) > 0.01f ||
+                        fabsf(b[2] - w) > 0.01f || fabsf(b[3] - h) > 0.01f) continue;
+                    static vtx_t c[4]; memcpy(c, q, sizeof c);
+                    for (int j = 0; j < 4; j++) { c[j].x += 1; c[j].y += 1; }
+                    data = c; q = c;
+                    g_hl[0] = b[0]; g_hl[1] = b[1]; g_hl[2] = b[0] + b[2]; g_hl[3] = b[1] + b[3]; g_hl_frame = g_frame;
+                    break;
+                }
+            }
+        }
+        /* the character list's bars: their track is added again after the caps, a pixel into the right one (a bright
+         * sliver down the ball's left edge): ended where that cap begins */
+        if (fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f && (q[0].c >> 24) < 0x60) {
+            float x1 = fmaxf(q[0].x, q[1].x);
+            for (int i = 0; i < 16; i++) {
+                if (g_rcap_frame[i] != g_frame || fabsf(g_rcaps[i][1] - q[0].y) > 0.5f) continue;
+                float cx = g_rcaps[i][0];
+                if (x1 > cx + 0.01f && x1 - cx <= 1.5f) {
+                    static vtx_t c[4]; memcpy(c, q, sizeof c);
+                    float x0 = fminf(q[0].x, q[1].x);
+                    for (int j = 0; j < 4; j++) if (c[j].x > cx) { c[j].u = c[j].u + (q[j ^ 1].u - c[j].u) * (c[j].x - cx) / (x1 - x0); c[j].x = cx; }
+                    data = c; q = c;
+                    break;
+                }
+            }
+        }
+        /* a track: the whole height of the fill (rows 0-8) or of the MP bar (9-15, its middle), remembered */
+        /* (only the dim track, drawn at about 0x31: a selected slider has a highlight from the same rows over it, a
+         * pixel up and left, and the fill taken to that one now and the track the next shimmered) */
+        DWORD qa = q[0].c >> 24;
+        int track = qa >= 0x10 && qa < 0x60 &&
+                    ((fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f));
+        if (track) {
+            bar_track_t *k = &g_tracks[g_ntrack++ & (NTRACK - 1)];
+            k->x0 = q[0].x; k->y0 = q[0].y; k->x1 = q[1].x; k->y1 = q[2].y; k->frame = g_frame; k->mp = v0 > 4;
+        }
+        /* the track's rows (the bars' glass tube, a selected slider's highlight over it, the character list's bars at
+         * twice their height, the party's MP bar's middle): the game's glass, each row the game's all along the bar
+         * (its texture's colour blotches, a haze and wavy edges at this size, smoothed away), from the sheet's other
+         * picture (an HD tube, its walls stretched across the character list's bars as bands, was not the game's look) */
+        if ((fabsf(v0) < 0.01f && fabsf(v1 - 8) < 0.01f) || (fabsf(v0 - 9) < 0.01f && fabsf(v1 - 15) < 0.01f && u0 >= 11.99f && u1 <= 60.01f))
+            return draw_track(self, pt, count, data, stride);
+        if (main || mp) {
+            const bar_track_t *best = NULL; float bd = 1e9f;   /* (the nearest: the same every frame) */
+            for (int i = 0; i < NTRACK; i++) {
+                const bar_track_t *k = &g_tracks[i];
+                if (k->frame + 1 < g_frame || k->frame > g_frame || k->mp != mp) continue;
+                if (fabsf(k->x0 - q[0].x) <= 1.5f && q[0].y >= k->y0 - 0.5f && q[2].y <= k->y1 + 0.5f && q[1].x <= k->x1 + 1.5f) {
+                    float dd = fabsf(k->x0 - q[0].x) + fabsf((k->y0 + k->y1) - (q[0].y + q[2].y)) * 0.5f;
+                    if (dd < bd) { bd = dd; best = k; }
+                }
+            }
+            if (best) {
+                vtx_t c[4]; memcpy(c, q, sizeof c);
+                float len = q[1].x - q[0].x;
+                /* (a texel inside the track top and bottom, its rows the game's, so the track's glass wall shows round
+                 * it as the game's does: the main bars' track is 8 texels, the party's MP bar's 6) */
+                float in = (best->y1 - best->y0) / (main ? 8 : 6);
+                for (int i = 0; i < 4; i++) {
+                    int top = i < 2, right = i & 1;
+                    c[i].x = right ? best->x0 + fminf(len, best->x1 - best->x0) : best->x0;
+                    c[i].y = top ? best->y0 + in : best->y1 - in;
+                    c[i].v = (top ? v0 : v1) / 64;
+                }
+                struct saved s2 = before_draw(self);
+                HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+                after_draw(self, s2);
+                return hr2;
+            }
+        }
+    }
+    if (g_canvas_pass && (!net_shown() || net_moving() || g_net_fade) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
+        !g_swapped && g_tex0 && IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE) {
+        const vtx_t *q = data;
+        D3DSURFACE_DESC td;
+        float ax, ay, wx, wy;
+        if (is_quad(q) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_area(q) &&
+            (net_inside(q[0].x, q[0].y, q[1].x, q[2].y, 5.5f) || net_arrow_piece(q)) &&
+            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width <= 64 && td.Height <= 64) {
+            if (!net_shown() || !g_net_arrows || net_alpha() <= 0) return D3D_OK;
+            net_seen(q[0].x, q[1].x, q[0].y, q[2].y);    /* shown: part of what is centred */
+            if (!net_moving() || !net_place(&ax, &ay, &wx, &wy)) { ax = wx = q[0].x; ay = wy = q[0].y; }   /* (at their own size: where the game put them) */
+            vtx_t c[4];
+            for (int i = 0; i < 4; i++) { c[i] = q[i]; c[i].x = wx + (q[i].x - ax) * g_net_size; c[i].y = wy + (q[i].y - ay) * g_net_size; }
+            return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+        }
+    }
+    struct saved s = before_draw(self);
+    uint8_t copy[64 * 32];
+    UINT nv = nverts(pt, count);
+    fvf = 0;
+    if (s.active && g_on_top == 1 && !g_canvas_pass && nv && nv <= 64 && stride >= 16 && stride <= 32 &&
+        SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW) {
+        memcpy(copy, data, nv * stride);
+        if (nudge(self, copy, nv, stride)) { data = copy; g_stats_nudged++; }
+    }
+    /* smoothed art whose texture coordinates stay inside the texture (pieces of a button, joined end to end) is
+     * clamped: wrapped, the smoothing at its edge would take in the far side's transparent texels (a dark seam) */
+    DWORD au = 0, av = 0; int clamp = 0;
+    if (s.repl && stride == sizeof(vtx_t) && nv && nv <= 64 && SUCCEEDED(IDirect3DDevice8_GetVertexShader(self, &fvf)) && fvf == (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1)) {
+        const vtx_t *q = data; clamp = 1;
+        for (UINT i = 0; i < nv && clamp; i++) if (q[i].u < -0.001f || q[i].u > 1.001f || q[i].v < -0.001f || q[i].v > 1.001f) clamp = 0;
+        if (clamp) {
+            au = tss(self, D3DTSS_ADDRESSU); av = tss(self, D3DTSS_ADDRESSV);
+            g_own++;
+            IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+            IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+            g_own--;
+        }
+    }
+    /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
+     * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
+     * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
+     * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
+    if (s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && ((const vtx_t *)data)[0].v < 0.01f) note_tab(data);
+    /* a tab is drawn unblended, all of it that is not clear whole (alpha over 0): its picture's soft edge came out as dark
+     * steps. Blended, its inside (opaque) the same and its edge smooth. */
+    int tab_blend = s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS;
+    DWORD tb[3] = { 0, 0, 0 };
+    if (tab_blend) {
+        IDirect3DDevice8_GetRenderState(self, D3DRS_ALPHABLENDENABLE, &tb[0]);
+        if (tb[0]) tab_blend = 0;
+        else {
+            IDirect3DDevice8_GetRenderState(self, D3DRS_SRCBLEND, &tb[1]); IDirect3DDevice8_GetRenderState(self, D3DRS_DESTBLEND, &tb[2]);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_own--;
+        }
+    }
+    vtx_t lg[4];
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && title_shape(data, lg)) data = lg;
+    vtx_t sh[4];
+    if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
+        if (((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10 && (c >> 24) >= 0x40) {
+            float d = 2.0f * (q[2].y - q[0].y) / 16.0f;
+            note_pill(q[0].x - d, q[0].y - d, q[1].x - d, q[2].y - d);
+        }
+    }
+    if (clamp && g_pill_under && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        DWORD c = q[0].c;
+        if (((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10 && (c >> 24) >= 0x40) {
+            memcpy(sh, q, sizeof sh);
+            float dy = 2.0f * (q[2].y - q[0].y) / 16.0f;     /* 2 canvas pixels for a 16-pixel-tall piece */
+            sh[0].y -= dy; sh[1].y -= dy;
+            if (q[0].u > 0.001f) { sh[0].x -= dy; sh[2].x -= dy; }
+            data = sh;
+        }
+    }
+    /* a replacement with a faded copy, drawn with vertex colours whose alpha differs across the quad: the copy */
+    IDirect3DBaseTexture8 *faded = NULL;
+    if (s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].faded && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd &&
+        stride == sizeof(vtx_t) && nv >= 3 && nv <= 64) {
+        const vtx_t *q = data;
+        for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
+        if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
+    }
+    HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    if (tab_blend) {
+        g_own++;
+        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, tb[0]);
+        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, tb[1]); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, tb[2]);
+        g_own--;
+    }
+    if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    if (clamp) {
+        g_own++;
+        IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, au);
+        IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSV, av);
+        g_own--;
+    }
+    after_draw(self, s);
+    return hr;
+}
+static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIdx, UINT numV, UINT count, const void *idx, D3DFORMAT ifmt, const void *data, UINT stride) {
+    if (!g_active || g_soft) return ORIG(DIPUP_t, V_DIPUP)(self, pt, minIdx, numV, count, idx, ifmt, data, stride);
+    cap("D\n");
+    FLUSH(self);
+    log_draw(self, "DIPUP", pt, count, data ? (const uint8_t *)data + (size_t)minIdx * stride : NULL, stride, minIdx, numV);
+    struct saved s = before_draw(self);
+    HRESULT hr = ORIG(DIPUP_t, V_DIPUP)(self, pt, minIdx, numV, count, idx, ifmt, data, stride);
+    after_draw(self, s);
+    return hr;
+}
+
+static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) {
+    if (!g_active || g_soft) return ORIG(Scene_t, V_ENDSCENE)(self);
+    cap("E\n"); FLUSH(self); defer_draw(self); return ORIG(Scene_t, V_ENDSCENE)(self);
+}
+static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
+    if (!g_active || g_soft) return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
+    cap("C %lu %lu %08lx %g %lu\n", (unsigned long)n, (unsigned long)f, (unsigned long)c, z, (unsigned long)st);
+    FLUSH(self); return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
+}
+static HRESULT __stdcall hk_SetTransform(IDirect3DDevice8 *self, D3DTRANSFORMSTATETYPE t, const D3DMATRIX *m) {
+    if (!g_active || g_soft) return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
+    if (g_cap && m) { cap("X %d", (int)t); for (int i = 0; i < 16; i++) cap(" %g", ((const float *)m)[i]); cap("\n"); }
+    FLUSH(self); return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
+}
+static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) {
+    if (!g_active || g_soft) return ORIG(SetVP_t, V_SETVP)(self, vp);
+    if (vp) cap("W %lu %lu %lu %lu %g %g\n", vp->X, vp->Y, vp->Width, vp->Height, vp->MinZ, vp->MaxZ);
+    FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
+/* state changes draw the collected name first, unless they set what is already set */
+static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTATETYPE st, DWORD v) {
+    if (!g_active || g_soft) return ORIG(SetRS_t, V_SETRS)(self, st, v);
+    cap("R %d %lu\n", (int)st, (unsigned long)v);
+    /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
+    int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
+    if (!keep && HELD() && !g_in_flush) {
+        DWORD cur = rs(self, st);
+        if (cur != v && !(g_nrun && pend_note('R', st, 0, cur, v))) {
+            WHY("render state %d: %lu -> %lu", (int)st, (unsigned long)cur, (unsigned long)v);
+            g_why = g_whybuf; sync(self);
+        }
+    }
+    return ORIG(SetRS_t, V_SETRS)(self, st, v);
+}
+static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD stage, D3DTEXTURESTAGESTATETYPE t, DWORD v) {
+    if (!g_active || g_soft) return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
+    cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
+    if (HELD() && !g_in_flush) {
+        DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
+        if (cur != v && !(g_nrun && stage == 0 && pend_note('S', stage, t, cur, v))) {
+            WHY("stage %lu state %d: %lu -> %lu", (unsigned long)stage, (int)t, (unsigned long)cur, (unsigned long)v); g_why = g_whybuf; sync(self);
+        }
+    }
+    return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
+}
+typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
+static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) {
+    if (!g_active || g_soft) return ORIG(SetPS_t, V_SETPS)(self, h);
+    cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h);
+}
+static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
+    if (!g_active || g_soft) return ORIG(SetVS_t, V_SETVS)(self, h);
+    cap("V %lu\n", (unsigned long)h);
+    if (HELD() && !g_in_flush) {
+        DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);
+        if (cur != h && !(g_nrun && pend_note('V', 0, 0, cur, h))) {
+            WHY("vertex format %#lx -> %#lx", (unsigned long)cur, (unsigned long)h); g_why = g_whybuf; sync(self);
+        }
+    }
+    return ORIG(SetVS_t, V_SETVS)(self, h);
+}

@@ -341,6 +341,25 @@ function core.apply_prompt(lib)
     end
 end
 
+-- The UI scale chosen on each screen size (uiscale.cfg, one line a screen: its size = the menus'): "2560x1440=1113x626". xihdui's
+-- is the one place a scale is kept; Ashita's boot file holds the one the game starts with, and whatever writes boot files (a
+-- profile that switches screens) takes it from here. Lines that are not one are left out.
+function core.scales_parse(text)
+    local t = {};
+    for w, h, mw, mh in (text or ''):gmatch('(%d+)x(%d+)%s*=%s*(%d+)x(%d+)') do
+        w, h, mw, mh = tonumber(w), tonumber(h), tonumber(mw), tonumber(mh);
+        if (mw >= 512 and mh >= 288 and mw <= w and mh <= h) then t[('%dx%d'):format(w, h)] = ('%dx%d'):format(mw, mh); end
+    end
+    return t;
+end
+function core.scales_text(t)
+    local ks, out = {}, {};
+    for k in pairs(t) do ks[#ks + 1] = k; end
+    table.sort(ks, function (a, b) return tonumber(a:match('%d+')) < tonumber(b:match('%d+')) or (a:match('%d+') == b:match('%d+') and a < b); end);
+    for _, k in ipairs(ks) do out[#out + 1] = k .. '=' .. t[k] .. '\r\n'; end
+    return table.concat(out);
+end
+
 function core.apply_all(lib)
     for _, s in ipairs(core.settings) do s.apply(lib, core.values[s.key]); end
 end
