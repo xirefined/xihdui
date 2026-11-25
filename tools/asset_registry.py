@@ -99,6 +99,9 @@ PIECES = [
     P('question', "The new adventurer's question mark (a nameplate icon)", 'A', 'drawn',
       "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
       [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
+    P('exclaim', 'The green "!" and red "-" of the OK, Take, Cancel and Drop buttons', 'A', 'drawn',
+      "Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code", 'font (a picture of it)', 'ui\art\exclaim.png',
+      [('bars', (1, 18, 9, 30), 'art')]),
     P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign and the question mark)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
@@ -235,6 +238,7 @@ ART = [
          'MIT (xihdui\'s own; the letters\' shapes after Square Enix\'s)', ['badges']),
     ART_('ui/art/token.png', 'made by ui\\securetoken.py from two product pictures on Square Enix\'s support site', 'Square Enix\'s', ['token']),
     ART_('ui/art/playonline.png', 'a larger copy of Square Enix\'s PlayOnline logo, its trademark sign left out', 'Square Enix\'s', ['playonline']),
+    ART_('ui/art/exclaim.png', "made by ui\exclaim.py from Times New Roman Bold's exclamation mark", "MIT (xihdui's own; the letter's shape is Monotype's)", ['exclaim']),
     ART_('ui/art/question_*', "made by ui\\question_mark.py from Times New Roman's question mark; the flat one is used without the lit one", "MIT (xihdui's own; the letter's shape is Monotype's)", ['question']),
     ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
@@ -255,7 +259,7 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
 SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
         2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
-            'compassdot', 'macrotile', 'resthud', 'tabtri']}
+            'compassdot', 'macrotile', 'resthud', 'tabtri', 'exclaim']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
            'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',

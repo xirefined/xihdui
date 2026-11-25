@@ -1,0 +1,2 @@
+- A square button's label (OK, Cancel, Take, Drop...) fits inside its button, all of them at one size: "Cancel" ran out of its own.
+- The green "!" and the red "-" on those buttons in HD, their shapes the game's.

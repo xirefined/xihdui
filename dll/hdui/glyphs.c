@@ -100,6 +100,9 @@ static int run_says(int n, const char *s) {
     return !*s;
 }
 static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
+static float g_sqb[16][3]; static unsigned g_nsqb;      /* the square buttons (OK, Cancel, Take...): left, top, the frame */
+static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
+#define SQ_PAD 2.5f
 #define USE_BLUE 0x407090
 #define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64

@@ -466,6 +466,7 @@ def run(a):
             if hasref(n): pairs += [ref(n), U(n)]
         for n in ('corner', 'hcorner'):                                  # the corners' copies for the game's faded draws
             if hasref(n): mk([U(n + '_faded')], uip('window1'), w('ui'), 'faded:' + ref(n), ins=[ref(n)]); pairs += ['faded:' + ref(n), U(n + '_faded')]
+    exclaim = glob.glob(os.path.join(here, '..', 'ui', 'art', 'exclaim.png'))
     for kind, n in (('icons', 'icons256'), ('parts', 'parts'), ('netarrow', 'netarrow'), ('bars', 'bars'), ('compassring', 'compassring'),
                     ('compassdot', 'compassdot'), ('scroll', 'scroll'), ('markers', 'markers'), ('maparrow', 'maparrow'),
                     ('bracket', 'at_open'), ('bracket', 'at_close'), ('markblue', 'markblue'), ('itemslot', 'itemslot'), ('slant', 'slant')):    # HUD pieces (ui\hud.py)
@@ -474,7 +475,7 @@ def run(a):
         # bracket's never is; waiting on the project author's decision, 2026-10-28)
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
-        if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else [uip('net_arrow')] if kind == 'netarrow' else []); pairs += [mark + ref(n), U(n)]
+        if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else [uip('net_arrow')] if kind == 'netarrow' else exclaim if kind == 'bars' else []); pairs += [mark + ref(n), U(n)]
     # the item badges (itemgenr: Aug, Rare, Ex, Tmp; itm2genr: Alt, Rare, Ex, Tmp): rendered balls with the game's
     # letters drawn again printed on them (ui\art\badges), in each badge's colours; no font
     passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))
@@ -538,7 +539,7 @@ def run(a):
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); pairs += ['extra:' + ref('parts'), U('wedge')]
     # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui
     # draws the track from (the fill and the rest from the first)
-    if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track'), ins=[ref('gilitem')] if hasref('gilitem') else []); pairs += ['extra:' + ref('bars'), U('bars_track')]
+    if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track'), ins=([ref('gilitem')] if hasref('gilitem') else []) + exclaim); pairs += ['extra:' + ref('bars'), U('bars_track')]
     if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); pairs += ['extra:' + ref('scroll'), U('scroll_track')]
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
         for n, style in (('cursor', 'crystal'), ('cursor_faithful', 'faithful')):              # (half a minute each: its own script's changes only)

@@ -475,6 +475,14 @@ def bars(p, sh):
     sh.put(minibar(hue, ramp, S, a[9:15, 9:63]), 9, 9)   # (its ends the metal ball, as the caps)
     sh.clear(12, 9, 60, 15)                             # (its middle, where its fill is drawn: as the bars')
     sh.put(tube(hue, S, 48, 6, 1), 12, 9)
+    # the green "!" of the OK and Take buttons (ui\exclaim.py), flat, in the game's green
+    f = os.path.join(here, 'art', 'exclaim.png')
+    if os.path.exists(f):
+        c = np.asarray(Image.open(f).convert('L').resize((9 * S, 14 * S), Image.LANCZOS), np.float32) / 255
+        g = np.median(a[18:29, 3:6, :3][a[18:29, 3:6, 1] > 0.7], 0)
+        sh.clear(0, 17, 9, 31)
+        # (as the game's: added onto what is behind, so black round it is nothing; opaque a texel round it, as there)
+        sh.put(np.dstack([g * c[..., None], np.clip(grow(c, 0.9, S), 0, 1)]), 0, 17)
     # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
     # pieces: a left end from 9, the middle stretched from 10-18, a right end to 19): a smooth red line two texels
     # tall with a soft glow, the game's red, fading in at its left end and out at its right; the compression's specks
@@ -544,6 +552,14 @@ def bars_track(p, sh, neutral=False):
     9-14, columns 12-59), each row the game's, the same all along"""
     done = bars(p, sh)
     S = sh.S; a = p.astype(np.float32) / 255
+    # the red "-" of the Cancel and Drop buttons (texels 9-19, rows 22-25; the underline in the other picture): a bar, its ends at
+    # the "!"'s slant, the game's red, flat
+    X, Y = grid(S, 8, 21, 12, 5)
+    red = a[23:25, 10:18, :3].reshape(-1, 3).max(0)
+    X = X - (25.0 - Y) * 0.141
+    d = np.minimum(np.minimum(X - 9.62, 17.87 - X), np.minimum(Y - 22.75, 25.0 - Y))
+    sh.clear(8, 21, 20, 26)
+    sh.put(np.dstack([np.broadcast_to(red, X.shape + (3,)), np.clip(d * S + 0.5, 0, 1)]), 8, 21)
     prof = track_profile(a[0:8].mean(1), S, neutral)
     sh.clear(0, 0, 64, 8)
     sh.put(np.repeat(prof[:, None, :], 64 * S, 1), 0, 0)

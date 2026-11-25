@@ -686,6 +686,14 @@ game:
         const vtx_t *q = data;
         float v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
         float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64;
+        /* the red "-" of a Cancel or Drop button (whole: an underline is drawn of its pieces): from the sheet's other picture */
+        if (g_repl[g_bound_repl].extra && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && fabsf(u0 - 9) < 0.01f && fabsf(u1 - 19) < 0.01f &&
+            fabsf(v0 - 22) < 0.01f && fabsf(v1 - 25) < 0.01f && fabsf(q[1].x - q[0].x - 10) < 0.1f && fabsf(q[2].y - q[0].y - 3) < 0.1f)
+            return draw_track(self, pt, count, data, stride);
+        /* a square button (its face, 32 by 32): noted, for its label */
+        if (fabsf(u0 - 32) < 0.01f && fabsf(u1 - 64) < 0.01f && fabsf(v0 - 32) < 0.01f && fabsf(v1 - 64) < 0.01f && fabsf(q[1].x - q[0].x - 32) < 0.1f && fabsf(q[2].y - q[0].y - 32) < 0.1f) {
+            float *sb = g_sqb[g_nsqb++ & 15]; sb[0] = q[0].x; sb[1] = q[0].y; sb[2] = (float)g_frame;
+        }
         /* the coin beside "Current Gil" (as last drawn there): the Gil item's icon, in its place on the sheet's other picture, its
          * edge soft (the game draws its coin unblended) */
         if (g_repl[g_bound_repl].extra && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && fabsf(u0 - 32) < 0.01f && fabsf(u1 - 48) < 0.01f &&
