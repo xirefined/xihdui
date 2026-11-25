@@ -337,6 +337,26 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
              * the whole label is narrowed to fit. */
             const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
             float a = G0->ox * k * es[i], b = (G1->is[2] - G1->ox) * k * es[j - 1];
+            /* a square button's label (OK, Cancel, Take...): all of them as small as the longest needs to fit inside its button
+             * ("Cancel" ran out of it), each centred on its button, its capitals' middle where it was */
+            int sq = -1;
+            if (g_canvas_pass && i == 0 && j == n && G0->set != SET_MACRO)
+                for (unsigned b1 = 1; b1 <= 16 && sq < 0; b1++) {   /* (the latest: a button's face is drawn after its shadow, 2 right and down) */
+                    int b2 = (int)((g_nsqb - b1) & 15);
+                    const float *B = g_sqb[b2], my = (g_run[i].v[0].y + g_run[i].v[2].y) * 0.5f;
+                    if (recent((unsigned)B[2]) && B[2] > 0 && gl > B[0] - 3 && gr < B[0] + 36 && my > B[1] && my < B[1] + 34) sq = b2;
+                }
+            if (sq >= 0) {
+                if (g_sqf_frame != g_frame) { g_sqf = g_sqf_frame + 1 == g_frame ? g_sqf_now : 1; g_sqf_now = 1; g_sqf_frame = g_frame; }
+                float nat = rel[j - 1] + a + b, need = nat > 32 - 2 * SQ_PAD ? (32 - 2 * SQ_PAD) / nat : 1;
+                g_sqf_now = fminf(g_sqf_now, need);
+                float f = fminf(need, g_sqf);
+                int hg = cap_glyph(G0->set);
+                if (hg >= 0) base -= (1 - f) * (g_gl[hg].oy - g_gl[hg].is[3] * 0.5f) * k * ey[i];
+                for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; ey[m] *= f; }
+                a *= f; b *= f;
+                gl = g_sqb[sq][0] + 16 - (rel[j - 1] + a + b) * 0.5f; gr = gl + rel[j - 1] + a + b;
+            }
             if (g_relabel_fit > 0) {                     /* a reworded label: smaller (as much both ways) if it would not fit */
                 float nat = rel[j - 1] + a + b;
                 if (gl + nat > g_relabel_fit && nat > 0) {

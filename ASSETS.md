@@ -264,9 +264,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 27, B 30, C 10, D 0, F 0.
+Pieces by tier: S 0, A 28, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.32.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.33.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -285,6 +285,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
+| A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | uirt\exclaim.png | 76 | **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
@@ -342,7 +343,11 @@ A piece with no score says how it is judged instead. "code": made by xihdui's co
 
 ### Under the pass mark
 
-None waiting for a decision.
+Each waits for the project author's decision (rework, or keep as is), recorded in `tools\asset_registry.py`.
+
+| Piece | Check | Match | Detail | On purpose |
+|---|---|---|---|---|
+| The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | bars@1,18,9,30 | 75.8 | shape 85.9%, alpha 36.6, colour 4.0 |  |
 
 <!-- end of tier table -->
 

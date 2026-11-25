@@ -247,7 +247,13 @@ static const vtx_t *sel_box(const vtx_t *q) {
     if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
         td.Width != 64 || td.Height != 64) return q;
     memcpy(moved, q, sizeof moved);
-    for (int i = 0; i < 4; i++) { moved[i].x -= 1; moved[i].y -= 1; }
+    float by = -1;
+    /* (round a square button, OK, Cancel...: the game's a pixel up and left of round its face, which it draws a pixel down and right) */
+    for (unsigned b = 0; b < 16 && by < 0; b++) {
+        const float *B = g_sqb[b]; float x = fminf(q[0].x, q[1].x) - B[0], y = fminf(q[0].y, q[2].y) - B[1];
+        if (B[2] == (float)g_frame && (fabsf(x + 2) < 0.1f || fabsf(x - 15) < 0.1f) && (fabsf(y + 2) < 0.1f || fabsf(y - 15) < 0.1f)) by = 1;
+    }
+    for (int i = 0; i < 4; i++) { moved[i].x += by; moved[i].y += by; }
     return moved;
 }
 
