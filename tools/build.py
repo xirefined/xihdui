@@ -416,7 +416,7 @@ def run(a):
     logoart = os.path.join(here, '..', 'ui', 'art', 'logo.png')         # the title screen's logo
     if hasref('titlwin') and os.path.exists(logoart):
         mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
-        pairs += [ref('titlwin'), U('titlwin')]
+        pairs += ['logo:' + ref('titlwin'), U('titlwin')]
     if hasref('chattab'):                                                # the chat window's tabs
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         pairs += ['keep:tabs:' + ref('chattab'), U('chattab')]

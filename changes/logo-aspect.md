@@ -1,0 +1,1 @@
+- The title screen's logo has its own proportions: the game stretches it a third wider on a wide screen.

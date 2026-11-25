@@ -295,6 +295,8 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_INFO 107                      /* ... the character information's, with no font for it: the game's own letters, read for the Change View hint */
 #define BARS_INFO 5
 #define BARS_TABS 6
+#define TEXT_LOGO 109                      /* ... the title screen's logo */
+#define BARS_LOGO 7
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
@@ -4089,6 +4091,23 @@ game:
             g_own--;
         }
     }
+    /* The logo on the title screen: the game lays that screen out for 4:3 and stretches it across a wide one, the logo a third
+     * wider than its picture (on the character list it is as wide as it should be). Drawn as wide as the picture, about the
+     * same middle (the menu under it is centred on that). */
+    vtx_t lg[4];
+    if (s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_LOGO && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float w = q[1].x - q[0].x, tu = (q[1].u - q[0].u) * g_repl[g_bound_repl].w, tv = (q[2].v - q[0].v) * g_repl[g_bound_repl].h;
+        if (tu > 512 && tv > 256) {                      /* (the logo's own piece, not the sheet's words) */
+            float want = (q[2].y - q[0].y) * tu / tv, cx = (q[0].x + q[1].x) * 0.5f;
+            if (want < w * 0.98f) {
+                memcpy(lg, q, sizeof lg);
+                lg[0].x = lg[2].x = cx - want * 0.5f; lg[1].x = lg[3].x = cx + want * 0.5f;
+                data = lg;
+            }
+        }
+    }
     vtx_t sh[4];
     if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
@@ -4830,7 +4849,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : text == TEXT_LOGO ? BARS_LOGO : 0 };
     }
     fclose(f);
     return g_nrepl;
