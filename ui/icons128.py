@@ -62,8 +62,9 @@ if __name__ == '__main__':
     from question_mark import icon                          # (the new adventurer's question mark: the nameplate's picture)
     q, _ = icon(os.path.join(here, 'art'), 16 * K, p[16:32, 16:32])
     if q is not None: hd[16 * K:32 * K, 16 * K:32 * K] = q
-    o, _ = icon(os.path.join(here, 'art'), 16 * K, p[0:16, 48:64], ('orb_green.png',))   # (the green "!" orb, as the nameplate's)
-    if o is not None: hd[0:16 * K, 48 * K:64 * K] = o
+    for y, n in ((0, 'green'), (48, 'red')):                # (the "!" orbs, as the nameplate's)
+        o, _ = icon(os.path.join(here, 'art'), 16 * K, p[y:y + 16, 48:64], (f'orb_{n}.png',))
+        if o is not None: hd[y * K:(y + 16) * K, 48 * K:64 * K] = o
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

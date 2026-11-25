@@ -1,4 +1,4 @@
-"""The nameplates' "!" in a glass ball (green and red: the nameplate icon sheet's texels 64-96 and 224-256, 64-96, and the green's
+"""The nameplates' "!" in a glass ball (green and red: the nameplate icon sheet's texels 64-96 and 224-256, 64-96, and their
 small cells), drawn anew: a dark glass ball with the game's light (a crescent just inside its edge, up and left, melting into
 a wide grey sheen that ends in a curved line; black from the middle down; the light gathered at its edge low and right), and in
 its middle the menus' own "!" (ui\\exclaim.py's, which is this icon's too, moved and enlarged), a rounded solid lit as the

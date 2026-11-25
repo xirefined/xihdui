@@ -99,7 +99,7 @@ if __name__ == '__main__':
         q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n])
         if q is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = q
     # the "!" orbs (bang_orb.py's pictures): green, red, the green's small cell
-    for y, x, n, o in ((64, 64, 32, 'green'), (64, 224, 32, 'red'), (0, 48, 16, 'green')):
+    for y, x, n, o in ((64, 64, 32, 'green'), (64, 224, 32, 'red'), (0, 48, 16, 'green'), (48, 48, 16, 'red')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (f'orb_{o}.png',))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
