@@ -25,7 +25,7 @@ You need the game with xihdui installed and built, and any paint program.
 2. **See the game's picture.** In `addons\xihdui`, run `try.cmd <piece>` (`try.cmd --list` names them all). It opens the
    game's picture beside xihdui's, with the score.
 3. **Draw yours** as a PNG with transparency, any size (at least eight times the game's; it's resized).
-4. **Try it:** `try.cmd <piece> --with mine.png`. It takes about 15 seconds and changes nothing. Add `--install` to see
+4. **Try it:** `try.cmd <piece> --with mine.png`. It takes about 15 seconds and changes nothing. Add `--install` (and `--watch`: again at each save) to see
    it in game (`/addon reload xihdui`); `build.cmd --force` puts everything back.
 5. **Send it** in the issue: the PNG, your source file if you have one (SVG, PSD, Blender), the name to credit, and a
    licence (CC0 or CC BY 4.0, please). That is enough: someone can add it for you.

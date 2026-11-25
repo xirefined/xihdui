@@ -4,10 +4,11 @@
   try.py barcaps --with mine.png     your own picture in its place, for this try only (nothing is kept)
   try.py barcaps --capture <folder>  also the screen of a capture (/xh capture) with it, before and after
                                      (needs dll\\replay_cap.exe and a DLL: dll\\build.sh)
-  try.py barcaps --install           also put it in the game's addon folder (then /addon reload xihdui)
+  try.py barcaps --install           also put it in the game's addon folder, and reload xihdui if the game is open
+  try.py barcaps --watch             again each time its script or your picture is saved (with --install: there in the game)
 Needs one whole build first (build.cmd, or fonts\\build_all.ps1), for the game's textures. Nothing here changes a recorded
 score or an approved picture. How a piece is made and judged: docs\\ASSET_RULES.md."""
-import argparse, glob, json, os, shutil, subprocess, sys
+import argparse, glob, json, os, shutil, subprocess, sys, time
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -77,10 +78,39 @@ def replay(work, cap, tex, dst):
     if not shots: sys.exit('the replay made no picture')
     return np.asarray(Image.open(shots[-1]).convert('RGB'))
 
+def reload_game(addon):
+    """xihdui reloaded in the open game, by the addon's own remote file; False when nothing read it"""
+    f = os.path.join(addon, 'remote.txt')
+    if not os.path.isdir(addon) or os.path.exists(f): return False
+    with open(f, 'w') as o: print('reload', file=o)
+    for _ in range(12):
+        time.sleep(.25)
+        if not os.path.exists(f): return True
+    try: os.remove(f)                              # (not left for a game started later)
+    except FileNotFoundError: return True
+    return False
+
+def watch(a):
+    """the same try again whenever a script in ui, a picture in ui/art or yours is saved; Ctrl+C ends it"""
+    def now():
+        fs = glob.glob(os.path.join(root, 'ui', '*.py')) + glob.glob(os.path.join(root, 'ui', 'art', '**', '*.*'), recursive=True) + ([a.mine] if a.mine else [])
+        return {f: os.path.getmtime(f) for f in fs if os.path.isfile(f)}
+    cmd = [sys.executable, os.path.abspath(__file__)] + [x for x in sys.argv[1:] if x != '--watch']
+    try:
+        while True:
+            was = now(); t = time.time()
+            subprocess.run(cmd)
+            print(f'  ({time.time() - t:.0f} s; waiting for the next save, Ctrl+C ends)', flush=True)
+            if '--no-open' not in cmd: cmd.append('--no-open')     # (the pictures opened once; the next are written over them)
+            while now() == was: time.sleep(.5)
+            time.sleep(.3)                          # (a save still being written)
+    except KeyboardInterrupt: return 0
+
 def main():
     ap = argparse.ArgumentParser(description='One piece of art made again, scored and shown.')
     ap.add_argument('piece', nargs='?'); ap.add_argument('--list', action='store_true'); ap.add_argument('--with', dest='mine')
     ap.add_argument('--capture'); ap.add_argument('--install', action='store_true'); ap.add_argument('--no-open', action='store_true')
+    ap.add_argument('--watch', action='store_true')
     ap.add_argument('--work'); ap.add_argument('--addon'); ap.add_argument('--game')
     a = ap.parse_args()
     if a.list or not a.piece:
@@ -91,6 +121,7 @@ def main():
         return 0
     dw, da = (a.work, a.addon) if a.work and a.addon else defaults()
     work, addon = os.path.abspath(a.work or dw), os.path.abspath(a.addon or da)
+    if a.watch: return watch(a)
     name, _, nth = a.piece.partition('.')
     p = next((p for p in PIECES if p['id'] == name), None)
     if not p:
@@ -143,7 +174,8 @@ def main():
                 Image.fromarray(np.concatenate([x[bx], gap, y[bx]], 1)).save(f); print('  on the screen, before | now:', f)
                 if not a.no_open and hasattr(os, 'startfile'): os.startfile(f)
         if a.install:
-            shutil.copyfile(tex, os.path.join(addon, 'hdui_textures.bin')); print('  installed: /addon reload xihdui (build.cmd --force puts the project\'s own back)')
+            shutil.copyfile(tex, os.path.join(addon, 'hdui_textures.bin'))
+            print('  installed' + (', and xihdui reloaded in the game' if reload_game(addon) else ': /addon reload xihdui') + " (build.cmd --force puts the project's own back)")
     finally:
         if a.mine:                                  # (a try with your picture leaves the build as it was)
             for f, b in saved: shutil.copy2(b, f)

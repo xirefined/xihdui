@@ -45,7 +45,7 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 | The DLL compiles | `bash dll/build.sh 0.0.0` (needs gcc-mingw-w64-i686) | anyone |
 | Every picture and font recorded | `python -I tools/assetaudit.py art fonts` | anyone |
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | anyone with the game |
-| One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`) | anyone with the game |
+| One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | anyone with the game |
 | Your own captures, old against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | anyone with the game, on Windows |
 | Everything, and the replay gate | `fonts\build_all.ps1 -SkipFits` | the author's PC |
 | A release: everything above, the zip, the test of it, its notes | `python tools/release.py` (`--check` first); it publishes nothing | the author's PC |
@@ -57,7 +57,8 @@ pictures the author approved. Each case also runs on 1440p and 1080p screens, an
 only the free fonts; the words read must be the same in all. A stop is not a failure to get past: look at `fonts/out/regress/report` (approved | new |
 difference). The author decides on one page: start
 `python tools/review.py` for them (before, after, score; Approve and Reject), press nothing on it yourself, and act on what
-`--list` says. `--accept` or `--accept-new` only after the author has looked and said yes. A bug fix adds a case. The captures
+`--list` says. `--accept` or `--accept-new` only after the author has looked and said yes. A bug fix adds a case, made before the fix from the report's
+capture: `python tools/newcase.py <zip|folder|latest> --name <case> --why "..."`. The captures
 and pictures hold game content and people's chat: never commit, upload or describe what people say in them.
 
 ## Art: the rules people care about most

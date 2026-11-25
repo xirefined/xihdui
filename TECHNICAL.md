@@ -166,5 +166,5 @@ or a pattern is there twice.
   region compared with its approved image: more than 0.5% of its pixels changed by more than 24 levels, or a mean
   change over 1.5, stops the build, with approved | new | difference pictures in `fonts\out\regress\report`.
   `python tools/review.py` shows every changed picture and score on one page, to approve or reject;
-  `--accept` records all the new images at once (after they are looked at and approved). A bug fixed is a case added: its
+  `--accept` records all the new images at once (after they are looked at and approved). A bug fixed is a case added (`python tools/newcase.py` makes one from a report's capture): its
   capture, the settings it needs, the region it shows in.
