@@ -1,0 +1,1 @@
+- The menus' small blue round icons (the Friend List's To List, Messages, Online Stat. and nine more) twice as sharp: PlayOnline's own copies, read from your PlayOnline.

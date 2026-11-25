@@ -444,6 +444,10 @@ def run(a):
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
         mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
+    if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
+        try:
+            mk([U('mesicon')], uip('pol_icons'), ref('mesicon'), a.game, U('mesicon')); pairs += [ref('mesicon'), U('mesicon')]
+        except SystemExit: say('  no PlayOnline on this PC: the menus\' small blue icons stay the game\'s')
     if hasref('msgicon'):                                                # the Friend List's online status: flat, drawn anew
         mk([U('msgicon')], uip('flat_icons'), ref('msgicon'), U('msgicon')); pairs += [ref('msgicon'), U('msgicon')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
