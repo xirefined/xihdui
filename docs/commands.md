@@ -63,6 +63,7 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `cursorstyle`: Menu cursor | crystal or faithful | `faithful` (faithful) |
 | `winspeed`: Window animation speed | a number from 0.5 to 4 (times the game's speed; 1 is the game's) | `1` (the game's) |
 | `macronames`: Full macro names | on or off | `off` (as the game cuts them) |
+| `banners`: Rhapsodies and Resurgence banners | on or off | `on` (shown on the title screen, under the game's) |
 | `helpscroll`: Help line scroll | revamped (hdui's own smooth scroll) or classic (the game's) | `revamped` (hdui's own, smooth) |
 
 ### Button hints

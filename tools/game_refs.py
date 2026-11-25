@@ -49,6 +49,9 @@ DAT_REFS = {
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'titlwin':     ('119/50', 'menu    titlwin ', 11608004056313295258),   # the title screen's logo
+    'banners1':    ('119/50', 'menu    ex1us   ', 7754109326632405187),    # the title screen's expansion banners
+    'banners2':    ('119/50', 'menu    ex2us   ', 10053182991778290759),
+    'banners3':    ('119/50', 'menu    ex5us   ', 7803042950943606428),
     'icons128':    ('0/13',   'menu    ustats  ', 10205985846898825367),
     'win1bg':      ('0/14',   'menu    newtex  ', 4422574362156008323),
     'hline':       ('0/14',   'menu    hfr1    ', 15175882176582237779),

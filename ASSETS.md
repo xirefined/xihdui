@@ -68,7 +68,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The marbled glass ball (`builder\ui\art\sphere.png`) | CC BY 3.0 (credited below) |
 | The metal ball (`builder\ui\art\metal_ball.png`, a render of sannas66's model: the bar caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends) | CC BY 4.0 (credited below) |
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
-| The HD security token, the PlayOnline logo and the title screen's logo (`builder\ui\art\token.png`, `playonline.png`, `logo.png`) | Square Enix's (below) |
+| The HD security token, the PlayOnline logo, the title screen's logo and its expansion banners (`builder\ui\art\token.png`, `playonline.png`, `logo.png`, `banners.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, `docs\`, an empty `fonts\` folder for the player's own font files | |
 
@@ -90,9 +90,11 @@ them to the graphics card. A few exist only in the game's memory (the big font's
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
 in `hdui_harvest.txt`), and the next build uses it.
 
-Three pieces are shipped ready-made: the HD security token, made from Square Enix's own
+Four pieces are shipped ready-made: the HD security token, made from Square Enix's own
 product pictures on its support site, and a larger copy of the PlayOnline logo, and the
-FINAL FANTASY XI logo from its site (its background cut out, nothing else changed). All are Square Enix's; xihdui is
+FINAL FANTASY XI logo from its site (its background cut out, nothing else changed), and the title screen's expansion banners
+(each expansion's key art and logo, put together as the game's are; the Rise of the Zilart logo
+is a copy from LaunchBox, probably redrawn by a fan). All are Square Enix's; xihdui is
 free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be
 taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from
 the pictures when they are in `fonts\out\ref`).
@@ -266,9 +268,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 29, B 30, C 10, D 0, F 0.
+Pieces by tier: S 0, A 30, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.39.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.40.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -287,7 +289,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
-| A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | uirt\exclaim.png | 76 | **under the pass mark: for review** |
+| A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | ui\art\exclaim.png | 76 | **under the pass mark: for review** |
 | A | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | drawn | the menus' "!" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to Square Enix's (from your install, not shipped) | font (a picture of it) | ui\art\orb_green.png, ui\art\orb_red.png | 62 | on purpose: clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used; **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
@@ -297,6 +299,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 92 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
+| A | The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence) | provided | each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have |  | ui\art\banners.png | 87 | on purpose: the logos one size, centred, their TM beside them; the three Abyssea ones one picture |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
 | A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |

@@ -428,6 +428,11 @@ def run(a):
     if hasref('titlwin') and os.path.exists(logoart):
         mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
         pairs += ['logo:' + ref('titlwin'), U('titlwin')]
+    bannerart = os.path.join(here, '..', 'ui', 'art', 'banners.png')     # its expansion banners, and two more the game has none for
+    if os.path.exists(bannerart) and all(hasref('banners%d' % i) for i in (1, 2, 3)):
+        for i in (1, 2, 3):
+            mk([U('banners%d' % i)], uip('banners'), bannerart, str(i), U('banners%d' % i)); pairs += ['banner:' + ref('banners%d' % i), U('banners%d' % i)]
+        mk([U('banners4')], uip('banners'), bannerart, '4', U('banners4')); pairs += ['extra:' + ref('banners3'), U('banners4')]
     if hasref('chattab'):                                                # the chat window's tabs
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         pairs += ['keep:tabs:' + ref('chattab'), U('chattab')]

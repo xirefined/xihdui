@@ -100,7 +100,7 @@ PIECES = [
       "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
       [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
     P('exclaim', 'The green "!" and red "-" of the OK, Take, Cancel and Drop buttons', 'A', 'drawn',
-      "Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code", 'font (a picture of it)', 'ui\art\exclaim.png',
+      "Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code", 'font (a picture of it)', 'ui\\art\exclaim.png',
       [('bars', (1, 18, 9, 30), 'art')]),
     P('bangorbs', 'The green and red "!" in a glass ball (nameplate icons, and the small icon sheet\'s)', 'A', 'drawn',
       "the menus' \"!\" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to " + GAME,
@@ -151,6 +151,8 @@ PIECES = [
       [('icons128', (80, 48, 96, 64), 'place')], decision='as is (2026-10-27)'),
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
+    P('banners', "The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence)", 'A', 'provided', "each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have", '', 'ui\\art\\banners.png',
+      [('banners1', (0, 0, 240, 240), 'art'), ('banners2', (0, 0, 240, 240), 'art'), ('banners3', (0, 0, 240, 48), 'art')], design='the logos one size, centred, their TM beside them; the three Abyssea ones one picture'),
     P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
@@ -251,6 +253,7 @@ ART = [
     ART_('ui/art/question_*', "made by ui\\question_mark.py from Times New Roman's question mark; the flat one is used without the lit one", "MIT (xihdui's own; the letter's shape is Monotype's)", ['question']),
     ART_('ui/art/orb_*.png', "made by ui\\bang_orb.py: a glass ball drawn in code, the menus' \"!\" (ui/art/exclaim.png) in it", "MIT (xihdui's own; the letter's shape is Monotype's)", ['bangorbs']),
     ART_('ui/art/info_*.png', 'made by ui\\info_icon.py: shapes drawn and lit in code; the flat one is used without the lit one', "MIT (xihdui's own)", ['infoicon']),
+    ART_('ui/art/banners.png', "each expansion's key art and logo; the Rise of the Zilart logo a redrawn copy from LaunchBox", "Square Enix's", ['banners']),
     ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out (Affinity)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
 ]
@@ -270,7 +273,7 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
 SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
         2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
-            'compassdot', 'macrotile', 'resthud', 'tabtri', 'exclaim']}
+            'compassdot', 'macrotile', 'banners', 'resthud', 'tabtri', 'exclaim']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
            'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',

@@ -880,6 +880,9 @@ game:
     }
     vtx_t lg[4];
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && title_shape(data, lg)) data = lg;
+    vtx_t bm[4];
+    if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && banner_move(data, bm)) data = bm;
     vtx_t sh[4];
     if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
@@ -915,6 +918,8 @@ game:
         g_own--;
     }
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);
     if (clamp) {
         g_own++;
         IDirect3DDevice8_SetTextureStageState(self, 0, D3DTSS_ADDRESSU, au);

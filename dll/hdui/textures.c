@@ -75,6 +75,9 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define BARS_TITLEBTN 8
 #define TEXT_TOKEN 111                     /* ... the security token */
 #define BARS_TOKEN 9
+#define TEXT_BANNER 112                    /* ... the title screen's expansion banners (the third sheet's extra picture: hdui's own two) */
+#define BARS_BANNER 10
+#define BANNER_BAR 0.914f                  /* where the bottom line's bar starts, of the canvas's height */
 #define TITLEBTN_END 1.584f                /* a button's end piece's width on a 4:3 screen, in its heights */
 #define TITLEBTN_R 1.056f                  /* (and how much wider than tall an end's texels are there) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */

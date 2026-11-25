@@ -389,6 +389,8 @@ static int replay(int argc, char **argv) {
         if (paced && !strcmp(k, "paced")) paced(atoi(v));
         void (*shape)(int) = (void *)GetProcAddress(m, "hdui_shape");
         if (shape && !strcmp(k, "shape")) shape(!strcmp(v, "true"));
+        void (*bnr)(int) = (void *)GetProcAddress(m, "hdui_banners");
+        if (bnr && !strcmp(k, "banners")) bnr(!strcmp(v, "on"));
         void (*stars)(int) = (void *)GetProcAddress(m, "hdui_stars");
         if (stars && !strcmp(k, "stars")) stars(!strcmp(v, "on"));
         void (*netarrows)(int) = (void *)GetProcAddress(m, "hdui_netarrows");
