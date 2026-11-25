@@ -347,6 +347,13 @@ local function uiscale_save(scale)
     if (f == nil) then return ('%s could not be written (is it read-only?).'):fmt(st.file); end
     f:write(table.concat(out)); f:close();
     next_menu_w = mw;
+    -- (kept for this screen size, for whatever switches screens: core.scales_parse)
+    local sp, all = dir .. '\\uiscale.cfg', {};
+    local sf = io.open(sp, 'rb');
+    if (sf ~= nil) then all = core.scales_parse(sf:read('*a')); sf:close(); end
+    all[('%dx%d'):fmt(st.w, st.h)] = ('%dx%d'):fmt(mw, mh);
+    sf = io.open(sp, 'wb');
+    if (sf ~= nil) then sf:write(core.scales_text(all)); sf:close(); end
     return ('UI scale %.2f saved (menus %dx%d) in %s%s'):fmt(st.w / mw, mw, mh, st.file:match('[^\\/]+$'), st.live and '.' or '; it takes effect the next time the game starts.');
 end
 
