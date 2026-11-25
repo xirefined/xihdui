@@ -158,6 +158,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         float px[MAXRUN], es[MAXRUN], ey[MAXRUN];        /* each element's pen on screen, and its scale */
         int gd[MAXRUN], foreign = 0;                       /* the glyph drawn for each element */
         unsigned char hid[MAXRUN] = { 0 };                 /* (left out: "the + Key", see g_kp_x0) */
+        g_sq_run = 0;
         float base = g_canvas_pass ? layout_menu(n, ref, px, es, ey, gd) : layout_scene(n, ref, px, es, ey, gd);
         /* the distance's period: a pixel of space either side of its ink, the digits after it drawn in to it (the
          * letter spacing, set for words, left it standing apart; and a 1's ink starts well into its advance) */
@@ -476,7 +477,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         DWORD a0 = g_run[0].v[0].c >> 24;
         int small = g_run[ref].g >= 0 && g_gl[g_run[ref].g].kind == K_SMALL;
         int on_tab = g_canvas_pass && small && g_gl[g_run[ref].g].set == SET_TITLE && tab_at(ink_left(&g_run[0]), g_run[ref].bl);
-        int soft = g_canvas_pass && a0 < 0x40 && small, passes = soft ? 9 : 1;
+        int soft = g_canvas_pass && a0 < 0x40 && small && !(g_sq_run && a0 != 0x31), passes = soft ? 9 : 1;
         int faint = g_canvas_pass && a0 >= 0x40 && a0 < 0x60 && small;
         /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
          * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label */
