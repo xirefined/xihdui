@@ -347,6 +347,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                     if (recent((unsigned)B[2]) && B[2] > 0 && gl > B[0] - 3 && gr < B[0] + 36 && my > B[1] && my < B[1] + 34) sq = b2;
                 }
             if (sq >= 0) {
+                g_sq_run = 1;                            /* (a faint one is a disabled button's, not a shadow: flush_impl) */
                 if (g_sqf_frame != g_frame) { g_sqf = g_sqf_frame + 1 == g_frame ? g_sqf_now : 1; g_sqf_now = 1; g_sqf_frame = g_frame; }
                 float nat = rel[j - 1] + a + b, need = nat > 32 - 2 * SQ_PAD ? (32 - 2 * SQ_PAD) / nat : 1;
                 g_sqf_now = fminf(g_sqf_now, need);

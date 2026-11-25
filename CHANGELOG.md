@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.35 (2026-11-25)
+
+- A greyed-out OK (or another square button's label) was blurred, taken for a label's shadow: sharp.
+
+## 0.16.34 (2026-11-25)
+
+- Damage numbers are over the names whenever they meet; a hit's flash or a death let the names cover them before.
+
 ## 0.16.33 (2026-11-25)
 
 - A square button's label (OK, Cancel, Take, Drop...) fits inside its button, all of them at one size: "Cancel" ran out of its own.

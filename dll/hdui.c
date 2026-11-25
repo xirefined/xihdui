@@ -79,7 +79,7 @@ static IDirect3DBaseTexture8 *g_font;      /* the game's sheet, once recognised 
                                               * sheet is bound in its place, nothing else keeps it alive for the game) */
 static IDirect3DBaseTexture8 *g_tex0;      /* what the game bound on stage 0 (held: set_tex0) */
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (below) */
-static void defer_draw(IDirect3DDevice8 *d);   /* the scene's damage numbers, drawn after its names */
+static void defer_draw(IDirect3DDevice8 *d); static int defer_leaving(IDirect3DDevice8 *d, IDirect3DSurface8 *rt);   /* the scene's damage numbers, drawn after its names */
 static int g_swapped;                      /* stage 0 holds g_hd in place of g_font */
 static int g_rt_full = 1;                  /* the target is full size: the 3D scene, or the menu canvas drawn at 4x */
 static int g_canvas_pass;                  /* the target is the menu canvas, drawn at 4x (canvas.c) */
