@@ -1,1 +1,0 @@
-- The coin beside "Current Gil" is the Gil item's icon (the one in the delivery box), read from your own game.

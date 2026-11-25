@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.25 (2026-11-24)
+
+- The coin beside "Current Gil" is the Gil item's icon (the one in the delivery box), read from your own game.
+
 ## 0.16.24 (2026-11-24)
 
 - Without Microsoft's fonts, the window titles are in TeX Gyre Bonum Bold and the job and race abbreviations in TeX Gyre Cursor Bold, which
