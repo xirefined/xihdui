@@ -90,6 +90,8 @@ void hdui_canvas_enable(int on);
 int hdui_canvas_redirecting(void);
 float hdui_canvas_k(void);
 void hdui_canvas_size(UINT *w, UINT *h);
+float hdui_canvas_stretch(void);
+float hdui_screen_aspect(void);
 static canvas_t canvas(void) { UINT w = 0, h = 0; hdui_canvas_size(&w, &h); canvas_t c = { (float)w, (float)h }; return c; }   /* (places on it: layout.h) */
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
@@ -295,6 +297,13 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_INFO 107                      /* ... the character information's, with no font for it: the game's own letters, read for the Change View hint */
 #define BARS_INFO 5
 #define BARS_TABS 6
+#define TEXT_LOGO 109                      /* ... the title screen's logo */
+#define BARS_LOGO 7
+#define TEXT_TITLEBTN 110                  /* ... the title screen's buttons */
+#define BARS_TITLEBTN 8
+#define TEXT_TOKEN 111                     /* ... the security token */
+#define BARS_TOKEN 9
+#define TITLEBTN_END 1.584f                /* a button's end piece's width on a 4:3 screen, in its heights */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
@@ -2418,6 +2427,11 @@ static void flush_impl(IDirect3DDevice8 *d) {
         if (g_log) fprintf(g_log, "   run \"%s\" (%d) ended by %s\n", text, n, g_why);
         cap("# run \"%s\" (%d) ended by %s\n", text, n, g_why);
     }
+    int sorted = g_run_sort;
+    if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
+        for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
+        g_run_sort = 0;
+    }
     if (g_textf && (g_cap || !g_textf_cap)) {        /* (a capture's: from its first frame) */
         int set = -1, unknown = 0;
         float x = 1e9f, y = 1e9f, bl = NAN;
@@ -2448,7 +2462,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         fputc('\n', g_textf);
     }
     g_why = "";
-    if (g_run_dir < 0)                          /* menus: drawn right to left; laid out left to right */
+    if (g_run_dir < 0 && !sorted)               /* menus: drawn right to left; laid out left to right */
         for (int i = 0, j = n - 1; i < j; i++, j--) { elem_t t = g_run[i]; g_run[i] = g_run[j]; g_run[j] = t; }
     /* the hidden network window's title and numbers: in its box, or (the box not drawn: the menus closed, when the game
      * still draws the numbers) the numbers known by their alpha (0x90: no other menu text) in the top right */
@@ -2469,10 +2483,6 @@ static void flush_impl(IDirect3DDevice8 *d) {
         t[k] = 0;
         const char *name = t; while (*name == ' ') name++;
         if (set == 0 && name_hidden(name)) { release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return; }
-    }
-    if (g_run_sort) {                           /* out of order: by position (insertion sort, runs are short) */
-        for (int i = 1; i < n; i++) { elem_t t = g_run[i]; int j = i - 1; while (j >= 0 && g_run[j].v[0].x > t.v[0].x) { g_run[j + 1] = g_run[j]; j--; } g_run[j + 1] = t; }
-        g_run_sort = 0;
     }
     /* the Target window's title: the window it is in (the background drawn just before it, round its middle) noted
      * for the next frame; with the window grown, the distance row drawn after the title, under where the name is */
@@ -2884,6 +2894,43 @@ done:
         }
     }
     if (vh && g_view_frame != g_frame) { g_view_frame = g_frame; view_hint(d, tt_v); }
+}
+
+/* The title screen: the game lays it out for a 4:3 screen and stretches that across any other, its pictures with it (the logo a
+ * third too wide at 16:9). Its pictures are drawn as they are on a 4:3 screen: as much narrower as the screen is wider, the
+ * logo and the words under it about the logo's middle (the menu's), the expansions' banners and the small icons keeping their
+ * right edges, a button as wide as before with its ends round. On a 4:3 screen nothing changes. Its letters are xihdui's own,
+ * in their font's proportions already. (The same sheet on the character list is drawn as it is: not stretched.) */
+static unsigned g_title_frame = ~0u; static float g_logo_cx;
+static int title_shape(const vtx_t *q, vtx_t *o) {
+    float f = title_stretch(hdui_screen_aspect());
+    if (fabsf(f - 1) < 0.01f || !g_hdart || !g_tex0) return 0;
+    int b = g_bound_repl >= 0 && g_bound_repl < g_nrepl ? g_repl[g_bound_repl].bars : 0, up = recent(g_title_frame);
+    float x0 = q[0].x, x1 = q[1].x, w = x1 - x0, h = q[2].y - q[0].y;
+    if (b != BARS_LOGO && !up) return 0;
+    D3DSURFACE_DESC td;
+    if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td))) return 0;
+    float u = q[0].u * td.Width, tu = (q[1].u - q[0].u) * td.Width, tv = (q[2].v - q[0].v) * td.Height;
+    if (tu < 8 || tv < 8 || w < 4 || h < 4) return 0;
+    float r = (w / tu) / (h / tv) * hdui_canvas_stretch();     /* (how much wider than tall its texels are on the screen) */
+    if (b == BARS_LOGO) {
+        if (tu > 512 && tv > 256) {
+            if (fabsf(r / f - 1) > 0.05f) return 0;          /* (the character list's: not stretched) */
+            g_title_frame = g_frame; g_logo_cx = (x0 + x1) * 0.5f;
+        } else if (!up || r < 0.5f * (1 + f)) return 0;
+        x0 = g_logo_cx + (x0 - g_logo_cx) / f; x1 = g_logo_cx + (x1 - g_logo_cx) / f;
+    } else if (b == BARS_TITLEBTN) {                         /* (three pieces: an end, the middle, stretched, an end) */
+        if (tu > 90 && u < 1) x1 = x0 + w / f;
+        else if (tu > 90) x0 = x1 - w / f;
+        else { float d = TITLEBTN_END * h * (f - 1) / hdui_canvas_stretch(); x0 -= d; x1 += d; }
+    } else if ((td.Width == 256 && fabsf(tu - 240) < 1 && fabsf(tv - 48) < 1) ||      /* (a banner: its sheet 256 or 64 tall) */
+               (td.Width == 32 && td.Height == 32 && tu > 31 && tv > 31 && fabsf(r / f - 0.945f) < 0.08f) ||    /* (an icon) */
+               (b == BARS_TOKEN && fabsf(r / f - 0.945f) < 0.08f))
+        x0 = x1 - w / f;
+    else return 0;
+    memcpy(o, q, 4 * sizeof *o);
+    o[0].x = o[2].x = x0; o[1].x = o[3].x = x1;
+    return 1;
 }
 
 /* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
@@ -4089,6 +4136,8 @@ game:
             g_own--;
         }
     }
+    vtx_t lg[4];
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && title_shape(data, lg)) data = lg;
     vtx_t sh[4];
     if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
@@ -4830,7 +4879,7 @@ EXPORT int hdui_textures(const char *path) {
             if (slot && !*slot) *slot = t; else IDirect3DTexture8_Release(t);
             continue;
         }
-        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : 0 };
+        g_repl[g_nrepl++] = (repl_t){ a[0], a[1], a[2], h, t, NULL, NULL, text >= 0 && text < 64 ? text : -1, text == TEXT_BARS ? 1 : text == TEXT_SCROLL ? 2 : text == TEXT_CURSOR ? 3 : text == TEXT_MARKERS ? 4 : text == TEXT_INFO ? BARS_INFO : text == TEXT_TABS ? BARS_TABS : text == TEXT_LOGO ? BARS_LOGO : text == TEXT_TITLEBTN ? BARS_TITLEBTN : text == TEXT_TOKEN ? BARS_TOKEN : 0 };
     }
     fclose(f);
     return g_nrepl;

@@ -109,6 +109,12 @@ if __name__ == '__main__':
                 ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
             elif ref.startswith('markers:'):
                 ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
+            elif ref.startswith('logo:'):
+                ref = ref[5:]; text = 109                 # TEXT_LOGO in hdui.c: the title screen's logo
+            elif ref.startswith('titlebtn:'):
+                ref = ref[9:]; text = 110                 # TEXT_TITLEBTN in hdui.c: the title screen's buttons
+            elif ref.startswith('token:'):
+                ref = ref[6:]; text = 111                 # TEXT_TOKEN in hdui.c: the security token
             elif ref.startswith('tabs:'):
                 ref = ref[5:]; text = 108                 # TEXT_TABS in hdui.c: the chat window's tabs
             elif ref.startswith('info:'):
