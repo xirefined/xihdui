@@ -1,4 +1,4 @@
-"""Bastok's crest, drawn anew as shapes: a gear of sixteen teeth, a disc with the arms of a cross, a shield with five towers, and the
+"""Bastok's crest (ui\\art\\crests\\bastok.png, kept in the repository: this is run again only to change it), drawn anew as shapes: a gear of sixteen teeth, a disc with the arms of a cross, a shield with five towers, and the
 patterned border; after the game's
 manual (its border's layout read with the help of fuzzyren's flag; nothing of either copied), from the numbers below (a crest of 900 units), drawn as large as asked.
 usage: crest_bastok.py <out.png> [pixels] [game|print]"""

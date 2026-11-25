@@ -112,6 +112,9 @@ if __name__ == '__main__':
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
     if a is not None: hd[64 * K:96 * K, 0:32 * K] = a
+    import crests                                            # (the nations' crests: the player's flags, else xihdui's own)
+    crests.cells(hd, p, ((128, 0, 32, 'sandoria'), (160, 0, 32, 'bastok'), (192, 0, 32, 'windurst'),
+                         (64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[3] if len(sys.argv) > 3 else None)
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
           (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)') +

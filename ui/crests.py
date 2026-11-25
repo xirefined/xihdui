@@ -1,10 +1,11 @@
 """The nations' crests (the 32x32 flags beside "Nation" in the Profile, and wherever else the game shows them) at 4x,
-made only from flag pictures the player supplies: none ship with xihdui (fuzzyren's "FFXI - Vana'diel nations/factions
-flag & emblems HD", vgen.co/fuzzyren, is the set they are made for; credit the artist). Each picture is found in the
+from flag pictures the player supplies (fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD", vgen.co/fuzzyren, is
+the set they are made for; credit the artist), else from xihdui's own in ui/art/crests (Bastok and Windurst drawn by
+crest_bastok.py and crest_windurst.py; Jeuno and San d'Oria from Square Enix's printed game manual). Each picture is found in the
 folder by the nation's name in its file name; of a nation's files, the one with its flag's background and border (its
 corners opaque) is taken, as the game's crests have theirs. It is fitted whole to the crest's square and scaled down
 smoothly (premultiplied, so its edges carry no dark fringe).
-usage: crests.py <crest.tex> <nation> <flags folder> <out.png>
+usage: crests.py <crest.tex> <nation> <flags folder or -> <out.png>
        nation: bastok, sandoria, windurst, jeuno, ahturhgan, adoulin, shadowlord. Exit 2: no picture for it."""
 import os, re, sys
 import numpy as np
@@ -33,6 +34,28 @@ def coverage(path):
     a = np.asarray(Image.open(path).convert('RGBA'))[..., 3]
     return float((a > 200).mean())
 
+OURS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art', 'crests')
+
+def pick(folder, nation):
+    """the picture for a nation: the player's (the framed flag over the bare emblem, as the game's crests are framed), else
+    xihdui's own, else None"""
+    found = pictures(folder, nation) if folder and folder != '-' else []
+    if found: return max(found, key=coverage)
+    p = os.path.join(OURS, nation + '.png')
+    return p if os.path.exists(p) else None
+
+def cell(path, game):
+    """a crest for a cell of an icon sheet, 4 times its size, as see-through as the game's cell (rgba uint8)"""
+    side = game.shape[0] * K; a = np.asarray(make(path, side), np.float32)
+    ga = game[..., 3].astype(np.float32); a[..., 3] *= float(ga[ga > 100].mean()) / 255
+    return a.round().clip(0, 255).astype(np.uint8)
+
+def cells(hd, p, spots, folder):
+    """the crests put in an icon sheet's cells: spots, (x, y, size, nation)"""
+    for x, y, n, nation in spots:
+        pic = pick(folder, nation)
+        if pic: hd[y * K:(y + n) * K, x * K:(x + n) * K] = cell(pic, p[y:y + n, x:x + n])
+
 def make(path, side):
     """the picture fitted whole to side x side, scaled down premultiplied"""
     im = Image.open(path).convert('RGBA')
@@ -51,9 +74,8 @@ def make(path, side):
 if __name__ == '__main__':
     ref, nation, folder, out = sys.argv[1:5]
     rgba, _ = load(ref)
-    found = pictures(folder, nation)
-    if not found:
-        print(f'{nation}: no picture in {folder}'); sys.exit(2)
-    pick = max(found, key=coverage)               # (the framed flag over the bare emblem, as the game's crests are framed)
-    make(pick, rgba.shape[0] * K).save(out)
-    print(f'{nation}: {os.path.basename(pick)} -> {out}')
+    p = pick(folder, nation)
+    if not p:
+        print(f'{nation}: no picture'); sys.exit(2)
+    make(p, rgba.shape[0] * K).save(out)
+    print(f'{nation}: {os.path.basename(p)} -> {out}')
