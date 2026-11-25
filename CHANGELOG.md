@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.49 (2026-11-25)
+
+- The green and red "!" icons modelled and rendered in Blender: a ball of real glass, lit more closely to the game's, the "!" a solid inside it.
+
 ## 0.16.48 (2026-11-25)
 
 - README: where to load xihdui in the Ashita script (right after `/load addons`), so the title screen never shows the game's logo first.
