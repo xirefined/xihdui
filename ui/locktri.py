@@ -1,6 +1,5 @@
 """The red triangles beside "Locked" (the Target window): one picture, drawn mirrored for the other. The game's are the submenu
-triangles tinted red and drawn with hard edges; beside the HD word they want its outline: a flat triangle a little darker toward
-its edges, in a black outline as thick as the word's (titles: radius 1.2, tools\build.py), with smooth edges (xihdui draws it
+triangles tinted red and drawn with hard edges; here: a flat triangle in a hairline of near black, with smooth edges (xihdui draws it
 blended, dll\hdui\draw.c, which knows this picture's 16x16 and where the game's 10x12 is in it: 3 texels right, 2 down).
 usage: locktri.py <icons256.tex> <out.png>"""
 import os, sys
@@ -12,8 +11,8 @@ sys.path.insert(0, os.path.join(here, '..', 'tools'))
 from textures import load
 
 S, N = 16, 16                # HD pixels a texel; texels
-OUTLINE, SHADE, DEPTH = 1.1, 0.8, 1.2
-A, B, C = (3.5, 2.4), (3.5, 13.6), (12.9, 8.0)      # the back edge's ends and the tip (the game's: its quad's corners, its tip cut)
+OUTLINE, SHADE, DEPTH = 0.35, 1.0, 1.0      # (the project author's choice of six, 2026-11-24)
+A, B, C = (3.45, 2.6125), (3.45, 13.3875), (12.865, 8.0)      # the back edge's ends and the tip (with the outline, the game's size)
 
 if __name__ == '__main__':
     p = load(sys.argv[1])[0]
