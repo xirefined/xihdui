@@ -1,0 +1,1 @@
+- The user agreement's Accept and Decline buttons had a bright line at each end (since 0.16.20).
