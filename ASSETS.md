@@ -189,6 +189,7 @@ Words used in the "made" column:
 | The GM sign (over a Game Master's name, and on the small icon sheet) | drawn | drawn anew (`ui\gm_sign.py`): the game's red triangle, from its edges, on its red bar; "GM" in Georgia Bold Italic, white, outlined in see-through black as the names are; the game cell's own colours and opacity |
 | The green and red "!" orbs (nameplate icons, and the small icon sheet's) | drawn | a dark glass ball with the game's light, drawn and lit in code, the menus' "!" in its middle as a rounded solid, lit as the question mark (`ui\bang_orb.py`) |
 | The blue "i" (a nameplate icon) | drawn | a ball, a bar and a dot, drawn and lit in code as the question mark (`ui\info_icon.py`); a flat one kept beside it, used without it |
+| The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | a white ball with a blue border and three dimples, modelled and rendered in Blender (`ui\blender_icons.py`); a flat one kept beside it (`ui\dots_icon.py`), used without it |
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |
 | Item badges (Aug, Rare, Ex, Tmp, and Alt on the second sheet) | drawn | Blender's own UV sphere (no one's art), its clear coat and lights set by `ui\blender_ball.py`, rendered by `ui\render_badges.ps1` with the game's badge letters drawn again printed under the coat; coloured from the game's badges, the game ball's dark rim round it |
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
