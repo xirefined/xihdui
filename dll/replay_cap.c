@@ -186,17 +186,27 @@ int main(int argc, char **argv) {
     if (FAILED(hr)) { pp.AutoDepthStencilFormat = D3DFMT_D16; hr = IDirect3D8_CreateDevice(d3d, 0, D3DDEVTYPE_HAL, w, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &pp, &dev); }
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
 
+    int bench = 0, nohdui = 0;
+    for (int a = 7; a < argc; a++) { if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
     IDirect3DTexture8 *font = NULL;
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font);
     D3DLOCKED_RECT lr;
     IDirect3DTexture8_LockRect(font, 0, &lr, NULL, 0);
     for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) {
         const uint8_t *b = ref + ((y >> 2) * 64 + (x >> 2)) * 16; int i = (y & 3) * 4 + (x & 3);
-        ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = ((uint32_t)(((b[i >> 1] >> ((i & 1) * 4)) & 15) * 17) << 24) | 0xffffff;
+        uint32_t rgb = 0xffffff;
+        if (nohdui) {                                    /* (the game's own letters shown: their dark outlines too) */
+            uint32_t c0 = b[8] | b[9] << 8, c1 = b[10] | b[11] << 8, k = (b[12 + (y & 3)] >> ((x & 3) * 2)) & 3, ch[3];
+            static const int sh[3] = { 11, 5, 0 }, mx[3] = { 31, 63, 31 };
+            for (int j = 0; j < 3; j++) {
+                uint32_t p = ((c0 >> sh[j]) & mx[j]) * 255 / mx[j], q = ((c1 >> sh[j]) & mx[j]) * 255 / mx[j];
+                ch[j] = k == 0 ? p : k == 1 ? q : k == 2 ? (2 * p + q) / 3 : (p + 2 * q) / 3;
+            }
+            rgb = ch[0] << 16 | ch[1] << 8 | ch[2];
+        }
+        ((uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch))[x] = ((uint32_t)(((b[i >> 1] >> ((i & 1) * 4)) & 15) * 17) << 24) | rgb;
     }
     IDirect3DTexture8_UnlockRect(font, 0);
-    int bench = 0, nohdui = 0;
-    for (int a = 7; a < argc; a++) { if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
     if (bench > 1000) bench = 1000;
     if (!nohdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
     /* ximap=<dll>[:replace][:zoning=<cx>,<cy>]: ximap installed over xihdui, as the game loads them (its draws and

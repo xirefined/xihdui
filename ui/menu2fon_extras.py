@@ -5,8 +5,7 @@
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
 alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
 size and place of the game's, white with a dark outline. Run after ui\\titles.py, on its HD sheet (changed in place).
-The italic digits ("Window 1") are in the title letters' own font, size and slant, on their baseline: they are drawn
-after a title's word. Without that font they are in the menus'.
+The italic digits are bold sans, slanted (the menus' font, narrower and further over), as the game's.
 usage: menu2fon_extras.py <menu2fon.tex> <HD menu2fon.png> [preview.png] [--title <title_font.json> <font spec>]"""
 import os, sys
 import numpy as np
@@ -139,7 +138,7 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 7.0, 8.0
 DIGIT_CAP = 7.3                              # the abbreviations' digits: a little taller, as the game's
-DIGIT_H = 7.6                                # the title digits' height, texels
+SANS_H, SANS_W = 7.6, 0.85
 
 def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
@@ -184,16 +183,17 @@ def enlarged(p):
     col = np.where(up[..., 3:4] > 1e-4, up[..., :3] / np.maximum(up[..., 3:4], 1e-4), 0)
     return np.dstack([col.clip(0, 1), up[..., 3:4]]).astype(np.float32)
 
-def title_digit(font, ch, bx):
-    """a digit as the title letters are: their font at their size (a little lower: the game cuts its cell at the top row),
-    its own slant, standing where they do (the foot of the game's fill, row 109), centred on the game's box and no wider"""
-    f, px0, py0 = font._draw(ch, font.xs, 0.0)
-    ys, xs = np.nonzero(f > 0.05); m = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    room = (bx[2] - bx[0] + 0.6 - 1.8) * S
-    h = round(DIGIT_H * S); w = round(min(m.shape[1] * h / m.shape[0], room))
+def sans_digit(ch, bx):
+    """a digit as the game's: bold sans, slanted further than the menus' italic, narrow (its closest of the fonts tried,
+    2026-11-24), standing at the foot of the game's fill, centred on the game's box"""
+    m = text_mask(NIMBI, ch, 240); k = 0.12
+    im = Image.fromarray((np.pad(m, ((0, 0), (0, int(k * m.shape[0]) + 2))) * 255).astype(np.uint8))
+    m = np.asarray(im.transform(im.size, Image.AFFINE, (1, k, -k * im.height, 0, 1, 0), Image.BILINEAR), np.float32) / 255
+    xs = np.nonzero((m > 0.05).any(0))[0]; m = m[:, xs.min():xs.max() + 1]
+    h = round(SANS_H * S); w = round(m.shape[1] * h / m.shape[0] * SANS_W)
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), np.float32) / 255
     pad = int(np.ceil(0.9 * S)) + 1
-    return outlined(np.pad(m, pad), 0.9), (bx[0] + bx[2]) / 2 - w / 2 / S - pad / S, 109 - DIGIT_H - pad / S
+    return outlined(np.pad(m, pad), 0.9), (bx[0] + bx[2]) / 2 - w / 2 / S - pad / S, 109 - SANS_H - pad / S
 
 if __name__ == '__main__' and sys.argv[1] == '--georun':
     # the second sheet GEO and RUN were added to (under Japanese option labels): enlarged, GEO and RUN drawn again
@@ -267,9 +267,9 @@ elif __name__ == '__main__':
         boxes = [ink_box(A, y0, y1, a, b) for a, b in comps]
         sh.clear(x0, y0, x1, y1 + (chars[0] == '0'))
         for ch, bx in zip(chars, boxes):
-            rgba, px, py = title_digit(tfont, ch, bx) if tfont and chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
+            rgba, px, py = sans_digit(ch, bx) if chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
             sh.put(rgba, px, py)
-        done.append('%s (%s)' % (chars, os.path.basename(tfont.path if tfont and chars[0] == '0' else font)))
+        done.append('%s (%s)' % (chars, os.path.basename(font)))
     # the male and female signs
     if SYM:
         comps = components(A, 0, 18, 114, 162)

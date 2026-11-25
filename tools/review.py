@@ -37,10 +37,45 @@ def main_out():
     m = os.path.dirname(os.path.abspath(os.path.join(root, r.stdout.strip()))) if r.returncode == 0 else ''
     return os.path.join(m, 'fonts', 'out') if m and os.path.normcase(os.path.abspath(m)) != os.path.normcase(root) else None
 
+def game_pics(changes):
+    """each changed region as the game draws it, xihdui off (the capture replayed without it): report\\<tag>_<region>_off.png"""
+    made = os.path.getmtime(os.path.join(report, 'changes.json')) if changes else 0
+    path = lambda c: os.path.join(report, f"{c['tag']}_{c['region']}_off.png")
+    todo = [c for c in changes if c['kind'] != 'text' and not (os.path.exists(path(c)) and os.path.getmtime(path(c)) > made)]
+    if not todo: return
+    sys.path.insert(0, here)
+    try:
+        import glob, regress, lowprio
+        from PIL import Image
+        from concurrent.futures import ThreadPoolExecutor
+        dlls = sorted(glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+        cases = {c['name']: c for c in load(os.path.join(here, 'regress_cases.json'), {})['cases']}
+        os.makedirs(os.path.join(regress.reg, 'run'), exist_ok=True)
+        def one(key, cs):
+            case, screen = key
+            cap = os.path.join(regress.reg, 'captures', cases[case]['capture'], 'capture.txt')
+            bmp = os.path.join(regress.reg, 'run', f'off_{case}_{screen}.bmp')
+            img = regress.replay(dlls[-1], cap, ['nohdui=1'] + ([f'screen={screen}'] if screen else []), bmp)
+            wide = int((re.search(r'back buffer (\d+)', open(cap, encoding='utf-8', errors='replace').readline()) or [0, 3840])[1])
+            for c in cs: Image.fromarray(regress.region(img, cases[case]['regions'][c['region']], screen / wide if screen else 1)).save(path(c))
+            for f in glob.glob(bmp[:-4] + '*'): os.remove(f)
+        by = {}
+        for c in todo:
+            cell = c['tag'][len(c['case']) + 1:]
+            by.setdefault((c['case'], regress.CELLS[cell][1] if cell in regress.CELLS else 0), []).append(c)
+        print(f'review: the game\'s own, for {len(todo)} pictures ({len(by)} replays)...', flush=True)
+        with ThreadPoolExecutor(min(6, lowprio.jobs())) as ex:
+            for f in [ex.submit(one, k, v) for k, v in by.items()]:
+                try: f.result()
+                except Exception as x: print('review: not drawn with xihdui off:', str(x)[:150])
+    except Exception as x: print('review: no pictures with xihdui off:', x)
+
 def items():
     """what there is to decide; each picture as it is now (a build meanwhile changes nothing here)"""
     got = []
-    for c in load(os.path.join(report, 'changes.json'), []):
+    changes = load(os.path.join(report, 'changes.json'), [])
+    game_pics(changes)
+    for c in changes:
         n = f"{c['tag']}_{c['region']}"
         if c['kind'] == 'text':
             got.append(dict(id='text ' + n, group=c['case'] + ' / text', title=c['tag'], why=c['why'], detail='the words read differ: the code, or the case\'s "differs", not a picture to approve', pics=[], kind='text'))
@@ -50,7 +85,8 @@ def items():
         ap = rd(os.path.join(approved, n + '.png'))
         if ap == new: continue                        # (approved since)
         old = ap if c['kind'] == 'changed' else None
-        pics = ([('before', old)] if old else []) + [('after', new)]
+        off = rd(os.path.join(report, n + '_off.png'))
+        pics = ([('the game (xihdui off)', off)] if off else []) + ([('before', old)] if old else []) + [('after', new)]
         d = rd(os.path.join(report, n + '_diff.png')) if old else None
         if d: pics.append(('difference, x4', d))
         got.append(dict(id='gate ' + n, group=f"{c['case']} / {c['region']}", title=c['tag'][len(c['case']) + 1:], why=c['why'], pics=pics, kind='gate', file=n + '.png', new=new,
@@ -66,7 +102,7 @@ def items():
                         detail=(f"score {c['was']:.1f} -> {c['now']:.1f}" if c['was'] is not None else f"score {c['now']:.1f}, none recorded") + '; ' + c['detail']))
     got.sort(key=lambda x: x['kind'] != 'art')
     for x in got:
-        x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for _, b in x['pics'])).hexdigest()[:16]
+        x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for n, b in x['pics'] if n != 'the game (xihdui off)')).hexdigest()[:16]
     return got
 
 def art_pics(check, main):
@@ -96,7 +132,12 @@ def art_pics(check, main):
         o = np.asarray(hd.crop((x0 * k, y0 * k, x1 * k, y1 * k)), np.float32) / 255; g = g[y0:y1, x0:x1]
         g = np.repeat(np.repeat(g, k, 0), k, 1)
         def on(a): return Image.fromarray((((a[..., :3] * a[..., 3:] / max(a[..., 3].max(), 1e-3)) + .15 * (1 - a[..., 3:] / max(a[..., 3].max(), 1e-3))).clip(0, 1) * 255).astype(np.uint8))
-        return [('the game\'s', png(on(g))), ('ours', png(on(o)))]
+        pics = [('the game\'s', png(on(g)))]
+        mp = os.path.join(main, 'ui', (c[3] if len(c) > 3 else c[0]) + '.png') if main else ''
+        if os.path.exists(mp):
+            b = np.asarray(Image.open(mp).convert('RGBA').crop((x0 * k, y0 * k, x1 * k, y1 * k)), np.float32) / 255
+            if b.shape == o.shape and np.abs(b - o).max() > .05: pics.append(('ours before', png(on(b))))
+        return pics + [('ours now', png(on(o)))]
     except Exception as x:                        # (a picture that can't be made never hides the score)
         print(f'review: no picture of {check}: {x}'); return None
 

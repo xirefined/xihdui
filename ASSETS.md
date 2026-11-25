@@ -137,7 +137,7 @@ Words used in the "made" column:
 | Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
-| The italic digits ("Window 1") | font | the title letters' (Bookman Old Style Bold, slanted), their size, slant and baseline |
+| The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic, narrower and further over, as the game's |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
