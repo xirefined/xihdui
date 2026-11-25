@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.36 (2026-11-25)
+
+- For contributors: 33 of the screens the project checks itself on, shared without the game art, chat or names (`tools\sharecap.py fill`
+  takes the art from your game), to compare two builds on.
+
 ## 0.16.35 (2026-11-25)
 
 - A greyed-out OK (or another square button's label) was blurred, taken for a label's shadow: sharp.
