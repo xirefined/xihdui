@@ -1,7 +1,7 @@
 # Asset rules
 
-How xihdui's art is made, checked and replaced. They apply to every piece, whoever makes it: the project's own code,
-Claude working on it, or a contributor. The tiers and every current piece are in [ASSETS.md](../ASSETS.md).
+How xihdui's art is made, checked and replaced. They apply to every piece, whoever makes it. The tiers and every current piece
+are in [ASSETS.md](../ASSETS.md).
 
 ## Tiers
 
@@ -15,20 +15,20 @@ Claude working on it, or a contributor. The tiers and every current piece are in
 | **F** | AI generated | an image-generating model. Not used; any exception is decided by vote and listed with its model |
 
 - A piece made of parts takes its lowest part's tier; parts that can be told apart are listed apart.
-- **A replacement must be made at a higher tier than the piece it replaces.** Exceptions are decided by vote and
-  recorded in ASSETS.md with the reason.
+- **A replacement must be made at a higher tier than the piece it replaces.** Exceptions are decided by vote and recorded in
+  ASSETS.md with the reason.
 
 ## Making a piece
 
 1. **Start from the game's texture.** Save it from a capture (`/xh capture`) into `fonts\out\ref`. A replacement
-   matches one exact texture by its contents; never change cells of a sheet beyond the piece being made (the map's
+   matches one exact texture by its contents; cells of a sheet beyond the piece being made are not changed (the map's
    arrowheads are not the menu cursor's).
 2. **Find every rectangle the game draws from it.** Scan the captures for the texture's draws (the texels each one
-   uses) before drawing anything. The art must sit clear of every rectangle's edge, a third of a texel in at least,
+   uses) before drawing anything. The art must sit clear of every rectangle's edge, at least a third of a texel in,
    or it is cut flat or loses a row (the day balls are drawn from two rectangles a texel apart).
 3. **Match the game's piece, not a background.** Its light direction (the game's art is lit from the upper left),
-   its colours, its outline and its opacity come from the game's own texels. Look at it on at least two backgrounds;
-   never tune it for one.
+   colours, outline and opacity come from the game's own texels. Check it on at least two backgrounds, and don't tune
+   it for one.
 4. **Fonts keep their own weight.** Letters are fitted to the game's size, place and baseline, never thickened or
    thinned to the game's pixels.
    Every font used is listed in `tools\asset_registry.py` (`FONTS`): its maker, licence, how to get it, and a free
@@ -46,30 +46,29 @@ Claude working on it, or a contributor. The tiers and every current piece are in
 
 - **At the game's size.** `tools\assetcheck.py` reduces the HD picture to the game's size (the way the GPU averages
   it) and compares it with the game's, texel by texel: shape (where it is drawn), alpha and colour; for letters, where
-  their ink sits and how big, never its weight. The build runs it on every piece in `tools\asset_registry.py`.
-- **The pass mark is 85** (100 is the game's own picture). A piece under it is listed in ASSETS.md for the project
-  author's decision: rework it, or keep it as is; the decision and its date go in the registry (`decision`). A
-  difference made on purpose is described there too (`design`), but is still decided on.
-- **In the game's own scene.** Replay a capture of the screen it appears on (`dll\replay_cap.exe`) and look at the
-  piece at screen size, next to the game's.
+  their ink sits and how big, not their weight. The build runs it on every piece in `tools\asset_registry.py`.
+- **The pass mark is 85** (100 is the game's own picture). A piece under it is listed in ASSETS.md until it is reworked or
+  accepted as it is; the decision and its date go in the registry (`decision`). An intended difference is described there
+  too (`design`).
+- **In the game's own scene.** Replay a capture of the screen it appears on (`dll\replay_cap.exe`) and compare the
+  piece at screen size with the game's.
 - **Before it is shown or installed, every time it changes.** Run the check on the piece and compare its score with
-  the one before: a change is reported with both scores and the side-by-side, never on looks alone. A piece that is
-  fitted (its outline, its shading) is fitted by the check's own score, searched, not by eye.
+  the one before: a change is reported with both scores and the side-by-side. A piece that is fitted (its outline, its
+  shading) is fitted by the check's own score, searched, not by eye.
 - **No score falls unnoticed.** Each check's score is recorded in `tools\asset_scores.json`. The build stops when one
-  falls more than half a point below it; the new score is recorded (`tools/review.py`, or `assetcheck.py ... --accept`) only after the
-  change, with its scores, has been shown to the project author and approved.
+  falls more than half a point below it; the new score is recorded (`tools/review.py`, or `assetcheck.py ... --accept`)
+  after the change has been reviewed with its scores.
 - **The picture checked is the one the game gets.** One game texture can have two names (the submenu triangles' sheet
   is also the title letters' sheet; the chat's green bracket ball is the compass dot): the DLL uses only the first
-  picture for a texture. The packer stops on a second main picture for one texture (`dup:` marks a known one waiting
-  on a decision), and a piece's check names the picture that is shipped.
-- **Concerns are raised while making a piece, not after.** Where a piece cannot match the game without a trade-off
-  (accuracy against the pair matching, a sharp edge against the game's stepped one), the choice, with the scores of
-  each way, goes to the project author before the piece is finished.
+  picture for a texture. The packer stops on a second main picture for one texture (`dup:` marks a known one), and a
+  piece's check names the picture that is shipped.
+- **Trade-offs are raised early.** Where a piece cannot match the game without one (accuracy against a pair matching, a
+  sharp edge against the game's stepped one), the choices and their scores are put up for review before it is finished.
 
 ## Recording a piece
 
 Every piece has an entry in `tools\asset_registry.py`: its tier, how it is made, what it is made from, the source's
-licence, whether the source is in the repo, the rectangles it is checked on, and any difference made on purpose.
+licence, whether the source is in the repo, the rectangles it is checked on, and any intended difference.
 ASSETS.md's tier table is written from it (`tools\asset_table.py`); its sections say how each piece is made. A
 licensed source names its author, title, link, licence and the changes made to it (as CC BY asks), in the row of every
 piece it is used in, not only once.
@@ -81,20 +80,19 @@ piece it is used in, not only once.
 - **Every font used is in `FONTS`**, even one a script reads directly.
 - `tools\assetaudit.py` checks all three, and that ASSETS.md's tables list exactly the registry's pieces and fonts:
   `tools\release.sh` makes no zip and `build.py --check` stops when it finds a gap.
-- **A decision keeps its evidence.** A decision names its date; the scores it was made on are in
-  ASSETS.md's tier table at the commit that recorded it (and, from 2026-10-29, in `tools\asset_scores.json`), and
-  `assetcheck.py` run at that commit draws the side-by-side again.
-  The side-by-sides themselves are never committed: they hold the game's pixels.
+- **A decision keeps its evidence.** A decision names its date; the scores it was made on are in ASSETS.md's tier table
+  and `tools\asset_scores.json` at the commit that recorded it, and `assetcheck.py` run at that commit draws the
+  side-by-side again. The side-by-sides themselves are never committed: they hold the game's pixels.
 
 ## Voting
 
 An exception to the tier rule is voted on in its GitHub issue ("Asset proposal"): a thumbs up or down on the first post,
-open for at least a week. The project author decides ties and may decline; the result, its date and a link to the issue
+open for at least a week. The maintainer decides ties and may decline; the result, its date and a link to the issue
 go in the piece's `decision` in `tools\asset_registry.py`, so it shows in ASSETS.md.
 
 ## Contributing a replacement
 
-(CONTRIBUTING.md walks through it.)
+(Step by step: [CONTRIBUTING.md](../CONTRIBUTING.md#art).)
 
 1. Its tier, with proof: the source's link, author, licence and date (and the source file where there is one: SVG,
    PSD, a model); for S, how it was made.
@@ -102,8 +100,8 @@ go in the piece's `decision` in `tools\asset_registry.py`, so it shows in ASSETS
 3. A replay of the screen it appears on, the old piece and the new one in the same scene.
 4. Its registry entry and its section in ASSETS.md.
 
-It is accepted when it is made at a higher tier than the piece it replaces and the project author (or a vote) agrees
-it matches the game at least as well.
+It is accepted when it is made at a higher tier than the piece it replaces and, on review (or by a vote), matches the game
+at least as well.
 
 ## Releasing
 

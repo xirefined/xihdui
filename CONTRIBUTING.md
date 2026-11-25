@@ -1,7 +1,6 @@
 # Contributing to xihdui
 
-Anything helps: a picture, a bug report, a screenshot of something blurry, a fix. Nothing here is finished, and everything
-is meant to be replaced by something better.
+Contributions of any size are accepted: pictures, fonts, bug reports, screenshots of something blurry, fixes.
 
 | I want to | You need | Start at |
 |---|---|---|
@@ -13,25 +12,25 @@ is meant to be replaced by something better.
 
 ## How things work here
 
-- **Everything is out in the open.** Every picture's maker, source, licence and tier is in [ASSETS.md](ASSETS.md), and how
-  AI was used: the code is written by AI (Claude) and checked in game by a person; no art is made or enlarged by AI models.
+- **Sources are recorded.** Every picture's maker, source, licence and tier is in [ASSETS.md](ASSETS.md), with how AI was used:
+  the code is written with AI (Claude) and tested in game; no art is made or enlarged by AI models.
 - **Pieces are ranked by how they are made**, S (a person drew it) to F ([tiers](ASSETS.md#tiers)). A new piece may
   replace one of a lower tier. Exceptions are voted on ([rules](docs/ASSET_RULES.md#voting)).
-- **Each piece has a score**: how closely it matches the game's own picture at the game's size. Looking better than the
-  game is the point, so a low score can be right; it just has to be on purpose and said.
+- **Each piece has a score**: how closely it matches the game's own picture at the game's size. A low score is allowed when the
+  difference is intended and stated.
 - **Nothing of Square Enix's is added**, and no font that can't be shared. No screenshots of the game in commits either;
   attach them to issues and pull requests.
-- **The author decides** what goes in, and looks at what changes on screen first.
+- **The maintainer reviews every change**, and compares what changes on screen before it is merged.
 
 ## Bugs
 
 `/xh report`, then a [bug report](https://github.com/petreman/xihdui/issues/new/choose). For something drawn wrong,
-`/xh capture` while it's on screen makes it replayable offline, which is usually what gets it fixed. A capture holds
+`/xh capture` while it's on screen makes it replayable offline, which makes most drawing bugs fixable. A capture holds
 everything on screen, chat and names too: look before you share. It is never added to the repo.
 
 ## Art
 
-What would help most is ranked in [What to redo next](ASSETS.md#what-to-redo-next).
+Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
@@ -43,7 +42,7 @@ You need the game with xihdui installed and built, and any paint program. No clo
 4. **Try it:** `try.cmd <piece> --with mine.png`. It takes about 15 seconds and changes nothing. Add `--install` (and
    `--watch`: again at each save) to see it in game (`/addon reload xihdui`); `build.cmd --force` puts everything back.
 5. **Send it** in the issue: the PNG, your source file if you have one (SVG, PSD, Blender), the name to credit, and a
-   licence (CC0 or CC BY 4.0, please). That is enough: someone can add it for you.
+   licence (CC0 or CC BY 4.0). It can be added to the repo for you.
 
 To add it yourself, in a pull request:
 - the picture as `ui/art/pieces/<piece>.png`,
@@ -56,7 +55,7 @@ written when a change lands, so leave those.
 
 ## Fonts
 
-Names, menus and titles are drawn from fonts: they take a font, not a picture. Know a closer one, or a free one for Mistral?
+Names, menus and titles are drawn from fonts: they take a font, not a picture. A closer font, or a free one for Mistral, is welcome.
 In a clone that is [set up](#setting-up), `python tools/fontmatch.py yours.ttf` scores it against the game's own letters, beside
 the fonts in use ([how close each is now](docs/fonts.md#how-close-they-are)). Then open an asset issue with what it says.
 
@@ -96,9 +95,9 @@ else point it there).
 3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui`. It replaces the xihdui you have. Your settings
    are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/petreman/xihdui/blob/main/tests/IN_GAME.md) lists what
    only the game can show.
-4. **Say what changes** in a file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
-5. **Open a pull request.** Say how you checked it, and attach the pictures of what changed. GitHub compiles and tests it; the
-   author runs it against the whole set of recorded screens and lands it.
+4. **Describe the change** in a file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
+5. **Open a pull request.** Say how it was checked, and attach the pictures of what changed. GitHub compiles and tests it; the
+   maintainer runs it against the full set of recorded screens and merges it.
 
 After pulling main's newest, and before your own change, `python tools/dev.py check` then `python tools/dev.py base`: "before" is
 then the newest main.
@@ -106,8 +105,8 @@ then the newest main.
 **A screen that isn't in the set:** record your own (`/xh capture`) and compare with
 `python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
-A change should say what it fixes or shows better, and read like the code around it. AI-written code is welcome: say so,
-and that you checked it in game. AI-generated or AI-upscaled **art** is not.
+A change should say what it fixes or improves, and follow the style of the code around it. AI-written code is accepted if it is
+stated and has been run. AI-generated or AI-upscaled **art** is not accepted.
 
 ## Licence
 

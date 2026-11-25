@@ -80,14 +80,14 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 `/addon unload xihdui`, delete `addons\xihdui`, and remove the line from your Ashita script.
 
-## Good to know
+## Notes
 
 - Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
 - Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as above, into the Ashita folder inside the game's
   prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
   Linux: the same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't
   look in Linux's or macOS's own font folders. Untested so far: macOS, Proton, `/xh build` and playing under Wine.
-  Reports welcome.
+  Reports are welcome.
 - HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
 - Menus bigger or smaller, as you play: drag the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's
   saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
@@ -99,13 +99,12 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Contributing
 
-Art is the best way to help: [ASSETS.md](ASSETS.md#what-to-redo-next) ranks what to redo next, and `try.cmd` shows your
-picture in place in seconds. For code, `python tools/dev.py setup` in
-a clone gets you going. [CONTRIBUTING.md](CONTRIBUTING.md) says how, for both.
+Art to redo is ranked in [ASSETS.md](ASSETS.md#what-to-redo-next); `try.cmd` shows a new picture in place. For code, run
+`python tools/dev.py setup` in a clone. Both are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the author;
-no art is AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); the
+MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game; no art is AI-generated.
+Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by sannas66 (CC BY 4.0); the
 security token, PlayOnline logo and title logo are Square Enix's. Every asset and its source: [ASSETS.md](ASSETS.md). How it
 works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

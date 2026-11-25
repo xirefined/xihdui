@@ -1,5 +1,5 @@
 # What can be checked without the game: the DLL compiles, the Lua tests pass, every picture and font in the repo is recorded,
-# the Python parses, and nothing that must not be shared was added. The replay gate needs game content: the author runs it.
+# the Python parses, and nothing that must not be shared was added. The replay gate needs game content: the maintainer runs it.
 name: checks
 on:
   push:
