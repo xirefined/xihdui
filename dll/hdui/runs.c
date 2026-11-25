@@ -24,8 +24,9 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
     int set = rg->set < STYLE_MENU ? rg->set : 0;
     int sqex = g_sqex[set];
     float tracking = g_tracking[set];
-    float sx = (rq[1].x - rq[0].x) / rg->cw, sy = (rq[2].y - rq[0].y) / rg->ch;
-    float base = rq[0].y + rg->base * sy;     /* the game's baseline stays; a bigger name grows upward */
+    int rr[4]; rect_of(rq, rr);               /* (its rectangle: the cell, or a row off it for a damage digit) */
+    float sx = (rq[1].x - rq[0].x) / rr[2], sy = (rq[2].y - rq[0].y) / rr[3];
+    float base = rq[0].y + (rg->cy - rr[1] + rg->base) * sy;     /* the game's baseline stays; a bigger name grows upward */
     if (g_true_shape) sx = sy;                /* (the game draws them a little narrow: about 6% at 16:9) */
     sx *= g_size[set]; sy *= g_size[set];
     float pen = 0, trail = 0, pens[MAXRUN];

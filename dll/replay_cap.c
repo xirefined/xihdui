@@ -24,6 +24,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 static int BW = 3840, BH = 2160;                 /* (the capture's own width, 16:9, when it says another) */
 static float g_sc = 1;                           /* screen=<width>: that wide instead, what the game drew straight to the screen scaled to it */
@@ -263,8 +264,8 @@ static int replay(int argc, char **argv) {
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
     g_rdev = dev;
 
-    int bench = 0, nohdui = 0, last = 0;                 /* (last=1: of several frames, only the last one's picture) */
-    for (int a = 7; a < argc; a++) { if (!strcmp(argv[a], "last=1")) last = 1; if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
+    int bench = 0, nohdui = 0, scene = 0, last = 0;                 /* (last=1: of several frames, only the last one's picture) */
+    for (int a = 7; a < argc; a++) { if (!strcmp(argv[a], "last=1")) last = 1; if (!strcmp(argv[a], "scene=1")) scene = 1; if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
     IDirect3DTexture8 *font = NULL;
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font); g_rfont = font;
     D3DLOCKED_RECT lr;
@@ -431,6 +432,9 @@ static int replay(int argc, char **argv) {
         DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_main, THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, 0);
         prof = CreateThread(NULL, 0, prof_main, NULL, 0, NULL);
     }
+    /* scene=1: what is drawn in the world (names, damage numbers) kept. The game draws the world to a picture as large as the
+     * screen (here the screen itself) and copies it over the screen before its menus: that copy, a stand-in here, hid them */
+    int copy = 0;
     for (int pass = 0; pass < 3 + bench && !saved; pass++) {   /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
         if (pass == 2 && !nohdui && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
         g_ticks = 0; on_bb = 1;
@@ -451,6 +455,7 @@ static int replay(int argc, char **argv) {
                         if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
                     }
                     for (int r = 0; r < nrt && !t; r++) if (rts[r].w == tw && rts[r].h == th) t = (IDirect3DBaseTexture8 *)rts[r].t;
+                    if (st == 0) copy = !t && (int)tw == CW && (int)th == CW * 9 / 16;
                     if (!t && strcmp(id, "00000000") && strcmp(id, "(nil)") && tw) t = (IDirect3DBaseTexture8 *)stand_in(dev, id, tw, th);
                     TM(IDirect3DDevice8_SetTexture(dev, st, t));
                 }
@@ -504,6 +509,10 @@ static int replay(int argc, char **argv) {
                     for (unsigned i = 0; i < nv * stride / 4; i++) wds[i] = strtoul(q, &q, 16);
                     if (on_bb && g_sc != 1 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW)
                         for (unsigned i = 0; i < nv; i++) { float *v = (float *)(vbuf + i * stride); v[0] = (v[0] + 0.5f) * g_sc - 0.5f; v[1] = (v[1] + 0.5f) * g_sc - 0.5f; }
+                    if (scene && copy && on_bb && nv == 4 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW) {
+                        const float *v0 = (const float *)vbuf, *v3 = (const float *)(vbuf + 3 * stride);
+                        if (fabsf(v3[0] - v0[0]) > BW * 0.9f && fabsf(v3[1] - v0[1]) > BH * 0.9f) { if (!e) break; *e = 10; p = e + 1; continue; }
+                    }
                     if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) TM(IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride));
                     else if (!nohdui) TM(other());
                 }

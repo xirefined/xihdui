@@ -13,11 +13,17 @@ static void flush(IDirect3DDevice8 *d) {
         g_own--;
     }
     /* stage 1 off while our letters are drawn: the game's text is one texture, but it does not always turn off the
-     * second stage a draw before it used (seen left at MODULATE4X with no texture, under damage numbers), and our
-     * letters then came out at random brightness and colour */
+     * second stage a draw before it used. Not for damage numbers, whose colour it is: the picture times the tint, then
+     * four times their own colour (as long as it reads no texture of its own) */
     DWORD c1 = D3DTOP_DISABLE, a1 = D3DTOP_DISABLE;
     IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_COLOROP, &c1); IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_ALPHAOP, &a1);
     int s1 = c1 != D3DTOP_DISABLE || a1 != D3DTOP_DISABLE;
+    if (s1 && !g_canvas_pass && g_nrun > 0 && g_run[0].g >= 0 && g_gl[g_run[0].g].set == 1) {
+        static const D3DTEXTURESTAGESTATETYPE A[4] = { D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2 };
+        int reads = 0;
+        for (int i = 0; i < 4; i++) { DWORD v = 0; IDirect3DDevice8_GetTextureStageState(d, 1, A[i], &v); if ((v & D3DTA_SELECTMASK) == D3DTA_TEXTURE) reads = 1; }
+        if (!reads) s1 = 0;
+    }
     if (s1) { ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, D3DTOP_DISABLE); ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE); }
     flush_impl(d);
     if (s1) { ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, c1); ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, a1); }

@@ -40,7 +40,8 @@ To add it yourself, in a pull request:
 changelog and the version are written when a change lands, so leave those.
 
 Pieces drawn from a **font** (names, menus, titles) take a font, not a picture. Know a closer one, or a free one for
-Mistral? Open an asset issue.
+Mistral? In the repo, `python tools/fontmatch.py yours.ttf` scores it against the game's own letters, beside the fonts in use; then
+open an asset issue with what it says.
 
 ## Bugs
 
