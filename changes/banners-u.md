@@ -1,0 +1,1 @@
+- The HD expansion banners also show when the game's textures are loaded uncompressed (xiperf's switch).
