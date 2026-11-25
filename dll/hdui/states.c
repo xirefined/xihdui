@@ -162,7 +162,8 @@ static void log_draw(IDirect3DDevice8 *d, const char *kind, D3DPRIMITIVETYPE pt,
     }
 }
 
-struct saved { int active, top, repl; DWORD z, mip, mn, mg; };
+#define EDGE_CUT 12
+struct saved { int active, top, repl, cut; DWORD z, mip, mn, mg, aref; };
 static struct saved before_draw(IDirect3DDevice8 *d) {
     struct saved s = { 0 };
     /* A replacement is filtered smoothly, from its mips. So is all menu art on the 4x canvas: the game magnifies it
@@ -175,6 +176,15 @@ static struct saved before_draw(IDirect3DDevice8 *d) {
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
+        /* The small icons (spells, trusts) are drawn over the window, not blended with it (times their alpha, plus none of
+         * what is there), the canvas's alpha too: squared. Smoothed, an icon's edge has pixels of alpha under 12, whose
+         * square is 0, and the game's copy of the canvas leaves out a pixel of alpha 0: light specks of the scene along the
+         * edge. Those are not drawn (the faintest texel there is 17: its edge stays about where the game has it). */
+        if (g_bound0 == g_tex0 && g_canvas_pass && rs(d, D3DRS_ALPHABLENDENABLE) && rs(d, D3DRS_SRCBLEND) == D3DBLEND_SRCALPHA && rs(d, D3DRS_DESTBLEND) == D3DBLEND_ZERO &&
+            rs(d, D3DRS_ALPHATESTENABLE) && rs(d, D3DRS_ALPHAFUNC) == D3DCMP_GREATER && (s.aref = rs(d, D3DRS_ALPHAREF)) < EDGE_CUT) {
+            s.cut = 1;
+            IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHAREF, EDGE_CUT);
+        }
         g_own--;
         return s;
     }
@@ -194,6 +204,7 @@ static void after_draw(IDirect3DDevice8 *d, struct saved s) {
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, s.mn);
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, s.mg);
         IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, s.mip);
+        if (s.cut) IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHAREF, s.aref);
         g_own--;
         return;
     }
