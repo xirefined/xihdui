@@ -3,6 +3,6 @@
   pair, and its ä ê ü ß drawn again (they were the game's, enlarged). Its slanted
   digits are bold sans, as the game's, as heavy as the words beside them.
 - For contributors: the build's step cache no longer reuses a step that changes a file in place when that file is another.
-- The triangles beside "Locked" and in menu buttons have smooth edges, shaded a little darker toward all three sides alike as the
-  game's are (they were zigzag, with a black border and a dark red or grey back).
+- The red triangles beside "Locked" are a picture of their own, in a black outline like the word's, with smooth edges (they were zigzag,
+  with a dark red back). The menus' triangles are as they were.
 - Window titles and the chat tabs' words sit where the game's do (a quarter of a texel lower).

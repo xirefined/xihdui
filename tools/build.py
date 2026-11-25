@@ -529,7 +529,9 @@ def run(a):
             base[m] = mine[m]
             im = Image.fromarray(base, 'RGBA')
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
-        i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
+        # (the triangles beside "Locked": a picture of their own, the sheet's other one)
+        mk([U('locktri')], uip('locktri'), ref('icons256'), U('locktri'))
+        i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool'), 'extra:' + t7.split(':', 1)[1], U('locktri')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
     # the Target window's side wedges: the parts sheet's other picture, drawn where the game draws its flag that tall
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); pairs += ['extra:' + ref('parts'), U('wedge')]
