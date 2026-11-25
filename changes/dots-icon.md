@@ -1,1 +1,0 @@
-- The three blue dots icon beside names drawn again: a ball with three dimples, modelled and rendered in Blender.

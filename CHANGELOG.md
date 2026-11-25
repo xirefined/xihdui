@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.44 (2026-11-25)
+
+- The three blue dots icon beside names drawn again: a ball with three dimples, modelled and rendered in Blender.
+
 ## 0.16.43 (2026-11-25)
 
 - The title screen's banners, with the two added, as far from the top of the screen as from the bottom line's window, at any UI scale.
