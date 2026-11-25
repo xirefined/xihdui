@@ -27,6 +27,7 @@ def load(p, default):
     b = rd(p)
     return json.loads(b) if b else default
 def write(p, b):
+    os.makedirs(os.path.dirname(p), exist_ok=True)               # (a new copy has no report folder yet)
     with open(p + '.part', 'wb') as f: f.write(b)
     os.replace(p + '.part', p)
 
@@ -56,15 +57,46 @@ def items():
                         detail=f"{c['frac'] * 100:.2f}% of pixels, mean {c['mean']:.2f}" if old else 'new: nothing approved yet'))
     mo = main_out()
     for c in load(os.path.join(out, 'assetcheck', 'changes.json'), []):
-        n = c['check'].replace('@', '_').replace(',', '-') + '.png'
-        now, was = rd(os.path.join(out, 'assetcheck', n)), rd(os.path.join(mo, 'assetcheck', n)) if mo else None
-        pics = ([('before (the game\'s | ours)', was)] if was and was != now else []) + ([('after (the game\'s | ours)', now)] if now else [])
         if c['was'] is not None and load(scores, {}).get(c['check']) == c['now']: continue       # (recorded since)
+        pics = art_pics(c['check'], mo) or []
+        up = c['was'] is not None and c['now'] > c['was']
+        c['on_purpose'] = ('Better than the recorded score: approve to record it. ' if up else 'Worse than the recorded score. ' if c['was'] is not None else 'No score recorded yet. ') + c['on_purpose']
         got.append(dict(id='art ' + c['check'], group='art: ' + c['piece'], title=c['check'], why=c['on_purpose'], pics=pics, kind='art', check=c['check'], now=c['now'],
                         detail=(f"score {c['was']:.1f} -> {c['now']:.1f}" if c['was'] is not None else f"score {c['now']:.1f}, none recorded") + '; ' + c['detail']))
     for x in got:
         x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for _, b in x['pics'])).hexdigest()[:16]
     return got
+
+def art_pics(check, main):
+    """an art check's pictures: the game's and ours at the game's size, the difference, ours at full size (tools\\try.py's);
+    a sheet of letters is judged by where they sit, so the two sheets one above the other"""
+    import io
+    try:
+        sys.path.insert(0, here)
+        import numpy as np
+        from PIL import Image
+        import assetcheck
+        import importlib.util
+        from asset_registry import PIECES
+        spec = importlib.util.spec_from_file_location('xihdui_try', os.path.join(here, 'try.py')); t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
+        c = next(c for pc in PIECES for c in pc['check'] or [] if t.label(c) == check)
+        def png(im): b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
+        if not c[2].startswith('place'):
+            before = t.score(main, c) if main else None
+            if before and before[0]['score'] == t.score(out, c)[0]['score']: before = None
+            f = os.path.join(report, 'art_' + check.replace('@', '_').replace(',', '-') + '.png'); os.makedirs(report, exist_ok=True)
+            return [('the game\'s, ours, the difference x4; then ours at full size on three backgrounds', rd(t.sheet(out, c, before, f)))]
+        from textures import load
+        g = np.asarray(load(os.path.join(out, 'ref', c[0] + '.tex'))[0], np.float32)
+        if g.max() > 2: g = g / 255
+        hd = Image.open(os.path.join(out, 'ui', (c[3] if len(c) > 3 else c[0]) + '.png')).convert('RGBA')
+        x0, y0, x1, y1 = c[1] or (0, 0, g.shape[1], g.shape[0]); k = hd.width // g.shape[1]
+        o = np.asarray(hd.crop((x0 * k, y0 * k, x1 * k, y1 * k)), np.float32) / 255; g = g[y0:y1, x0:x1]
+        g = np.repeat(np.repeat(g, k, 0), k, 1)
+        def on(a): return Image.fromarray((((a[..., :3] * a[..., 3:] / max(a[..., 3].max(), 1e-3)) + .15 * (1 - a[..., 3:] / max(a[..., 3].max(), 1e-3))).clip(0, 1) * 255).astype(np.uint8))
+        return [('the game\'s', png(on(g))), ('ours', png(on(o)))]
+    except Exception as x:                        # (a picture that can't be made never hides the score)
+        print(f'review: no picture of {check}: {x}'); return None
 
 def decided():
     return load(decisions, {})
@@ -105,16 +137,19 @@ figure{margin:0;flex:1 1 300px;min-width:0}figcaption{color:var(--dim);font-size
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:4px;padding:5px 14px;cursor:pointer}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .approve button.y{background:var(--yes);color:#fff}.reject button.n{background:var(--no);color:#fff}
+.msg{min-height:1.4em;font-size:13px;color:var(--dim)}.pics img{max-height:70vh;object-fit:contain;object-position:left}
 .act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}input{font:inherit;flex:1;min-width:160px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:4px;padding:5px 8px}
 dialog{max-width:98vw;max-height:98vh;padding:0;border:0;background:#333;color:#eee}dialog img{max-width:none;cursor:pointer}dialog p{margin:6px 10px}"""
 JS = """const T=document.body.dataset.t;
 async function send(p,b){const r=await fetch('/'+T+p,{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw await r.text();return r.json()}
 function count(){const a=[...document.querySelectorAll('.item[data-k]')],w=a.filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject'));
 document.getElementById('n').textContent=w.length?w.length+' of '+a.length+' waiting':'all '+a.length+' answered'}
-async function go(els,ans){for(const e of els){try{await send('/decide',{i:+e.dataset.i,answer:ans,note:e.querySelector('input').value});
-e.classList.remove('approve','reject');e.classList.add(ans)}catch(x){alert('Not saved: '+x);break}}count()}
+async function go(els,ans){for(const e of els){const m=e.querySelector('.msg');try{await send('/decide',{i:+e.dataset.i,answer:ans,note:e.querySelector('input').value});
+e.classList.remove('approve','reject');e.classList.add(ans);m.textContent=(ans=='approve'?'Approved':'Rejected')+', saved'}catch(x){m.textContent='Not saved: '+(x.message||x);}}count()}
+document.addEventListener('change',ev=>{const e=ev.target.closest('.item');if(e&&ev.target.tagName=='INPUT')for(const a of ['approve','reject'])if(e.classList.contains(a))go([e],a)});
+document.addEventListener('keydown',ev=>{if(ev.key=='Enter'&&ev.target.tagName=='INPUT')ev.target.blur()});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(b){
-if(b.id=='done'){await send('/done',{});document.body.textContent='Done. You can close this page.';return}
+if(b.id=='done'){const w=[...document.querySelectorAll('.item[data-k]')].filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject')).length;if(w&&!confirm(w+' still waiting. Close anyway?'))return;await send('/done',{});document.body.textContent='Done. You can close this page.';return}
 if(b.dataset.all){go([...b.closest('section').querySelectorAll('.item')].filter(e=>e.querySelector('.'+b.dataset.all[0].replace('a','y').replace('r','n'))),b.dataset.all);return}
 go([b.closest('.item')],b.classList.contains('y')?'approve':'reject');return}
 const im=ev.target;if(im.tagName=='IMG'&&!im.closest('dialog')){const set=[...im.closest('.pics').querySelectorAll('img')];let k=set.indexOf(im);
@@ -137,7 +172,8 @@ def page(xs, token):
             h.append(f'<div class="item {a["answer"] if a else ""}" data-i={i}{" data-k=1" if x["kind"] != "text" else ""}><b>{e(x["title"])}</b> <span class=d>{e(x["detail"])}</span><div class=pics>')
             for k, (n, _) in enumerate(x['pics']): h.append(f'<figure><img loading=lazy src="/{token}/pic/{i}/{k}" alt="{e(n)}"><figcaption>{e(n)}</figcaption></figure>')
             yes = '<button class=y>Approve</button>' if x['kind'] != 'text' else ''
-            h.append(f'</div><div class=act>{yes}<button class=n>Reject</button><input placeholder="What is wrong, or a note (optional)" value="{e(a["note"] if a else "", quote=True)}"></div></div>')
+            if not x['pics'] and x['kind'] != 'text': h.append('<p class=d>No picture could be made: only the score.</p>')
+            h.append(f'</div><div class=act>{yes}<button class=n>Reject</button><input placeholder="What is wrong, or a note (optional)" value="{e(a["note"] if a else "", quote=True)}"></div><div class=msg role=status>{("Approved" if a["answer"] == "approve" else "Rejected") if a else ""}</div></div>')
         h.append('</section>')
     h.append(f'</main><dialog id=z><p></p><img alt=""></dialog><script>{JS}</script>')
     return ''.join(h).encode()
