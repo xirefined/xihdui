@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.20 (2026-11-24)
+
+- The UI scale you set is remembered for each screen size (`uiscale.cfg`), so whatever switches screens can bring it back.
+
 ## 0.16.19 (2026-11-24)
 
 - The title screen's pictures have their own proportions: the game lays that screen out for 4:3 and stretches it across a wide

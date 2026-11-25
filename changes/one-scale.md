@@ -1,1 +1,0 @@
-- The UI scale you set is remembered for each screen size (`uiscale.cfg`), so whatever switches screens can bring it back.
