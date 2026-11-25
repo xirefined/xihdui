@@ -103,7 +103,7 @@ def items():
     got.sort(key=lambda x: x['kind'] != 'art')
     for x in got:
         x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for n, b in x['pics'] if n != 'the game (xihdui off)')).hexdigest()[:16]
-    return got
+    return fold(got)
 
 def art_pics(check, main):
     """an art check's pictures: the game's and ours at the game's size, the difference, ours at full size (tools\\try.py's);
@@ -142,13 +142,48 @@ def art_pics(check, main):
     except Exception as x:                        # (a picture that can't be made never hides the score)
         print(f'review: no picture of {check}: {x}'); return None
 
+SAME = 0.09        # (of the two changes together, how much is not in both)
+def fold(xs):
+    """one place's pictures (4K, your settings, 1440p, 1080p) made one, answered together, where the same thing changed in
+    the same spot; one where something else changed stays on its own"""
+    import io
+    import numpy as np
+    from PIL import Image, ImageFilter
+    def change(x):
+        """what changed, where, as small as 1080p's and blurred a little (a letter falls on other pixels at each size)"""
+        f = lambda b: Image.open(io.BytesIO(b)).convert('RGB')
+        old = next((b for n, b in x['pics'] if n == 'before'), None)
+        new = f(x['new']); a = np.asarray(new, np.float32)
+        d = np.abs(a - np.asarray(f(old), np.float32)).max(-1) if old and f(old).size == new.size else a.mean(-1)
+        w = 160; h = max(1, round(w * new.height / new.width))
+        im = Image.fromarray(np.clip(d, 0, 255).astype(np.uint8)).resize((w, h), Image.BOX).filter(ImageFilter.GaussianBlur(1.5))
+        return np.asarray(im, np.float32), bool(old)
+    def far(x, y):
+        (a, p), (b, q) = change(x), change(y)
+        if p != q or abs(a.shape[0] - b.shape[0]) > 2: return 1.0
+        h = min(a.shape[0], b.shape[0]); a, b = a[:h], b[:h]
+        return float(np.abs(a - b).sum() / max(1e-6, (a + b).sum()))
+    got, reps = [], {}
+    for x in xs:
+        x['also'] = []
+        if x['kind'] != 'gate': got.append(x); continue
+        for rep in reps.setdefault(x['group'], []):
+            x['far'] = far(rep, x)
+            if x['far'] < SAME: rep['also'].append(x); break
+        else: reps[x['group']].append(x); got.append(x)
+    return got
+
 def decided():
     return load(decisions, {})
 def answer_of(x, ds):
     d = ds.get(x['id'])
-    return d if d and d['sha'] == x['sha'] else None             # (an answer is for the pictures it was given on)
+    if not d or d['sha'] != x['sha']: return None                # (an answer is for the pictures it was given on)
+    return d if all((answer_of(y, ds) or {}).get('answer') == d['answer'] for y in x.get('also', [])) else None
 
 def decide(x, answer, note):
+    for y in [x] + x.get('also', []): decide_one(y, answer, note)
+
+def decide_one(x, answer, note):
     if answer not in ('approve', 'reject') or x['kind'] == 'text' and answer == 'approve': raise ValueError(answer)
     if answer == 'approve':
         if x['kind'] == 'gate': write(os.path.join(approved, x['file']), x['new'])
@@ -166,7 +201,8 @@ def lines(xs):
     ds = decided(); r = []
     for x in xs:
         a = answer_of(x, ds)
-        r.append(f"  {(a['answer'] if a else 'waiting').upper():8} {x['id']}: {x['detail']}" + (f" -- \"{a['note']}\"" if a and a['note'] else ''))
+        same = f" (and {', '.join(y['title'] for y in x['also'])})" if x['also'] else ''
+        r.append(f"  {(a['answer'] if a else 'waiting').upper():8} {x['id']}{same}: {x['detail']}" + (f" -- \"{a['note']}\"" if a and a['note'] else ''))
     return r
 
 CSS = """:root{--bg:#f4f3ef;--card:#fff;--ink:#22211e;--dim:#6b6860;--line:#d9d6cd;--yes:#2c6e49;--no:#a63a2b}
@@ -247,7 +283,7 @@ def page(xs, token):
         h.append(f'<section><div class=top><h2>{e(g)}</h2>{al}</div><div class=why>{e(its[0][1]["why"] or "")}</div>')
         for i, x in its:
             a = answer_of(x, ds)
-            h.append(f'<div class="item {a["answer"] if a else ""}" data-i={i}{" data-k=1" if x["kind"] != "text" else ""}><b>{e(x["title"])}</b> <span class=d>{e(x["detail"])}</span><div class=pics>')
+            h.append(f'<div class="item {a["answer"] if a else ""}" data-i={i}{" data-k=1" if x["kind"] != "text" else ""}><b>{e(x["title"])}</b> <span class=d>{e(x["detail"])}{e("; the same in " + ", ".join(y["title"] for y in x["also"]) + ", answered together") if x["also"] else ""}</span><div class=pics>')
             for k, (n, _) in enumerate(x['pics']): h.append(f'<figure><img loading=lazy src="/{token}/pic/{i}/{k}" alt="{e(n)}"><figcaption>{e(n)}</figcaption></figure>')
             yes = '<button class=y>Approve</button>' if x['kind'] != 'text' else ''
             if not x['pics'] and x['kind'] != 'text': h.append('<p class=d>No picture could be made: only the score.</p>')
