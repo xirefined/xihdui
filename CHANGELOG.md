@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.43 (2026-11-25)
+
+- The title screen's banners, with the two added, as far from the top of the screen as from the bottom line's window, at any UI scale.
+
 ## 0.16.42 (2026-11-25)
 
 - The HD expansion banners also show when the game's textures are loaded uncompressed (xiperf's switch).
