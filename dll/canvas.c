@@ -945,4 +945,7 @@ EXPORT void hdui_canvas_stats(double *o) {
 int hdui_canvas_redirecting(void) { return g_active && g_redir; }
 float hdui_canvas_k(void) { return g_kx; }
 /* the game's menu canvas size (0 before it is found) */
+/* how much wider than tall a canvas pixel is on the screen (1: square; the canvas fills the screen, whatever its shape) */
+float hdui_canvas_stretch(void) { return g_cw && g_ch && g_bb_w && g_bb_h ? ((float)g_bb_w / g_cw) / ((float)g_bb_h / g_ch) : 1; }
+float hdui_screen_aspect(void) { return g_bb_w && g_bb_h ? (float)g_bb_w / g_bb_h : 16 / 9.0f; }
 void hdui_canvas_size(UINT *w, UINT *h) { *w = g_cw; *h = g_ch; }

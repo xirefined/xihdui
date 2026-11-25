@@ -93,6 +93,7 @@ static void layout_test(void) {
     CHECK(view, "layout: the Change View hint, the same from the bottom right");
     CHECK(view_right(C[0]) == 960 && view_baseline(C[0]) == 550.5f && below_bar_top(C[0], 483) && !below_bar_top(C[0], 482), "layout: the places measured at 1010x568");
     CHECK(!at_network(none, 5000, 20) && !at_bar(none, 500, 516), "layout: no canvas known yet, nothing is anywhere");
+    CHECK(fabsf(title_stretch(4 / 3.0f) - 1) < 1e-6f && fabsf(title_stretch(16 / 9.0f) - 4 / 3.0f) < 1e-6f && fabsf(title_stretch(16 / 10.0f) - 1.2f) < 1e-6f && title_stretch(0) == 1, "layout: the title screen's stretch: none on a 4:3 screen, a third at 16:9");
     CHECK(far_edge(626, 600, 40) == 26 && far_edge(626, 500, 40) == 40 && far_edge(0, 600, 40) == 40, "layout: a viewport kept on the canvas");
 }
 int main(int argc, char **argv) {

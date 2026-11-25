@@ -32,4 +32,6 @@ static inline float view_baseline(canvas_t c) { return c.h - 17.5f; }
 static inline unsigned far_edge(float size, unsigned at, unsigned len) {
     return size > 0 && at + len > (unsigned)size ? (unsigned)size - at : len;
 }
+/* the title screen, laid out for 4:3 and stretched across the screen: how much (1 on a 4:3 screen) */
+static inline float title_stretch(float aspect) { return aspect > 0 ? aspect * 3 / 4 : 1; }
 #endif

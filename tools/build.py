@@ -404,15 +404,15 @@ def run(a):
         tb = ['--title', ref('titlebutton'), U('titlebutton')] if hasref('titlebutton') else []
         mk([U('buttons')] + ([U('titlebutton')] if tb else []), uip('buttons'), ref('buttons'), U('buttons'), w('ui', 'buttons_preview.png'), *tb, show='pieces')
         pairs += [ref('buttons'), U('buttons')]
-        if tb: pairs += [ref('titlebutton'), U('titlebutton')]
+        if tb: pairs += ['titlebtn:' + ref('titlebutton'), U('titlebutton')]
     photos = [w('ref', 'token_photo.jpg'), w('ref', 'token_photo2.jpg')]
     token = os.path.join(here, '..', 'ui', 'art', 'token.png')          # the security token, made from Square Enix's
     if hasref('token') and all(os.path.exists(p) for p in photos):     # pictures by ui\securetoken.py; with them
         if not fresh([U('token')], [uip('securetoken'), ref('token')] + photos):   # beside the refs it is made again
             py(uip('securetoken'), ref('token'), *photos, U('token'))
-        pairs += [ref('token'), U('token')]
+        pairs += ['token:' + ref('token'), U('token')]
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
-        pairs += [ref('token'), token]
+        pairs += ['token:' + ref('token'), token]
     logoart = os.path.join(here, '..', 'ui', 'art', 'logo.png')         # the title screen's logo
     if hasref('titlwin') and os.path.exists(logoart):
         mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
