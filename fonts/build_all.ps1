@@ -43,19 +43,11 @@ try {
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
     if ($LASTEXITCODE) { throw 'build failed' }
-    # the native tests, all at once; the same ones on the game's own DXVK too (its d3d8.dll/d3d9.dll next to the test
-    # programs win the DLL search)
-    $tests = New-Object System.Collections.ArrayList
-    function Start-Tests($d, $hd, $say) {
-        $lib = '"' + (Join-Path $d "xihdui-$Version.dll") + '"'
-        foreach ($t in @('test', "$lib `"$hd\hdui_sheet.bin`" `"$hd\hdui_glyphs.bin`""), @('test_canvas', $lib)) {
-            $o = Join-Path $d "$($t[0])-out.log"
-            $p = Start-Process (Join-Path $d "$($t[0]).exe") $t[1] -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError "$o.err.log"
-            [void]$p.Handle                          # (asked for now, or the exit code is lost)
-            [void]$tests.Add(@($p, $o, "$say$($t[0])"))
-        }
-    }
-    Start-Tests $dll 'out' ''
+    & (Join-Path $dll 'test.exe') (Join-Path $dll "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
+    if ($LASTEXITCODE) { throw 'tests failed' }
+    & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "xihdui-$Version.dll") | Select-String 'FAIL|passed'
+    if ($LASTEXITCODE) { throw 'canvas tests failed' }
+    # the same native tests on the game's own DXVK (its d3d8.dll/d3d9.dll next to the test programs win the DLL search)
     # (FINAL FANTASY XI's folder: its own name, so $game stays the game's for the steps after; reusing $game here
     # sent the gate's ximap lookup into this folder, and the suite cases were skipped in every build)
     $ffxi = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
@@ -63,17 +55,13 @@ try {
         $dx = Join-Path $dll 'dxvk'
         New-Item -ItemType Directory -Force $dx | Out-Null
         Get-ChildItem $dx -Filter 'xihdui-*.dll' | Where-Object Name -ne "xihdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
-        Copy-Item "$ffxi\d3d8.dll", "$ffxi\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll"), out\hdui_sheet.bin, out\hdui_glyphs.bin $dx -Force   # (the HD files too: crash reports are written beside them, one test's over the other's)
+        Copy-Item "$ffxi\d3d8.dll", "$ffxi\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll") $dx -Force
         $env:DXVK_LOG_LEVEL = 'none'
-        Start-Tests $dx $dx 'DXVK: '
+        & (Join-Path $dx 'test.exe') (Join-Path $dx "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        if ($LASTEXITCODE) { throw 'tests failed on DXVK' }
+        & (Join-Path $dx 'test_canvas.exe') (Join-Path $dx "xihdui-$Version.dll") | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
+        if ($LASTEXITCODE) { throw 'canvas tests failed on DXVK' }
     }
-    $bad = @()
-    foreach ($t in $tests) {
-        if (-not $t[0].WaitForExit(120000)) { $t[0].Kill(); $bad += "$($t[2]) (not done in 2 minutes)"; continue }
-        Get-Content $t[1], "$($t[1]).err.log" | Select-String 'FAIL|all passed' | ForEach-Object { "$($t[2]): $_" }
-        if ($t[0].ExitCode) { $bad += $t[2] }
-    }
-    if ($bad) { throw "tests failed: $($bad -join ', ')" }
     & (Join-Path $root 'tests\run.ps1')
     # 5. the replay regression gate (tools\regress.py): the captures in out\regress replayed through this build, with
     # the default settings and yours, against the approved images; a changed region stops the build here
