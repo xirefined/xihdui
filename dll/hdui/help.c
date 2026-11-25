@@ -75,7 +75,7 @@ static int g_hfull;                              /* the line learned is whole (f
 static float g_hs_adj[HMAX];                     /* a whole line: each letter's shift from its pen (a turned quote's) */
 static int g_hs_bf = -1; static float g_hs_trk;  /* the spacing it was laid out in (big_font(), the extra space) */
 static int g_hline_idx = -1;                     /* which of the help lines it is */
-static float g_hleft = NAN;                      /* where a line's first letter is when the game shows its start */
+static float g_hleft = NAN;                      /* where a line's first letter is when the game shows its start: its clip's left, less a half */
 
 static int help_key(const hglyph_t *a, const hglyph_t *b) { return fabsf(a->u0 - b->u0) < 1e-5f && fabsf(a->v0 - b->v0) < 1e-5f && fabsf(a->u1 - b->u1) < 1e-5f; }
 /* where the frame's letters sit in the learned line: the line's position (d) and how many letters agree */
@@ -225,8 +225,6 @@ static void help_frame(void) {
         g_hpos = d;
         if (d > g_hstart) g_hstart = d;
     } else g_hleftjump = 0;
-    /* a line shown from its start (the game holds it there a while): where lines start */
-    if (g_nhs && fabsf(d - g_hstart) < 0.01f && (isnan(g_hleft) || fabsf(d + g_hs[0].off - g_hleft) < 8)) g_hleft = d + g_hs[0].off;
     help_complete();
     g_nhf = 0;
 }

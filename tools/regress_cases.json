@@ -78,6 +78,8 @@
   {"name": "storage_options", "capture": "storage_options", "why": "0.16.21: Storage Options and its triangle apart in close label spacing; an item's count out of its box", "regions": {"use": [127, 240, 500, 330], "list": [188.6, 28.4, 302.5, 65.0]}},
   {"name": "storage_chosen", "capture": "storage_chosen", "why": "0.16.22: the orange outline beside its box; the selection over the icon and short of the window", "regions": {"list": [188.6, 28.4, 302.5, 65.0]}},
   {"name": "list_scroll", "capture": "list_scroll", "why": "0.16.22: a full equipment list: Storage Options' bar and the selection end at the scroll bar", "regions": {"list": [309, 44, 503, 130]}},
+  {"name": "help_bag", "capture": "help_bag", "why": "0.16.26: the bag's 6/30 ran over its window's edge in close spacing", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
+  {"name": "help_start", "capture": "help_start", "settings": ["help=../fonts/out/hdui_help.bin"], "why": "0.16.26: a Help line first seen part scrolled moved where every line starts (made from a capture: its first frame's line 6 left)", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
   {"name": "agreement", "capture": "agreement", "why": "0.16.20: the user agreement's buttons, not stretched as the title screen's, had a bright line at each end", "regions": {"buttons": [299.8, 194.6, 476.1, 218.3]}}
  ]
 }

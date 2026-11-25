@@ -133,6 +133,16 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
         hglyph_t *g = &g_hf[g_nhf++];
         g->off = q[0].x; g->w = w; g->y0 = q[0].y; g->y1 = q[2].y; g->u0 = q[0].u; g->v0 = q[0].v; g->u1 = q[1].u; g->v1 = q[2].v; g->c = q[0].c;
     }
+    /* (where its lines start: the left edge the game clips them to. It was learned from the lines seen, a line first seen part
+     * scrolled took it left, up to 8 a time, and every line after was drawn cut off there: "elect an item.") */
+    if (g_nhf == 1) {
+        D3DVIEWPORT8 vp;
+        g_own++; int ok = SUCCEEDED(IDirect3DDevice8_GetViewport(self, &vp)); g_own--;
+        if (ok && vp.X > 100 && vp.Width > 100 && vp.Width < 1000) {
+            if (g_hfull && !isnan(g_hstart) && fabsf(g_hstart - (vp.X - 0.5f)) > 0.01f) g_hstart = vp.X - 0.5f;
+            g_hleft = vp.X - 0.5f;
+        }
+    }
     if (g_hdrawn == g_frame) return 1;
     if (!g_nhs || !g_hfull || isnan(g_hstart)) return 0;   /* (a line not whole yet: the game's, as it draws it) */
     if (big_font() != g_hs_bf || (g_hs_bf && g_tracking[STYLE_BIG] != g_hs_trk)) help_relayout();   /* (the spacing changed) */

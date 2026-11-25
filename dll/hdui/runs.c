@@ -407,6 +407,15 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 gl0 = g_run[i].v[0].x + g_gl[gd[i]].sq * (g_run[i].v[1].x - g_run[i].v[0].x) / r0[2];
             }
             float start = g_run_dir < 0 && i == 0 && j == n ? gr - total : gl0;   /* a number drawn from the right */
+            /* (the bag's room in the Help window's left part, "6/30": in the font's spacing it ran over its window's edge: its ink
+             * ends where the game's does, inside it) */
+            if (g_canvas_pass && !sqex && g_run_dir < 0 && gr > 118 && gr < 130 && g_nbox[2] > g_nbox[0] && g_run[i].v[0].y >= g_nbox[1] - 2 && g_run[i].v[2].y <= g_nbox[3] + 2 && i == 0 && j == n && gd[j - 1] >= 0 && g_run[j - 1].g >= 0 && g_gl[g_run[j - 1].g].kind == K_CELL) {
+                const glyph_t *g1 = &g_gl[g_run[j - 1].g], *G1 = &g_gl[gd[j - 1]];
+                const vtx_t *q = g_run[j - 1].v; int r1[4]; rect_of(q, r1);
+                float gi = q[0].x + (g1->cx - r1[0] + g1->cw) * (q[1].x - q[0].x) / r1[2];
+                float R = start + rel[j - 1] + (G1->is[2] - G1->ox) * k * es[j - 1];
+                if (R > gi) start -= R - gi;
+            }
             /* an item's count on its box in a list: the game's two digits are as wide as the box; hdui's, closer, were kept to
              * their right end and stood out of it. On the box's middle (one digit: where the game has it, inside the box) */
             if (g_canvas_pass && i == 0 && j == n && n <= 2 && gd[i] >= 0 && gd[j - 1] >= 0 && g_gl[gd[i]].cp >= '0' && g_gl[gd[i]].cp <= '9') {
