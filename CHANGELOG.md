@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.21 (2026-11-24)
+
+- Spell and trust icons had light specks along their edges (spots of the scene showing through): gone.
+
 ## 0.16.20 (2026-11-24)
 
 - The UI scale you set is remembered for each screen size (`uiscale.cfg`), so whatever switches screens can bring it back.

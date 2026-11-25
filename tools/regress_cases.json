@@ -73,6 +73,7 @@
    "why": "the suite: ximap over xihdui, the compass replaced, just after a zone change (ximap hid the chat's top left)",
    "regions": {"map_chat": [0, 370, 480, 560], "chat": [20, 470, 900, 568]}},
   {"name": "suite_plain", "capture": "port_bastok", "ximap": "",
-   "why": "the suite: ximap over xihdui, as loaded in game", "regions": {"whole": null, "chat": [20, 500, 1120, 568]}}
+   "why": "the suite: ximap over xihdui, as loaded in game", "regions": {"whole": null, "chat": [20, 500, 1120, 568]}},
+  {"name": "trust_icons", "capture": "trust_icons", "why": "0.16.20: spell and trust icons' edges had light specks (the canvas's alpha squared to 0 there)", "regions": {"list": [15.8, 181.5, 123.6, 299.8]}}
  ]
 }
