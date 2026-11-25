@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.31 (2026-11-25)
+
+- The Network window's arrows drawn again: a lit cone and rod, opaque and in the game's own tones, with a faint dark outline. The game's dark rings now move along the rod, smoothly, and the light of the heads moves with them in place of the game's flicker.
+
 ## 0.16.30 (2026-11-25)
 
 - Damage numbers are in TeX Gyre Heros Cn Bold Italic, which comes with xihdui: closer to the game's than Helvetica Condensed Bold Oblique.

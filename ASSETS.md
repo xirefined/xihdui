@@ -266,7 +266,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 27, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.30.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.31.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -319,7 +319,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24): good |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
-| B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
+| B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: a cone on a rod, made even where the game's are not (a straight back, one corner radius, one faint dark outline), by docs/CG_ICONS.md: ui/net_arrow.py; one whole arrow, drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
 | B | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 |  |
 | B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped); its ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (its ends) | code, ui\art\metal_ball.png | 86 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
