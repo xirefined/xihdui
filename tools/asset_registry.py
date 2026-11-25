@@ -117,7 +117,7 @@ PIECES = [
       [('maparrow', (0, 40, 22, 64), 'art')], design='opaque and the ball\'s red, at the project author\'s request (the game\'s is a third opaque)', decision='as is (2026-10-27): easier to see, above all on minimapnative\'s map'),
     P('mapheads', 'The map\'s other arrowheads', 'C', 'enlarged', GAME, '', 'no', [('maparrow', (22, 0, 64, 64), 'art')]),
     P('netarrow', 'Network arrows', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
-      design='one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game\'s at that place to compare it with'),
+      design='a cone on a rod, made even where the game\'s are not (a straight back, one corner radius, one faint dark outline), by docs/CG_ICONS.md: ui/net_arrow.py; one whole arrow, drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game\'s at that place to compare it with'),
     P('barfill', 'HP/MP/TP bars: the fill, and the track (the game\'s glass, each row smoothed along the bar)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('bars', (0, 0, 64, 8), 'art'), ('bars', (0, 0, 64, 8), 'art', 'bars_track')]),
     P('barcaps', 'Bar end caps', 'A', 'render', METAL + '; ' + GAME + ' cap\'s colours', 'CC BY 4.0', 'ui\\art\\metal_ball.png',
