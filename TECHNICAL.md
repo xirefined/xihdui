@@ -36,7 +36,7 @@ stored in its zip, so after an update every step is made again once.
 
 1. **Fonts** (`tools\fontroles.py`): thirteen roles (names, damage numbers, the menu font, window titles, the big
    font's Latin and kana, ...). For each, the made-with font, a free alternative, another font (untested) or none.
-   Fonts are found by their family and style names (Pillow), in the addon's `fonts\` folder, the user's and Windows'
+   Fonts are found by their family and style names (Pillow), in the addon's `fonts\` folder, the PC user's and Windows'
    font folders and, last, the free ones that come with xihdui (`fonts\free`; a release's `builder\fonts\free`). A
    first build shows what each part gets and which have no free font (`explain_fonts`). The answers are kept in `<work>\fonts.json` and handed to the scripts in
    `XIHDUI_FONTS`.
@@ -87,11 +87,11 @@ itself, xihdui leaves it alone and windows open at the game's speed until a new 
 ## Building from source
 
 A contributor's way is `python tools/dev.py setup`, then `check` and `install` ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)): it needs
-no author's PC. What follows is the project's own build.
+nothing beyond a clone. What follows is the full build.
 
 `fonts\build_all.ps1 -Install` runs `tools\build.py` into `fonts\out`, builds the DLL (`dll\build.sh` in WSL), runs
 every test, and copies the result into the game's `ashita\addons\xihdui`. It needs Python 3 with numpy and Pillow,
-and WSL with `i686-w64-mingw32-gcc` and `luajit`. The game is taken to be in `C:\Games\FFXI`; if yours is elsewhere,
+and WSL with `i686-w64-mingw32-gcc` and `luajit`. The game is taken to be in `C:\Games\FFXI`; if it is elsewhere,
 put `$game = '<your game folder>'` in a `local.ps1` beside the README (never committed). `-Fonts ask` chooses the
 fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits (not after a font changed). Everything built stays in `fonts\out` and is
 never committed.

@@ -10,7 +10,7 @@ it records every call the game makes for one frame (`addons\xihdui\captures`), w
 - `/xh` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
   reload.
 
-## A release's build (0.14.0: tools\release_test.ps1 covers it up to the game)
+## A release's build (`tools\release_test.ps1` covers it up to the game)
 
 - With no HD files in the addon folder: `/addon load xihdui` says the files are not built yet and changes nothing.
 - `/xh build`: a window opens and builds (asking only for fonts not chosen yet); when it ends xihdui says so and

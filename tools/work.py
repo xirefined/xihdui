@@ -254,7 +254,7 @@ def landing(a, b, base):
         M = git('rev-parse', 'main')
         changed = git('diff', '--name-only', 'main...HEAD').splitlines()
         if not changed: die('nothing here that is not on main')
-        if any(f in ('CHANGELOG.md',) for f in changed): die('CHANGELOG.md is written as it lands: put the lines in changes\\<name>.md')
+        if any(f in ('CHANGELOG.md',) for f in changed) and not a.changelog: die('CHANGELOG.md is written as it lands: put the lines in changes\\<name>.md')
         if git('diff', 'main...HEAD', '--', 'addon/xihdui.lua') and re.search(r'^[+-]addon\.version', git('diff', 'main...HEAD', '--', 'addon/xihdui.lua'), re.M):
             die('addon.version is set as it lands: put main\'s back')
         fs = change_files()
@@ -298,6 +298,7 @@ def main():
     ap.add_argument('--minor', action='store_true'); ap.add_argument('--version'); ap.add_argument('--no-notes', action='store_true')
     ap.add_argument('--quick', action='store_true'); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--title')
     ap.add_argument('--wait', type=int, default=0, help='minutes to wait for the main folder, and try again if main moves on'); ap.add_argument('--still', type=int, default=30, help=argparse.SUPPRESS)
+    ap.add_argument('--changelog', action='store_true', help='this change rewrites CHANGELOG.md itself')
     ap.add_argument('--trailer', help='a last line for the landing commit'); ap.add_argument('--force', action='store_true')
     a = ap.parse_args()
     {'new': new, 'list': list_, 'land': land, 'done': done}[a.do](a)

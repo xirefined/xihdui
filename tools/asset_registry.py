@@ -14,12 +14,12 @@ check: a list of (sheet, region, metric[, hd file]) checked at the game's size; 
 game's texels or None for the whole sheet; metric 'art' (shape, alpha and colour) or 'place[:cell]' (fonts: where
 the letters' ink is and how big, cell by cell; never their weight). None: not a texture of the game's (see how).
 design: a difference from the game's made on purpose (shown beside its score).
-decision: the project author's decision on a piece that does not pass ('as is' or 'rework', with the date)."""
+decision: what was decided on a piece that does not pass ('as is' or 'rework', with the date)."""
 
-PASS = 85          # a check scoring under this is flagged for the project author to decide on
+PASS = 85          # a check scoring under this is flagged for a decision
 
 GAME = "Square Enix's (from your install, not shipped)"
-METAL = '"Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\\blender_ball.py)'
+METAL = '"Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\\blender_ball.py)'
 CRESTS = [('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'), ('acre', 'ahturhgan'),
           ('adcre', 'adoulin'), ('mcre', 'shadowlord')]   # (the nations' crest textures: tools\build.py, ui\crests.py)
 
@@ -63,15 +63,15 @@ PIECES = [
     P('stripes', 'Window background stripes (types 1 and 3; the title screens\' overlay)', 'C', 'exact', GAME + ', repeated at 4x', '', 'no',
       [('win1bg', None, 'art'), ('background', None, 'art'), ('win3bg', None, 'art')]),
     P('trim', 'Silver trim along the top, through the titles, along the bottom', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
-      [('hline', None, 'art'), ('hframe', None, 'art')], design='a bright core with a soft glow, in place of the game\'s three hard rows', decision='as is (2026-10-27): a little thinner than the game\'s, and it looks good'),
+      [('hline', None, 'art'), ('hframe', None, 'art')], design='a bright core with a soft glow, in place of the game\'s three hard rows', decision='as is (2026-10-27): a little thinner than the game\'s'),
     P('corners', 'Window corner pieces (and their faded copies)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
-      [('corner', None, 'art'), ('hcorner', None, 'art')], design='drawn as the trim: a core and a glow', decision='as is (2026-10-27): the project author\'s deliberate design'),
+      [('corner', None, 'art'), ('hcorner', None, 'art')], design='drawn as the trim: a core and a glow', decision='as is (2026-10-27): intended'),
     P('sides', 'Window side pieces (the faint line down the sides)', 'B', 'drawn', '', '', 'code',
-      [('vframe', None, 'art'), ('win1side', None, 'art')], design='left transparent', decision='as is (2026-10-27): the project author\'s deliberate design'),
+      [('vframe', None, 'art'), ('win1side', None, 'art')], design='left transparent', decision='as is (2026-10-27): intended'),
     # --- menus, HUD, title screens
     P('buttons', 'Menu buttons (pills)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('buttons', None, 'art')]),
     P('chattabs', "Chat window's tabs", 'B', 'drawn', 'fitted to ' + GAME + '; the rest of its sheet as it was, enlarged', '', 'code',
-      [('chattab', (0, 0, 64, 20), 'art'), ('chattab', (0, 20, 22, 40), 'art')], design="its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom (at the project author's request, 2026-11-24)"),
+      [('chattab', (0, 0, 64, 20), 'art'), ('chattab', (0, 20, 22, 40), 'art')], design="its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom"),
     P('titlebutton', 'Title screen buttons', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('titlebutton', None, 'art')]),
     P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + '; its fine detail the game\'s, enlarged', '', 'code',
       [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design='crystal style: light and glints added', decision='as is for now (2026-10-27): may be reworked later'),
@@ -83,19 +83,19 @@ PIECES = [
     P('wedges', 'Target window\'s side wedges', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
       design='drawn for the shape the game stretches its small flag to (its colour at the join the window frame\'s): judged in the replayer against the game\'s Target window'),
     P('tabtri', 'The triangle after "Storage Options"', 'B', 'drawn', 'its shape the one in ' + GAME + ', drawn in code as a letter is', '', 'code', None,
-      design='as a letter of the words it follows: their fill, outline and opacity (at the project author request, 2026-11-24)'),
+      design='as a letter of the words it follows: their fill, outline and opacity'),
     P('brackets', 'The chat log\'s auto-translate brackets (a green and a red ball)', 'B', 'drawn',
       'the bars\' end-cap ball, its colours a ramp from ' + GAME + ' ball', '', 'code', [('at_open', None, 'art'), ('at_close', None, 'art')],
-      decision='as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here'),
+      decision='as is (2026-10-27)'),
     P('markblue', "The blue map dot (ximap's party members)", 'B', 'drawn',
       "the bars' end-cap ball (as the red player ball), its light and shade " + GAME + ' ball', '', 'code', [('markblue', None, 'art')],
-      design="a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30)", decision='as is (2026-11-24): good'),
+      design="a party member's name's light cyan (its tint c0618080), not the game ball's navy", decision='as is (2026-11-24)'),
     P('itemslot', "The equipment menu's slot tiles", 'B', 'drawn', 'fitted to ' + GAME + " (its bevel's greys)", '', 'code',
       [('itemslot', None, 'art')]),
     P('gmsign', "The GM sign (over a Game Master's name, and the small icon sheet's)", 'B', 'drawn',
       "drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; " + GAME + ' colours', 'installed font', 'code',
       [('ustatshd', (96, 96, 128, 128), 'art'), ('icons128', (16, 32, 32, 48), 'art')],
-      decision="drawn again at the project author's request (2026-10-30)"),
+      decision='drawn again (2026-10-30)'),
     P('question', "The new adventurer's question mark (a nameplate icon)", 'A', 'drawn',
       "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
       [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
@@ -113,20 +113,20 @@ PIECES = [
       [('ustatshd', (32, 160, 64, 192), 'art')], design='made even and in the middle (the game\'s dot and bar are a little off it); lit as the question mark'),
     P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs and the "i")', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
-      'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
+      'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact; from a human-made picture'),
     P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
     P('mapballs', 'The map\'s marker balls (the player\'s red stem, the small red dot, four coloured balls)', 'A', 'sphere',
       '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png',
-      [('markers', (0, 0, 64, 16), 'art'), ('markers', (32, 16, 48, 32), 'art')], design='drawn upright (their light never turns)', decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
+      [('markers', (0, 0, 64, 16), 'art'), ('markers', (32, 16, 48, 32), 'art')], design='drawn upright (their light never turns)', decision='as is (2026-10-27): not exact; from a human-made picture'),
     P('mapgems', 'The map\'s square gems and red X', 'C', 'enlarged', GAME, '', 'no', [('markers', (0, 16, 32, 48), 'art')]),
     P('badges', 'Item badges (Aug, Rare, Ex, Tmp; and Alt)', 'B', 'drawn',
       'Blender\'s own UV sphere (no one\'s art), its coat and lights set by ui\\blender_ball.py, rendered by ui\\render_badges.ps1; the game\'s letters drawn again; ' + GAME + ' colours',
       '', 'ui\\art\\badges, ui\\art\\badge_ball.png', [('itemgenr', None, 'art'), ('itm2genr', None, 'art')],
-      design='the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball\'s dark rim', decision='as is (2026-11-24): good'),
+      design='the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball\'s dark rim', decision='as is (2026-11-24)'),
     P('slant', "The character creator's slanted line (the name's box to the guide's name)", 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('slant', (0, 0, 32, 30), 'art')], design="anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in"),
     P('maparrow', 'The map\'s player arrowhead (the point of the player\'s marker)', 'B', 'drawn', 'the game\'s shape and shading, ' + GAME, '', 'code',
-      [('maparrow', (0, 40, 22, 64), 'art')], design='opaque and the ball\'s red, at the project author\'s request (the game\'s is a third opaque)', decision='as is (2026-10-27): easier to see, above all on minimapnative\'s map'),
+      [('maparrow', (0, 40, 22, 64), 'art')], design='opaque and the ball\'s red (the game\'s is a third opaque)', decision='as is (2026-10-27): easier to see on the map'),
     P('mapheads', 'The map\'s other arrowheads', 'C', 'enlarged', GAME, '', 'no', [('maparrow', (22, 0, 64, 64), 'art')]),
     P('netarrow', 'Network arrows', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
       design='a cone on a rod, made even where the game\'s are not (a straight back, one corner radius, one faint dark outline), by docs/CG_ICONS.md: ui/net_arrow.py; one whole arrow, drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game\'s at that place to compare it with'),
@@ -140,7 +140,7 @@ PIECES = [
     P('redcorner', 'Target window\'s red corner', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (0, 31, 34, 56), 'art')]),
     P('macrotile', 'Macro palette button tile', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('bars', (32, 32, 64, 64), 'art')]),
     P('scrollball', 'Scroll bar ball', 'A', 'render', METAL + '; ' + GAME + ' ball\'s colours', 'CC BY 4.0', 'ui\\art\\metal_ball.png',
-      [('scroll', (48, 0, 56, 8), 'art')], decision='as is (2026-10-27, decided with the scroll bar)'),
+      [('scroll', (48, 0, 56, 8), 'art')], decision='as is (2026-10-27)'),
     P('scrollbar', 'Scroll bar: thumb, its ends, and the track (the game\'s glass, each column smoothed along it)', 'B', 'drawn',
       'fitted to ' + GAME + '; the thumb\'s ends the bar caps\' metal ball (' + METAL + ')', 'CC BY 4.0 (the thumb\'s ends)', 'code, ui\\art\\metal_ball.png',
       [('scroll', (48, 8, 56, 64), 'art'), ('scroll', (56, 0, 64, 64), 'art', 'scroll_track')], decision='as is (2026-10-27)'),
@@ -151,7 +151,7 @@ PIECES = [
       [('icons128', (80, 48, 96, 64), 'place')], decision='as is (2026-10-27)'),
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
-    P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
+    P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
       'the player\'s own copy of fuzzyren\'s "FFXI - Vana\'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\\crests.py; '
@@ -251,7 +251,7 @@ ART = [
     ART_('ui/art/question_*', "made by ui\\question_mark.py from Times New Roman's question mark; the flat one is used without the lit one", "MIT (xihdui's own; the letter's shape is Monotype's)", ['question']),
     ART_('ui/art/orb_*.png', "made by ui\\bang_orb.py: a glass ball drawn in code, the menus' \"!\" (ui/art/exclaim.png) in it", "MIT (xihdui's own; the letter's shape is Monotype's)", ['bangorbs']),
     ART_('ui/art/info_*.png', 'made by ui\\info_icon.py: shapes drawn and lit in code; the flat one is used without the lit one', "MIT (xihdui's own)", ['infoicon']),
-    ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude)", "Square Enix's", ['logo']),
+    ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out (Affinity)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
 ]
 

@@ -50,7 +50,7 @@ def table(scores, version):
     if not open_:
         out.append('None waiting for a decision.')
     else:
-        out.append('Each waits for the project author\'s decision (rework, or keep as is), recorded in `tools\\asset_registry.py`.')
+        out.append('Each awaits a decision (rework, or keep as is), recorded in `tools\\asset_registry.py`.')
         out.append('')
         out.append('| Piece | Check | Match | Detail | On purpose |')
         out.append('|---|---|---|---|---|')

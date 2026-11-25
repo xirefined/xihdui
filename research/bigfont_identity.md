@@ -1,6 +1,6 @@
 # Big font identity (FFXI PC `bigfont.tex`)
 
-Research notes (2026-10-26). The scripts that measured it were scratch files and are not kept.
+Measurements of the game's big font sheet. The measuring scripts named here are not in the repo.
 
 ## Headline
 
@@ -16,8 +16,6 @@ Research notes (2026-10-26). The scripts that measured it were scratch files and
 3. **The rasteriser is a hinting one.** Horizontal stems are exactly 3 texels. Overshoots are flattened (O, C, G and S
    are 22 tall, not 23). The x-height snaps from 15.6 to 16. Coverage has at most 16 levels (4-bit AA). This fits
    Fontworks' FiT rasteriser, whose name is in FFXiMain.dll; the link is inference.
-
-So "between DB and B" was an artefact: we were fitting Rodin to Latin glyphs that are not Rodin.
 
 ## Evidence: binaries (read-only scan of the game folder)
 
@@ -85,14 +83,11 @@ The letters scored are the 57 with no descenders; g j p q y are listed separatel
 | Rodin B | 0.87 | 0.932 | 1.11 | 0.86 |
 | Rodin DB, +0.25 | 0.88 | 0.927 | 1.05 | 0.83 |
 | Rodin DB | 0.88 | 0.920 | 0.89 | 0.83 |
-| "Helvetica Condensed" files in LOCALAPPDATA | 1.05 | 0.889–0.91 | – | – |
 | Segoe UI SB, MS Sans Serif, Open Sans SB, Tahoma B, Verdana B | – | 0.87–0.91 | – | – |
 
 **Notes on the score table:**
 - **True condensed beats a scaled regular:** the condensed font at x-scale 1.00 scores 0.964; the regular squeezed to
   0.84 scores 0.943. So the design is a real condensed cut, not a squeeze.
-- **The installed "Helvetica Condensed" files are suspect:** their Regular and Medium measure the same (2.43 stem),
-  so they are mislabeled or knock-offs. Don't use them as reference.
 
 **Per-letter, Nimbus Cond Regular +0.25 against Rodin DB x0.88:**
 
@@ -163,12 +158,12 @@ The letters scored are the 57 with no descenders; g j p q y are listed separatel
 
 ## Recommendation
 
-- **Latin: use Nimbus Sans L Condensed** (`%LOCALAPPDATA%\Microsoft\Windows\Fonts\NimbusSanL-ReguCond.ttf`) at
-  ≈30.6 px per 32-texel cell (cap 22). Embolden it by about +0.25 texel per side, or blend it about 50/50 with
-  `NimbusSanL-BoldCond.ttf`; this gives corr 0.964 and ink 0.96. Keep the game's squashed descender treatment:
+- **Latin: Nimbus Sans L Condensed** at
+  ≈30.6 px per 32-texel cell (cap 22). Emboldened by +0.25 texel per side it scores 0.964 (ink 0.96); xihdui uses the
+  Bold unchanged, as fonts keep their own weight (docs/ASSET_RULES.md). Keep the game's squashed descender treatment:
   shorten g j p q y so they end at row 30.
 - **Kana and kanji: keep FOT-Rodin Pro DB** at ≈32 px em (the cell), with no emboldening.
-- **Not installed, worth trying if you can get them** (none were downloaded):
+- **Untested candidates:**
   - **Neue Helvetica 67 Medium Condensed** (Linotype/Monotype; sold on linotype.com, myfonts.com and fonts.com).
     It is confirmed if a no-emboldening render beats 0.964 with ink near 1.0, and if R/G/a/@ improve.
   - **FOT-NewRodin Pro DB** (Fontworks; LETS subscription or fontworks.co.jp). It is confirmed if its ひ/ふ (and
@@ -177,9 +172,9 @@ The letters scored are the 57 with no descenders; g j p q y are listed separatel
   - An older non-Pro "FOT-Rodin" (FiT/bitmap era) can't be bought today.
 
 
-## Follow-up (2026-10-26): Neue Helvetica 67 Medium Condensed
+## Neue Helvetica 67 Medium Condensed
 
-Installed by the user and scored with latin2.py's method at a 22-texel cap height (size 30.8):
+Scored with latin2.py's method at a 22-texel cap height (size 30.8):
 
 | Font | Shape correlation | Ink |
 |---|---|---|
@@ -190,4 +185,4 @@ Installed by the user and scored with latin2.py's method at a 22-texel cap heigh
 - **Weight:** Neue's is right.
 - **Shape:** its round letters are wider than the game's: O 0.68 vs 0.89 (Nimbus Bold), @ 0.57 vs 0.92, G 0.75 vs 0.91, also 0, C, e and c. It wins on straight letters (L, T, F, E, M).
 - **So:** the game's Latin is likely classic Helvetica Condensed (Medium or Bold), not Neue.
-- **Decision:** the user kept Nimbus Sans L Condensed Bold (hdui 0.10.2).
+- **Used:** Nimbus Sans L Condensed Bold.

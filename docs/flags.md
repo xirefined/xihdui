@@ -3,7 +3,7 @@
 The small nation flags (the crest beside "Nation" in your Profile, and elsewhere) can be drawn in HD from
 **fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD"**:
 [vgen.co/fuzzyren](https://vgen.co/fuzzyren/product/ffxi-vana-diel-nations-factions-flag-emblems-hd/f5548a0d-96f3-4f20-a5d5-8210c629946f).
-It's pay what you want; please support the artist. xihdui doesn't include these pictures.
+The set is pay what you want. xihdui does not include these pictures.
 
 1. Get the set from the link above (the PNG files are enough).
 2. Put the PNG files in `addons\xihdui\flags` (make the folder if it isn't there). Keep the nation's name in each file

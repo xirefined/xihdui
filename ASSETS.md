@@ -8,7 +8,7 @@ summary; the sections before it describe each piece. How new or replacement asse
 ## How AI was used
 
 - **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by
-  Claude (Anthropic's Claude Code), directed, checked in game and approved by the project's author.
+  Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
 - **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.** Tiers D and F
   below are empty.
 - **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read
@@ -38,8 +38,8 @@ How a piece is rated:
 - **Licence and "source in the repo"**: what the piece's source is licensed under, and whether that source is in this
   repository (shipped) or read from your install (fonts, the game's files: never shipped).
 - **Match**: every piece that replaces one of the game's textures is reduced to the game's size and compared with it
-  (`tools\assetcheck.py`). A piece under the pass mark is listed for the project author's decision: rework it, or
-  keep it as is (recorded, with the reason, in `tools\asset_registry.py`).
+  (`tools\assetcheck.py`). A piece under the pass mark is listed until it is reworked or
+  accepted as it is (recorded, with the reason, in `tools\asset_registry.py`).
 
 ## The code
 
@@ -50,8 +50,8 @@ How a piece is rated:
 | The Ashita addon (`addon\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI |
 | The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in; a release carries them, below) |
 | The tests (`tests\*.lua`, `tests\run.ps1`) | Claude (AI) | |
-| The shared captures (`captures\`): the game's own drawing calls, recorded; no texture of the game's is in them (`tools\sharecap.py`) | recorded by the author in game | the calls' numbers are the game's; whose name or chat is not in them |
-| Design decisions, every visual judgement, what to change and when it was right | the project's author (human) | each change was looked at in game or in a replay and accepted or sent back |
+| The shared captures (`captures\`): the game's own drawing calls, recorded; no texture of the game's is in them (`tools\sharecap.py`) | recorded in game | the calls' numbers are the game's; whose name or chat is not in them |
+| Design decisions and visual review | people | each change was reviewed in game or in a replay |
 
 ## What a release holds
 
@@ -82,8 +82,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 
 Why no made-with font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made
 with a font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and
-the pictures are made from Square Enix's textures. The free fonts' licences allow the fonts themselves to be shared
-(2026-11-24, the project author's decision; before that none was shipped).
+the pictures are made from Square Enix's textures. The free fonts' licences allow the fonts themselves to be shared.
 
 The game's textures are read from its DAT files by their names (`tools\game_refs.py`: menu2fon, the buttons, the
 cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
@@ -91,7 +90,7 @@ them to the graphics card. A few exist only in the game's memory (the big font's
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
 in `hdui_harvest.txt`), and the next build uses it.
 
-Three pieces are shipped ready-made, as fan modding commonly does: the HD security token, made from Square Enix's own
+Three pieces are shipped ready-made: the HD security token, made from Square Enix's own
 product pictures on its support site, and a larger copy of the PlayOnline logo, and the
 FINAL FANTASY XI logo from its site (its background cut out, nothing else changed). All are Square Enix's; xihdui is
 free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be
@@ -120,7 +119,7 @@ Words used in the "made" column:
 | Damage numbers | font | TeX Gyre Heros Cn Bold Italic |
 | Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
-| Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering; found as MistralMN by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
+| Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (Mistral's are thin and plain beside the game's brush strokes) |
 | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
@@ -129,7 +128,7 @@ Words used in the "made" column:
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
 | Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle); for the character creator's Change View hint, the right stick pressed (Xbox, PlayStation R3, Switch) and the 5 key (Kenney has no Numpad 5). Drawn as glyphs of the menu font (its colour and outline) |
 | The Help line and the title screens' bottom line (the big font) | game's | drawn by xihdui on its own clock (scrolling evenly, holding, fading), in the letters below; a closing quote is the opening one turned half round |
-| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in research\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the user's installed copy and is not shipped |
+| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in research\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the player's installed copy and is not shipped |
 
 ### Window title sheet (menu2fon, `ui\titles.py`, `ui\menu2fon_extras.py`)
 
@@ -143,7 +142,7 @@ Words used in the "made" column:
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
 | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |
-| The title screen's logo | provided | the logo from Square Enix's site, cut out by the project's owner (`ui\art\logo.png`), used as it is: black letters and TM where the game's are white with a registered sign; laid on the game's own by size and place (`ui\logo.py`) |
+| The title screen's logo | provided | the logo from Square Enix's site, cut out (`ui\art\logo.png`), used as it is: black letters and TM where the game's are white with a registered sign; laid on the game's own by size and place (`ui\logo.py`) |
 | GEO and RUN (on a second sheet) | font | Courier New Bold; the Japanese option labels around them enlarged |
 | Everything else on the sheet | enlarged | |
 
@@ -164,7 +163,7 @@ Words used in the "made" column:
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles |
 | The chat window's tabs (`ui\tabs.py`) | drawn | the game's light across the face, fitted smooth; the rim drawn freely (one even bevel, its edge a soft grey: the game's is nearly black at the corners and down the right), its corners round as the game squeezes them; its soft edge blended by the DLL (the game draws a tab unblended) |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
-| Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/xh cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
+| Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/xh cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip |
 | Submenu triangles | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window and the menus | drawn | crisp outlines, each face (the shaded one's upper face, crease and lower face) a smooth colour surface fitted to the game's texels, meeting softly, a thin edge in the game's edge colour |
 | The chat log's auto-translate brackets (a green and a red ball, half of each drawn) | drawn | the bars' end-cap ball (`ui\hud.py` ball), its colour ramp from each ball's own texels, as see-through as the game's, a third of a texel clear of its cell's edge |
@@ -186,12 +185,12 @@ Words used in the "made" column:
 | "Prev" and "Next" (the parts sheet's lettering) | font | Monotype Corsiva, light letters with a thin dark outline as the compass letters, each word fitted to the game's word's box (`ui\hud.py` prev_next) |
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The GM sign (over a Game Master's name, and on the small icon sheet) | drawn | drawn anew (`ui\gm_sign.py`): the game's red triangle, from its edges, on its red bar; "GM" in Georgia Bold Italic, white, outlined in see-through black as the names are; the game cell's own colours and opacity |
-| The green and red "!" orbs (nameplate icons, and the small icon sheet's) | drawn | a dark glass ball with the game's light, drawn and lit in code, the menus' "!" in its middle as a rounded solid, lit as the question mark (`uiang_orb.py`) |
+| The green and red "!" orbs (nameplate icons, and the small icon sheet's) | drawn | a dark glass ball with the game's light, drawn and lit in code, the menus' "!" in its middle as a rounded solid, lit as the question mark (`ui\bang_orb.py`) |
 | The blue "i" (a nameplate icon) | drawn | a ball, a bar and a dot, drawn and lit in code as the question mark (`ui\info_icon.py`); a flat one kept beside it, used without it |
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |
 | Item badges (Aug, Rare, Ex, Tmp, and Alt on the second sheet) | drawn | Blender's own UV sphere (no one's art), its clear coat and lights set by `ui\blender_ball.py`, rendered by `ui\render_badges.ps1` with the game's badge letters drawn again printed under the coat; coloured from the game's badges, the game ball's dark rim round it |
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
-| The blue map dot (party members, on the game's map and ximap's) | drawn | the brackets' ball, in a party member's name's light cyan rather than the game ball's navy (the project author's choice) |
+| The blue map dot (party members, on the game's map and ximap's) | drawn | the brackets' ball, in a party member's name's light cyan rather than the game ball's navy |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags) | provided | only from flag pictures the player puts in the addon's `flags` folder; none ship. Made for fuzzyren's HD flag set (below): the picture with its background and border is fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). Without a picture, the game's own crest |
 | The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
@@ -204,8 +203,8 @@ Words used in the "made" column:
 Every font the build renders letters from. The made-with fonts are never shipped: the build reads each from your
 installed fonts (or the addon's `fonts\` folder). Where one is missing it uses the free font that comes with xihdui
 (`fonts\free`, recorded with their makers, sources and sha256 in `tools\asset_registry.py`, BUNDLED). Scored against the
-game with only the free fonts (2026-11-23; made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7),
-"Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus (2026-11-24).
+game with only the free fonts (made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7),
+"Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus.
 Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts.md).
 
 <!-- font table: written by tools\asset_table.py -->
@@ -230,9 +229,9 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 
 ## What to redo next
 
-Where a person's own picture would change the game most: how much a player sees of it, times how far it is from tier S,
-a little more when it matches the game poorly. "As is" means it was accepted, not that it can't be bettered: a higher
-tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor plain shapes.
+Where a hand-drawn picture would change the game most: how often the piece is seen, times how far it is from tier S,
+a little more when it matches the game poorly. "As is" means accepted as it stands; a higher tier may always replace a
+lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor plain shapes.
 
 <!-- next table: written by tools\asset_table.py -->
 
@@ -242,16 +241,16 @@ tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from 
 | 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
 | 3 | The rest of the nameplate icons (all but the GM sign, the question mark and the "!" orbs) (`nameplateicons`) | C | 93 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
-| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
+| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
 | 7 | Party MP bar (`mpbar`) | B | 86 | always | as is (2026-10-27) |
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
 | 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
-| 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see, above all on minimapnative's map |
-| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | as is (2026-11-24): good |
+| 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see on the map |
+| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | as is (2026-11-24) |
 | 12 | Red flags beside the target window and the menus (`flags`) | B | 72 | often | as is (2026-10-27) |
-| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24): good |
-| 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
+| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
+| 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
 | 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
 | 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
 | 17 | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
@@ -269,7 +268,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 29, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.38.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.39.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -290,15 +289,15 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
 | A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | uirt\exclaim.png | 76 | **under the pass mark: for review** |
 | A | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | drawn | the menus' "!" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to Square Enix's (from your install, not shipped) | font (a picture of it) | ui\art\orb_green.png, ui\art\orb_red.png | 62 | on purpose: clear glass: the game's light, its coloured flecks left out; the "!" rounded and in its middle; one picture everywhere the icon is used; **under the pass mark: for review** |
-| A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
+| A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
-| A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
-| A | Bar end caps | render | "Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) cap's colours | CC BY 4.0 | ui\art\metal_ball.png | 71 | decided: as is (2026-10-27) |
-| A | Scroll bar ball | render | "Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) ball's colours | CC BY 4.0 | ui\art\metal_ball.png | 91 | decided: as is (2026-10-27, decided with the scroll bar) |
+| A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact; from a human-made picture |
+| A | Bar end caps | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) cap's colours | CC BY 4.0 | ui\art\metal_ball.png | 71 | decided: as is (2026-10-27) |
+| A | Scroll bar ball | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) ball's colours | CC BY 4.0 | ui\art\metal_ball.png | 91 | decided: as is (2026-10-27) |
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 92 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
-| A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
+| A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
 | A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
@@ -306,31 +305,31 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The fraction slash (33/50) | drawn | a stroke as thick as the digits' stems |  | code | on screen only, no score of its own |  |
 | B | The four "Downloading data" dots | drawn | discs at the game's centres, sizes and shade |  | code | on screen only, no score of its own |  |
 | B | The title music's ring of dots | game's | the dots above, placed on an even ring by code |  | code | on screen only, no score of its own |  |
-| B | Silver trim along the top, through the titles, along the bottom | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 0 | on purpose: a bright core with a soft glow, in place of the game's three hard rows; decided: as is (2026-10-27): a little thinner than the game's, and it looks good |
-| B | Window corner pieces (and their faded copies) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 0 | on purpose: drawn as the trim: a core and a glow; decided: as is (2026-10-27): the project author's deliberate design |
-| B | Window side pieces (the faint line down the sides) | drawn |  |  | code | 0 | on purpose: left transparent; decided: as is (2026-10-27): the project author's deliberate design |
+| B | Silver trim along the top, through the titles, along the bottom | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 0 | on purpose: a bright core with a soft glow, in place of the game's three hard rows; decided: as is (2026-10-27): a little thinner than the game's |
+| B | Window corner pieces (and their faded copies) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 0 | on purpose: drawn as the trim: a core and a glow; decided: as is (2026-10-27): intended |
+| B | Window side pieces (the faint line down the sides) | drawn |  |  | code | 0 | on purpose: left transparent; decided: as is (2026-10-27): intended |
 | B | Menu buttons (pills) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 95 |  |
-| B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom (at the project author's request, 2026-11-24) |
+| B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom |
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
 | B | Menu cursor (six frames; faithful and crystal styles) | drawn | fitted to Square Enix's (from your install, not shipped); its fine detail the game's, enlarged |  | code | 62 | on purpose: crystal style: light and glints added; decided: as is for now (2026-10-27): may be reworked later |
 | B | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
-| B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity (at the project author request, 2026-11-24) |
-| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
-| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); decided: as is (2026-11-24): good |
+| B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
+| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27) |
+| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
-| B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again at the project author's request (2026-10-30) |
-| B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24): good |
+| B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
+| B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24) |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
-| B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
+| B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red (the game's is a third opaque); decided: as is (2026-10-27): easier to see on the map |
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: a cone on a rod, made even where the game's are not (a straight back, one corner radius, one faint dark outline), by docs/CG_ICONS.md: ui/net_arrow.py; one whole arrow, drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
 | B | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 |  |
-| B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped); its ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (its ends) | code, ui\art\metal_ball.png | 86 | decided: as is (2026-10-27) |
+| B | Party MP bar | drawn | fitted to Square Enix's (from your install, not shipped); its ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (its ends) | code, ui\art\metal_ball.png | 86 | decided: as is (2026-10-27) |
 | B | Red underline (Config: the chosen setting) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 33 | decided: as is (2026-10-27) |
 | B | Target window's red corner | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 96 |  |
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
-| B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
+| B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
@@ -347,7 +346,7 @@ A piece with no score says how it is judged instead. "code": made by xihdui's co
 
 ### Under the pass mark
 
-Each waits for the project author's decision (rework, or keep as is), recorded in `tools\asset_registry.py`.
+Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registry.py`.
 
 | Piece | Check | Match | Detail | On purpose |
 |---|---|---|---|---|
@@ -365,8 +364,7 @@ Each waits for the project author's decision (rework, or keep as is), recorded i
 "Green Sphere 2 PNG" by clipartcotttage (https://www.deviantart.com/clipartcotttage/art/Green-Sphere-2-PNG-438615461),
 published on DeviantArt on 6 March 2014, licensed under the Creative Commons Attribution 3.0 License
 (https://creativecommons.org/licenses/by/3.0/). An 800x800 picture of a green marbled glass ball, lit from the upper
-left; the project's author supplied it (October 2026, first found re-hosted on cleanpng.com, which names no author).
-Made by a person, years before image-generating models: not generated by AI.
+left. Made by a person in 2014: not generated by AI.
 
 Changes made to it (as CC BY asks): xihdui tints it each game ball's colour (its light and shade kept, its glint
 toward white), resizes it (ordinary Lanczos resampling), and adds a thin outline in the game ball's own outline colour.
@@ -374,11 +372,11 @@ It, the metal ball below and Kenney's Input Prompts are the only pictures in the
 xihdui's code or Square Enix.
 
 "Metal ball" by sannas66 (https://sketchfab.com/3d-models/metal-ball-b7bb027030134d90b2279f1153d121db), a 3D model
-licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); the project's author
-supplied it (October 2026). Made by a person: not generated by AI.
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Made by a person:
+not generated by AI.
 
-Changes made to it (as CC BY asks): rendered in Blender (`ui\blender_ball.py`: our own material, a white satin metal,
-roughness 0.8, and our own lights; the model's own textures and lighting not used) to `ui\art\metal_ball.png`; xihdui
+Changes made to it (as CC BY asks): rendered in Blender (`ui\blender_ball.py`: a white satin metal material,
+roughness 0.8, and lights of xihdui's own; the model's own textures and lighting not used) to `ui\art\metal_ball.png`; xihdui
 then maps that picture's shading through each game ball's own colours (the HP/MP/TP bars' end caps, the party MP
 bar's ends, the scroll bar's ball and its thumb's ends), resizes it and keeps its glints toward white. What the model gives is its shape;
 the material and the lights are xihdui's own, so these pieces are tier A on the strength of a fairly plain human-made
