@@ -30,12 +30,22 @@ creator's Change View hint is written in the game's letters, enlarged.)
 
 ## How close they are
 
-Each letter against the game's pixels (1 is the same; 2026-11-24, every font on the author's PC tried):
+Each letter against the game's own pixels, 1 being the same (2026-11-25; over 400 fonts tried for each part). It is a guide, not the whole
+story: the game's letters are small and hand-touched, their outline favours a bold font for the names, and its squeezed letters count
+against every font. Parts of a few letters only (the compass, the signs) are not here.
 
-| Part | Made with | Comes with xihdui |
-|---|---|---|
-| Window titles | Bookman Old Style Bold, slanted: 0.97 | TeX Gyre Bonum Bold, slanted: 0.95 |
-| Job and race abbreviations | Courier New Bold: 0.93 | TeX Gyre Cursor Bold: 0.92 |
+| Part | Made with | Comes with xihdui | Closest of those tried |
+|---|---|---|---|
+| Names | Helvetica Condensed Oblique: 0.85 | TeX Gyre Heros Cn Italic: 0.86 | (bold fonts: 0.90-0.91; see above) |
+| Damage numbers | Helvetica Condensed Bold Oblique: 0.82 | TeX Gyre Heros Cn Bold Italic: 0.91 | Nimbus Sans L Bold Condensed, slanted: 0.93 |
+| Menu labels | Nimbus Sans L Bold Italic: 0.84 | TeX Gyre Heros Bold Italic: 0.84 | Rodin Pro UB, slanted: 0.87 |
+| Title screen buttons | Nimbus Sans L Bold: 0.89 | TeX Gyre Heros Bold: 0.88 | Rodin Pro B: 0.92; Segoe UI Semibold (with Windows): 0.91 |
+| Chat log, Help line | Nimbus Sans L Bold Condensed: 0.91 | TeX Gyre Heros Cn Bold: 0.91 | Arial Rounded MT Bold: 0.92 |
+| Japanese | FOT-Rodin Pro DB: 0.88 | Noto Sans JP Medium: 0.85 | the first |
+| Window titles | Bookman Old Style Bold, slanted: 0.96 | TeX Gyre Bonum Bold, slanted: 0.95 | the first |
+| Abbreviations | Courier New Bold: 0.92 | TeX Gyre Cursor Bold: 0.91 | the first |
+| Character list | MistralMN: 0.96 | none | Mistral (with Office): 0.97 |
+| Rank letters | Nimbus Sans L Regular: 0.93 | TeX Gyre Heros Regular: 0.93 | Cascadia Mono: 0.95 |
 
 ## Choosing
 
