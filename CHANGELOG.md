@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.19 (2026-11-24)
+
+- The title screen's pictures have their own proportions: the game lays that screen out for 4:3 and stretches it across a wide
+  one. The logo, the copyright line, the expansions' banners and the small icons are no longer stretched, and the buttons' ends are
+  round; on a 4:3 screen nothing changes.
+
 ## 0.16.18 (2026-11-24)
 
 - The title screens' bottom line is known at any UI scale: on very small and very large menus (at 4K a scale under 2.2, at 1440p
