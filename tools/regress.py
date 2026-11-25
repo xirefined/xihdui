@@ -91,7 +91,7 @@ def bmp(path):
 
 class Replays:
     """replays for the gate, remembered by everything they are made from: the DLL, the replayer, the HD files, the capture, the
-    settings and the regions. In the repository's own .git (xihdui-cache\\_replays), so any working copy's serve the others"""
+    settings and the regions. In the repository's own .git (xihdui-made), so any working copy's serve the others"""
     LIMIT = 1 << 30
     def __init__(s, dll):
         sys.path.insert(0, here)

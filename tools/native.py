@@ -1,5 +1,5 @@
 """The DLL and its test programs built, and the native tests run, each only when what it is made from is not what it was the last
-time, in any working copy (kept in the repository's .git\\xihdui-cache; XIHDUI_CACHE=off: always). For fonts\\build_all.ps1.
+time, in any working copy (kept in the repository's .git, in xihdui-made; XIHDUI_CACHE=off: always). For fonts\\build_all.ps1.
   native.py compile <version>
   native.py test <version> <out folder> [<folder of the game's own d3d8.dll>]
 A test that fails is run once more, and it is said: now and then one fails for no reason found (2026-11-24)."""
@@ -15,7 +15,7 @@ def cache_dir(*p):
     if os.environ.get('XIHDUI_CACHE') == 'off' or not os.path.exists(os.path.join(root, '.git')): return None
     r = subprocess.run(['git', '-C', root, 'rev-parse', '--git-common-dir'], capture_output=True, text=True)
     if r.returncode: return None
-    d = os.path.join(os.path.abspath(os.path.join(root, r.stdout.strip())), 'xihdui-cache', '_' + p[0], *p[1:]); os.makedirs(d, exist_ok=True)
+    d = os.path.join(os.path.abspath(os.path.join(root, r.stdout.strip())), 'xihdui-made', *p); os.makedirs(d, exist_ok=True)
     return d
 def digest(*files, text=''):
     h = hashlib.blake2b(text.encode(), digest_size=16)
