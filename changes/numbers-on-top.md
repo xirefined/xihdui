@@ -1,0 +1,1 @@
+- Damage numbers are over the names whenever they meet; a hit's flash or a death let the names cover them before.
