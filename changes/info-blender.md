@@ -1,1 +1,0 @@
-- The blue "i" icon beside names modelled and rendered in Blender, in the same scene as the three dots.

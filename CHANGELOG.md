@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.46 (2026-11-25)
+
+- The blue "i" icon beside names modelled and rendered in Blender, in the same scene as the three dots.
+
 ## 0.16.45 (2026-11-25)
 
 - The title screen's copyright line in HD, in its own font (Arial Black, which comes with Windows; without it, the game's).

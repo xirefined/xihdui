@@ -244,7 +244,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
 | 2 | The rest of the icon sheets (the small nation crests, the mentor leaf, ...) (`icons`) | C | 88 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i" and the three dots) (`nameplateicons`) | C | 93 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i" and the three dots) (`nameplateicons`) | C | 92 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -273,7 +273,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 31, B 32, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.45.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.46.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -327,7 +327,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
-| B | The blue "i" (a nameplate icon) | drawn | a ball, a bar and a dot drawn and lit in code as the question mark (ui/info_icon.py; a flat picture kept beside it), their sizes fitted to Square Enix's (from your install, not shipped) |  | ui\art\info_cg.png, ui\art\info_flat.png | 88 | on purpose: made even and in the middle (the game's dot and bar are a little off it); lit as the question mark |
+| B | The blue "i" (a nameplate icon) | drawn | a ball with a bar and a dot raised on it (Blender's own icosphere, sculpted, coloured and lit by ui/blender_icons.py; a flat picture by ui/info_icon.py kept beside it), their sizes fitted to Square Enix's (from your install, not shipped) |  | ui\art\info_cg.png, ui\art\info_flat.png | 87 | on purpose: made even and in the middle (the game's dot and bar are a little off it) |
 | B | The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | a ball with three dimples in it (Blender's own icosphere, sculpted, coloured and lit by ui/blender_icons.py; a flat picture by ui/dots_icon.py kept beside it), fitted to Square Enix's (from your install, not shipped) |  | ui\art\dots_cg.png, ui\art\dots_flat.png | 77 | on purpose: a ball where the game has a flat disc: the dots follow its curve; one picture everywhere the icon is used; **under the pass mark: for review** |
 | B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24) |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
@@ -343,7 +343,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i" and the three dots) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 93 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i" and the three dots) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 92 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
