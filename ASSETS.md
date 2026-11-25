@@ -45,11 +45,12 @@ How a piece is rated:
 
 | Part | Written by | Notes |
 |---|---|---|
-| The DLL (`dll\hdui.c`, `dll\canvas.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
+| The DLL (`dll\hdui.c` and its pieces in `dll\hdui`, `dll\canvas.c`, `dll\uiscale.c`, `dll\crashrec.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
 | The test and replay tools (`dll\test.c`, `dll\test_canvas.c`, `dll\replay_cap.c`) | Claude (AI) | |
 | The Ashita addon (`addon\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI |
 | The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in; a release carries them, below) |
 | The tests (`tests\*.lua`, `tests\run.ps1`) | Claude (AI) | |
+| The shared captures (`captures\`): the game's own drawing calls, recorded; no texture of the game's is in them (`tools\sharecap.py`) | recorded by the author in game | the calls' numbers are the game's; whose name or chat is not in them |
 | Design decisions, every visual judgement, what to change and when it was right | the project's author (human) | each change was looked at in game or in a replay and accepted or sent back |
 
 ## What a release holds
@@ -69,7 +70,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
 | The HD security token, the PlayOnline logo and the title screen's logo (`builder\ui\art\token.png`, `playonline.png`, `logo.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
-| README.md, ASSETS.md, TECHNICAL.md, LICENSE, an empty `fonts\` folder for the player's own font files | |
+| README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, `docs\`, an empty `fonts\` folder for the player's own font files | |
 
 | Made on the player's PC (never shipped, never committed) | From |
 |---|---|
@@ -267,7 +268,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 28, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.35.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.37.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|

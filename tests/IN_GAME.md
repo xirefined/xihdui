@@ -1,14 +1,12 @@
 # In-game checks
 
-The harnesses cover the native code on Windows' own Direct3D 8 and on the game's DXVK, and the addon's Lua offline.
-What only the game can show is listed here. After a change, go through the parts it touches; take a screenshot of
-anything that looks wrong (`/screenshot`), and `/xh capture` while it is on screen: it records every call the
-game makes for one frame (addons\hdui\capture.txt), which `dll\replay_cap.exe` makes again through hdui offline to
-show the same screen, with a note of what ended each run of letters. (`/xh log` and `/xh canvaslog` record less.)
+The other checks run without the game (CONTRIBUTING.md, TECHNICAL.md). What only the game can show is listed here. After a
+change, go through the parts it touches. Take a screenshot of anything that looks wrong, and `/xh capture` while it is on screen:
+it records every call the game makes for one frame (`addons\xihdui\captures`), which `dll\replay_cap.exe` draws again offline.
 
 ## Load
 
-- `/addon reload hdui`: one message, "hdui <version> is on: ...". `/xh status` reads as plain sentences.
+- `/addon reload xihdui`: one message, "xihdui <version> is on: ...". `/xh status` reads as plain sentences.
 - `/xh` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
   reload.
 
@@ -32,9 +30,10 @@ show the same screen, with a note of what ended each run of letters. (`/xh log` 
 
 ## Damage numbers (a fight)
 
-- Multi-digit numbers and Miss! are sharp, centred on the target; both spacings work.
+- Multi-digit numbers and Miss! are sharp, one colour, centred on the target, always over names (also as the target dies); both
+  spacings work.
 
-## Menus (the 4x canvas)
+## Menus
 
 - Party list, chat, the command and battle menus: sharp, nothing missing or offset, the cursor where it should be.
 - Windows over windows (open the main menu over the chat), scrolling the chat log, the map: all as before.
@@ -43,10 +42,15 @@ show the same screen, with a note of what ended each run of letters. (`/xh log` 
 - Status, Equipment, Items: labels, buttons, slashes, the green +, the gil comma all sharp; `/xh menuspacing 1`
   changes their spacing (numbers stay right-aligned, long button labels stay inside their button).
 - `/xh glyphs natural` and back: the + square or tall; (D-11) and 21:30 by the map in the digits' font.
-- `/xh menufont names` and back: labels and buttons in the nameplate font, then bold again.
 - Button labels: the shadow soft, the label sitting in its button. Party names cut short end in a proper "…".
 - In a fight with names readable near walls: damage numbers never hidden behind a name.
-- The settings window: every tab, every tooltip reads well; the Menus tab's notice with menus at full resolution off.
+- The settings window: every tab, every tooltip reads well.
+
+- The UI scale slider dragged: the menus follow, HD and all, and it is kept after a restart.
+
+## Title screens (logged out)
+
+- The title screen, character list and creator: buttons, letters and hints sharp, nothing stretched or offset.
 
 ## Device changes
 
@@ -55,5 +59,5 @@ show the same screen, with a note of what ended each run of letters. (`/xh log` 
 
 ## Other addons
 
-- Load and unload another addon that draws (minimap, XIUI) while hdui is on, then reload hdui: no freeze, no crash,
-  and a message if hdui had to stay in place doing nothing.
+- Load and unload another addon that draws (ximap, XIUI) while xihdui is on, then reload xihdui: no freeze, no crash,
+  and a message if xihdui had to stay in place doing nothing.

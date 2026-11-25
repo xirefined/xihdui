@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.37 (2026-11-25)
+
+- docs/features.md: everything xihdui does, by where you see it.
+- For contributors: `python tools/dev.py setup`, `check` and `install`: from a clone to a checked change in your own game. A clone's build
+  takes what the installed xihdui saved from the game's memory (its chat font and window pieces were missing).
+
+## 0.16.36 (2026-11-25)
+
+- For contributors: 33 of the screens the project checks itself on, shared without the game art, chat or names (`tools\sharecap.py fill`
+  takes the art from your game), to compare two builds on.
+
 ## 0.16.35 (2026-11-25)
 
 - A greyed-out OK (or another square button's label) was blurred, taken for a label's shadow: sharp.

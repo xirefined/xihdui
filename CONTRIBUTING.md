@@ -3,6 +3,14 @@
 Anything helps: a picture, a bug report, a screenshot of something blurry, a fix. Nothing here is finished, and everything
 is meant to be replaced by something better.
 
+| I want to | You need | Start at |
+|---|---|---|
+| say something is wrong | the game | [Bugs](#bugs) |
+| draw something better | the game, a paint program | [Art](#art) |
+| find a closer font | the game, a clone | [Fonts](#fonts) |
+| change the code | a clone; the game to see it drawn | [Setting up](#setting-up), then [Code](#code) |
+| fix the words | nothing | edit on GitHub |
+
 ## How things work here
 
 - **Everything is out in the open.** Every picture's maker, source, licence and tier is in [ASSETS.md](ASSETS.md), and how
@@ -13,20 +21,27 @@ is meant to be replaced by something better.
   game is the point, so a low score can be right; it just has to be on purpose and said.
 - **Nothing of Square Enix's is added**, and no font that can't be shared. No screenshots of the game in commits either;
   attach them to issues and pull requests.
+- **The author decides** what goes in, and looks at what changes on screen first.
+
+## Bugs
+
+`/xh report`, then a [bug report](https://github.com/petreman/xihdui/issues/new/choose). For something drawn wrong,
+`/xh capture` while it's on screen makes it replayable offline, which is usually what gets it fixed. A capture holds
+everything on screen, chat and names too: look before you share. It is never added to the repo.
 
 ## Art
 
 What would help most is ranked in [What to redo next](ASSETS.md#what-to-redo-next).
 
-You need the game with xihdui installed and built, and any paint program.
+You need the game with xihdui installed and built, and any paint program. No clone.
 
 1. **Pick a piece** and say so in an [asset issue](https://github.com/petreman/xihdui/issues/new/choose), so two people
    don't draw the same one.
 2. **See the game's picture.** In `addons\xihdui`, run `try.cmd <piece>` (`try.cmd --list` names them all). It opens the
    game's picture beside xihdui's, with the score.
 3. **Draw yours** as a PNG with transparency, any size (at least eight times the game's; it's resized).
-4. **Try it:** `try.cmd <piece> --with mine.png`. It takes about 15 seconds and changes nothing. Add `--install` (and `--watch`: again at each save) to see
-   it in game (`/addon reload xihdui`); `build.cmd --force` puts everything back.
+4. **Try it:** `try.cmd <piece> --with mine.png`. It takes about 15 seconds and changes nothing. Add `--install` (and
+   `--watch`: again at each save) to see it in game (`/addon reload xihdui`); `build.cmd --force` puts everything back.
 5. **Send it** in the issue: the PNG, your source file if you have one (SVG, PSD, Blender), the name to credit, and a
    licence (CC0 or CC BY 4.0, please). That is enough: someone can add it for you.
 
@@ -34,45 +49,62 @@ To add it yourself, in a pull request:
 - the picture as `ui/art/pieces/<piece>.png`,
 - its entry in `ART` in `tools/asset_registry.py` (who made it, licence, pieces), and the piece's new tier, sources and
   licence in `PIECES`,
-- its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` (its README says how).
+- its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)).
 
-`python tools/assetaudit.py art` says if a picture is missing its record. The tables in ASSETS.md, the
-changelog and the version are written when a change lands, so leave those.
+`python tools/dev.py check` in a clone says if a record is missing. The tables in ASSETS.md, the changelog and the version are
+written when a change lands, so leave those.
 
-Pieces drawn from a **font** (names, menus, titles) take a font, not a picture. Know a closer one, or a free one for
-Mistral? In the repo, `python tools/fontmatch.py yours.ttf` scores it against the game's own letters, beside the fonts in use; then
-open an asset issue with what it says.
+## Fonts
 
-## Bugs
+Names, menus and titles are drawn from fonts: they take a font, not a picture. Know a closer one, or a free one for Mistral?
+In a clone that is [set up](#setting-up), `python tools/fontmatch.py yours.ttf` scores it against the game's own letters, beside
+the fonts in use ([how close each is now](docs/fonts.md#how-close-they-are)). Then open an asset issue with what it says.
 
-`/xh report`, then a [bug report](https://github.com/petreman/xihdui/issues/new/choose). For something drawn wrong,
-`/xh capture` while it's on screen makes it replayable offline, which is usually what gets it fixed. A capture holds
-everything on screen, chat and names too: look before you share.
+## Setting up
+
+For the code, the fonts and the art scripts. Clone the repo anywhere (not into the game's folder) and, in it:
+
+```
+python tools/dev.py setup
+```
+
+It lists what this PC has and what is missing, with the command that gets it, makes the HD files for the first time (2 to 10
+minutes) and keeps how things are drawn now, to compare with. Run it again until it says Ready.
+
+| You need | For |
+|---|---|
+| Python 3.10 or later, with numpy and Pillow | everything |
+| The game, with a [release](https://github.com/petreman/xihdui/releases) of xihdui installed and played with once | anything drawn (some of the game's pictures exist only in its memory, and xihdui saves them as it sees them) |
+| WSL (`wsl --install`) with `gcc-mingw-w64-i686` and `luajit` | the DLL and the Lua tests; without them, GitHub runs those on your pull request |
+
+On Linux there is no WSL to install, and the captures can't be drawn.
 
 ## Code
 
-**Using an AI assistant?** It reads [AGENTS.md](https://github.com/petreman/xihdui/blob/main/AGENTS.md) (Claude Code through CLAUDE.md;
-most others by themselves; else point it there). It says how everything works, what it can check on your PC, and what not to do.
+[TECHNICAL.md](TECHNICAL.md) says how it works and where things are. **Using an AI assistant?** It reads
+[AGENTS.md](https://github.com/petreman/xihdui/blob/main/AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
+else point it there).
 
-[TECHNICAL.md](TECHNICAL.md) says how it works and where things are.
+1. **A branch, and the change.**
+   - The addon (`addon/`, Lua) needs nothing built.
+   - The art scripts (`ui/`, `fonts/`, Python): `tools\try.cmd <piece>` remakes one piece in seconds.
+   - The DLL (`dll/`, C): `dev.py check` compiles it.
+2. **Check it:** `python tools/dev.py check` (about a minute). It runs what GitHub will, makes the HD files, and draws 33 of the
+   project's own screens the way they were and the way they are now: each that differs is named, with a picture of old, new and
+   the difference. Those screens are in `captures/` as the game's calls only, with no game art, chat or player names; the art is
+   taken from your game.
+3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui`. It replaces the xihdui you have. Your settings
+   are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/petreman/xihdui/blob/main/tests/IN_GAME.md) lists what
+   only the game can show.
+4. **Say what changes** in a file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
+5. **Open a pull request.** Say how you checked it, and attach the pictures of what changed. GitHub compiles and tests it; the
+   author runs it against the whole set of recorded screens and lands it.
 
-- **The addon** (`addon/`, Lua) needs nothing built: edit, `/addon reload xihdui`.
-- **The art scripts** (`ui/`, `fonts/`, Python): edit, then `tools\try.cmd <piece>` in the repo. The repo needs one
-  whole build first: `python tools\build.py` (it finds the game, or `--game <folder>`).
-- **The DLL** (`dll/`, C): `bash dll/build.sh 0.0.1` on Linux or WSL, with `gcc-mingw-w64-i686`.
-- **Tests:** `bash tests/run.sh` (LuaJIT). GitHub runs these, the DLL build and the asset audit on every pull request.
-- **Your own captures.** The project's are of its author's game and can't be shared. Make some (`/xh capture`), keep the old
-  DLL or HD files, and compare:
+After pulling main's newest, and before your own change, `python tools/dev.py check` then `python tools/dev.py base`: "before" is
+then the newest main.
 
-  `python tools/regress.py --dll dll/xihdui-0.0.1.dll --base old.dll --captures <folder of captures>`
-
-  `python tools/regress.py --dll dll/xihdui-0.0.1.dll --base-hd <old .bin files> --captures <folder>` for art
-
-  It lists each screen that changed and draws old, new and the difference. The author runs the whole set before merging.
-
-**A change in its own copy:** `python tools/work.py new <name>` makes one beside the repo, and the author lands it with
-`work.py land`, which runs every check and the replay gate. A pull request works the same: a branch, and a file in
-`changes/`.
+**A screen that isn't in the set:** record your own (`/xh capture`) and compare with
+`python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
 A change should say what it fixes or shows better, and read like the code around it. AI-written code is welcome: say so,
 and that you checked it in game. AI-generated or AI-upscaled **art** is not.

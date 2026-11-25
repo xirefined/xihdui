@@ -40,10 +40,10 @@ stored in its zip, so after an update every step is made again once.
    font folders and, last, the free ones that come with xihdui (`fonts\free`; a release's `builder\fonts\free`). A
    first build shows what each part gets and which have no free font (`explain_fonts`). The answers are kept in `<work>\fonts.json` and handed to the scripts in
    `XIHDUI_FONTS`.
-2. **The game's textures** (`tools\game_refs.py`): 26 are read from the DAT files by their texture names
+2. **The game's textures** (`tools\game_refs.py`): most are read from the DAT files by their texture names
    (ROM\119\51.DAT, 119\50, 0\13, 0\14), byte for byte as the game hands them to the graphics card (DXT1/DXT3), and
    written as a capture saves them (`ref\<name>.tex`); each hash is checked against the one xihdui was made with (a
-   different one, after a game update, is still used and listed). Eight exist only in the game's memory (the big
+   different one, after a game update, is still used and listed). A few exist only in the game's memory (the big
    font's sheet, the windows' pieces in A1R5G5B5, fastdxt's uncompressed copies): the build writes their sizes and
    hashes to `hdui_harvest.txt`, the DLL (`hdui_harvest`) saves each the first time the game binds it into the addon's
    `ref\`, and the next build copies those in.
@@ -80,10 +80,14 @@ itself, xihdui leaves it alone and windows open at the game's speed until a new 
 - `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
 - `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`), the texture packer, the Help line
   index, capture and asset checks, the release script and its tests, the remote control script
+- `captures/` recorded screens that can be shared: the game's calls only (`tools/sharecap.py`)
 - `tests/` the addon's tests (LuaJIT) and the in-game checklist
 - `docs/` how assets are made and judged; `research/` notes from investigations
 
 ## Building from source
+
+A contributor's way is `python tools/dev.py setup`, then `check` and `install` ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)): it needs
+no author's PC. What follows is the project's own build.
 
 `fonts\build_all.ps1 -Install` runs `tools\build.py` into `fonts\out`, builds the DLL (`dll\build.sh` in WSL), runs
 every test, and copies the result into the game's `ashita\addons\xihdui`. It needs Python 3 with numpy and Pillow,
@@ -157,6 +161,10 @@ or a pattern is there twice.
   blocks keep no textures (applying one leaves stage 0 as it is), so the state-block checks expect what the device
   does by itself and only check that xihdui's own texture never comes back. Given an unpacked FFXiMain.dll image
   (`$image` in `local.ps1`, or `XIHDUI_IMAGE`) it runs `dll\test_code.exe` too ([above](#finding-the-games-code)).
+- `captures\` and `tools\sharecap.py`: what anyone can replay. A shared capture keeps the 2D draws that touch its case's regions and
+  the states around them; each texture is only its size and its hash, found again in the player's own DATs and saved textures (a grey
+  tile where it isn't: maps, items' icons). The chat's font is kept only wholly inside a region, and names in `private.txt` are taken out.
+  `sharecap.py fill` makes them whole, `dev.py check` draws them with the build before and the build now.
 - `tests\run.ps1`: the addon's Lua tests under LuaJIT, with a mock DLL and a mock imgui.
 - `tests\IN_GAME.md`: what only the game can show.
 - `dll\replay_cap.exe` draws a frame recorded by `/xh capture` again through xihdui, offline.

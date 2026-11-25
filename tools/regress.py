@@ -191,10 +191,15 @@ def own(a):
     base = os.path.abspath(a.base) if a.base else a.dll
     hd, base_hd = (os.path.abspath(x) if x else out for x in (a.hd, a.base_hd))
     changed = 0
-    for c in caps:
-        name = os.path.basename(os.path.dirname(c))
-        x = replay(base, os.path.abspath(c), [], os.path.join(dst, 'old.bmp'), base_hd)
-        y = replay(a.dll, os.path.abspath(c), [], os.path.join(dst, 'new.bmp'), hd)
+    import concurrent.futures
+    names = [os.path.basename(os.path.dirname(c)) for c in caps]
+    def both(i):
+        c, st = caps[i], ['last=1']
+        j = os.path.join(os.path.dirname(c), 'case.json')      # (a shared one, tools/sharecap.py: the settings it is for)
+        if os.path.exists(j): st += [s for s in json.load(open(j, encoding='utf-8'))['settings'] if '/' not in s and os.sep not in s]
+        return [replay(l, os.path.abspath(c), st, os.path.join(dst, f'{n}{i}-.bmp'), h) for l, h, n in ((base, base_hd, 'old'), (a.dll, hd, 'new'))]
+    with concurrent.futures.ThreadPoolExecutor(4) as ex: got = ex.map(both, range(len(caps)))
+    for name, (x, y) in zip(names, got):
         d = np.abs(x.astype(np.int16) - y.astype(np.int16)).max(-1) if x.shape == y.shape else np.full(y.shape[:2], 255)
         n = int((d > 8).sum())
         if not n: print(f'  same     {name}'); continue
@@ -225,11 +230,11 @@ def main():
         print(f'regress: settings the replayer is not given and not listed as unreplayable: {", ".join(unmapped)}. '
               f'Add each to tools\\regress.py CFG (and replay_cap.c), or to NOT_REPLAYED with the reason')
         return 5
+    a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
+    if a.captures: return own(a)
     cells = [x for x in a.cells.split(',') if x and x != 'none']
     if 'free' in cells and not os.path.exists(os.path.join(out, 'free', 'hdui_textures.bin')):
         print('regress: no free-font HD files in fonts\\out\\free (fonts\\build_all.ps1 makes them)'); return 4
-    a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
-    if a.captures: return own(a)
     cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
     if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
     variants = [('default', [])]
