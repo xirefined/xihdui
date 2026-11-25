@@ -242,9 +242,9 @@ tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from 
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
 | 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
 | 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see, above all on minimapnative's map |
-| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30) |
+| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | as is (2026-11-24): good |
 | 12 | Red flags beside the target window and the menus (`flags`) | B | 72 | often | as is (2026-10-27) |
-| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim |
+| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24): good |
 | 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
 | 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
@@ -263,7 +263,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 27, B 29, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.12.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.13.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -309,10 +309,10 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
-| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); **under the pass mark: for review** |
+| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); decided: as is (2026-11-24): good |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again at the project author's request (2026-10-30) |
-| B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; **under the pass mark: for review** |
+| B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24): good |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red, at the project author's request (the game's is a third opaque); decided: as is (2026-10-27): easier to see, above all on minimapnative's map |
 | B | Network arrows | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: one whole arrow (a rod into the head), drawn in a free corner of the sheet where the game draws a head and a shaft: nothing of the game's at that place to compare it with |
@@ -338,12 +338,7 @@ A piece with no score says how it is judged instead. "code": made by xihdui's co
 
 ### Under the pass mark
 
-Each waits for the project author's decision (rework, or keep as is), recorded in `tools\asset_registry.py`.
-
-| Piece | Check | Match | Detail | On purpose |
-|---|---|---|---|---|
-| The blue map dot (ximap's party members) | markblue | 60.8 | shape 91.7%, alpha 36.8, colour 86.6 | a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30) |
-| Item badges (Aug, Rare, Ex, Tmp; and Alt) | itemgenr | 79.3 | shape 93.0%, alpha 27.8, colour 27.0 | the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim |
+None waiting for a decision.
 
 <!-- end of tier table -->
 

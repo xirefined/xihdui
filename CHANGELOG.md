@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.13 (2026-11-24)
+
+- For contributors: `tools\suite.py` keeps the files the five addons share the same.
+
 ## 0.16.12 (2026-11-24)
 
 - Two copies of xihdui loaded at once (a trial and the real one): the message names the one that was switched off and says
