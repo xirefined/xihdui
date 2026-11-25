@@ -19,10 +19,10 @@ R = 15.7                                                          # the ball's r
 O = dict(size=512, samples=256, color='', scale=.68, turn=-24, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.96, rimdark=.12, echo=.4,
          top=.22, l0=.17, l1=.30, l2=.22, floorw=.2, see=.006, warm=.012, caustic=1.2, cr=.94, cw=.14, edgelow=1.2, fringe=1.2, pale=.10, fleck=1., shade=.3,
          key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, sx=-.40, sy=.46, cut=.2)
-# the Square Enix ball's own: no warm or floor light in its glass (the grey ball inside gives its light), the E's height, a glass that bends less
+# the Square Enix ball's own: reflecting strongly (rior) while bending little, so its gloss curves over the E; a stronger sheen; no warm or floor light in its glass (the grey ball inside gives its light), the E's height, a glass that bends less
 # (so the E, as large as the game's, keeps its straight sides), the grey ball's size and grey
-SE = dict(warm=0., see=0., top=0., caustic=0., eh=1.3, ior=1.15, core=.95, grey='.28,.28,.29')
-O.update(eh=1.3, core=.95, grey='.28,.28,.29'); given = set()
+SE = dict(rior=2.0, front=1.6, warm=0., see=0., top=0., caustic=0., eh=1.3, ior=1.15, core=.95, grey='.28,.28,.29')
+O.update(rior=0., eh=1.3, core=.95, grey='.28,.28,.29'); given = set()
 for s in a[2:]:
     k, v = s.split('=', 1); given.add(k); O[k] = v if isinstance(O[k], str) else float(v)
 if PIECE == 'se': O.update({k: v for k, v in SE.items() if k not in given})
@@ -39,6 +39,10 @@ m, nt, out = mat('glass'); L = nt.links.new
 # its edge: darker and darker where it turns away
 lw = nt.nodes.new('ShaderNodeNewGeometry'); se_ = nt.nodes.new('ShaderNodeSeparateXYZ'); L(lw.outputs['Position'], se_.inputs[0]); cx_ = nt.nodes.new('ShaderNodeCombineXYZ'); L(se_.outputs['X'], cx_.inputs[0]); L(se_.outputs['Z'], cx_.inputs[1]); le_ = nt.nodes.new('ShaderNodeVectorMath'); le_.operation = 'LENGTH'; L(cx_.outputs[0], le_.inputs[0]); rr_ = nt.nodes.new('ShaderNodeValToRGB'); L(le_.outputs['Value'], rr_.inputs[0]); rr_.color_ramp.interpolation = 'EASE'; rr_.color_ramp.elements[0].position = O['limb']; rr_.color_ramp.elements[0].color = (1, 1, 1, 1); rr_.color_ramp.elements[1].position = .999; rr_.color_ramp.elements[1].color = (O['rimdark'],) * 3 + (1,)
 g = nt.nodes.new('ShaderNodeBsdfGlass'); L(rr_.outputs[0], g.inputs['Color']); g.inputs['IOR'].default_value = O['ior']; g.inputs['Roughness'].default_value = 0
+if O['rior']:                                                      # (reflecting as strongly as glass of index rior, while bending light only as ior says)
+    gr = nt.nodes.new('ShaderNodeBsdfRefraction'); L(rr_.outputs[0], gr.inputs['Color']); gr.inputs['IOR'].default_value = O['ior']; gr.inputs['Roughness'].default_value = 0
+    gl = nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0; fz = nt.nodes.new('ShaderNodeFresnel'); fz.inputs['IOR'].default_value = O['rior']
+    g = nt.nodes.new('ShaderNodeMixShader'); L(fz.outputs[0], g.inputs[0]); L(gr.outputs[0], g.inputs[1]); L(gl.outputs[0], g.inputs[2])
 rf = nt.nodes.new('ShaderNodeBsdfRefraction'); rf.inputs['IOR'].default_value = O['ior']; rf.inputs['Roughness'].default_value = 0
 geo = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMixShader')
 bf = nt.nodes.new('ShaderNodeMath'); bf.operation = 'MULTIPLY'; L(geo.outputs['Backfacing'], bf.inputs[0]); bf.inputs[1].default_value = 1 - O['echo']; L(bf.outputs[0], mx.inputs[0]); L(g.outputs[0], mx.inputs[1]); L(rf.outputs[0], mx.inputs[2])

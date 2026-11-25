@@ -89,7 +89,8 @@ colours (#e20a16), become a plain picture. That picture is laid on a grey ball i
 along the view), with no light on it: it keeps its outline and its colours exactly. The grey ball is lit by the lamp as any ball, which
 is what makes the icon read round; the glass round it adds the gloss and the rim. The glass's floor and warm lights are off for it.
 The E is as large as the game's (`eh`, about two thirds of the ball's height as it shows); the glass bends less than the "!" orbs' (`ior`
-1.15), or the E's corners would bend.
+1.15), or the E's corners would bend; it still reflects as strongly as glass (`rior`), so its gloss curves over the E, as the game's does. A
+glass that bends little and reflects little makes the ball look flat.
 
 What did not work: the E bent onto the ball's surface (crooked); the E as a modelled solid (not the logo); an E floating in clear glass
 with nothing behind it (a flat disc); a light, even glass (a button).
