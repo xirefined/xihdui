@@ -16,7 +16,7 @@ O = dict(size=512, samples=192, deg=9, world=.50, above='.42,.66,1', below='.05,
          coat=.42, coatrough=.42, rough=.6, spec=.1, edge0=.62, edge1=.95, navy='.002,.006,.03')
 O.update(dict(
     dots=dict(span=12.6, inner=51.9, gap=1.4, depth=.075, foot=.16, white='.74,.82,.94', blue='.010,.13,.42', dots='.010,.12,.40'),
-    info=dict(blue='.016,.17,.56', white='.80,.85,.93', line='.004,.028,.19', lift=.085, pillow=1.9, outline=.88, groove=.012))[PIECE])
+    info=dict(blue='.04,.26,.62', white='1,1,1', line='.002,.045,.20', lift=.085, outline=.95, fill=.9))[PIECE])
 for s in a[2:]:
     k, v = s.split('=', 1); O[k] = v if isinstance(O[k], str) else float(v)
 col = lambda k: np.array([float(x) for x in O[k].split(',')])
@@ -32,11 +32,28 @@ def dots(d):
         h -= np.sqrt(1 - (r / (1 + f)).clip(0, 1) ** 2) * sm(1 + f - r, 0, 2 * f); c = over(c, 'dots', 1 - sm(r, 1 - .036, 1 + .036))
     return d * (1 + O['depth'] * h)[:, None], c
 
+def puffed(sd):
+    """an inflated form over a flat shape (its distance on a grid over the icon): the height whose curvature is the same everywhere in
+    it (as ui/question_mark.py's), texels"""
+    G, u = len(sd), None
+    for lev in range(4, -1, -1):
+        k = 2 ** lev; I = (sd < 0).reshape(G // k, k, G // k, k).mean((1, 3)) > .5; u = np.zeros(I.shape) if u is None else np.repeat(np.repeat(u, 2, 0), 2, 1)
+        for _ in range(500):
+            t = np.zeros_like(u); t[1:-1, 1:-1] = u[:-2, 1:-1] + u[2:, 1:-1] + u[1:-1, :-2] + u[1:-1, 2:]; u = np.where(I, (t + (k * 32 / G) ** 2) / 4, 0)
+    for _ in range(6): u[1:-1, 1:-1] = (u[1:-1, 1:-1] * 4 + u[:-2, 1:-1] + u[2:, 1:-1] + u[1:-1, :-2] + u[1:-1, 2:]) / 8
+    return u
+def sampled(u, x, y):
+    """a grid over the icon read at points (texels from its middle)"""
+    G = len(u); fx, fy = ((x + 16) * G / 32 - .5).clip(0, G - 2), ((y + 16) * G / 32 - .5).clip(0, G - 2); ix, iy = fx.astype(int), fy.astype(int); fx, fy = fx - ix, fy - iy
+    return u[iy, ix] * (1 - fx) * (1 - fy) + u[iy, ix + 1] * fx * (1 - fy) + u[iy + 1, ix] * (1 - fx) * fy + u[iy + 1, ix + 1] * fx * fy
+def grid(G=512): return np.meshgrid((np.arange(G) + .5) * 32 / G - 16, (np.arange(G) + .5) * 32 / G - 16)
+
 def info(d):
-    x, y = d[:, 0] * R, -d[:, 2] * R; front = d[:, 1] < 0         # (texels from the middle, as it is seen)
-    x0, x1, y0, y1, rr = -2.48, 2.48, -4.14, 12.34, 1.25; qx, qy = np.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + rr, np.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + rr
-    sd = np.minimum(np.hypot(qx.clip(0), qy.clip(0)) + np.minimum(np.maximum(qx, qy), 0) - rr, np.hypot(x, y + 9.65) - 2.62); sd = np.where(front, sd, 9)
-    u = (-sd / O['pillow']).clip(0, 1); h = O['lift'] * np.sqrt(1 - (1 - u) ** 2) - O['groove'] * (sm(sd, -.1, .25) * (1 - sm(sd, O['outline'] - .3, O['outline'] + .15)))
+    def shape(x, y):                                               # (its bar and its dot: texels from the middle, as it is seen)
+        x0, x1, y0, y1, rr = -2.48, 2.48, -4.14, 12.34, 1.25; qx, qy = np.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + rr, np.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + rr
+        return np.minimum(np.hypot(qx.clip(0), qy.clip(0)) + np.minimum(np.maximum(qx, qy), 0) - rr, np.hypot(x, y + 9.65) - 2.62)
+    x, y = d[:, 0] * R, -d[:, 2] * R; front = d[:, 1] < 0; sd = np.where(front, shape(x, y), 9)
+    h = O['lift'] * np.sqrt(2 * sampled(puffed(shape(*grid())), x, y).clip(0)) / 1.7 * front
     c = over(np.tile(col('blue'), (len(d), 1)), 'line', 1 - sm(sd, O['outline'] - .05, O['outline'] + .05)); c = over(c, 'white', 1 - sm(sd, -.05, .05))
     return d + h[:, None] * np.array([0, -1, 0]), c                # (raised toward the viewer, so it keeps its shape)
 
