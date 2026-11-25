@@ -35,6 +35,8 @@
    "regions": {"hint": [95, 100, 270, 140], "stats": [50, 210, 115, 330], "slant": [55, 55, 95, 92], "view": [840, 530, 980, 566]}},
   {"name": "char_creator_pad", "differs": {"free": "no MistralMN: the stats are the game's letters, and the hint's words are drawn, not read"}, "capture": "char_creator", "settings": ["prompt=0,1,1", "viewhint=1,1"], "why": "0.14.17: the character creator's hints on a controller (PlayStation): \"Press <cross> button to\", R3 Change View",
    "regions": {"hint": [95, 100, 270, 140], "view": [840, 530, 980, 566]}},
+  {"name": "chat_tabs", "capture": "chat_tabs", "settings": ["labelspacing=-2"], "why": "0.16.11: the chat window's tabs in HD, their words in the label spacing and without the titles' outline, the number in their font (the test server at 2560x1440, 20261124_170049)",
+   "regions": {"tabs": [8, 20, 255, 34]}},
   {"name": "port_bastok", "capture": "port_bastok", "why": "0.14.4: a square full-screen effect taken for the menu canvas (menus not HD)",
    "regions": {"whole": null, "chat": [20, 500, 1120, 568], "map": [15, 255, 205, 495]}},
   {"name": "title_screen", "capture": "title_screen", "why": "the title screen's buttons and letters",
