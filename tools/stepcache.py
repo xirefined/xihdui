@@ -13,7 +13,12 @@ import hashlib, json, os, re, shutil, subprocess, sys, time
 
 LIMIT = 6 << 30                                   # (bytes kept; the least lately used go first)
 NEVER = ('assetaudit.py',)                        # (it judges the whole repository)
-VERSION = 2
+VERSION = 3
+
+def names(d):
+    """what a folder holds, its scripts aside (Python lists a script's folder for each import: one more script there is no change,
+    and one a step runs is among what it read)"""
+    return sorted(n for n in os.listdir(d) if not n.endswith('.py') and n != '__pycache__')
 
 # --- running a step, and noting what it touches ----------------------------------------------------------------------
 def record(log, script, args):
@@ -39,7 +44,7 @@ def record(log, script, args):
             q = keep(a[0]) if a and a[0] else None
             if q and q not in listed and os.path.isdir(q):
                 on[0] = False
-                try: listed[q] = sorted(os.listdir(q))
+                try: listed[q] = names(q)
                 finally: on[0] = True
         elif event == 'os.rename':
             q = keep(a[1])
@@ -117,9 +122,9 @@ class Cache:
             if s.hash(s.real(r)) != h: return False
         for r, was in e['looked'].items():
             if os.path.exists(s.real(r)) != was: return False
-        for r, names in e['listed'].items():
+        for r, was in e['listed'].items():
             p = s.real(r)
-            if (sorted(os.listdir(p)) if os.path.isdir(p) else None) != names: return False
+            if (names(p) if os.path.isdir(p) else None) != was: return False
         return True
 
     def find(s, k):
