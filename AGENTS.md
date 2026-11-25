@@ -53,8 +53,8 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 GitHub runs the first three and refuses game files, DLLs and unrecorded fonts.
 
 **The replay gate** (`tools/regress.py`) plays recorded game frames through the DLL and compares areas of the screen with
-pictures the author approved. Each case also runs as other players have it: only the free fonts, and 1440p and 1080p screens;
-the words read must be the same in all. A stop is not a failure to get past: look at `fonts/out/regress/report` (approved | new |
+pictures the author approved. Each case also runs on 1440p and 1080p screens, and for a release (`build_all.ps1 -Free`) with
+only the free fonts; the words read must be the same in all. A stop is not a failure to get past: look at `fonts/out/regress/report` (approved | new |
 difference). `--accept` or `--accept-new` only after the author has looked and said yes. A bug fix adds a case. The captures
 and pictures hold game content and people's chat: never commit, upload or describe what people say in them.
 
@@ -88,6 +88,8 @@ and pictures hold game content and people's chat: never commit, upload or descri
 - **The author's PC hides bugs**: it has every commercial font and a 4K screen. Think of free fonts, 1080p, other UI scales.
 - An atlas slot that moves changes how small text looks everywhere: new glyphs are packed last (`late`, `make_glyph_atlas.py`).
 - Glyph sets are numbered by position: one not made must leave its number empty (`--no-titles`, `--cells`).
+- Builds reuse steps done before, in any copy (`tools/stepcache.py`, kept in `.git/xihdui-cache`; a player's build has none). Something
+  odd? `XIHDUI_CACHE=off`, or `check` to compare every reused step with a fresh one.
 - Builds run below normal priority and leave CPU free: the game is often open. Keep it so (`tools/lowprio.py`).
 - The Help line and the network arrows follow the clock: they differ between replays unless `clock=` is given.
 - FFXI is a 32-bit game on Direct3D 8; DXVK, d3d8to9 and Windows' own d3d8 all have to work, and Wine for the build.

@@ -216,6 +216,8 @@ class Build:
         s.a, s.fonts, s.W = a, fonts, a.work
         s.builder_changed = False
         s.env = dict(os.environ, XIHDUI_FONTS=json.dumps(fonts))
+        import stepcache
+        s.cache = stepcache.Cache(root, a.work, fonts)
 
     def py(s, *args, quiet=True, show=None):
         """runs one of the scripts (from fonts\\, as build_all.ps1 did); prints its lines matching `show` (and, with
@@ -223,15 +225,18 @@ class Build:
         t0 = time.time()
         prof = os.environ.get('XIHDUI_PROFILE')   # (a developer's: that script run under cProfile, its profile in the work folder)
         pre = ['-m', 'cProfile', '-o', s.w(os.path.basename(str(args[0])) + '.prof')] if prof and prof == os.path.basename(str(args[0])) else []
-        r = subprocess.run([sys.executable, '-I'] + pre + [str(x) for x in args], cwd=fontsdir, env=s.env,
-                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if pre:
+            r = subprocess.run([sys.executable, '-I'] + pre + [str(x) for x in args], cwd=fontsdir, env=s.env,
+                               capture_output=True, text=True, encoding='utf-8', errors='replace')
+            code, out, err = r.returncode, r.stdout, r.stderr
+        else: code, out, err = s.cache.run(args, fontsdir, s.env, sys.executable)
         if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] ' + ' '.join(os.path.basename(str(a)) for a in args[:3]))
-        if r.returncode:
-            say(r.stdout[-3000:], r.stderr[-3000:])
+        if code:
+            say(out[-3000:], err[-3000:])
             raise SystemExit(f'{os.path.basename(str(args[0]))} failed')
-        for line in r.stdout.splitlines():
+        for line in out.splitlines():
             if not quiet or (show and re.search(show, line)): say('  ' + line)
-        return r.stdout
+        return out
 
     def py_together(s, calls, show=None):
         """runs several of the scripts at once (each one core's work, none needing another's output), then prints each
@@ -239,17 +244,15 @@ class Build:
         t0 = time.time()
         # (the workers shared between them, each worker one thread: together no more than lowprio.jobs())
         env = dict(s.env, XIHDUI_JOBS=str(max(1, lowprio.jobs() // len(calls))), OPENBLAS_NUM_THREADS='1')
-        procs = [(args, subprocess.Popen([sys.executable, '-I'] + [str(x) for x in args], cwd=fontsdir, env=env, stdout=subprocess.PIPE,
-                                         stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')) for args in calls]
-        from concurrent.futures import ThreadPoolExecutor   # (each one's pipes read at once: one full pipe would stall it)
-        with ThreadPoolExecutor(len(procs)) as ex:
-            outs = [(args, p) + r for (args, p), r in zip(procs, ex.map(lambda ap: ap[1].communicate(), procs))]
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(len(calls)) as ex:
+            outs = [(args,) + r for args, r in zip(calls, ex.map(lambda c: s.cache.run(c, fontsdir, env, sys.executable), calls))]
         if os.environ.get('XIHDUI_TIMES'): say(f'  [{time.time() - t0:6.1f} s] together: ' + ', '.join(os.path.basename(str(a[0])) for a in calls))
-        for args, p, out, err in outs:
-            if p.returncode:
+        for args, code, out, err in outs:
+            if code:
                 say(out[-3000:], err[-3000:])
                 raise SystemExit(f'{os.path.basename(str(args[0]))} failed')
-        for args, p, out, err in outs:
+        for args, code, out, err in outs:
             for line in out.splitlines():
                 if show and re.search(show, line): say('  ' + line)
 
@@ -576,6 +579,8 @@ def run(a):
             if r.tell and r.key in ABSENT and not fonts.get(r.key): f.write(f'tell {r.tell}\n')
     built = [n for n in ('hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_bigfont.bin', 'hdui_help.bin') if has(n)]
     say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
+    if b.cache.hits: say(f'  {b.cache.hits} step(s) done before used again ({b.cache.saved:.0f} s of work), {b.cache.made} made')
+    b.cache.trim()
     if addon:
         os.makedirs(addon, exist_ok=True)
         for n in built + ['hdui_harvest.txt', 'hdui_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))

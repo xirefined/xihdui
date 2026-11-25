@@ -3,7 +3,7 @@
      1. main is clean, and this is it; its version is the changelog's newest, and not yet tagged
      2. nothing private: every commit's and tag's e-mail is one that may be public, git's own setting too; no word of
         private.txt (beside the README, never committed: names, one to a line) in any file, and how often in the history
-     3. every picture and font recorded; the build, the tests and the replay gate
+     3. every picture and font recorded; the build, the tests and the replay gate, with only the free fonts too
      4. the zip (tools/release.sh, with the bundled Python) and tools/release_test.ps1 on it, as a new player gets it
      5. build/release: the zip, its sha256, and the notes (the changelog since the last release, the known issues)
   --check       steps 1 and 2 only, and say what would stop it
@@ -97,7 +97,7 @@ def main():
     text, n = notes(ver, since, a.first)
     print('notes: ' + ('a first release' if a.first else f'{n} version(s) since {since or "the start"}'))
     print('the build, the tests and the replay gate (some minutes)')
-    g = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(root, 'fonts', 'build_all.ps1'), ok=True)
+    g = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(root, 'fonts', 'build_all.ps1'), '-Free', ok=True)
     if g.returncode or 'no region changed' not in g.stdout: sys.exit('release: the gate stopped\n' + g.stdout[-2500:] + g.stderr[-800:])
     print('  ' + [l for l in g.stdout.splitlines() if l.startswith('regress:') and 'replays' in l][-1])
     if not os.path.exists(os.path.join(root, 'build', 'python', 'python.exe')): run(sys.executable, '-I', os.path.join(here, 'pybundle.py'))
