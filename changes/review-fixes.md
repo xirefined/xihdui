@@ -1,0 +1,5 @@
+- Building the HD files no longer stops for want of a file the release left out; icons beside an enlarged name stay level with it at every icon size.
+- A person's picture can replace the window stripes, trim, corners and sides, the PlayOnline letters, the security token and the triangles, as it could the rest.
+- `/xh update` says why a check failed (no connection, timed out), not "none published".
+- On windows under 800x600, the UI scale goes no higher than the game can follow.
+- `/xh report` lists xikeys.

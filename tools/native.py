@@ -13,7 +13,8 @@ EXES = ['test.exe', 'test_canvas.exe', 'test_code.exe', 'replay_cap.exe']
 def cache_dir(*p):
     """the cache's folder, made, or None (no git, or switched off)"""
     if os.environ.get('XIHDUI_CACHE') == 'off' or not os.path.exists(os.path.join(root, '.git')): return None
-    r = subprocess.run(['git', '-C', root, 'rev-parse', '--git-common-dir'], capture_output=True, text=True)
+    try: r = subprocess.run(['git', '-C', root, 'rev-parse', '--git-common-dir'], capture_output=True, text=True)
+    except OSError: return None                        # (no git on the PATH)
     if r.returncode: return None
     d = os.path.join(os.path.abspath(os.path.join(root, r.stdout.strip())), 'xihdui-made', *p); os.makedirs(d, exist_ok=True)
     return d

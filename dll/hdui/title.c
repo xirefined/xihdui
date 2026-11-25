@@ -46,7 +46,7 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
  * last (last frame's lowest), as far apart as the rest, when the game's version, as the screen shows it, has them; and the column,
  * longer by them, is moved to the middle of the screen above the bottom line's bar */
 static const int BANNER_SINCE[2] = { 30150501, 30200801 };
-static struct { unsigned frame; float prev, top, low, pitch, h, last_top, last_low, last_pitch; int is_last; } g_bn = { ~0u };
+static struct { unsigned frame; float prev, top, low, pitch, last_top, last_low; int is_last; } g_bn = { ~0u };
 /* a banner the game draws (q): noted, and moved (o; 1 when it is) */
 static int banner_move(const vtx_t *q, vtx_t *o) {
     float y = q[0].y, h = q[2].y - q[0].y, w = q[1].x - q[0].x;
@@ -58,7 +58,7 @@ static int banner_move(const vtx_t *q, vtx_t *o) {
         g_bn.frame = g_frame; g_bn.prev = -1; g_bn.top = 1e9f; g_bn.low = -1;
     }
     if (g_bn.prev >= 0 && y - g_bn.prev > h) g_bn.pitch = y - g_bn.prev;
-    g_bn.prev = y; g_bn.h = h; g_bn.top = fminf(g_bn.top, y); g_bn.low = fmaxf(g_bn.low, y);
+    g_bn.prev = y; g_bn.top = fminf(g_bn.top, y); g_bn.low = fmaxf(g_bn.low, y);
     if (!g_banners) return 0;
     if (g_bn.last_low < 0) {                     /* (its first frame: where the column goes is not known yet; not drawn) */
         memcpy(o, q, 4 * sizeof *o);
@@ -101,9 +101,6 @@ static void more_banners(IDirect3DDevice8 *d, const vtx_t *q) {
     g_own--;
 }
 
-/* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
- * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
- * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
 /* the character creator's "Face 7 ..." drawn by the game (no font for its letters: the atlas's set 6 is then the game's own,
  * enlarged): the Change View hint drawn at its first four, once a frame */
 static void info_letter(IDirect3DDevice8 *d, const vtx_t *q) {
@@ -123,6 +120,9 @@ static void info_letter(IDirect3DDevice8 *d, const vtx_t *q) {
     view_hint(d, tm);
     g_t_layout += now_ms();
 }
+/* The Change View hint (see g_view_gl), where the PS2 version drew it: below the help line's band, toward the right,
+ * "Change View" in the creator's own script (set 6, the colour and opacity of its stats, tm) and the camera's button before it. Two runs of
+ * their own: the words, then the key (a "+" of the menu font, drawn as the button, see the run's key) */
 static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
     static const char text[] = "Change View";
     int gc = g_info_cp['C'];

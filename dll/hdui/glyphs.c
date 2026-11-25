@@ -100,7 +100,8 @@ static int run_says(int n, const char *s) {
     return !*s;
 }
 static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
-static float g_sqb[16][3]; static unsigned g_nsqb;      /* the square buttons (OK, Cancel, Take...): left, top, the frame */
+typedef struct { float x, y; unsigned frame; } spot_t;
+static spot_t g_sqb[16]; static unsigned g_nsqb;      /* the square buttons (OK, Cancel, Take...): and the frame */
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */
 #define SQ_PAD 2.5f
@@ -109,7 +110,7 @@ static int g_banners = 1;                        /* the banners hdui adds there 
 #define USE_BLUE 0x407090
 #define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64
-static float g_ibox[NIBOX][3]; static unsigned g_nibox;   /* the items' boxes in lists: left, top, the frame */
+static spot_t g_ibox[NIBOX]; static unsigned g_nibox;   /* the items' boxes in lists: and the frame */
 /* a list's selected row with an item's box: the box's left and top, the selection's colour and sheet, the frame */
 static unsigned g_lit_frame = ~0u; static float g_lit_x, g_lit_y, g_lit_z; static DWORD g_lit_c; static int g_lit_repl = -1, g_lit_due;
 /* "Storage Options" and the triangle after it (drawn before it): where the game ends the words, and how far the triangle moves,
@@ -266,12 +267,10 @@ static float kern(uint16_t a, uint16_t b) {
 /* quads as triangle lists, so a whole layer of a name is one draw */
 typedef struct { vtx_t v[MAXRUN * 6]; int n; } batch_t;
 static batch_t g_batch;
-static float g_skew;                        /* glyphs leaned further: the top moved right by this much of the height */
 static void add_quad(batch_t *b, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, const vtx_t *src) {
     if (b->n + 6 > MAXRUN * 6) return;
-    float sk = g_skew * (y1 - y0) * 0.5f;
-    vtx_t tl = { x0 + sk, y0, src->z, src->rhw, src->c, u0, v0 }, tr = { x1 + sk, y0, src->z, src->rhw, src->c, u1, v0 };
-    vtx_t bl = { x0 - sk, y1, src->z, src->rhw, src->c, u0, v1 }, br = { x1 - sk, y1, src->z, src->rhw, src->c, u1, v1 };
+    vtx_t tl = { x0, y0, src->z, src->rhw, src->c, u0, v0 }, tr = { x1, y0, src->z, src->rhw, src->c, u1, v0 };
+    vtx_t bl = { x0, y1, src->z, src->rhw, src->c, u0, v1 }, br = { x1, y1, src->z, src->rhw, src->c, u1, v1 };
     vtx_t *o = &b->v[b->n];
     o[0] = tl; o[1] = tr; o[2] = bl; o[3] = tr; o[4] = br; o[5] = bl;
     b->n += 6;
