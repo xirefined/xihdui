@@ -238,7 +238,7 @@ def main():
     cells = [x for x in a.cells.split(',') if x and x != 'none']
     if 'free' in cells and not os.path.exists(os.path.join(out, 'free', 'hdui_textures.bin')):
         print('regress: no free-font HD files in fonts\\out\\free (fonts\\build_all.ps1 makes them)'); return 4
-    cases = json.load(open(os.path.join(here, 'regress_cases.json')))['cases']
+    cases = json.load(open(os.path.join(here, 'regress_cases.json'), encoding='utf-8'))['cases']
     if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
     variants = [('default', [])]
     # the player's settings as they were when the images were approved (the live file changes as they play): taken
@@ -265,8 +265,8 @@ def main():
         if 'ximap' in c:                             # (ximap over xihdui: its DLL copied, as a loaded one stays in use)
             if not a.ximap or not os.path.exists(a.ximap): missing.append(c['name'] + ' (no ximap)'); continue
             xm = os.path.join(reg, 'run', 'ximap-suite.dll')
-            if not os.path.exists(xm) or os.path.getmtime(xm) < os.path.getmtime(a.ximap):
-                import shutil; shutil.copyfile(a.ximap, xm)
+            import filecmp, shutil
+            if not os.path.exists(xm) or not filecmp.cmp(xm, a.ximap, False): shutil.copyfile(a.ximap, xm)
             extra = ['ximap=' + xm + (':' + c['ximap'] if c['ximap'] else '')]
         for vname, vargs in variants:
             if vname == 'user' and c.get('user') is False: continue

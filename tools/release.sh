@@ -37,9 +37,10 @@ files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-for pat in ('fonts/*.py', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*', 'ui/art/pieces/*.png', 'tools/asset_scores.json'):
+clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch')}
+for pat in ('fonts/*.py', 'fonts/*.json', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*', 'ui/art/pieces/*.png', 'tools/asset_scores.json'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
-              for p in sorted(glob.glob(os.path.join(here, pat)))]
+              for p in sorted(glob.glob(os.path.join(here, pat))) if os.path.basename(p) not in clone_only]
 files += [('LICENSE', 'builder/LICENSE')]
 free = [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/')) for p in sorted(glob.glob(os.path.join(here, 'fonts', 'free', '*')))]
 files += free   # (the free fonts, unchanged, each with its licence: recorded in tools/asset_registry.py, BUNDLED)

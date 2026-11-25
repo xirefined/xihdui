@@ -212,7 +212,7 @@ def builder_fingerprint():
         for d, dirs, files in os.walk(os.path.join(root, top)):
             dirs[:] = sorted(x for x in dirs if x not in ('out', 'build', '__pycache__'))
             for n in sorted(files):
-                if n.endswith('.py') or (top == 'ui' and n.lower().endswith(('.png', '.jpg', '.json'))):
+                if n.endswith('.py') or (top != 'tools' and n.lower().endswith(('.png', '.jpg', '.json'))):
                     p = os.path.join(d, n)
                     h.update(os.path.relpath(p, root).replace(os.sep, '/').encode()); h.update(open(p, 'rb').read())
     return h.hexdigest()
@@ -381,17 +381,22 @@ def run(a):
     U = lambda n: w('ui', n + '.png')
     uip = lambda n: os.path.join('..', 'ui', n + '.py')
     # an art step only when something it is made from changed: the files named in its arguments, the art scripts
-    # (any of them: they share helpers) and tools	extures.py. A build with nothing changed then makes nothing again.
+    # (any of them: they share helpers) and tools\textures.py. A build with nothing changed then makes nothing again.
     art_deps = glob.glob(os.path.join(here, '..', 'ui', '*.py')) + [os.path.join(here, 'textures.py')]
     import pieces
     drawn = pieces.drawn()
     def isfile(x): return isinstance(x, str) and os.path.isfile(x if os.path.isabs(x) else os.path.join(fontsdir, x))
+    def drawn_files(stems): return [f for n in stems for _, _, f in drawn.get(n, [])]
+    def stale(stems, ins): return bool(only and only & set(stems)) or not fresh([U(n) for n in stems], ins + drawn_files(stems))
+    def put_drawn(stems):
+        for n in stems:
+            if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
     def mk(outs, *args, show=None, ins=()):
         made = lambda x: x in outs or 'preview' in os.path.basename(x)      # (a preview it writes is an output too)
         stems = [os.path.splitext(os.path.basename(o))[0] for o in outs]
         if only and not only & set(stems) and all(os.path.exists(o) for o in outs): return
         over = [(o, drawn[n]) for o, n in zip(outs, stems) if n in drawn]          # (a person's picture in its place: ui\art\pieces)
-        if (only and only & set(stems)) or not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins) + [f for _, l in over for _, _, f in l]):
+        if (only and only & set(stems)) or not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins) + drawn_files(stems)):
             py(*args, show=show)
             for o, l in over: pieces.apply(o, l, w('ref'))
     pairs = []
@@ -403,10 +408,10 @@ def run(a):
         if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
         # (the two write one picture, the second over the first: made again together)
         logo = os.path.join(here, '..', 'ui', 'art', 'playonline.png')   # (menu2fon_extras reads these two itself)
-        if not fresh([U('menu2fon')], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev')]
-                     + art_deps):
+        if stale(['menu2fon'], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev')] + art_deps):
             py(uip('titles'), ref('menu2fon'), w('title_font.json'), titlespec, w('title_fit.json'), U('menu2fon'))
             py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), titlespec)     # the rest of the sheet: abbreviations, dots, signs, rank letters
+            put_drawn(['menu2fon'])
         pairs += ['text4:' + ref('menu2fon'), U('menu2fon')]           # 4: the title letters' glyph set
         if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
             mk([U('georun')], uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'), ins=[F('abbrev')])
@@ -419,8 +424,8 @@ def run(a):
     photos = [w('ref', 'token_photo.jpg'), w('ref', 'token_photo2.jpg')]
     token = os.path.join(here, '..', 'ui', 'art', 'token.png')          # the security token, made from Square Enix's
     if hasref('token') and all(os.path.exists(p) for p in photos):     # pictures by ui\securetoken.py; with them
-        if not fresh([U('token')], [uip('securetoken'), ref('token')] + photos):   # beside the refs it is made again
-            py(uip('securetoken'), ref('token'), *photos, U('token'))
+        if stale(['token'], [uip('securetoken'), ref('token')] + photos):   # beside the refs it is made again
+            py(uip('securetoken'), ref('token'), *photos, U('token')); put_drawn(['token'])
         pairs += ['token:' + ref('token'), U('token')]
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         pairs += ['token:' + ref('token'), token]
@@ -472,7 +477,8 @@ def run(a):
           'win3bg': 'background'}                                                            # window type 3's stripes
     w1args = [f'{k}:{ref(n)}' for n, k in w1.items() if hasref(n)]
     if w1args:
-        if not fresh([U(n) for n in w1 if hasref(n)], [ref(n) for n in w1 if hasref(n)] + art_deps): py(uip('window1'), w('ui'), *w1args)
+        have = [n for n in w1 if hasref(n)]
+        if stale(have, [ref(n) for n in have] + art_deps): py(uip('window1'), w('ui'), *w1args); put_drawn(have)
         for n in w1:
             if hasref(n): pairs += [ref(n), U(n)]
         for n in ('corner', 'hcorner'):                                  # the corners' copies for the game's faded draws
@@ -517,7 +523,7 @@ def run(a):
     if t7 in pairs and hasref('icons256'):
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
-        if not fresh([U('wordtool')], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
+        if stale(['wordtool'], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
             import numpy as np
             sys.path.insert(0, os.path.join(here, '..', 'ui'))
             from icons128 import enlarged
@@ -540,7 +546,7 @@ def run(a):
             m = np.repeat(np.repeat(own, k, 0), k, 1)
             base[m] = mine[m]
             im = Image.fromarray(base, 'RGBA')
-            im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
+            im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool')); put_drawn(['wordtool'])
         # (the triangles beside "Locked": a picture of their own, the sheet's other one)
         mk([U('locktri')], uip('locktri'), ref('icons256'), U('locktri'))
         mk([U('tabtri')], uip('tabtri'), U('locktri'), U('tabtri'))

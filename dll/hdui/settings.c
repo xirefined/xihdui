@@ -208,7 +208,6 @@ EXPORT void hdui_hidenames(int all, const char *list) {
         p = e + 1;
     }
 }
-/* the HP/MP bars and the scroll bars: 0 a glass tube (as the game's bars), 1 clean (the fill the track's whole height) */
 EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */

@@ -253,7 +253,7 @@ def landing(a, b, base):
         merge_main()
         M = git('rev-parse', 'main')
         changed = git('diff', '--name-only', 'main...HEAD').splitlines()
-        if not changed: die('nothing here that is not on main')
+        if not changed: images_out(base); die('nothing here that is not on main')   # (images: those a landing cut short left here)
         if any(f in ('CHANGELOG.md',) for f in changed) and not a.changelog: die('CHANGELOG.md is written as it lands: put the lines in changes\\<name>.md')
         if git('diff', 'main...HEAD', '--', 'addon/xihdui.lua') and re.search(r'^[+-]addon\.version', git('diff', 'main...HEAD', '--', 'addon/xihdui.lua'), re.M):
             die('addon.version is set as it lands: put main\'s back')
