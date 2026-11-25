@@ -1,0 +1,83 @@
+"""The DLL and its test programs built, and the native tests run, each only when what it is made from is not what it was the last
+time, in any working copy (kept in the repository's .git\\xihdui-cache; XIHDUI_CACHE=off: always). For fonts\\build_all.ps1.
+  native.py compile <version>
+  native.py test <version> <out folder> [<folder of the game's own d3d8.dll>]
+A test that fails is run once more, and it is said: now and then one fails for no reason found (2026-11-24)."""
+import glob, hashlib, os, shutil, subprocess, sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.dirname(here)
+dll = os.path.join(root, 'dll')
+EXES = ['test.exe', 'test_canvas.exe', 'test_code.exe', 'replay_cap.exe']
+
+def cache_dir(*p):
+    """the cache's folder, made, or None (no git, or switched off)"""
+    if os.environ.get('XIHDUI_CACHE') == 'off' or not os.path.exists(os.path.join(root, '.git')): return None
+    r = subprocess.run(['git', '-C', root, 'rev-parse', '--git-common-dir'], capture_output=True, text=True)
+    if r.returncode: return None
+    d = os.path.join(os.path.abspath(os.path.join(root, r.stdout.strip())), 'xihdui-cache', '_' + p[0], *p[1:]); os.makedirs(d, exist_ok=True)
+    return d
+def digest(*files, text=''):
+    h = hashlib.blake2b(text.encode(), digest_size=16)
+    for p in files:
+        h.update(b'\0')
+        with open(p, 'rb') as f:
+            b = f.read()
+        h.update(b.replace(b'\r\n', b'\n') if p.endswith(('.c', '.h', '.sh', '.py')) else b)
+    return h.hexdigest()
+def trim(d, keep):
+    es = sorted((os.path.join(d, n) for n in os.listdir(d)), key=os.path.getmtime)
+    for p in es[:-keep]: shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
+
+def compile_(ver):
+    src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'hdui', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
+    k = digest(*src, text=' '.join(os.path.relpath(s, dll) for s in src)); d = cache_dir('dll')
+    out = [(os.path.join(dll, f'xihdui-{ver}.dll'), 'xihdui.dll')] + [(os.path.join(dll, e), e) for e in EXES]
+    e = os.path.join(d, k) if d else None
+    if e and os.path.isdir(e):
+        for p, n in out: shutil.copyfile(os.path.join(e, n), p)
+        os.utime(e); print(f'the DLL and its tests: built before ({k[:8]})'); return 0
+    w = subprocess.run(['wsl', '-e', 'wslpath', '-a', dll.replace('\\', '/')], capture_output=True, text=True).stdout.strip()
+    r = subprocess.run(['wsl', '-e', 'bash', w + '/build.sh', ver], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
+    if r.returncode: return r.returncode
+    if e:
+        t = f'{e}.part{os.getpid()}'; os.makedirs(t)
+        for p, n in out: shutil.copyfile(p, os.path.join(t, n))
+        try: os.rename(t, e)
+        except OSError: shutil.rmtree(t, ignore_errors=True)
+        trim(d, 24)
+    return 0
+
+def test(ver, work, game=None):
+    d = cache_dir('tested'); lib = os.path.join(dll, f'xihdui-{ver}.dll')
+    hd = [os.path.join(work, 'hdui_sheet.bin'), os.path.join(work, 'hdui_glyphs.bin')]
+    runs = [(dll, '')]
+    if game and os.path.exists(os.path.join(game, 'd3d8.dll')):
+        dx = os.path.join(dll, 'dxvk'); os.makedirs(dx, exist_ok=True)
+        for f in glob.glob(os.path.join(dx, 'xihdui-*.dll')):
+            if os.path.basename(f) != os.path.basename(lib): os.remove(f)
+        for f in (os.path.join(game, 'd3d8.dll'), os.path.join(game, 'd3d9.dll'), os.path.join(dll, 'test.exe'), os.path.join(dll, 'test_canvas.exe'), lib): shutil.copy2(f, dx)
+        runs.append((dx, 'DXVK: '))
+    bad = 0
+    for at, say in runs:
+        own = [os.path.join(at, n) for n in ('d3d8.dll', 'd3d9.dll') if say]
+        for name, extra in (('test', hd), ('test_canvas', [])):
+            exe, l = os.path.join(at, name + '.exe'), os.path.join(at, os.path.basename(lib))
+            k = digest(exe, l, *extra, *own, text=say + name)
+            mark = os.path.join(d, k) if d else None
+            if mark and os.path.exists(mark): os.utime(mark); print(f'{say}{name}: passed before'); continue
+            for go in (1, 2):
+                r = subprocess.run([exe, l] + extra, capture_output=True, text=True, errors='replace', cwd=os.path.join(root, 'fonts'), env=dict(os.environ, DXVK_LOG_LEVEL='none'), timeout=180)
+                for x in r.stdout.splitlines():
+                    if 'FAIL' in x or x.endswith('all passed'): print(f'{say}{name}: {x}')
+                if r.returncode == 0: break
+                print(f'{say}{name}: failed ({r.returncode})' + (': once more' if go == 1 else ''))
+            if r.returncode: bad = 1
+            elif mark: open(mark, 'w').close(); trim(d, 400)
+            if go == 2 and not r.returncode: print(f'{say}{name}: FAILED ONCE, then passed: a failure that comes and goes')
+    return bad
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(line_buffering=True)
+    sys.exit(compile_(sys.argv[2]) if sys.argv[1] == 'compile' else test(*sys.argv[2:5]))

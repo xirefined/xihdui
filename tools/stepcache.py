@@ -207,6 +207,7 @@ class Cache:
         if s.dir is None: return
         es, total = [], 0
         for k in os.listdir(s.dir):
+            if k.startswith('_'): continue                        # (tools\\native.py's and the gate's)
             kd = os.path.join(s.dir, k)
             if k.startswith(('part-', 'log-')) and time.time() - os.path.getmtime(kd) > 86400:
                 shutil.rmtree(kd, ignore_errors=True) if os.path.isdir(kd) else os.remove(kd); continue

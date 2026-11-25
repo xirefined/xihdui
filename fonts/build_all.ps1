@@ -36,32 +36,21 @@ try {
     if ($Force) { $opts += '--force' }
     if ($SkipFits) { $opts += '--skip-fits' }
     $opts += @('--flags', "$addon\flags")      # (the nations' flag pictures, as a player's build.cmd finds them)
+    if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
+    # (the DLL at the same time, in the background: tools\native.py)
+    $cc = Start-Process python -ArgumentList '-I', ('"' + (Join-Path $root 'tools\native.py') + '"'), 'compile', $Version -NoNewWindow -PassThru -RedirectStandardOutput out\compile.log -RedirectStandardError out\compile.err.log
+    [void]$cc.Handle
     py ..\tools\build.py @opts
     # the same with only the free fonts xihdui carries, as a new player has it: for the gate (-Free; out\free; nothing installed)
     if ($Free) { py ..\tools\build.py --work (Join-Path $here 'out\free') --game $game --fonts free --harvested "$addon\ref" --flags "$addon\flags" }
-    # 4. the DLL and its tests (version from xihdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
-    if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
-    wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
-    if ($LASTEXITCODE) { throw 'build failed' }
-    & (Join-Path $dll 'test.exe') (Join-Path $dll "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed'
-    if ($LASTEXITCODE) { throw 'tests failed' }
-    & (Join-Path $dll 'test_canvas.exe') (Join-Path $dll "xihdui-$Version.dll") | Select-String 'FAIL|passed'
-    if ($LASTEXITCODE) { throw 'canvas tests failed' }
-    # the same native tests on the game's own DXVK (its d3d8.dll/d3d9.dll next to the test programs win the DLL search)
+    # 4. the DLL and its tests (version from xihdui.lua unless given), on Windows' own Direct3D 8 and on the game's own DXVK (its
+    # d3d8.dll/d3d9.dll next to the test programs win the DLL search), then the addon's Lua tests (LuaJIT in WSL)
+    $cc.WaitForExit(); Get-Content out\compile.log, out\compile.err.log
+    if ($cc.ExitCode) { throw 'build failed' }
     # (FINAL FANTASY XI's folder: its own name, so $game stays the game's for the steps after; reusing $game here
     # sent the gate's ximap lookup into this folder, and the suite cases were skipped in every build)
     $ffxi = Split-Path (Split-Path $dat) -Parent | Split-Path -Parent
-    if (Test-Path "$ffxi\d3d8.dll") {
-        $dx = Join-Path $dll 'dxvk'
-        New-Item -ItemType Directory -Force $dx | Out-Null
-        Get-ChildItem $dx -Filter 'xihdui-*.dll' | Where-Object Name -ne "xihdui-$Version.dll" | Remove-Item -Force   # (earlier builds' copies)
-        Copy-Item "$ffxi\d3d8.dll", "$ffxi\d3d9.dll", (Join-Path $dll 'test.exe'), (Join-Path $dll 'test_canvas.exe'), (Join-Path $dll "xihdui-$Version.dll") $dx -Force
-        $env:DXVK_LOG_LEVEL = 'none'
-        & (Join-Path $dx 'test.exe') (Join-Path $dx "xihdui-$Version.dll") out\hdui_sheet.bin out\hdui_glyphs.bin | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
-        if ($LASTEXITCODE) { throw 'tests failed on DXVK' }
-        & (Join-Path $dx 'test_canvas.exe') (Join-Path $dx "xihdui-$Version.dll") | Select-String 'FAIL|passed' | ForEach-Object { "DXVK: $_" }
-        if ($LASTEXITCODE) { throw 'canvas tests failed on DXVK' }
-    }
+    py ..\tools\native.py test $Version (Join-Path $here 'out') $ffxi
     & (Join-Path $root 'tests\run.ps1')
     # 5. the replay regression gate (tools\regress.py): the captures in out\regress replayed through this build, with
     # the default settings and yours, against the approved images; a changed region stops the build here

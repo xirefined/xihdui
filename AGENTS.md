@@ -91,7 +91,8 @@ and pictures hold game content and people's chat: never commit, upload or descri
 - **The author's PC hides bugs**: it has every commercial font and a 4K screen. Think of free fonts, 1080p, other UI scales.
 - An atlas slot that moves changes how small text looks everywhere: new glyphs are packed last (`late`, `make_glyph_atlas.py`).
 - Glyph sets are numbered by position: one not made must leave its number empty (`--no-titles`, `--cells`).
-- Builds reuse steps done before, in any copy (`tools/stepcache.py`, kept in `.git/xihdui-cache`; a player's build has none). Something
+- Builds reuse steps done before, in any copy (`tools/stepcache.py`, kept in `.git/xihdui-cache`; a player's build has none); so are the DLL's
+  compile and tests (`tools/native.py`) and every gate replay: a build with nothing changed takes 10 s, gate and all. Something
   odd? `XIHDUI_CACHE=off`, or `check` to compare every reused step with a fresh one.
 - Builds run below normal priority and leave CPU free: the game is often open. Keep it so (`tools/lowprio.py`).
 - The Help line and the network arrows follow the clock: they differ between replays unless `clock=` is given.
