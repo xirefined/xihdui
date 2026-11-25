@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.32 (2026-11-25)
+
+- Damage numbers: digits drawn by xihdui could be grey or olive beside bright ones ("37" with a dim 7): they keep the game's own
+  colour now. The 1, 3, 4, 6, 8 and 9 take the damage numbers' size and spacing settings, as the other digits did.
+
 ## 0.16.31 (2026-11-25)
 
 - The Network window's arrows drawn again: a lit cone and rod, opaque and in the game's own tones, with a faint dark outline. The game's dark rings now move along the rod, smoothly, and the light of the heads moves with them in place of the game's flicker.

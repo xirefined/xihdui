@@ -65,7 +65,7 @@ def main():
     a = ap.parse_args()
     if not re.fullmatch(r'[a-z0-9]+(_[a-z0-9]+)*', a.name) or a.name.rsplit('_', 1)[-1] in ('default', 'user', *regress.CELLS): stop('a name of small letters, digits and _ (not ending as a cell does)')
     if not re.fullmatch('[a-z0-9]+', a.region): stop('a region name of small letters and digits')
-    known = set(regress.CFG.values()) | {'prompt', 'viewhint', 'macros', 'targetrow', 'help'}
+    known = set(regress.CFG.values()) | {'prompt', 'viewhint', 'macros', 'targetrow', 'help', 'scene'}
     for s in a.set:
         if s.split('=')[0] not in known: stop(f'the replayer takes no setting "{s}" (tools\\regress.py CFG lists them)')
     cases = os.path.join(here, 'regress_cases.json')

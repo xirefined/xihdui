@@ -4,12 +4,16 @@
  * damage number's draws are kept (their vertices and the states they are drawn with) and made when the scene ends:
  * at the next render-target change, EndScene or Present. */
 static const D3DRENDERSTATETYPE DEF_RS[] = { D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_ZFUNC, D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND,
-    D3DRS_DESTBLEND, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, D3DRS_CULLMODE, D3DRS_FOGENABLE };
+    D3DRS_DESTBLEND, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, D3DRS_CULLMODE, D3DRS_FOGENABLE,
+    D3DRS_TEXTUREFACTOR };                   /* (the tint: without it a number took the last one's set: grey, olive) */
+/* (stage 1: the game colours its damage numbers with it, four times the brightness of their own colour) */
+static const D3DTEXTURESTAGESTATETYPE DEF_TSS1[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2 };
 static const D3DTEXTURESTAGESTATETYPE DEF_TSS[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1,
     D3DTSS_ALPHAARG2, D3DTSS_MINFILTER, D3DTSS_MAGFILTER, D3DTSS_MIPFILTER, D3DTSS_ADDRESSU, D3DTSS_ADDRESSV };
 #define NDEF_RS (sizeof DEF_RS / sizeof DEF_RS[0])
 #define NDEF_TSS (sizeof DEF_TSS / sizeof DEF_TSS[0])
-typedef struct { int first, n; DWORD rs[NDEF_RS], tss[NDEF_TSS], tss1[2], fvf; } dgroup_t;
+#define NDEF_TSS1 (sizeof DEF_TSS1 / sizeof DEF_TSS1[0])
+typedef struct { int first, n; DWORD rs[NDEF_RS], tss[NDEF_TSS], tss1[NDEF_TSS1], fvf; } dgroup_t;
 #define DEF_V 6144
 static vtx_t g_dv[DEF_V];
 static dgroup_t g_dg[96];
@@ -17,15 +21,13 @@ static int g_ndv, g_ndg, g_defer;           /* g_defer: the run being drawn is a
 static void states_get(IDirect3DDevice8 *d, dgroup_t *g) {
     for (unsigned i = 0; i < NDEF_RS; i++) IDirect3DDevice8_GetRenderState(d, DEF_RS[i], &g->rs[i]);
     for (unsigned i = 0; i < NDEF_TSS; i++) IDirect3DDevice8_GetTextureStageState(d, 0, DEF_TSS[i], &g->tss[i]);
-    IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_COLOROP, &g->tss1[0]);
-    IDirect3DDevice8_GetTextureStageState(d, 1, D3DTSS_ALPHAOP, &g->tss1[1]);
+    for (unsigned i = 0; i < NDEF_TSS1; i++) IDirect3DDevice8_GetTextureStageState(d, 1, DEF_TSS1[i], &g->tss1[i]);
     IDirect3DDevice8_GetVertexShader(d, &g->fvf);
 }
 static void states_set(IDirect3DDevice8 *d, const dgroup_t *g) {
     for (unsigned i = 0; i < NDEF_RS; i++) ORIG(SetRS_t, V_SETRS)(d, DEF_RS[i], g->rs[i]);
     for (unsigned i = 0; i < NDEF_TSS; i++) ORIG(SetTSS_t, V_SETTSS)(d, 0, DEF_TSS[i], g->tss[i]);
-    ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, g->tss1[0]);
-    ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, g->tss1[1]);
+    for (unsigned i = 0; i < NDEF_TSS1; i++) ORIG(SetTSS_t, V_SETTSS)(d, 1, DEF_TSS1[i], g->tss1[i]);
     ORIG(SetVS_t, V_SETVS)(d, g->fvf);
 }
 static int defer_batch(IDirect3DDevice8 *d, const batch_t *b) {
@@ -44,9 +46,7 @@ static void defer_draw(IDirect3DDevice8 *d) {
      * depth. So it is drawn over everything, unless names are kept behind walls as in the game (top 0), where it
      * keeps the game's depth test) */
     for (int i = 0; i < g_ndg; i++) {
-        states_set(d, &g_dg[i]);
-        ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);   /* (stage 1 off, as in flush) */
-        ORIG(SetTSS_t, V_SETTSS)(d, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        states_set(d, &g_dg[i]);               /* (stage 1 as flush left it: on only for what it colours) */
         if (g_on_top) ORIG(SetRS_t, V_SETRS)(d, D3DRS_ZFUNC, D3DCMP_ALWAYS);
         ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLELIST, g_dg[i].n / 3, &g_dv[g_dg[i].first], sizeof(vtx_t));
     }

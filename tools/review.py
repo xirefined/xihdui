@@ -55,7 +55,7 @@ def game_pics(changes):
             case, screen = key
             cap = os.path.join(regress.reg, 'captures', cases[case]['capture'], 'capture.txt')
             bmp = os.path.join(regress.reg, 'run', f'off_{case}_{screen}.bmp')
-            img = regress.replay(dlls[-1], cap, ['nohdui=1'] + ([f'screen={screen}'] if screen else []), bmp)
+            img = regress.replay(dlls[-1], cap, ['nohdui=1'] + [x for x in cases[case].get('settings', []) if x == 'scene=1'] + ([f'screen={screen}'] if screen else []), bmp)
             wide = int((re.search(r'back buffer (\d+)', open(cap, encoding='utf-8', errors='replace').readline()) or [0, 3840])[1])
             for c in cs: Image.fromarray(regress.region(img, cases[case]['regions'][c['region']], screen / wide if screen else 1)).save(path(c))
             for f in glob.glob(bmp[:-4] + '*'): os.remove(f)

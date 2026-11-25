@@ -160,6 +160,11 @@ static int find_glyph_impl(const int r[4], int small) {
     for (int i = 0; i < g_ngl; i++)                 /* in menus, the period and comma are the small font's */
         if (!g_gl[i].res && !(small && g_gl[i].kind == K_PUNCT) &&
             g_gl[i].cx == r[0] && g_gl[i].cy == r[1] && g_gl[i].cw == r[2] && g_gl[i].ch == r[3]) return i;
+    /* a damage digit, the game's rectangle a row taller, shorter, higher or lower than its ink (the 1, 3, 4, 6, 8 and 9: they were
+     * not known, so drawn from the sheet, without the size and spacing set, beside digits that were) */
+    if (!small) for (int i = 0; i < g_ngl; i++)
+        if (!g_gl[i].res && g_gl[i].set == 1 && g_gl[i].kind == K_CELL && abs(g_gl[i].cx - r[0]) <= 1 && abs(g_gl[i].cy - r[1]) <= 1 &&
+            abs(g_gl[i].cw - r[2]) <= 1 && abs(g_gl[i].ch - r[3]) <= 1) return i;
     if (!small || r[2] <= 0 || r[3] <= 0) return -1;
     int want = SET_SMALL + g_natural, best = -1, besta = 0;
     for (int i = 0; i < g_ngl; i++) {
