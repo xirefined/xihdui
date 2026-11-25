@@ -880,6 +880,11 @@ game:
     }
     vtx_t lg[4];
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && title_shape(data, lg)) data = lg;
+    /* a square picture of 28 to 40 in the menus, not a letter (an icon: the Friend List's online status ...): noted, for a label under it */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_tex0 && g_text_set < 0 && !g_nrun && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data; float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
+        if (w >= 28 && w <= 40 && fabsf(w - h) < 1) { float *ic = g_icon[g_nicon++ & 31]; ic[0] = (q[0].x + q[1].x) * 0.5f; ic[1] = q[2].y; ic[2] = w; ic[3] = (float)g_frame; }
+    }
     vtx_t bm[4];
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && banner_move(data, bm)) data = bm;

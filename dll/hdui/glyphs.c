@@ -100,6 +100,7 @@ static int run_says(int n, const char *s) {
     return !*s;
 }
 static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
+static float g_icon[32][4]; static unsigned g_nicon;   /* square pictures of 28 to 40 (a menu's icons): middle, bottom, width, the frame */
 static float g_sqb[16][3]; static unsigned g_nsqb;      /* the square buttons (OK, Cancel, Take...): left, top, the frame */
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */

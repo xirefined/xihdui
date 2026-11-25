@@ -409,6 +409,16 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 rel[i] = (room - a - b) * 0.5f;
             }
             float c0 = 0;                                 /* the title screen's (in their buttons): on the game's middle */
+            /* a label just under an icon, centred on it by the game (the Friend List's Online, Away, Invisible): on the icon's middle,
+             * whatever the font and its spacing (it kept the game's left end, and grew to the right) */
+            if (g_canvas_pass && sq < 0 && i == 0 && j == n) {
+                float top = g_run[i].v[0].y, mid = (gl + gr) * 0.5f;
+                for (unsigned b1 = 1; b1 <= 32; b1++) {
+                    const float *ic = g_icon[(g_nicon - b1) & 31];
+                    if (!recent((unsigned)ic[3]) || fabsf(ic[0] - mid) > 3 || top < ic[1] - 3 || top > ic[1] + 10 || gr - gl > ic[2] * 3) continue;
+                    gl = ic[0] - (rel[j - 1] + a + b) * 0.5f; gr = gl + rel[j - 1] + a + b; break;
+                }
+            }
             /* (and a label of one character, a number in a round button: on the game's character's middle) */
             if (G0->set == SET_LABELS || (n == 1 && j - i == 1)) c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
             /* "Storage Options", a triangle after it: the two as one, on the game's middle, the triangle as far from the words as

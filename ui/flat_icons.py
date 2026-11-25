@@ -18,9 +18,10 @@ PULSE, PULSE_W = [(1, 16), (8.6, 16), (12.5, 9.0), (19.5, 23.0), (23.4, 16), (31
 PULSE_T = 3.4                                              # (the slanted strokes' width)
 MARK = (9.15, 5.0, 14.3, 17.65)                            # the question mark's box (its hook: left, top, width, height)
 MARK_DOT = (16.0, 28.3, 4.15)
-PAGE = [(0.3, 2.2), (15.6, 2.2), (31.7, 16.2), (31.7, 29.8), (0.3, 29.8)]
-PAGE_RING = 2.95                                           # (its ring, as wide all round)
-PAGE_FOLD, PAGE_FOLD_W = [(16.4, -2), (16.4, 15.4), (34, 15.4)], 2.95
+PAGE = [(1.75, 3.65), (15.4, 3.65), (30.25, 16.6), (30.25, 28.35), (1.75, 28.35)]    # (the middle of its outline)
+PAGE_W = 2.95                                              # (its outline, as wide as the rings)
+PAGE_STYLE = 'b'                                           # the folded corner: a, outlined; b, its back shaded; c, its fold in the signs' blue
+FLAP = (232, 241, 250), (170, 198, 222)                    # (b: the corner's back, from its fold to its tip)
 FLOW = 1.1                                                 # (how far a sign's edge flows along the ring's where they meet)
 
 def s(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
@@ -111,16 +112,24 @@ def shapes(name):
         # (its tips a little blunt, the corners inside it round)
         p = stroke(PULSE, [PULSE_W, PULSE_T, PULSE_T, PULSE_T, PULSE_W]); n = len(p)
         area = lambda i: np.cross(p[i] - p[i - 1], p[(i + 1) % n] - p[i]); turn = np.sign(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(n)))
-        return [polygon(rounded(p, [0.18 if area(i) * turn > 0 else 0.75 for i in range(n)]))]
+        return [polygon(rounded(p, [0.18] * n))]
     here = os.path.dirname(os.path.abspath(__file__))
     return [letter('?', os.path.join(here, '..', 'fonts', 'free', 'texgyreheroscn-bold.otf'), MARK), circle(*MARK_DOT)]
 
 def picture(name):
     """(colour, opacity), 0-255 and 0-1, N across"""
     if name == 'page':
-        outer = polygon(rounded(PAGE, (3.3, 1.2, 1.2, 3.3, 3.3)))
-        inner = outer + PAGE_RING
-        signs = [polygon(rounded(stroke(PAGE_FOLD, PAGE_FOLD_W), (0, 0.4, 0, 0, 2.6, 0)))]
+        mid = polygon(rounded(PAGE, (1.5, 0, 0, 1.5, 1.5))); outer, inner = mid - PAGE_W / 2, mid + PAGE_W / 2
+        a, b = PAGE[1], PAGE[2]; corner = (a[0], b[1])
+        fold = polygon(stroke([(a[0], a[1] - 2), corner, (b[0] + 2, b[1])], PAGE_W))
+        flap = polygon([a, corner, b])
+        rgb = ground(outer, np.maximum(inner, -fold))
+        if PAGE_STYLE == 'b':                              # (the paper's back, darker toward the tip: across the corner)
+            t = (((X - corner[0]) * (b[0] - corner[0]) + (corner[1] - Y) * (corner[1] - a[1])) / ((b[0] - corner[0]) * (corner[1] - a[1]))).clip(0, 1)
+            back = np.array(FLAP[0], float) + (np.array(FLAP[1], float) - np.array(FLAP[0], float)) * t[..., None]
+            rgb = over(rgb, back, cover(np.maximum(flap, -fold)) * cover(inner))
+        if PAGE_STYLE == 'c': rgb = over(rgb, tone(SIGN), cover(fold) * cover(inner))
+        return rgb, cover(outer)
     else:
         rr = np.hypot(X - C, Y - C); outer, inner = rr - OUTER, rr - INNER; signs = shapes(name)
     d = np.min([flow(q, -inner, 0.35 if name == 'page' else FLOW) for q in signs], 0)  # (outside the face everything is ring: only the face's part shows)
