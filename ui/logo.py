@@ -1,12 +1,13 @@
 """The title screen's logo (the sheet "titlwin", 1024x1024: the logo in rows 304-866; the rest of the sheet smoothly
-enlarged) in HD, from a larger one (ui\\art\\logo.png: Square Enix's, cut out by the project's owner). The picture is used as it
+enlarged, and its copyright lines drawn again in Arial Black, see copyright.py) in HD, from a larger one (ui\\art\\logo.png: Square Enix's, cut out by the project's owner). The picture is used as it
 is: only scaled and laid on the game's own (found by the two opacities agreeing best), at the game's opacity.
-usage: logo.py <titlwin.tex> <logo.png> <out.png>"""
+usage: logo.py <titlwin.tex> <logo.png> <out.png> [ariblk.ttf]"""
 import sys, os
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hud import load
+import copyright
 
 Y0, Y1, K = 304, 866, 2                                    # (the logo's rows on the sheet; the HD sheet's scale)
 
@@ -39,7 +40,7 @@ def fit(game, logo):
         if not moved: step = [v / 2 for v in step]
     return best, e
 
-def build(tex, logo_png):
+def build(tex, logo_png, letters=None):
     p, _ = load(tex); sheet = p.astype(np.float32) / 255
     logo = np.asarray(Image.open(logo_png).convert('RGBA'))
     ga = sheet[Y0:Y1, :, 3]
@@ -55,9 +56,15 @@ def build(tex, logo_png):
     A = pm[..., 3:]; rgb = np.where(A > 1e-4, pm[..., :3] / np.maximum(A, 1e-4), 0).clip(0, 1)
     up = np.asarray(Image.fromarray(p, 'RGBA').resize((1024 * K, 1024 * K), Image.BICUBIC)).copy()
     up[Y0 * K:Y1 * K] = (np.dstack([rgb, A * op]).clip(0, 1) * 255).round().astype(np.uint8)
-    return up, dict(scale=(sx, sy), at=(x, y), err=e, opacity=op)
+    info = dict(scale=(sx, sy), at=(x, y), err=e, opacity=op)
+    if letters:                                            # (the copyright lines' font: white at the game's opacity there)
+        cov, info['copyright'] = copyright.build(sheet[..., 3], letters, K)
+        for (x0, x1, rows), i in zip(copyright.BLOCKS, info['copyright']):
+            r = np.s_[rows[0][0] * K:rows[-1][1] * K, x0 * K:x1 * K]
+            up[r][..., :3] = 255; up[r][..., 3] = (cov[r] * i['opacity'] * 255).round().astype(np.uint8)
+    return up, info
 
 if __name__ == '__main__':
-    out, info = build(*sys.argv[1:3])
+    out, info = build(*sys.argv[1:3], *sys.argv[4:5])
     Image.fromarray(out, 'RGBA').save(sys.argv[3])
     print('logo ->', sys.argv[3], info)

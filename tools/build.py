@@ -426,7 +426,7 @@ def run(a):
         pairs += ['token:' + ref('token'), token]
     logoart = os.path.join(here, '..', 'ui', 'art', 'logo.png')         # the title screen's logo
     if hasref('titlwin') and os.path.exists(logoart):
-        mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
+        mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'), *([F('copyright')] if F('copyright') else []), ins=[uip('copyright')])
         pairs += ['logo:' + ref('titlwin'), U('titlwin')]
     bannerart = os.path.join(here, '..', 'ui', 'art', 'banners.png')     # its expansion banners, and two more the game has none for
     if os.path.exists(bannerart) and all(hasref('banners%d' % i) for i in (1, 2, 3)):

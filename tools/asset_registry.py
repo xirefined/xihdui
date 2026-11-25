@@ -153,6 +153,7 @@ PIECES = [
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
     P('banners', "The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence)", 'A', 'provided', "each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have", '', 'ui\\art\\banners.png',
       [('banners1', (0, 0, 240, 240), 'art'), ('banners2', (0, 0, 240, 240), 'art'), ('banners3', (0, 0, 240, 48), 'art')], design='the logos one size, centred, their TM beside them; the three Abyssea ones one picture'),
+    P('copyright', "The title screen's copyright line", 'A', 'font', 'Arial Black (Monotype)', 'installed font', 'no', [('titlwin', (0, 10, 490, 198), 'place')]),
     P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
@@ -233,6 +234,8 @@ FONTS = [
     F('Georgia Bold Italic', 'Matthew Carter (Microsoft)', 'the GM sign\'s letters', 'commercial (Windows)',
       'with Windows',
       'without it, the game\'s GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License)'),
+    F('Arial Black', 'Monotype', 'the title screen\'s copyright line', 'commercial (Windows)', 'with Windows',
+      'without it, the game\'s letters, enlarged (the build and xihdui say so)'),
 ]
 
 # Every picture in the repo that the build or a release uses, by path (globs): who made it, its licence, and the
