@@ -19,9 +19,10 @@ R = 15.7                                                          # the ball's r
 O = dict(size=512, samples=256, color='', scale=.68, turn=-24, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.96, rimdark=.12, echo=.4,
          top=.22, l0=.17, l1=.30, l2=.22, floorw=.2, see=.006, warm=.012, caustic=1.2, cr=.94, cw=.14, edgelow=1.2, fringe=1.2, pale=.10, fleck=1., shade=.3,
          key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, sx=-.40, sy=.46, cut=.2)
-# the Square Enix ball's own: no warm or floor light in its glass (the grey ball inside gives its light), the E's height and the grey ball's size and grey
-SE = dict(warm=0., see=0., top=0., caustic=0., eh=.93, core=.95, grey='.28,.28,.29')
-O.update(eh=.93, core=.95, grey='.28,.28,.29'); given = set()
+# the Square Enix ball's own: no warm or floor light in its glass (the grey ball inside gives its light), the E's height, a glass that bends less
+# (so the E, as large as the game's, keeps its straight sides), the grey ball's size and grey
+SE = dict(warm=0., see=0., top=0., caustic=0., eh=1.3, ior=1.15, core=.95, grey='.28,.28,.29')
+O.update(eh=1.3, core=.95, grey='.28,.28,.29'); given = set()
 for s in a[2:]:
     k, v = s.split('=', 1); given.add(k); O[k] = v if isinstance(O[k], str) else float(v)
 if PIECE == 'se': O.update({k: v for k, v in SE.items() if k not in given})

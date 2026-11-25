@@ -106,8 +106,8 @@ if __name__ == '__main__':
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], o)
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the yellow star (star_icon.py's pictures: the small cell's a little taller, as the game's)
-    # and the Square Enix ball (blender_orb.py's picture: both sizes)
-    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png'), (32, 112, 16, 'se_ball.png')):
+    # and the Square Enix ball (blender_orb.py's picture)
+    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (o,))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
