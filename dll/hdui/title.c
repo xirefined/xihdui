@@ -43,28 +43,52 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
 
 /* The expansions' banners on the title screen: the game draws one for each the account has, in a column, and none for its two
  * free ones, Rhapsodies of Vana'diel (the May 2015 version) and The Voracious Resurgence (August 2020). Those are added under the
- * last (last frame's lowest), as far apart as the rest, when the game's version, as the screen shows it, has them. q: the banner
- * just drawn, as drawn. */
-static void more_banners(IDirect3DDevice8 *d, const vtx_t *q) {
-    static unsigned frame = ~0u; static float prev, low, pitch, last_low = -1, last_pitch;
+ * last (last frame's lowest), as far apart as the rest, when the game's version, as the screen shows it, has them; and the column,
+ * longer by them, is moved to the middle of the screen above the bottom line's bar */
+static const int BANNER_SINCE[2] = { 30150501, 30200801 };
+static struct { unsigned frame; float prev, top, low, pitch, h, last_top, last_low, last_pitch; int is_last; } g_bn = { ~0u };
+/* a banner the game draws (q): noted, and moved (o; 1 when it is) */
+static int banner_move(const vtx_t *q, vtx_t *o) {
     float y = q[0].y, h = q[2].y - q[0].y, w = q[1].x - q[0].x;
-    if (w < 60 || w < 3 * h) return;
-    if (frame != g_frame) { last_low = frame != ~0u && g_frame - frame <= 2 ? low : -1; last_pitch = pitch; frame = g_frame; prev = low = -1; }
-    if (prev >= 0 && y - prev > h) pitch = y - prev;
-    prev = y; if (y > low) low = y;
-    if (!g_banners || last_low < 0 || fabsf(y - last_low) > 0.5f) return;
+    g_bn.is_last = 0;
+    if (w < 60 || w < 3 * h) return 0;
+    if (g_bn.frame != g_frame) {
+        int seen = g_bn.frame != ~0u && g_frame - g_bn.frame <= 2;
+        g_bn.last_top = seen ? g_bn.top : -1; g_bn.last_low = seen ? g_bn.low : -1;
+        g_bn.frame = g_frame; g_bn.prev = -1; g_bn.top = 1e9f; g_bn.low = -1;
+    }
+    if (g_bn.prev >= 0 && y - g_bn.prev > h) g_bn.pitch = y - g_bn.prev;
+    g_bn.prev = y; g_bn.h = h; g_bn.top = fminf(g_bn.top, y); g_bn.low = fmaxf(g_bn.low, y);
+    if (!g_banners) return 0;
+    if (g_bn.last_low < 0) {                     /* (its first frame: where the column goes is not known yet; not drawn) */
+        memcpy(o, q, 4 * sizeof *o);
+        for (int i = 0; i < 4; i++) o[i].x -= 10000;
+        return 1;
+    }
+    g_bn.is_last = fabsf(y - g_bn.last_low) < 0.5f;
+    if (!(g_bn.pitch > h && g_bn.pitch < 1.6f * h)) g_bn.pitch = 1.21f * h;
+    int more = (g_game_ver >= BANNER_SINCE[0]) + (g_game_ver >= BANNER_SINCE[1]);
+    if (!more) return 0;
+    float bar = canvas().h * BANNER_BAR, mid = (g_bn.last_top + g_bn.last_low + h + more * g_bn.pitch) * 0.5f;
+    memcpy(o, q, 4 * sizeof *o);
+    for (int i = 0; i < 4; i++) o[i].y += bar * 0.5f - mid;
+    return 1;
+}
+/* after the game's last banner (q, as drawn): the two more */
+static void more_banners(IDirect3DDevice8 *d, const vtx_t *q) {
+    if (!g_bn.is_last || g_bn.frame != g_frame) return;
+    g_bn.is_last = 0;
     IDirect3DBaseTexture8 *t = NULL;
     for (int i = 0; i < g_nrepl && !t; i++) if (g_repl[i].bars == BARS_BANNER && g_repl[i].extra) t = (IDirect3DBaseTexture8 *)g_repl[i].extra;
     if (!t) return;
-    float step = last_pitch > h && last_pitch < 1.6f * h ? last_pitch : 1.21f * h;
-    const int since[2] = { 30150501, 30200801 };
+    float step = g_bn.pitch;
     DWORD mn = tss(d, D3DTSS_MINFILTER), mg = tss(d, D3DTSS_MAGFILTER), mp = tss(d, D3DTSS_MIPFILTER);
     g_own++;
     IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
     IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
     ORIG(SetTex_t, V_SETTEX)(d, 0, t);
     for (int k = 0, at = 1; k < 2; k++) {
-        if (g_game_ver < since[k]) continue;
+        if (g_game_ver < BANNER_SINCE[k]) continue;
         vtx_t v[4]; memcpy(v, q, sizeof v);
         for (int i = 0; i < 4; i++) { v[i].y += step * at; v[i].u = i & 1 ? 239.75f / 256 : 0.25f / 256; v[i].v = ((i >> 1 ? 47.75f : 0.25f) + 64 * k) / 128; }
         at++;

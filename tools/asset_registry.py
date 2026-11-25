@@ -149,7 +149,7 @@ PIECES = [
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
     P('banners', "The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence)", 'A', 'provided', "each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), gathered by the project's owner, in the crop and fade the game's have", '', 'ui\\art\\banners.png',
-      [('banners1', (0, 0, 240, 240), 'art'), ('banners2', (0, 0, 240, 240), 'art'), ('banners3', (0, 0, 240, 48), 'art')], design='the logos one size, centred, without TM; the three Abyssea ones one picture'),
+      [('banners1', (0, 0, 240, 240), 'art'), ('banners2', (0, 0, 240, 240), 'art'), ('banners3', (0, 0, 240, 48), 'art')], design='the logos one size, centred, their TM beside them; the three Abyssea ones one picture'),
     P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
