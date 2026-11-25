@@ -561,7 +561,37 @@ game:
             return draw_track(self, pt, count, c, stride);
         }
     }
-    /* the triangle after "Storage Options" (moved above): its own picture, shaded as the chat's tabs (ui	abtri.py: the first of two
+    /* The triangles beside "Locked": the title screen's letters' sheet's submenu triangles (texels 243-253), tinted red, drawn
+     * 10 by 12 unblended. In HD, a picture of their own (ui\locktri.py: the first of two cells of 16 by 16 texels, the 10 by 12 at 3, 2 in it; the left
+     * one is the right one mirrored), blended, so its edges are smooth. The menus' own are the sheet's */
+    if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 &&
+        g_repl[g_bound_repl].text == SET_MACRO && g_repl[g_bound_repl].extra && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
+        int right = fabsf(v0 - 95) < 0.01f && fabsf(v1 - 107) < 0.01f, left = fabsf(v0 - 82) < 0.01f && fabsf(v1 - 94) < 0.01f;
+        DWORD c = q[0].c;
+        if ((right || left) && fabsf(u0 - 243) < 0.01f && fabsf(u1 - 253) < 0.01f && ((c >> 16) & 255) > 2 * ((c >> 8) & 255) && !rs(self, D3DRS_ALPHABLENDENABLE)) {
+            vtx_t e[4]; memcpy(e, q, sizeof e);
+            float kx = (q[1].x - q[0].x) / 10, ky = (q[2].y - q[0].y) / 12;
+            for (int i = 0; i < 4; i++) {
+                int r = i & 1, b = i >> 1;
+                e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
+                e[i].u = (r ^ left) ? 0.5f : 0.0f; e[i].v = b ? 1.0f : 0.0f;
+            }
+            DWORD sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_own--;
+            HRESULT hr = draw_track(self, pt, count, e, stride);
+            g_own++;
+            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, FALSE);
+            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
+            g_own--;
+            return hr;
+        }
+    }
+    /* the triangle after "Storage Options" (moved above): its own picture, as a letter of the words (ui	abtri.py: the second of two
      * cells of 16x16 texels, the game's 10x12 at 3, 2), drawn blended, its edge soft (the game draws its own unblended) */
     if (so_tri && g_bound_repl >= 0 && g_repl[g_bound_repl].extra) {
         vtx_t e[4]; memcpy(e, sotri, sizeof e);
@@ -569,7 +599,7 @@ game:
         for (int i = 0; i < 4; i++) {
             int r = i & 1, b = i >> 1;
             e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
-            e[i].u = r ? 0.5f : 0; e[i].v = b ? 1.0f : 0;
+            e[i].u = r ? 1.0f : 0.5f; e[i].v = b ? 1.0f : 0;
         }
         DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
         g_own++;

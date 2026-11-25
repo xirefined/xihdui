@@ -139,7 +139,9 @@ def choose_fonts(saved_path, mode, extra_dirs):
     chosen = {}
     ask_all = mode == 'ask'
     auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
-    kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or ''))
+    kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or '')) and not (
+        # (xihdui is made with another font here since: chosen again, where that one is on this PC)
+        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) not in r.keys)
     if not all(kept(r) for r in fontroles.ROLES):
         explain_fonts(found, extra_dirs, mode)
         if not auto and not ask_all:
@@ -348,7 +350,7 @@ def run(a):
         py('charinfo_font.py', ref('charinfo'), w('charinfo_font.json'), w('charinfo_font.png'))
     prompts = glob.glob(os.path.join(root, 'ui', 'prompts', '*.png'))
     atlas_in = prompts + ['make_glyph_atlas.py', w('glyphs.json'), w('glyph_fit.json'), w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'),
-                          w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py',
+                          w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py', 'titles_narrow.json',
                           names, dmg, small, rock, labfont, infofont, fj, ref('charinfo')] + lib + ([w('macro_font.json')] if macro else [])
     if not fresh([w('hdui_glyphs.bin')], atlas_in):
         # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
@@ -356,7 +358,10 @@ def run(a):
         # information's without its font, leaves its number empty)
         args = ['--set', w('glyphs.json'), w('glyph_fit.json'), names, '19', 'names', '--set', w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'), dmg, '35', 'none',
                 '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'game', '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'natural']
-        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94']
+        # (its E and r narrower: "Ear" on the equipment slots, as narrow as the game's, overlapped; all a quarter of a texel lower,
+        # where the game's letters sit on the screen)
+        narrow = '@fitfile=titles_narrow.json' if rock and fontroles.name_of(rock) == 'bookmanoldstylebold' else ''
+        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94@drop=0.27{narrow}']
         if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
         elif cells: args += ['--cells', w('charinfo_font.json'), ref('charinfo')]
@@ -524,10 +529,11 @@ def run(a):
             base[m] = mine[m]
             im = Image.fromarray(base, 'RGBA')
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
-        i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
+        # (the triangles beside "Locked": a picture of their own, the sheet's other one)
+        mk([U('locktri')], uip('locktri'), ref('icons256'), U('locktri'))
+        mk([U('tabtri')], uip('tabtri'), U('locktri'), U('tabtri'))
+        i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool'), 'extra:' + t7.split(':', 1)[1], U('tabtri')]   # (and the one after "Storage Options" beside it: ui\tabtri.py)
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
-        # the triangle after "Storage Options": its other picture (ui\tabtri.py)
-        mk([U('tabtri')], uip('tabtri'), U('tabtri')); pairs += ['extra:' + ref('wordtool'), U('tabtri')]
     # the Target window's side wedges: the parts sheet's other picture, drawn where the game draws its flag that tall
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); pairs += ['extra:' + ref('parts'), U('wedge')]
     # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui

@@ -1,6 +1,6 @@
 """The window title letters in HD: the game's menu2fon sheet at 4x, each title glyph ("Status", "Say", "Network"...)
 drawn again in its own place from a font fitted to the game's pixels (fonts\\fit_small.py on fonts\\title_font.py's
-glyphs: Rockwell Bold Italic scores best), with the game's white fill and dark one-texel outline; everything else on
+glyphs: Bookman Old Style Bold slanted scores best), with the game's white fill and dark one-texel outline; everything else on
 the sheet (the PlayOnline logo, the job and race abbreviations) smoothly enlarged. The game keeps drawing titles its
 own way, letter by letter; hdui binds this sheet in place of its own (tools\\build_textures.py).
 usage: titles.py <menu2fon.tex> <title_font.json> <font spec> <title fit.json> <out.png>"""
@@ -52,7 +52,7 @@ if __name__ == '__main__':
         M = 1                                            # the rim's room, inside the box
         ys_, xs_ = np.nonzero(ink > 0.02)
         iwp, ihp = xs_.max() + 1 - xs_.min(), ys_.max() + 1 - ys_.min()
-        sy = min(1.2, (by1 - by0 - 2 * M) / ihp)          # the game's letters fill their boxes: so do ours
+        sy = 1.0                                          # every letter at the font's one size (the game's caps' height)
         sx = min(max((bx1 - bx0 - 2 * M) / iwp, 0.8 * sy), 1.7 * sy)
         h, w = fill.shape
         nh, nw = max(1, int(round(h * sy))), max(1, int(round(w * sx)))
@@ -60,7 +60,7 @@ if __name__ == '__main__':
         fill, ink = rs(fill), rs(ink)
         ys_, xs_ = np.nonzero(ink > 0.02)
         x0 = (bx0 + bx1) / 2 - (xs_.min() + xs_.max() + 1) / 2
-        y0 = (by1 - M) - (ys_.max() + 1)                 # standing on the box's bottom
+        y0 = g['baseline'] * K - oy                      # standing on the game's baseline
         L, R_, T, B = x0 + xs_.min() - M, x0 + xs_.max() + 1 + M, y0 + ys_.min() - M, y0 + ys_.max() + 1 + M
         cx0, cy0, cx1, cy1 = min(cx0, bx0), min(cy0, by0), max(cx1, bx1), max(cy1, by1)
         x0 += max(0, cx0 - L) - max(0, R_ - cx1); y0 += max(0, cy0 - T) - max(0, B - cy1)   # nudged inside

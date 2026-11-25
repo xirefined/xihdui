@@ -166,6 +166,20 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
 static const vtx_t *sel_box(const vtx_t *q) {
     static vtx_t moved[4];
     float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    /* (round an item's box in a list, 16 by 16: four 9x9 quarters, the game's 2 right of it: round it, 1 out on each side) */
+    if (g_tex0 && fabsf(w - 9) < 0.01f && fabsf(h - 9) < 0.01f && g_hdart) {
+        float a0 = fminf(q[0].u, q[1].u) * 64, a1 = fmaxf(q[0].u, q[1].u) * 64, b0 = fminf(q[0].v, q[2].v) * 64, b1 = fmaxf(q[0].v, q[2].v) * 64;
+        if (fabsf(a0 - 2) > 0.05f || fabsf(a1 - 11) > 0.05f || fabsf(b0 - 33) > 0.05f || fabsf(b1 - 42) > 0.05f) return q;
+        for (int b = 0; b < NIBOX; b++) {
+            const float *B = g_ibox[b];
+            float x = fminf(q[0].x, q[1].x) - B[0], y = fminf(q[0].y, q[2].y) - B[1];
+            if (B[2] != (float)g_frame || (fabsf(x - 1) > 0.1f && fabsf(x - 10) > 0.1f) || (fabsf(y + 1) > 0.1f && fabsf(y - 8) > 0.1f)) continue;
+            memcpy(moved, q, sizeof moved);
+            for (int i = 0; i < 4; i++) moved[i].x -= 2;
+            return moved;
+        }
+        return q;
+    }
     if (fabsf(w - 17) > 0.01f || fabsf(h - 17) > 0.01f || !g_tex0) return q;
     float u0 = fminf(q[0].u, q[1].u) * 64, u1 = fmaxf(q[0].u, q[1].u) * 64, v0 = fminf(q[0].v, q[2].v) * 64, v1 = fmaxf(q[0].v, q[2].v) * 64;
     if (fabsf(u0 - 1) > 0.05f || fabsf(u1 - 18) > 0.05f || fabsf(v0 - 32) > 0.05f || fabsf(v1 - 49) > 0.05f) return q;
