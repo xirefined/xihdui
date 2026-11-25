@@ -556,7 +556,7 @@ def bars_track(p, sh, neutral=False):
     # bar (slanted ends made it a rhombus), the game's red, flat
     X, Y = grid(S, 8, 21, 12, 5)
     red = a[23:25, 10:18, :3].reshape(-1, 3).max(0)
-    d = np.minimum(np.minimum(X - 9.75, 18.0 - X), np.minimum(Y - 22.75, 25.0 - Y))
+    d = np.minimum(np.minimum(X - 9.875, 18.125 - X), np.minimum(Y - 22.75, 25.0 - Y))
     sh.clear(8, 21, 20, 26)
     sh.put(np.dstack([np.broadcast_to(red, X.shape + (3,)), np.clip(d * S + 0.5, 0, 1)]), 8, 21)
     prof = track_profile(a[0:8].mean(1), S, neutral)
