@@ -122,11 +122,12 @@ class Replays:
         except (OSError, ValueError, KeyError, EOFError): return None
     def result(s, j, shot):
         c, tag, cap, args, hd, sc = j
-        img = bmp(shot)
+        img = bmp(shot); black = not img.any()            # (nothing drawn at all: a graphics fault, never remembered)
         got = dict(pics={r: region(img, b, sc).copy() for r, b in c['regions'].items()}, words=read_text(os.path.join(reg, 'run', tag + '.txt')))
         for f in glob.glob(os.path.join(reg, 'run', tag + '*.bmp')) + [os.path.join(reg, 'run', tag + '.log')]:
             if os.path.exists(f) and re.fullmatch(re.escape(tag) + r'(_\d+)?\.(bmp|log)', os.path.basename(f)): os.remove(f)
-        if s.dir:
+        got['black'] = black
+        if s.dir and not black:
             t = os.path.join(s.dir, f'{os.getpid()}-{tag}.part.npz')
             np.savez_compressed(t, words=json.dumps(sorted(got['words'])), **{'p_' + k: v for k, v in got['pics'].items()})
             os.replace(t, os.path.join(s.dir, s.key(j) + '.npz'))
@@ -147,7 +148,9 @@ class Replays:
             os.remove(lst)
             for n in re.findall(r'^done (\d+) 0$', r, re.M):
                 j = js[int(n)]; sh = shots(j[1])
-                if sh: got[j[1]] = s.result(j, sh[-1])
+                if sh:
+                    r1 = s.result(j, sh[-1])
+                    if not r1['black']: got[j[1]] = r1
         for j in js:
             if j[1] in got: continue
             replay(s.dll, j[2], j[3] + ['last=1', 'text=' + os.path.join(reg, 'run', j[1] + '.txt')], os.path.join(reg, 'run', j[1] + '.bmp'), j[4], read=False)
@@ -277,7 +280,7 @@ def main():
             sets = c.get('settings', [])
             if hd: sets = [x.replace('out/hdui_', 'out/free/hdui_') for x in sets]
             jobs.append((c, f"{c['name']}_{cell}", cap, sets + extra + ([f'screen={screen}'] if screen else []), hd, screen / wide if screen else 1))
-    texts, took = {}, []
+    texts, took, twice = {}, [], {}
     # the replays, several at once, many to a process (starting one costs more than a replay), each with a fresh DLL and device;
     # none done before: a replay's pictures and words are kept by what it is made from
     from concurrent.futures import ThreadPoolExecutor
@@ -304,7 +307,15 @@ def main():
             ran += 1
             if not tag.endswith('_user'): texts.setdefault(c['name'], {})[tag[len(c['name']) + 1:]] = got['words']
             for rname, box in c['regions'].items():
-                cur = got['pics'][rname]
+                cur = got['pics'][rname]; seen = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
+                # (a region that changed is replayed once more, by itself and not from what is remembered, before it is said to)
+                if tag not in twice and not a.accept and os.path.exists(seen):
+                    q = compare(cur, np.asarray(Image.open(seen).convert('RGB')))
+                    if q[0] > 0.005 or q[1] > 1.5:
+                        twice[tag] = made.together([next(j for j in jobs if j[1] == tag)])[tag]
+                        if compare(twice[tag]['pics'][rname], cur) != (0.0, 0.0): print(f'  {tag}/{rname}: replayed again, not the same as the first time (a graphics fault?): the second is used')
+                        got = twice[tag]; cur = got['pics'][rname]
+                        if not tag.endswith('_user'): texts[c['name']][tag[len(c['name']) + 1:]] = got['words']
                 ap_path = os.path.join(reg, 'approved', f'{tag}_{rname}.png')
                 if a.accept: Image.fromarray(cur).save(ap_path); continue
                 if not os.path.exists(ap_path) and a.accept_new: Image.fromarray(cur).save(ap_path); took.append(ap_path); continue
