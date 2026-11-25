@@ -1,1 +1,0 @@
-- A greyed-out OK (or another square button's label) was blurred, taken for a label's shadow: sharp.
