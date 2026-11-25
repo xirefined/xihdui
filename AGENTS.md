@@ -48,7 +48,7 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 | One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`) | anyone with the game |
 | Your own captures, old against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | anyone with the game, on Windows |
 | Everything, and the replay gate | `fonts\build_all.ps1 -SkipFits` | the author's PC |
-| A release, as a new player gets it | `tools\release.sh` (WSL), then `tools\release_test.ps1` | the author's PC |
+| A release: everything above, the zip, the test of it, its notes | `python tools/release.py` (`--check` first); it publishes nothing | the author's PC |
 
 GitHub runs the first three and refuses game files, DLLs and unrecorded fonts.
 

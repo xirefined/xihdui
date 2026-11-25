@@ -22,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.16.10';
+addon.version   = '0.16.12';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -61,6 +61,7 @@ ffi.cdef[[
     void hdui_winspeed(float k);
     int hdui_old_copies(void);
     int hdui_older_refused(void);
+    const char* hdui_older_path(void);
     void hdui_macronames(int on);
     int hdui_helplog(const char* path);
     void hdui_helpscroll(int revamped);
@@ -515,11 +516,12 @@ local function build_check()
             say(('xihdui saved %d of the game\'s textures it can only get while the game runs; /xh build makes their HD versions.'):fmt(n));
         end
     end
-    -- an older copy loaded beside this one (the old hdui addon) tried to turn it off: it was turned off instead
+    -- an older copy loaded beside this one (a trial of an earlier version, or the old hdui addon) tried to turn it off:
+    -- it was turned off instead
     local refused = lib ~= nil and tonumber(lib.hdui_older_refused()) or 0;
     if (refused > older_told) then
         older_told = refused;
-        warn('The old hdui addon is loaded beside xihdui; xihdui switched it off. Type /addon unload hdui (xihdui replaces it).');
+        warn(core.other_copy(ffi.string(lib.hdui_older_path()), addon.name, addon.version));
     end
 end
 

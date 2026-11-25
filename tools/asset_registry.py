@@ -70,6 +70,8 @@ PIECES = [
       [('vframe', None, 'art'), ('win1side', None, 'art')], design='left transparent', decision='as is (2026-10-27): the project author\'s deliberate design'),
     # --- menus, HUD, title screens
     P('buttons', 'Menu buttons (pills)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('buttons', None, 'art')]),
+    P('chattabs', "Chat window's tabs", 'B', 'drawn', 'fitted to ' + GAME + '; the rest of its sheet as it was, enlarged', '', 'code',
+      [('chattab', (0, 0, 64, 20), 'art'), ('chattab', (0, 20, 22, 40), 'art')], design="its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom (at the project author's request, 2026-11-24)"),
     P('titlebutton', 'Title screen buttons', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('titlebutton', None, 'art')]),
     P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + '; its fine detail the game\'s, enlarged', '', 'code',
       [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design='crystal style: light and glints added', decision='as is for now (2026-10-27): may be reworked later'),
@@ -92,7 +94,10 @@ PIECES = [
       "drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; " + GAME + ' colours', 'installed font', 'code',
       [('ustatshd', (96, 96, 128, 128), 'art'), ('icons128', (16, 32, 32, 48), 'art')],
       decision="drawn again at the project author's request (2026-10-30)"),
-    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
+    P('question', "The new adventurer's question mark (a nameplate icon)", 'A', 'drawn',
+      "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
+      [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
+    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign and the question mark)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact, but its early-2000s CGI look suits the game\'s era, and it is from a human-made picture (a human recreation is welcome)'),
     P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
@@ -231,6 +236,7 @@ ART = [
          'MIT (xihdui\'s own; the letters\' shapes after Square Enix\'s)', ['badges']),
     ART_('ui/art/token.png', 'made by ui\\securetoken.py from two product pictures on Square Enix\'s support site', 'Square Enix\'s', ['token']),
     ART_('ui/art/playonline.png', 'a larger copy of Square Enix\'s PlayOnline logo, its trademark sign left out', 'Square Enix\'s', ['playonline']),
+    ART_('ui/art/question_*', "made by ui\\question_mark.py from Times New Roman's question mark; the flat one is used without the lit one", "MIT (xihdui's own; the letter's shape is Monotype's)", ['question']),
     ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
 ]

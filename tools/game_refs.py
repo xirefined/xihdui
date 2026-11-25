@@ -34,6 +34,7 @@ DAT_REFS = {
     'georun':      ('119/51', 'menu    mn10font', 669005522663218938),
     'titlebutton': ('119/51', 'menu    b1n     ', 13827757375616536554),
     'titlelabels': ('119/51', 'menu    keytophd', 9502893458228401517),
+    'chattab':     ('119/51', 'menu    feppal  ', 9230310772933554034),   # the chat window's tabs
     'slant':       ('119/51', 'menu    slant   ', 17345869841950789831),
     # the nations' crests (the Profile's Nation, ...): HD only from flag pictures the player supplies (ui\crests.py)
     'bcre':        ('119/51', 'menu    bcre    ', 2133256038816395677),

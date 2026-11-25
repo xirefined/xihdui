@@ -398,4 +398,15 @@ core.install_errors = {
     [-16] = 'hdui_glyphs.bin is incomplete (rebuild it)',
 };
 
+-- what to say of another copy switched off because this one is newer: its DLL's path, this addon's name and version
+function core.other_copy(path, name, version)
+    local folder, ver = (path or ''):match('([^\\/]+)[\\/][^\\/]-hdui%-([%d%.]+)%.dll$');
+    if (folder == nil or folder:lower() == name:lower()) then
+        return ('An older copy of this was loaded beside it and was switched off (this is %s %s): only one can run.'):format(name, version);
+    end
+    local what = folder:lower() == 'hdui' and ('the old hdui addon (%s)'):format(ver) or ('%s %s'):format(folder, ver);
+    return ('Only one can run: %s %s is newer, so %s was switched off. Type /addon unload %s; or, to use that one, /addon unload %s and then /addon reload %s.'):format(
+        name, version, what, folder, name, folder);
+end
+
 return core;

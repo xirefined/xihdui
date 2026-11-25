@@ -102,6 +102,10 @@ those approved in it go to the main folder as it lands, and one approved in two 
 
 ## Releases
 
+- `python tools\release.py`, in the main folder, does all of it: main clean and its version new, nothing private (e-mails, and
+  the words of an untracked `private.txt`), the audit, the gate, the zip, the release test, and the zip's sha256 and notes in
+  `build\release`. It publishes nothing: it prints what to do next. `--check` says what is in the way; `--first` writes a
+  first release's notes.
 - `python tools\pybundle.py` (once, on Windows) makes `build\python`: python.org's embeddable Python for 64-bit
   Windows with numpy and Pillow unpacked into it from their PyPI wheels (their tests left out), so a player installs
   nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions and
