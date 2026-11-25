@@ -69,7 +69,7 @@ static int banner_move(const vtx_t *q, vtx_t *o) {
     if (!(g_bn.pitch > h && g_bn.pitch < 1.6f * h)) g_bn.pitch = 1.21f * h;
     int more = (g_game_ver >= BANNER_SINCE[0]) + (g_game_ver >= BANNER_SINCE[1]);
     if (!more) return 0;
-    float bar = canvas().h * BANNER_BAR, mid = (g_bn.last_top + g_bn.last_low + h + more * g_bn.pitch) * 0.5f;
+    float bar = canvas().h - BANNER_BAR, mid = (g_bn.last_top + g_bn.last_low + h + more * g_bn.pitch) * 0.5f;
     memcpy(o, q, 4 * sizeof *o);
     for (int i = 0; i < 4; i++) o[i].y += bar * 0.5f - mid;
     return 1;
