@@ -174,10 +174,10 @@ def svg(sh):
             '<g id="top"><path fill="url(#r)" stroke="url(#r)" stroke-width="%.3f" stroke-linejoin="round" d="%s"/><path fill="url(#w)" clip-path="url(#c)" d="%s"/>' % (2 * OUTLINE, path, path)
             + circle % ('w', sh.ex, TAIL, sh.er) + '</g>\n<g id="dot">' + circle % ('d', DOT_X, DOT_Y, DOT + OUTLINE) + circle % ('e', DOT_X, DOT_Y, DOT) + '</g></svg>\n')
 
-def icon(art, px, game):
-    """the icon px pixels square (rgba uint8), from the pictures in ui/art: the CG one, else the flat one, else None; as
+def icon(art, px, game, names=('question_cg.png', 'question_flat.png')):
+    """the icon px pixels square (rgba uint8), from the pictures in ui/art: the CG one, else the flat one (names: the first there is), else None; as
     see-through as the game's cell"""
-    for n in ('question_cg.png', 'question_flat.png'):
+    for n in names:
         p = os.path.join(art, n)
         if not os.path.exists(p): continue
         a = np.asarray(Image.open(p).convert('RGBA'), np.float32); pm = np.dstack([a[..., :3] * a[..., 3:] / 255, a[..., 3]])

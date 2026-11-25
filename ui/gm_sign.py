@@ -2,8 +2,9 @@
 triangle (the game's: from its edges), and "GM" over it in Georgia Bold Italic, white, each letter outlined in see-through
 black as the names are; the colours and the opacity the game cell's own.
 usage: gm_sign.py <ustatshd.tex> <out.png>   the nameplate icon sheet in HD (4 a texel): enlarged smoothly, the GM
-                                             sign (texels 96-128, 96-128) and the new adventurer's question mark
-                                             (texels 224-256, 0-32) drawn anew"""
+                                             sign (texels 96-128, 96-128), the new adventurer's question mark
+                                             (texels 224-256, 0-32) and the "!" orbs (64-96 and 224-256, 64-96)
+                                             drawn anew"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -97,6 +98,10 @@ if __name__ == '__main__':
     for y, x, n in ((0, 224, 32), (16, 16, 16)):             # (its small cell too: the same picture)
         q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n])
         if q is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = q
+    # the "!" orbs (bang_orb.py's pictures): green, red, the green's small cell
+    for y, x, n, o in ((64, 64, 32, 'green'), (64, 224, 32, 'red'), (0, 48, 16, 'green')):
+        a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (f'orb_{o}.png',))
+        if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
           (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)') +

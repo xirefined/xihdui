@@ -185,6 +185,7 @@ Words used in the "made" column:
 | "Prev" and "Next" (the parts sheet's lettering) | font | Monotype Corsiva, light letters with a thin dark outline as the compass letters, each word fitted to the game's word's box (`ui\hud.py` prev_next) |
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The GM sign (over a Game Master's name, and on the small icon sheet) | drawn | drawn anew (`ui\gm_sign.py`): the game's red triangle, from its edges, on its red bar; "GM" in Georgia Bold Italic, white, outlined in see-through black as the names are; the game cell's own colours and opacity |
+| The green and red "!" orbs (nameplate icons, and the green on the small icon sheet) | drawn | a dark glass ball with the game's light, drawn and lit in code, the menus' "!" in its middle as a rounded solid, lit as the question mark (`uiang_orb.py`) |
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |
 | Item badges (Aug, Rare, Ex, Tmp, and Alt on the second sheet) | drawn | Blender's own UV sphere (no one's art), its clear coat and lights set by `ui\blender_ball.py`, rendered by `ui\render_badges.ps1` with the game's badge letters drawn again printed under the coat; coloured from the game's badges, the game ball's dark rim round it |
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
