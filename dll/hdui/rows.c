@@ -154,9 +154,11 @@ static int star_quad(const vtx_t *q) {
            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 256 && td.Height == 256;
 }
 
+static void lit_box(IDirect3DDevice8 *d);
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     HRESULT hr = dpup(self, pt, count, data, stride);
+    if (g_lit_due) lit_box(self);
     if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
     return hr;
 }
@@ -168,7 +170,7 @@ static const vtx_t *list_bars(const vtx_t *q) {
      * a box's left; its scroll bar, when there is one, 173):
      * - the selected row's (174 wide, red): the game's starts left of the item's box, over its icon, and stops where a scroll bar
      *   would be whether there is one or not: from the box's right to the window's right, or the scroll bar. (A list without
-     *   boxes, the magic's: its left end the game's)
+     *   boxes, the magic's: its left end the game's.) The box is lit under its icon instead: lit_box
      * - "Storage Options"' (166 wide, grey): the game's is a pixel below its box and 3 past the window's right, over a scroll bar */
     static vtx_t moved[4];
     static float sb[8][3]; static unsigned nsb;          /* the scroll bars: left, top, the frame */
@@ -189,11 +191,37 @@ static const vtx_t *list_bars(const vtx_t *q) {
     for (int b = 0; b < NIBOX && !box; b++) box = g_ibox[b][2] == (float)g_frame && fabsf(g_ibox[b][0] - bx) < 0.1f && fabsf(g_ibox[b][1] - by) < 0.1f;
     if (bar && !box) return q;
     if (box) x0 = bx + 16;
+    if (box && sel) { g_lit_frame = g_frame; g_lit_x = bx; g_lit_y = by; g_lit_c = q[0].c; g_lit_repl = g_bound_repl; }   /* (the box itself lit: lit_box) */
     for (int i = 0; i < 8; i++) if (recent((unsigned)sb[i][2]) && sb[i][2] > 0 && fabsf(sb[i][0] - (bx + 173)) < 0.6f && sb[i][1] < q[2].y) x1 = bx + 173;
     memcpy(moved, q, sizeof moved);
     moved[0].x = moved[2].x = x0; moved[1].x = moved[3].x = x1;
     if (bar) for (int i = 0; i < 4; i++) moved[i].y -= 1;
     return moved;
+}
+/* the selected row's light on its item's box, drawn right after the box and so under the icon and the count (the game's is over
+ * all three): the box is the one of last frame's selection, a selection that moves lights its new box a frame later */
+static void lit_box(IDirect3DDevice8 *d) {
+    g_lit_due = 0;
+    if (g_lit_repl < 0 || g_lit_repl >= g_nrepl || g_repl[g_lit_repl].bars != 1) return;
+    IDirect3DBaseTexture8 *t = (IDirect3DBaseTexture8 *)(g_repl[g_lit_repl].extra ? g_repl[g_lit_repl].extra : g_repl[g_lit_repl].hd);
+    vtx_t v[4]; memset(v, 0, sizeof v);
+    for (int i = 0; i < 4; i++) {
+        int r = i & 1, b = i >> 1;
+        v[i].x = g_lit_x + 16 * r; v[i].y = g_lit_y + 16 * b; v[i].z = g_lit_z; v[i].rhw = 1; v[i].c = g_lit_c;
+        v[i].u = r ? 16 / 174.0f : 0; v[i].v = b ? 8 / 64.0f : 0;
+    }
+    DWORD ab = rs(d, D3DRS_ALPHABLENDENABLE), sb = rs(d, D3DRS_SRCBLEND), db = rs(d, D3DRS_DESTBLEND), mn = tss(d, D3DTSS_MINFILTER), mg = tss(d, D3DTSS_MAGFILTER);
+    g_own++;
+    IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, TRUE);
+    IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, D3DBLEND_ONE);
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+    ORIG(SetTex_t, V_SETTEX)(d, 0, t);
+    ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, v, sizeof(vtx_t));
+    ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
+    IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, mn); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, mg);
+    IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, ab);
+    IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, db);
+    g_own--;
 }
 static const vtx_t *sel_box(const vtx_t *q) {
     static vtx_t moved[4];

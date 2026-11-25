@@ -75,7 +75,7 @@
   {"name": "suite_plain", "capture": "port_bastok", "ximap": "",
    "why": "the suite: ximap over xihdui, as loaded in game", "regions": {"whole": null, "chat": [20, 500, 1120, 568]}},
   {"name": "trust_icons", "capture": "trust_icons", "why": "0.16.20: spell and trust icons' edges had light specks (the canvas's alpha squared to 0 there)", "regions": {"list": [15.8, 181.5, 123.6, 299.8]}},
-  {"name": "storage_options", "capture": "storage_options", "why": "0.16.21: Storage Options and its triangle apart in close label spacing; an item's count out of its box", "regions": {"list": [188.6, 28.4, 302.5, 65.0]}},
+  {"name": "storage_options", "capture": "storage_options", "why": "0.16.21: Storage Options and its triangle apart in close label spacing; an item's count out of its box", "regions": {"use": [127, 240, 500, 330], "list": [188.6, 28.4, 302.5, 65.0]}},
   {"name": "storage_chosen", "capture": "storage_chosen", "why": "0.16.22: the orange outline beside its box; the selection over the icon and short of the window", "regions": {"list": [188.6, 28.4, 302.5, 65.0]}},
   {"name": "list_scroll", "capture": "list_scroll", "why": "0.16.22: a full equipment list: Storage Options' bar and the selection end at the scroll bar", "regions": {"list": [309, 44, 503, 130]}}
  ]

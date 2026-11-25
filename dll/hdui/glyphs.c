@@ -100,8 +100,12 @@ static int run_says(int n, const char *s) {
     return !*s;
 }
 static unsigned g_gil_frame = ~0u; static float g_gil_x, g_gil_y;   /* "Current Gil", where the game last drew it */
+#define USE_BLUE 0x407090
+#define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64
 static float g_ibox[NIBOX][3]; static unsigned g_nibox;   /* the items' boxes in lists: left, top, the frame */
+/* a list's selected row with an item's box: the box's left and top, the selection's colour and sheet, the frame */
+static unsigned g_lit_frame = ~0u; static float g_lit_x, g_lit_y, g_lit_z; static DWORD g_lit_c; static int g_lit_repl = -1, g_lit_due;
 /* "Storage Options" and the triangle after it (drawn before it): where the game ends the words, and how far the triangle moves,
  * as last laid out */
 static unsigned g_so_frame = ~0u; static float g_so_x, g_so_bl, g_so_dx;
