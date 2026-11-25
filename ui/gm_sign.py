@@ -9,15 +9,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 def font():
-    """the letters' font: the gmsign role's (tools\\fontroles.py: Georgia Bold Italic, heavy and slanted, with Windows;
-    else Rockwell Bold Italic), as chosen for the build; run by hand, the first found; None:
-    neither (the sign stays the game's)"""
+    """the letters' font: the gmsign role's (tools\\fontroles.py: Georgia Bold Italic, heavy and slanted, with Windows), as
+    chosen for the build; None: none (the sign stays the game's)"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
     import fontroles
-    p = fontroles.path('gmsign')
-    if p or os.environ.get('XIHDUI_FONTS'): return p
-    r = fontroles.BY_KEY['gmsign']
-    return fontroles.find(r.alt_keys, fontroles.scan())
+    return fontroles.path('gmsign')
 FONT = None                                              # (a font file to use instead: tests)
 # in the 32-texel cell's units
 TRIANGLE = [(1.3, 30.5), (25.72, 1.3), (30.7, 30.5)]   # the game's, from its edges (the left one 0.92 across a row,

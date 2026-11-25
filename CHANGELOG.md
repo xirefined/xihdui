@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.24 (2026-11-24)
+
+- Without Microsoft's fonts, the window titles are in TeX Gyre Bonum Bold and the job and race abbreviations in TeX Gyre Cursor Bold, which
+  come with xihdui: nearly as close to the game's letters as the fonts it is made with (Arvo, which came before, was not).
+- Rockwell is no longer used anywhere: without Georgia Bold Italic the GM sign stays the game's.
+
 ## 0.16.23 (2026-11-24)
 
 - The equipment screen's "Storage Options": the words and their triangle stay together, centred, at any label spacing; the triangle

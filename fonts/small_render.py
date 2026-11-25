@@ -12,7 +12,7 @@ from fastimg import rank
 SS = 4
 SLANT = 0.2126                  # tan of the obliques' 12 degrees (Helvetica Condensed Oblique and its weights)
 # upright fonts the game slanted by software: the slant (tan) that fits its own letters best
-SLANTED = {('Bookman Old Style', 'Bold'): 0.18}
+SLANTED = {('Bookman Old Style', 'Bold'): 0.18, ('TeX Gyre Bonum', 'Bold'): 0.18}
 SYMBOLS = {'cursor', 'circle', 'triangle', 'square', 'cross', '©'}
 SMALL_CHAR = {'…': '…', '©': '©'}
 
