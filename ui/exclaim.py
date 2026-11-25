@@ -10,7 +10,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 # fitted to the game's texels: the stem's left, top, width, height; the slant (texels over 11.5 tall, about the line 29.5); the dot
-X, Y, W, H, SLANT, CX, CY, RX, RY = 1.57, 17.96, 5.0, 7.3, 1.62, 3.77, 27.62, 2.51, 1.68
+X, Y, W, H, SLANT, CX, CY, RX, RY = 1.58, 17.94, 5.02, 8.52, 1.59, 3.88, 27.61, 2.50, 1.71
+END = 25.5                                          # where the stem is cut: a clear gap above the dot
 S, SS = 32, 4
 
 if __name__ == '__main__':
@@ -21,7 +22,7 @@ if __name__ == '__main__':
     yy, xx = np.mgrid[0:14 * S * SS, 0:9 * S * SS]; py, px = 17 + (yy + .5) / (S * SS), (xx + .5) / (S * SS)
     sx = px - SLANT * (29.5 - py) / 11.5
     u, v = np.floor((sx - X) / W * m.shape[1]).astype(int), np.floor((py - Y) / H * m.shape[0]).astype(int)
-    ok = (u >= 0) & (v >= 0) & (u < m.shape[1]) & (v < m.shape[0]); o = np.zeros(px.shape, bool); o[ok] = m[v[ok], u[ok]]
+    ok = (u >= 0) & (v >= 0) & (u < m.shape[1]) & (v < m.shape[0]); o = np.zeros(px.shape, bool); o[ok] = m[v[ok], u[ok]]; o &= py < END
     o |= ((sx - CX) / RX) ** 2 + ((py - CY) / RY) ** 2 < 1
     c = o.astype(np.float32).reshape(14 * S, SS, 9 * S, SS).mean((1, 3))
     Image.fromarray((c * 255).round().astype(np.uint8)).save(sys.argv[2])
