@@ -1,0 +1,2 @@
+- The slash in a count drawn as a fraction (the bag's 6/30) stands evenly between its two numbers, whatever they are.
+- The triangle after "Storage Options": its outline as wide as the words' (its left edge was wider).

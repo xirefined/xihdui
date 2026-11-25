@@ -31,6 +31,27 @@ static void flush(IDirect3DDevice8 *d) {
     }
     g_t_layout += now_ms() - t;
 }
+static int edge_of(int gi) {
+    if (gi < 0) return -1;
+    if (gi == g_cp0_fslash || (g_cp0_fslash < 0 && gi == g_cp0['/'])) return 10;
+    const glyph_t *G = &g_gl[gi];
+    return G->set == 0 && G->kind == K_CELL && G->cp >= '0' && G->cp <= '9' ? G->cp - '0' : -1;
+}
+/* the numbers on the menus as drawn: where the game starts and ends each, its first and last digit and their places */
+typedef struct { unsigned frame; float gl, gr, gy; struct { int e; float x, y, sx, sy; } d[2]; } numrun_t;
+static numrun_t g_num[16]; static unsigned g_nnum;
+/* how near a digit's ink comes to the slash's middle line (x0, y0)-(x1, y1): side 1 its right edge, 0 its left */
+static float slash_gap(const numrun_t *N, int di, int side, float x0, float y0, float x1, float y1) {
+    float best = 1e9f, L2 = (x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0);
+    for (int r = 0; r < EDGES; r++) {
+        int l = g_edge[N->d[di].e].l[r], rr = g_edge[N->d[di].e].r[r];
+        if (l > rr) continue;
+        float x = N->d[di].x + (side ? rr : l) * N->d[di].sx, y = N->d[di].y + (r + 0.5f) * N->d[di].sy;
+        float t = fminf(1, fmaxf(0, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / L2));
+        best = fminf(best, hypotf(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)));
+    }
+    return best;
+}
 static void flush_impl(IDirect3DDevice8 *d) {
     int n = g_nrun;
     if (!n || g_in_flush) return;
@@ -233,6 +254,26 @@ static void flush_impl(IDirect3DDevice8 *d) {
             px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0] + 0.2f * G->is[3] * kk * ey[0];
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
             g_skew = 0;
+            /* as far from the upper number's last digit as from the lower one's first, by their shapes (its middle line to their
+             * ink; the numbers as last drawn, the game draws the slash before them) */
+            const numrun_t *up = NULL, *dn = NULL; int se = edge_of(fs), a = 2, b = EDGES - 3;
+            for (int i = 0; i < 16; i++) {
+                const numrun_t *N = &g_num[i];
+                if (!recent(N->frame)) continue;
+                if (fabsf(N->gr - (q[0].x + 4)) < 4 && fabsf(N->gy - (q[0].y - 4)) < 1.5f && (!up || N->frame > up->frame)) up = N;
+                if (fabsf(N->gl - (q[0].x + 5)) < 4 && fabsf(N->gy - (q[0].y + 6)) < 1.5f && (!dn || N->frame > dn->frame)) dn = N;
+            }
+            while (se >= 0 && a < b && g_edge[se].l[a] > g_edge[se].r[a]) a++;
+            while (se >= 0 && a < b && g_edge[se].l[b] > g_edge[se].r[b]) b--;
+            if (up && dn && se >= 0 && a < b && up->d[1].e >= 0 && dn->d[0].e >= 0)
+                for (int it = 0; it < 16; it++) {
+                    float ox = px[0] - G->ox * kk * es[0], oy = base - G->oy * kk * ey[0], hh = G->fs[3] * kk * ey[0] / EDGES;
+                    float xa = ox + (g_edge[se].l[a] + g_edge[se].r[a]) * 0.5f * kk * es[0], xb = ox + (g_edge[se].l[b] + g_edge[se].r[b]) * 0.5f * kk * es[0];
+                    float ya = oy + (a + 0.5f) * hh, yb = oy + (b + 0.5f) * hh;
+                    float gu = slash_gap(up, 1, 1, xa, ya, xb, yb), gd2 = slash_gap(dn, 0, 0, xa, ya, xb, yb), mv = (gd2 - gu) * 0.5f;
+                    if (fabsf(mv) < 0.005f) break;
+                    px[0] += fmaxf(-1, fminf(1, mv));
+                }
         }
         /* a colon on its own in a menu: perhaps a hint's (after its key): noted, for the key next frame */
         if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL && g_gl[g_run[0].g].cp == ':') {
@@ -413,6 +454,15 @@ static void flush_impl(IDirect3DDevice8 *d) {
         }
         for (int i = 0; i < n; i++) if (g_run[i].g < 0) foreign = 1;
         float k = 1.0f / g_R;
+        if (g_canvas_pass && n <= 4 && edge_of(gd[0]) >= 0 && edge_of(gd[0]) < 10 && edge_of(gd[n - 1]) >= 0 && edge_of(gd[n - 1]) < 10) {   /* (a number: for a fraction's slash) */
+            numrun_t *N = &g_num[g_nnum++ & 15];
+            N->frame = g_frame; N->gl = g_run[0].v[0].x; N->gr = g_run[n - 1].v[1].x; N->gy = g_run[0].v[0].y;
+            for (int e = 0; e < 2; e++) {
+                int i = e ? n - 1 : 0; const glyph_t *G = &g_gl[gd[i]];
+                N->d[e].e = edge_of(gd[i]); N->d[e].x = px[i] - G->ox * k * es[i]; N->d[e].y = base - G->oy * k * ey[i];
+                N->d[e].sx = k * es[i]; N->d[e].sy = G->fs[3] * k * ey[i] / EDGES;
+            }
+        }
         /* A faint pass of menu text (31: a third) is the shadow under a button label: drawn soft (several faint copies
          * around it), as it was when the whole menu was drawn small and stretched, so the label sits in its button.
          * Text a little less faint (40-5f) is text of its own, shown faint: the equipment menu's empty slots ("Head",

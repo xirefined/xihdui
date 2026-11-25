@@ -89,6 +89,20 @@ static int load_glyphs(const char *path) {
                     if (px[1] > 0x40) { if (g_inkl[i] > g_inkr[i]) g_inkl[i] = (int16_t)x; g_inkr[i] = (int16_t)(x + 1); break; }
                 }
         }
+        if (l == 0) for (int e = 0; e < 11; e++) for (int r = 0; r < EDGES; r++) { g_edge[e].l[r] = 1; g_edge[e].r[r] = 0; }
+        for (int i = 0; l == 0 && i < g_ngl; i++) {
+            const glyph_t *G = &g_gl[i]; int e = edge_of(i);
+            if (e < 0 || !G->fs[3]) continue;
+            for (int y = 0; y < G->fs[3] && G->fs[1] + y < (int)lh; y++) {
+                int r = y * EDGES / G->fs[3];
+                for (int x = 0; x < G->fs[2] && G->fs[0] + x < (int)lw; x++)
+                    if (((const uint8_t *)lr.pBits + (G->fs[1] + y) * lr.Pitch + (G->fs[0] + x) * 2)[1] > 0x40) {
+                        if (g_edge[e].l[r] > g_edge[e].r[r]) { g_edge[e].l[r] = (int16_t)x; g_edge[e].r[r] = (int16_t)(x + 1); }
+                        if (x < g_edge[e].l[r]) g_edge[e].l[r] = (int16_t)x;
+                        if (x + 1 > g_edge[e].r[r]) g_edge[e].r[r] = (int16_t)(x + 1);
+                    }
+            }
+        }
         IDirect3DTexture8_UnlockRect(g_atlas, l);
         if (got != (size_t)lw * lh) { fclose(f); return -16; }
     }
