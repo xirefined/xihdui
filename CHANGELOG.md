@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.17 (2026-11-24)
+
+- The character creator's Change View hint keeps its place in the bottom right corner at any UI scale (it was placed for one).
+- A chat tab's number no longer jumps for a frame when its tab appears or its word changes.
+- The UI scale's lowest is no lower than the game's menus can be drawn (on screens over 4300 wide), and dragging it at a low scale
+  keeps less in memory.
+
 ## 0.16.16 (2026-11-24)
 
 - `/xh build` can't hold up the game: it was started by a command the game waits for, and the game froze when that one hung.
