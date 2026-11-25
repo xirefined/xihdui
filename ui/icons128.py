@@ -63,7 +63,7 @@ if __name__ == '__main__':
     q, _ = icon(os.path.join(here, 'art'), 16 * K, p[16:32, 16:32])
     if q is not None: hd[16 * K:32 * K, 16 * K:32 * K] = q
     for y, n in ((0, 'green'), (48, 'red')):                # (the "!" orbs, as the nameplate's)
-        o, _ = icon(os.path.join(here, 'art'), 16 * K, p[y:y + 16, 48:64], (f'orb_{n}.png',))
+        o, _ = icon(os.path.join(here, 'art'), 16 * K, p[y:y + 16, 48:64], (f'orb_{n}.png', f'orb_{n}_drawn.png'))
         if o is not None: hd[y * K:(y + 16) * K, 48 * K:64 * K] = o
     o, _ = icon(os.path.join(here, 'art'), 16 * K, p[0:16, 32:48], ('dots_cg.png', 'dots_flat.png'))   # (the three dots, as the nameplate's)
     if o is not None: hd[0:16 * K, 32 * K:48 * K] = o

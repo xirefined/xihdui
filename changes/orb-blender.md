@@ -1,0 +1,1 @@
+- The green and red "!" icons modelled and rendered in Blender: a ball of real glass, lit more closely to the game's, the "!" a solid inside it.

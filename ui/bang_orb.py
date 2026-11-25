@@ -3,7 +3,8 @@ small cells), drawn anew: a dark glass ball with the game's light (a crescent ju
 a wide grey sheen that ends in a curved line; black from the middle down; the light gathered at its edge low and right), and in
 its middle the menus' own "!" (ui\\exclaim.py's, which is this icon's too, moved and enlarged), a rounded solid lit as the
 question mark is (ui\\question_mark.py). Every light on the ball is a matter of its surface's direction, or it would look a disc.
-Makes ui\\art\\orb_green.png and orb_red.png, kept in the repository: this is run again only to change them.
+Makes ui\\art\\orb_green_drawn.png and orb_red_drawn.png, used without the rendered ones (orb_green.png, orb_red.png:
+ui\\blender_orb.py); kept in the repository: this is run again only to change them.
 usage: bang_orb.py <ui\\art folder>"""
 import os, sys
 import numpy as np
@@ -94,5 +95,5 @@ def orb(hue, light, parts):
 
 if __name__ == '__main__':
     light = ball(); parts = [(d, blur(puffed(d < 0), 11)) for d in map(signed, outlines())]
-    for name, hue in (('green', GREEN), ('red', RED)): q.cell(*orb(hue, light, parts)).save(os.path.join(sys.argv[1], f'orb_{name}.png'))
-    print('orb_green.png and orb_red.png written')
+    for name, hue in (('green', GREEN), ('red', RED)): q.cell(*orb(hue, light, parts)).save(os.path.join(sys.argv[1], f'orb_{name}_drawn.png'))
+    print('orb_green_drawn.png and orb_red_drawn.png written')
