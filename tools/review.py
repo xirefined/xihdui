@@ -1,0 +1,190 @@
+"""Every picture the last build changed, on one page: before, after and the score, with Approve and Reject beside each.
+It opens in your browser and is served from this PC alone, until "Done" is pressed.
+
+  python tools/review.py              what the replay gate and the art check found (after fonts\\build_all.ps1)
+  python tools/review.py --list       the same as text, and what has been decided
+
+Approve records what was shown: a gate region's picture as its approved image, an art check's score in
+tools\\asset_scores.json. Reject records nothing but the answer and what you typed: kept in
+fonts\\out\\regress\\report\\decisions.json, and printed at the end. The answers are the project author's (or a tester's
+they asked): whoever made the change shows this page, and presses nothing on it."""
+import argparse, hashlib, html, json, os, re, secrets, subprocess, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.dirname(here)
+out = os.path.join(root, 'fonts', 'out')
+report = os.path.join(out, 'regress', 'report')
+approved = os.path.join(out, 'regress', 'approved')
+decisions = os.path.join(report, 'decisions.json')
+scores = os.path.join(here, 'asset_scores.json')
+
+def rd(p):
+    try:
+        with open(p, 'rb') as f: return f.read()
+    except OSError: return None
+def load(p, default):
+    b = rd(p)
+    return json.loads(b) if b else default
+def write(p, b):
+    with open(p + '.part', 'wb') as f: f.write(b)
+    os.replace(p + '.part', p)
+
+def main_out():
+    """the main folder's built files (a working copy's "before" for an art check), or None"""
+    r = subprocess.run(['git', '-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True)
+    m = os.path.dirname(r.stdout.strip()) if r.returncode == 0 else ''
+    return os.path.join(m, 'fonts', 'out') if m and os.path.normcase(os.path.abspath(m)) != os.path.normcase(root) else None
+
+def items():
+    """what there is to decide; each picture as it is now (a build meanwhile changes nothing here)"""
+    got = []
+    for c in load(os.path.join(report, 'changes.json'), []):
+        n = f"{c['tag']}_{c['region']}"
+        if c['kind'] == 'text':
+            got.append(dict(id='text ' + n, group=c['case'] + ' / text', title=c['tag'], why=c['why'], detail='the words read differ: the code, or the case\'s "differs", not a picture to approve', pics=[], kind='text'))
+            continue
+        new = rd(os.path.join(report, n + '_new.png'))
+        if new is None: continue
+        ap = rd(os.path.join(approved, n + '.png'))
+        if ap == new: continue                        # (approved since)
+        old = ap if c['kind'] == 'changed' else None
+        pics = ([('before', old)] if old else []) + [('after', new)]
+        d = rd(os.path.join(report, n + '_diff.png')) if old else None
+        if d: pics.append(('difference, x4', d))
+        got.append(dict(id='gate ' + n, group=f"{c['case']} / {c['region']}", title=c['tag'][len(c['case']) + 1:], why=c['why'], pics=pics, kind='gate', file=n + '.png', new=new,
+                        detail=f"{c['frac'] * 100:.2f}% of pixels, mean {c['mean']:.2f}" if old else 'new: nothing approved yet'))
+    mo = main_out()
+    for c in load(os.path.join(out, 'assetcheck', 'changes.json'), []):
+        n = c['check'].replace('@', '_').replace(',', '-') + '.png'
+        now, was = rd(os.path.join(out, 'assetcheck', n)), rd(os.path.join(mo, 'assetcheck', n)) if mo else None
+        pics = ([('before (the game\'s | ours)', was)] if was and was != now else []) + ([('after (the game\'s | ours)', now)] if now else [])
+        if c['was'] is not None and load(scores, {}).get(c['check']) == c['now']: continue       # (recorded since)
+        got.append(dict(id='art ' + c['check'], group='art: ' + c['piece'], title=c['check'], why=c['on_purpose'], pics=pics, kind='art', check=c['check'], now=c['now'],
+                        detail=(f"score {c['was']:.1f} -> {c['now']:.1f}" if c['was'] is not None else f"score {c['now']:.1f}, none recorded") + '; ' + c['detail']))
+    for x in got:
+        x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for _, b in x['pics'])).hexdigest()[:16]
+    return got
+
+def decided():
+    return load(decisions, {})
+def answer_of(x, ds):
+    d = ds.get(x['id'])
+    return d if d and d['sha'] == x['sha'] else None             # (an answer is for the pictures it was given on)
+
+def decide(x, answer, note):
+    if answer not in ('approve', 'reject') or x['kind'] == 'text' and answer == 'approve': raise ValueError(answer)
+    if answer == 'approve':
+        if x['kind'] == 'gate': write(os.path.join(approved, x['file']), x['new'])
+        else:
+            s = load(scores, {}); s[x['check']] = x['now']
+            write(scores, json.dumps(dict(sorted(s.items())), indent=1).encode())
+    elif x['kind'] == 'gate' and answer_of(x, decided()) and answer_of(x, decided())['answer'] == 'approve':    # (a change of mind)
+        old = [b for n, b in x['pics'] if n == 'before']
+        if old: write(os.path.join(approved, x['file']), old[0])
+        elif os.path.exists(os.path.join(approved, x['file'])): os.remove(os.path.join(approved, x['file']))
+    ds = decided(); ds[x['id']] = dict(answer=answer, note=note, sha=x['sha'], when=time.strftime('%Y-%m-%d %H:%M'))
+    write(decisions, json.dumps(ds, indent=1).encode())
+
+def lines(xs):
+    ds = decided(); r = []
+    for x in xs:
+        a = answer_of(x, ds)
+        r.append(f"  {(a['answer'] if a else 'waiting').upper():8} {x['id']}: {x['detail']}" + (f" -- \"{a['note']}\"" if a and a['note'] else ''))
+    return r
+
+CSS = """:root{--bg:#f4f3ef;--card:#fff;--ink:#22211e;--dim:#6b6860;--line:#d9d6cd;--yes:#2c6e49;--no:#a63a2b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1b1e;--card:#24262a;--ink:#e9e7e1;--dim:#9a978e;--line:#3a3c41;--yes:#4c9a6f;--no:#d0604f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Segoe UI,system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;z-index:2}
+h1{font-size:18px;margin:0;flex:1}main{padding:16px 20px;max-width:1800px;margin:auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;margin:0 0 18px;padding:14px 16px}
+h2{font-size:16px;margin:0}.top{display:flex;gap:12px;align-items:center}.top h2{flex:1}.why,.d{color:var(--dim);margin:2px 0 8px}
+.item{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:8px}.pics{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0;flex:1 1 300px;min-width:0}figcaption{color:var(--dim);font-size:13px}img{max-width:100%;min-height:24px;background:#555;cursor:zoom-in;image-rendering:pixelated;display:block}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:4px;padding:5px 14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.approve button.y{background:var(--yes);color:#fff}.reject button.n{background:var(--no);color:#fff}
+.act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}input{font:inherit;flex:1;min-width:160px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+dialog{max-width:98vw;max-height:98vh;padding:0;border:0;background:#333;color:#eee}dialog img{max-width:none;cursor:pointer}dialog p{margin:6px 10px}"""
+JS = """const T=document.body.dataset.t;
+async function send(p,b){const r=await fetch('/'+T+p,{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw await r.text();return r.json()}
+function count(){const a=[...document.querySelectorAll('.item[data-k]')],w=a.filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject'));
+document.getElementById('n').textContent=w.length?w.length+' of '+a.length+' waiting':'all '+a.length+' answered'}
+async function go(els,ans){for(const e of els){try{await send('/decide',{i:+e.dataset.i,answer:ans,note:e.querySelector('input').value});
+e.classList.remove('approve','reject');e.classList.add(ans)}catch(x){alert('Not saved: '+x);break}}count()}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(b){
+if(b.id=='done'){await send('/done',{});document.body.textContent='Done. You can close this page.';return}
+if(b.dataset.all){go([...b.closest('section').querySelectorAll('.item')].filter(e=>e.querySelector('.'+b.dataset.all[0].replace('a','y').replace('r','n'))),b.dataset.all);return}
+go([b.closest('.item')],b.classList.contains('y')?'approve':'reject');return}
+const im=ev.target;if(im.tagName=='IMG'&&!im.closest('dialog')){const set=[...im.closest('.pics').querySelectorAll('img')];let k=set.indexOf(im);
+const d=document.getElementById('z'),z=d.querySelector('img'),show=()=>{z.src=set[k].src;d.querySelector('p').textContent=set[k].alt+' (click: the next one, in the same place; Esc closes)'};
+z.onclick=()=>{k=(k+1)%set.length;show()};show();d.showModal()}});count();"""
+
+def page(xs, token):
+    ds, e = decided(), html.escape
+    groups = {}
+    for i, x in enumerate(xs): groups.setdefault(x['group'], []).append((i, x))
+    h = [f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>xihdui: changed pictures</title><style>{CSS}</style>'
+         f'<body data-t="{token}"><header><h1>Changed pictures</h1><span id=n></span><button id=done>Done</button></header><main>']
+    if not xs: h.append('<p>Nothing to decide: the last build changed no picture and no score.</p>')
+    for g, its in groups.items():
+        can = [x for _, x in its if x['kind'] != 'text']
+        al = '<button data-all=approve>Approve all</button><button data-all=reject>Reject all</button>' if len(can) > 1 else ''
+        h.append(f'<section><div class=top><h2>{e(g)}</h2>{al}</div><div class=why>{e(its[0][1]["why"] or "")}</div>')
+        for i, x in its:
+            a = answer_of(x, ds)
+            h.append(f'<div class="item {a["answer"] if a else ""}" data-i={i}{" data-k=1" if x["kind"] != "text" else ""}><b>{e(x["title"])}</b> <span class=d>{e(x["detail"])}</span><div class=pics>')
+            for k, (n, _) in enumerate(x['pics']): h.append(f'<figure><img loading=lazy src="/{token}/pic/{i}/{k}" alt="{e(n)}"><figcaption>{e(n)}</figcaption></figure>')
+            yes = '<button class=y>Approve</button>' if x['kind'] != 'text' else ''
+            h.append(f'</div><div class=act>{yes}<button class=n>Reject</button><input placeholder="What is wrong, or a note (optional)" value="{e(a["note"] if a else "", quote=True)}"></div></div>')
+        h.append('</section>')
+    h.append(f'</main><dialog id=z><p></p><img alt=""></dialog><script>{JS}</script>')
+    return ''.join(h).encode()
+
+def serve(xs, port=0, browser=True):
+    token = secrets.token_urlsafe(12); lock = threading.Lock()
+    class H(BaseHTTPRequestHandler):
+        def log_message(s, *a): pass
+        def reply(s, b, t='application/json', code=200):
+            s.send_response(code); s.send_header('Content-Type', t); s.send_header('Content-Length', str(len(b))); s.send_header('Cache-Control', 'no-store'); s.end_headers(); s.wfile.write(b)
+        def mine(s):                              # (another page in the browser knows neither the token nor this name)
+            return s.headers.get('Host', '').split(':')[0] == '127.0.0.1' and s.path.startswith('/' + token)
+        def do_GET(s):
+            if not s.mine(): return s.reply(b'', 'text/plain', 404)
+            p = s.path[len(token) + 1:]
+            m = re.fullmatch(r'/pic/(\d+)/(\d+)', p)
+            if m and int(m[1]) < len(xs) and int(m[2]) < len(xs[int(m[1])]['pics']): return s.reply(xs[int(m[1])]['pics'][int(m[2])][1], 'image/png')
+            if p in ('', '/'): return s.reply(page(xs, token), 'text/html; charset=utf-8')
+            s.reply(b'', 'text/plain', 404)
+        def do_POST(s):
+            if not s.mine(): return s.reply(b'', 'text/plain', 404)
+            try:
+                b = json.loads(s.rfile.read(int(s.headers.get('Content-Length', 0))) or b'{}'); p = s.path[len(token) + 1:]
+                if p == '/decide':
+                    with lock: decide(xs[b['i']], b['answer'], str(b.get('note', ''))[:2000])
+                elif p == '/done': threading.Thread(target=srv.shutdown).start()
+                else: return s.reply(b'', 'text/plain', 404)
+                s.reply(b'{}')
+            except Exception as x: s.reply(str(x).encode(), 'text/plain', 400)
+    srv = ThreadingHTTPServer(('127.0.0.1', port), H)
+    url = f'http://127.0.0.1:{srv.server_address[1]}/{token}/'
+    print(f'review: {len(xs)} to look at: {url}', flush=True)
+    if browser:
+        import webbrowser
+        webbrowser.open(url)
+    try: srv.serve_forever()
+    except KeyboardInterrupt: pass
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--list', action='store_true'); ap.add_argument('--no-browser', action='store_true'); ap.add_argument('--port', type=int, default=0)
+    a = ap.parse_args()
+    xs = items()
+    if not a.list and xs: serve(xs, a.port, not a.no_browser)
+    print(*(lines(xs) or ['review: nothing to decide']), sep='\n')
+    ds = decided()
+    no = [x for x in xs if (answer_of(x, ds) or {}).get('answer') == 'reject']; wait = [x for x in xs if not answer_of(x, ds) and x['kind'] != 'text']
+    if xs: print(f'review: {len(no)} rejected, {len(wait)} waiting' + ('' if no or wait else ': build again, and the gate passes on what was approved'))
+    return 3 if no or wait else 0
+
+if __name__ == '__main__': sys.exit(main())

@@ -164,7 +164,7 @@ def main():
         if skipped: print('regress: your settings the replayer cannot take (not covered):', ', '.join(skipped))
     os.makedirs(os.path.join(reg, 'run'), exist_ok=True); os.makedirs(os.path.join(reg, 'approved'), exist_ok=True)
     os.makedirs(os.path.join(reg, 'report'), exist_ok=True)
-    fails, new, ran, missing, t0, jobs = [], [], 0, [], time.time(), []
+    fails, new, ran, missing, t0, jobs, told = [], [], 0, [], time.time(), [], []      # (told: for tools\review.py)
     for c in cases:
         cap = os.path.join(reg, 'captures', c['capture'], 'capture.txt')
         if not os.path.exists(cap): missing.append(c['name']); continue
@@ -209,13 +209,19 @@ def main():
                 if not os.path.exists(ap_path) and a.accept_new: Image.fromarray(cur).save(ap_path); took.append(ap_path); continue
                 if not os.path.exists(ap_path):            # (never approved by itself: whatever DLL ran first would set
                     new.append(f'{tag}/{rname}')          # the standard, a bug included; it waits to be looked at)
-                    Image.fromarray(cur).save(os.path.join(reg, 'report', f'{tag}_{rname}_new.png')); continue
+                    Image.fromarray(cur).save(os.path.join(reg, 'report', f'{tag}_{rname}_new.png'))
+                    told.append(dict(kind='new', case=c['name'], tag=tag, region=rname, frac=0, mean=0, why=c.get('why', ''))); continue
                 ok_img = np.asarray(Image.open(ap_path).convert('RGB'))
                 frac, mean = compare(cur, ok_img)
                 if frac > 0.005 or mean > 1.5:
                     fails.append((tag, rname, frac, mean, c.get('why', '')))
+                    told.append(dict(kind='changed', case=c['name'], tag=tag, region=rname, frac=frac, mean=mean, why=c.get('why', '')))
+                    Image.fromarray(cur).save(os.path.join(reg, 'report', f'{tag}_{rname}_new.png'))
+                    dp = os.path.join(reg, 'report', f'{tag}_{rname}_diff.png')
+                    if os.path.exists(dp): os.remove(dp)
                     if cur.shape == ok_img.shape:
                         diff = np.clip(np.abs(cur.astype(np.int16) - ok_img.astype(np.int16)) * 4, 0, 255).astype(np.uint8)
+                        Image.fromarray(diff).save(dp)
                         Image.fromarray(np.concatenate([ok_img, cur, diff], 1)).save(os.path.join(reg, 'report', f'{tag}_{rname}.png'))
     print(f'regress: {ran} replays of {len(cases) - len(missing)} cases in {time.time() - t0:.0f} s' +
           (f'; skipped (no capture): {", ".join(missing)}' if missing else ''))
@@ -227,6 +233,8 @@ def main():
             lost, more = sorted(cs['default'] - t), sorted(t - cs['default'])
             fails.append((f'{name}_{cell}', 'text', 0, 0, 'the text read differs: ' + '; '.join(
                 ([f'not read here: {lost[:3]}'] if lost else []) + ([f'only here: {more[:3]}'] if more else []))))
+    told += [dict(kind='text', case=t.rsplit('_', 1)[0], tag=t, region='text', frac=0, mean=0, why=why) for t, r, _, _, why in fails if r == 'text']
+    json.dump(told, open(os.path.join(reg, 'report', 'changes.json'), 'w', encoding='utf-8'), indent=1)
     if took: print(f'  {len(took)} region(s) that had no image: recorded')
     if a.accept: print('  approved images recorded in', os.path.join(reg, 'approved')); return 0
     for n in new: print(f'  NEW  {n}: no approved image (this build\'s is in the report, *_new.png)')
@@ -234,11 +242,11 @@ def main():
         print(f'  TEXT    {tag}: {why}' if rname == 'text' else f'  CHANGED {tag}/{rname}: {frac * 100:.2f}% of pixels, mean {mean:.2f} ({why})')
     if new and not fails:
         print(f'regress: {len(new)} region(s) have no approved image: the build stops until they are looked at and '
-              f'approved (regress.py --dll <dll> --cfg <cfg> --accept)')
+              f'approved (python tools\\review.py)')
         return 3
     if fails:
         print(f'regress: {len(fails)} region(s) changed' + (f' and {len(new)} new' if new else '') + ': the build stops. Look at fonts\\out\\regress\\report (approved | new | '
-              f'difference); if the change is wanted and approved, run regress.py --dll <dll> --cfg <cfg> --accept')
+              f'difference); if the change is wanted, it is approved on one page: python tools\\review.py')
         return 3
     # (a case that could not run is not a pass: the suite cases went unrun in every build for a day, unnoticed, when
     # the build stopped finding ximap; a run of chosen cases (--only) may leave the others out)

@@ -165,5 +165,6 @@ or a pattern is there twice.
   settings and with the player's (a snapshot of their xihdui.cfg, taken when the images were approved), and each
   region compared with its approved image: more than 0.5% of its pixels changed by more than 24 levels, or a mean
   change over 1.5, stops the build, with approved | new | difference pictures in `fonts\out\regress\report`.
-  `--accept` records the new images (after they are looked at and approved). A bug fixed is a case added: its
+  `python tools/review.py` shows every changed picture and score on one page, to approve or reject;
+  `--accept` records all the new images at once (after they are looked at and approved). A bug fixed is a case added: its
   capture, the settings it needs, the region it shows in.
