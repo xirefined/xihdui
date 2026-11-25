@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.48 (2026-11-25)
+
+- README: where to load xihdui in the Ashita script (right after `/load addons`), so the title screen never shows the game's logo first.
+
 ## 0.16.47 (2026-11-25)
 
 - The linkpearl by a name is a pearl: a round 3D ball in mother-of-pearl with a matching pair of hooks, in place of the game's enlarged. It takes

@@ -1,1 +1,0 @@
-- README: where to load xihdui in the Ashita script (right after `/load addons`), so the title screen never shows the game's logo first.
