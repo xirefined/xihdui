@@ -1,0 +1,3 @@
+- The Friend List's online status pictures (Online, Away, Invisible, the page) in HD, flat as the game's.
+- The nameplates' Away icon (three dots) drawn flat, from the same drawing (it was a ball).
+- The DLL takes up to 256 replaced textures (it was 64, and 63 were used).

@@ -99,9 +99,9 @@ if __name__ == '__main__':
         q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n])
         if q is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = q
     # the "!" orbs (bang_orb.py's pictures): green, red, the green's small cell
-    # the blue "i" and the three dots (info_icon.py's, dots_icon.py's: the lit one, else the flat one)
+    # the blue "i" and the three dots (info_icon.py's: the lit one, else the flat one; flat_icons.py's)
     for y, x, n, o in ((64, 64, 32, ('orb_green.png', 'orb_green_drawn.png')), (64, 224, 32, ('orb_red.png', 'orb_red_drawn.png')), (0, 48, 16, ('orb_green.png', 'orb_green_drawn.png')), (48, 48, 16, ('orb_red.png', 'orb_red_drawn.png')),
-                       (160, 32, 32, ('info_cg.png', 'info_flat.png')), (64, 96, 32, ('dots_cg.png', 'dots_flat.png')), (0, 32, 16, ('dots_cg.png', 'dots_flat.png'))):
+                       (160, 32, 32, ('info_cg.png', 'info_flat.png')), (64, 96, 32, ('dots_flat.png',)), (0, 32, 16, ('dots_flat.png',))):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], o)
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)

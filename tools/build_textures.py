@@ -102,6 +102,7 @@ if __name__ == '__main__':
         hashes = dict(zip([refs[i] for i in order], pr.map(hash_of, [data[i] for i in order])))
         packed_ = {(r, p): th.submit(pack, p, 'dxt5:' in r[:len(r) - len(bare(r))], r.startswith(('keep:', 'dup:keep:'))) for r, p in zip(pairs[0::2], pairs[1::2])}
         packed_ = {k: v.result() for k, v in packed_.items()}
+    if len(pairs) // 2 > 256: sys.exit(f'build_textures: {len(pairs) // 2} pictures, and the DLL takes 256 (MAXREPL in textures.c): raise both')
     with open(out, 'wb') as f:
         f.write(b'HDR2' + struct.pack('<I', len(pairs) // 2))
         primary = {}                                      # (texture -> its main picture: the DLL uses the first)

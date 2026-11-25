@@ -101,7 +101,7 @@ static unsigned g_ntrack;
 static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
 #define TITLE_SET 4                         /* (SET_TITLE, the window titles' letters: for bind0, above the enum) */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
-#define MAXREPL 64
+#define MAXREPL 256
 static repl_t g_repl[MAXREPL];
 static int g_nrepl;
 typedef struct { IDirect3DBaseTexture8 *t; uint32_t w, h, fmt; int idx; } rcache_t;
