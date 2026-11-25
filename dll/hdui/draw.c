@@ -937,7 +937,9 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
 
 static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) {
     if (!g_active || g_soft) return ORIG(Scene_t, V_ENDSCENE)(self);
-    cap("E\n"); FLUSH(self); defer_draw(self); return ORIG(Scene_t, V_ENDSCENE)(self);
+    cap("E\n"); FLUSH(self);
+    if (defer_leaving(self, NULL)) defer_draw(self);      /* (in a small picture meanwhile: the scene goes on) */
+    return ORIG(Scene_t, V_ENDSCENE)(self);
 }
 static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
     if (!g_active || g_soft) return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);

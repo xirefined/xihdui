@@ -82,7 +82,7 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
     if (!g_active || g_soft) return ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
-    defer_draw(self);                              /* the scene's damage numbers, before it is left */
+    if (defer_leaving(self, rt)) defer_draw(self); /* the scene's damage numbers, before it is left */
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
         g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2;   /* (the canvas at least doubled, as it always is: canvas.c) */

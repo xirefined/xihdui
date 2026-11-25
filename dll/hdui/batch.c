@@ -2,7 +2,15 @@
 /* --- damage numbers drawn last in the scene ---------------------------------------------------------------------
  * The game draws the damage numbers before the names, so a name drawn after a number covers it where they meet. A
  * damage number's draws are kept (their vertices and the states they are drawn with) and made when the scene ends:
- * at the next render-target change, EndScene or Present. */
+ * when the scene's picture is left for another as large, or at EndScene. The game's effects (a hit's flash, a death)
+ * leave it for a small one and come back, before the names: kept through those. */
+#define SMALL_RT 512                        /* (the menus' canvas is larger: what comes after the scene) */
+static IDirect3DSurface8 *g_def_rt;         /* (compared only) */
+static IDirect3DSurface8 *target_now(IDirect3DDevice8 *d) {
+    IDirect3DSurface8 *s = NULL;
+    if (SUCCEEDED(IDirect3DDevice8_GetRenderTarget(d, &s)) && s) IDirect3DSurface8_Release(s);
+    return s;
+}
 static const D3DRENDERSTATETYPE DEF_RS[] = { D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_ZFUNC, D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND,
     D3DRS_DESTBLEND, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, D3DRS_CULLMODE, D3DRS_FOGENABLE,
     D3DRS_TEXTUREFACTOR };                   /* (the tint: without it a number took the last one's set: grey, olive) */
@@ -32,11 +40,17 @@ static void states_set(IDirect3DDevice8 *d, const dgroup_t *g) {
 }
 static int defer_batch(IDirect3DDevice8 *d, const batch_t *b) {
     if (g_ndg == (int)(sizeof g_dg / sizeof g_dg[0]) || g_ndv + b->n > DEF_V) return 0;   /* full: drawn now */
+    if (!g_ndg) g_def_rt = target_now(d);
     dgroup_t *g = &g_dg[g_ndg++];
     g->first = g_ndv; g->n = b->n;
     memcpy(&g_dv[g_ndv], b->v, b->n * sizeof(vtx_t)); g_ndv += b->n;
     states_get(d, g);
     return 1;
+}
+/* rt: the target about to be set; NULL at EndScene */
+static int defer_leaving(IDirect3DDevice8 *d, IDirect3DSurface8 *rt) {
+    if (!g_ndg || target_now(d) != g_def_rt) return 0;
+    return !rt || (rt != g_def_rt && surface_width(rt) > SMALL_RT);
 }
 static void defer_draw(IDirect3DDevice8 *d) {
     if (!g_ndg) return;
