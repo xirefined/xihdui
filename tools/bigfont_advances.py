@@ -22,7 +22,7 @@ for path in sys.argv[2:]:
                 if 0 < step < 40: seen[a[4]][round(step)] += 1
         quads.clear()
     try: lines = open(path, errors='replace')
-    except FileNotFoundError: return                  # (a capture deleted meanwhile)
+    except FileNotFoundError: continue                # (a capture deleted meanwhile)
     for line in lines:
         p = line.split()
         if not p: continue
