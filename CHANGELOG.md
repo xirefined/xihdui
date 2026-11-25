@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.47 (2026-11-25)
+
+- The linkpearl by a name is a pearl: a round 3D ball in mother-of-pearl with a matching pair of hooks, in place of the game's enlarged. It takes
+  the linkshell's colour as before.
+
 ## 0.16.46 (2026-11-25)
 
 - The blue "i" icon beside names modelled and rendered in Blender, in the same scene as the three dots.
