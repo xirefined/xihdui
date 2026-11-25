@@ -189,6 +189,7 @@ Words used in the "made" column:
 | The title music's note (title screen config) | font | Segoe UI Symbol's eighth note, leaning as the game's, in its grey |
 | The GM sign (over a Game Master's name, and on the small icon sheet) | drawn | drawn anew (`ui\gm_sign.py`): the game's red triangle, from its edges, on its red bar; "GM" in Georgia Bold Italic, white, outlined in see-through black as the names are; the game cell's own colours and opacity |
 | The green and red "!" orbs (nameplate icons, and the small icon sheet's) | drawn | a dark glass ball with the game's light, drawn and lit in code, the menus' "!" in its middle as a rounded solid, lit as the question mark (`ui\bang_orb.py`) |
+| The linkpearl (a nameplate icon) | drawn | a ball and a matching pair of claws modelled in Blender, in nacre made of its own noise, lit as the game's is (`ui\blender_pearl.py`); its dark edge and deeper shade by `ui\linkpearl.py`. The small one is another drawing, and stays the game's enlarged |
 | The blue "i" (a nameplate icon) | drawn | a ball, a bar and a dot, drawn and lit in code as the question mark (`ui\info_icon.py`); a flat one kept beside it, used without it |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | a white ball with a blue border and three dimples, modelled and rendered in Blender (`ui\blender_icons.py`); a flat one kept beside it (`ui\dots_icon.py`), used without it |
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |

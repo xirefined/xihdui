@@ -111,7 +111,7 @@ PIECES = [
     P('linkpearl', "The linkpearl (a nameplate icon, tinted by the game with the linkshell's colour)", 'B', 'drawn',
       "a ball and a matching pair of claws modelled in code, in nacre made of Blender's own noise (no one's art), lit and rendered by ui\\blender_pearl.py; its light and colours after " + GAME, '',
       'ui\\art\\linkpearl.png', [('ustatshd', (0, 64, 32, 96), 'art')],
-      design="a true ball where the game's is cut flat below; one matching pair of hooks, turned away, with an open gap between them; the nacre's colours in slow clouds, the game's dither left out"),
+      design="a true ball where the game's is cut flat below; one matching pair of hooks, turned away, with an open gap between them; the nacre's colours in slow clouds, the game's dither left out; its shade deeper, for the game doubles the linkshell's colour", decision='accepted at 79.8 (2026-11-25)'),
     P('infoicon', 'The blue "i" (a nameplate icon)', 'B', 'drawn',
       "a ball, a bar and a dot drawn and lit in code as the question mark (ui/info_icon.py; a flat picture kept beside it), their sizes fitted to " + GAME, '', 'ui\\art\\info_cg.png, ui\\art\\info_flat.png',
       [('ustatshd', (32, 160, 64, 192), 'art')], design='made even and in the middle (the game\'s dot and bar are a little off it); lit as the question mark'),
