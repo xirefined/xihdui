@@ -16,7 +16,7 @@ BAR, DOT, OUTLINE = (13.52, 18.48, 11.86, 28.34, 1.25), (16.0, 6.35, 2.62), .88
 # the game's blues, from the top down, and its rim and outline (smoothed: its checks are the compression's)
 BLUE = [(0, (126, 186, 226)), (.18, (104, 158, 206)), (.36, (78, 124, 184)), (.55, (62, 100, 170)), (1, (58, 92, 160))]
 RIM, LINE = (14, 20, 62), (22, 52, 132)
-CG = dict(dome=.80, dark=(12, 28, 104), mid=(36, 84, 184), bright=(112, 182, 244), grad=.36, gloss=.46, white=.62, shadow=.50)
+CG = dict(dome=.80, dark=(12, 28, 104), mid=(36, 84, 184), bright=(112, 182, 244), grad=.36, gloss=.46, white=.62, shadow=.34)
 
 def s(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def bar():
@@ -40,12 +40,11 @@ def cg(p=CG):
     c = c * (1 - p['grad']) + ramp((GY - C + R) / (2 * R), BLUE) * p['grad']
     c = c + (np.array([226, 244, 255]) - c).clip(0) * (p['gloss'] * np.clip(n @ half, 0, 1) ** 44)[..., None]
     back = np.array([.48, .72, .50]); back /= np.linalg.norm(back)
-    c = c + (np.array([96, 168, 255]) - c).clip(0) * (.36 * s((n @ back - .70) / .30) * s(1 + (d + 1.3) / 2.6))[..., None]
+    c = c + (np.array([96, 168, 255]) - c).clip(0) * (.26 * s((n @ back - .62) / .38) * s(1 + (d + 1.0) / 4.0))[..., None]
     c = c + (np.array(RIM) - c) * (.92 * s(1 + d / .85))[..., None]
     # the "i": its shadow on the ball, its outline pressed in, its white a rounded solid lit by the same lamp
-    sh = blur(np.roll(np.roll(cover(i - OUTLINE * .6), 22, 0), 18, 1), 13); c = c * (1 - p['shadow'] * sh)[..., None]
-    line = np.array(LINE, float) * (.80 + .30 * t)[..., None]; m = cover(i - OUTLINE)[..., None]; c = c * (1 - m) + line * m
-    c = c + (np.array([120, 178, 240]) - c).clip(0) * (.30 * np.exp(-((i - OUTLINE - .10) / .13) ** 2) * s((GX - C + GY - C) / 26 + .42))[..., None]
+    sh = blur(np.roll(np.roll(cover(i - OUTLINE * .7), 9, 0), 7, 1), 17); c = c * (1 - p['shadow'] * sh)[..., None]
+    line = np.array(LINE, float) * (.92 + .12 * t)[..., None]; m = cover(i - OUTLINE)[..., None]; c = c * (1 - m) + line * m
     for k in (b, o):
         nw = normals(blur(puffed(k < 0), 16) * p['white']); w = s((nw @ L - .20) / .80)
         wc = ramp(w, [(0, (158, 176, 206)), (.5, (232, 238, 246)), (1, (255, 255, 255))]); wc = wc * (1 - .16 * np.clip(1 + k / .16, 0, 1))[..., None]
