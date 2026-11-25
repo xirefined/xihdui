@@ -124,15 +124,15 @@ def make(names):
         head = dict(case=c['name'], why=c['why'], settings=c.get('settings', []), regions=c['regions'], textures=textures)
         buf = io.BytesIO()
         with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0, filename='') as g: g.write((json.dumps(head) + '\n' + '\n'.join(lines) + '\n').encode('latin1'))
-        f = os.path.join(shared, c['name'] + '.txt.gz')
+        f = os.path.join(tmp, c['name'] + '.txt.gz')               # (into captures\ only once the words are checked)
         with open(f, 'wb') as o: o.write(buf.getvalue())
         missing = fill_one(f, have)
         txt = os.path.join(tmp, c['name'], 'words.txt')
         shots = whole, regress.replay(dll, os.path.join(tmp, c['name'], 'capture.txt'), settings + ['text=' + txt], os.path.join(tmp, 'a.bmp'))
         from PIL import Image; Image.fromarray(shots[1]).resize((1600, 900)).save(os.path.join(tmp, c['name'], 'now.png'))
         ws = sorted({w.split('|')[-1] for w in regress.read_text(txt)})
-        if any(named(w, names_out) for w in ws): os.remove(f); print(f'  REFUSED  {c["name"]}: a private name is still in it: {" ".join(ws)}'); continue
-        r = []
+        if any(named(w, names_out) for w in ws): print(f'  REFUSED  {c["name"]}: a private name is still in it: {" ".join(ws)}'); continue
+        shutil.copyfile(f, os.path.join(shared, c['name'] + '.txt.gz')); r = []
         for n, b in c['regions'].items():
             q = regress.compare(*(regress.region(s, b) for s in shots)); r.append(f'{n} {100 * q[0]:.2f}%/{q[1]:.1f}')
         print(f'  {c["name"]}: {len(buf.getvalue()) // 1024} KB, {len(textures)} textures ({missing} grey), differs {" ".join(r)}\n      words: {" ".join(ws)}', flush=True)

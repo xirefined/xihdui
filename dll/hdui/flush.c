@@ -260,7 +260,6 @@ static void flush_impl(IDirect3DDevice8 *d) {
             /* (a little right of the game's: its numbers, in the font's spacing, sit further right below than above) */
             px[0] = cx + (G->ox - G->is[2] * 0.5f) * kk * es[0] + 0.2f * G->is[3] * kk * ey[0];
             base = cy + (G->oy - G->is[3] * 0.5f) * kk * ey[0];
-            g_skew = 0;
             /* as far from the upper number's last digit as from the lower one's first, by their shapes (its middle line to their
              * ink; the numbers as last drawn, the game draws the slash before them) */
             const numrun_t *up = NULL, *dn = NULL; int se = edge_of(fs), a = 2, b = EDGES - 3;
@@ -327,7 +326,6 @@ static void flush_impl(IDirect3DDevice8 *d) {
                     px[0] = px[1] - g_gl[gd[1]].ox * k * es[1] - (G->is[2] - G->ox) * k * es[0];
                 else if (g_hint_colon_frame + 1 >= g_frame && g_hint_colon_x > cx && g_hint_colon_x - cx < 40 && fabsf(g_hint_colon_bl - g_run[0].bl) < 3)
                     px[0] = g_hint_colon_x - (G->is[2] - G->ox) * k * es[0];
-                g_skew = 0;
             }
             /* on the middle of the text's capitals (an H of the same font; a glyph's middle is its bitmap's: its
              * outline is even round it), and its colon with it, when drawn in the same run */
@@ -355,7 +353,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
                 px[0] = cx + (G->ox - G->is[2] * 0.5f) * k * es[0];
                 dy0 = cy - (base - (G->oy - G->is[3] * 0.5f) * k * ey[0]);
-                g_skew = 0; art_run = 1;
+                art_run = 1;
             } else hid[0] = 1;
         }
         /* the character creator's "Press the + Key to": the key in place of "the + Key" (see g_kp_x0) */
@@ -407,7 +405,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 /* (the game's colour for the key's words is a yellowish one: the rest of the hint's, white) */
                 for (int i = 0; i < n; i++) for (int v = 0; v < 4; v++) g_run[i].v[v].c = (g_run[i].v[v].c & 0xff000000) | 0x808080;
                 g_kp_end = pen; g_kp_end_frame = g_frame;
-                g_skew = 0; art_run = 1;
+                art_run = 1;
             }
         } else if (small_run && g_hdart && kp_recent && n > 3 && gd[n - 4] >= 0 && gd[n - 1] >= 0 && gd[n - 2] >= 0 && gd[n - 3] >= 0 &&
                    g_gl[gd[n - 1]].cp == 'e' && g_gl[gd[n - 2]].cp == 'h' && g_gl[gd[n - 3]].cp == 't' && fabsf(g_run[0].bl - g_kp_bl) < 3 &&
@@ -526,7 +524,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 draw_batch(d, &g_batch);
             }
         }
-        g_nudge_extra = 0; g_skew = 0; g_defer = 0; g_retitled = 0;
+        g_nudge_extra = 0; g_defer = 0; g_retitled = 0;
         if (foreign) {                                    /* icons: moved with the name, at its size and their own */
             int nset = g_gl[g_run[ref].g].set < STYLE_MENU ? g_gl[g_run[ref].g].set : 0;
             float isz = g_canvas_pass ? 1 : g_size[nset] * g_icon_size;
@@ -534,7 +532,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 const vtx_t *q = g_run[i].v;
                 if (g_run[i].g >= 0) continue;
                 float dx = px[i] - q[0].x;
-                if (g_run[i].tex && isz != 1) {           /* (its middle as far over the baseline as the name's size puts it) */
+                if (g_run[i].tex && !g_canvas_pass && (isz != 1 || g_size[nset] != 1)) {           /* (its middle as far over the baseline as the name's size puts it) */
                     vtx_t z[4]; memcpy(z, q, sizeof z);
                     float w = (q[1].x - q[0].x) * isz, h = (q[2].y - q[0].y) * isz, my = base + ((q[0].y + q[2].y) * 0.5f - base) * g_size[nset];
                     z[0].x = z[2].x = px[i]; z[1].x = z[3].x = px[i] + w; z[0].y = z[1].y = my - h * 0.5f; z[2].y = z[3].y = my + h * 0.5f;

@@ -162,9 +162,6 @@ static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UI
     if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }
     return hr;
 }
-/* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
- * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
- * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
 static const vtx_t *list_bars(const vtx_t *q) {
     /* A list's bars (the gauge sheet's top rows, 16 tall), in the list window the item boxes are in (its right edge 179 right of
      * a box's left; its scroll bar, when there is one, 173):
@@ -173,12 +170,12 @@ static const vtx_t *list_bars(const vtx_t *q) {
      *   boxes, the magic's: its left end the game's.) The box is lit under its icon instead: lit_box
      * - "Storage Options"' (166 wide, grey): the game's is a pixel below its box and 3 past the window's right, over a scroll bar */
     static vtx_t moved[4];
-    static float sb[8][3]; static unsigned nsb;          /* the scroll bars: left, top, the frame */
+    static spot_t sb[8]; static unsigned nsb;            /* the scroll bars */
     if (!g_tex0 || !g_hdart) return q;
     float w = q[1].x - q[0].x, h = q[2].y - q[0].y;
     float u0 = q[0].u * 64, u1 = q[1].u * 64, v0 = q[0].v * 64, v1 = q[2].v * 64;
     if (fabsf(w - 8) < 0.01f && h > 60 && fabsf(u0 - 56) < 0.05f && fabsf(u1 - 64) < 0.05f) {
-        float *s = sb[nsb++ & 7]; s[0] = q[0].x; s[1] = q[0].y; s[2] = (float)g_frame;
+        sb[nsb++ & 7] = (spot_t){ q[0].x, q[0].y, g_frame };
         return q;
     }
     int sel = fabsf(w - 174) < 0.1f && (q[0].c & 0xffffff) == 0x804141, bar = fabsf(w - 166) < 0.1f && (q[0].c & 0xffffff) == 0x808080;
@@ -188,11 +185,11 @@ static const vtx_t *list_bars(const vtx_t *q) {
         td.Width != 64 || td.Height != 64) return q;
     float bx = sel ? q[0].x + 1 : q[0].x - 16, by = sel ? q[0].y : q[0].y - 1, x0 = q[0].x, x1 = bx + 179;
     int box = 0;
-    for (int b = 0; b < NIBOX && !box; b++) box = g_ibox[b][2] == (float)g_frame && fabsf(g_ibox[b][0] - bx) < 0.1f && fabsf(g_ibox[b][1] - by) < 0.1f;
+    for (int b = 0; b < NIBOX && !box; b++) box = g_ibox[b].frame == g_frame && fabsf(g_ibox[b].x - bx) < 0.1f && fabsf(g_ibox[b].y - by) < 0.1f;
     if (bar && !box) return q;
     if (box) x0 = bx + 16;
     if (box && sel) { g_lit_frame = g_frame; g_lit_x = bx; g_lit_y = by; g_lit_c = q[0].c; g_lit_repl = g_bound_repl; }   /* (the box itself lit: lit_box) */
-    for (int i = 0; i < 8; i++) if (recent((unsigned)sb[i][2]) && sb[i][2] > 0 && fabsf(sb[i][0] - (bx + 173)) < 0.6f && sb[i][1] < q[2].y) x1 = bx + 173;
+    for (int i = 0; i < 8; i++) if (sb[i].frame && recent(sb[i].frame) && fabsf(sb[i].x - (bx + 173)) < 0.6f && sb[i].y < q[2].y) x1 = bx + 173;
     memcpy(moved, q, sizeof moved);
     moved[0].x = moved[2].x = x0; moved[1].x = moved[3].x = x1;
     if (bar) for (int i = 0; i < 4; i++) moved[i].y -= 1;
@@ -210,19 +207,20 @@ static void lit_box(IDirect3DDevice8 *d) {
         v[i].x = g_lit_x + 16 * r; v[i].y = g_lit_y + 16 * b; v[i].z = g_lit_z; v[i].rhw = 1; v[i].c = g_lit_c;
         v[i].u = r ? 16 / 174.0f : 0; v[i].v = b ? 8 / 64.0f : 0;
     }
-    DWORD ab = rs(d, D3DRS_ALPHABLENDENABLE), sb = rs(d, D3DRS_SRCBLEND), db = rs(d, D3DRS_DESTBLEND), mn = tss(d, D3DTSS_MINFILTER), mg = tss(d, D3DTSS_MAGFILTER);
+    DWORD mn = tss(d, D3DTSS_MINFILTER), mg = tss(d, D3DTSS_MAGFILTER);
+    blend_t was = blend_set(d, D3DBLEND_ONE);
     g_own++;
-    IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, TRUE);
-    IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, D3DBLEND_ONE);
     IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
     ORIG(SetTex_t, V_SETTEX)(d, 0, t);
     ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, v, sizeof(vtx_t));
     ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
     IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, mn); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, mg);
-    IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, ab);
-    IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, db);
     g_own--;
+    blend_put(d, was);
 }
+/* A selection box round a 32-unit tile (the equipment menu's chosen slot): four 17x17 quarters of the gauge sheet's
+ * corner (texels 1,32 to 18,49, mirrored), a 34-unit box the game puts flush with the tile's top left, two units over
+ * at its right and bottom. Moved up and left by one: one unit over on every side, centred on the tile. */
 static const vtx_t *sel_box(const vtx_t *q) {
     static vtx_t moved[4];
     float w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
@@ -231,9 +229,9 @@ static const vtx_t *sel_box(const vtx_t *q) {
         float a0 = fminf(q[0].u, q[1].u) * 64, a1 = fmaxf(q[0].u, q[1].u) * 64, b0 = fminf(q[0].v, q[2].v) * 64, b1 = fmaxf(q[0].v, q[2].v) * 64;
         if (fabsf(a0 - 2) > 0.05f || fabsf(a1 - 11) > 0.05f || fabsf(b0 - 33) > 0.05f || fabsf(b1 - 42) > 0.05f) return q;
         for (int b = 0; b < NIBOX; b++) {
-            const float *B = g_ibox[b];
-            float x = fminf(q[0].x, q[1].x) - B[0], y = fminf(q[0].y, q[2].y) - B[1];
-            if (B[2] != (float)g_frame || (fabsf(x - 1) > 0.1f && fabsf(x - 10) > 0.1f) || (fabsf(y + 1) > 0.1f && fabsf(y - 8) > 0.1f)) continue;
+            const spot_t *B = &g_ibox[b];
+            float x = fminf(q[0].x, q[1].x) - B->x, y = fminf(q[0].y, q[2].y) - B->y;
+            if (B->frame != g_frame || (fabsf(x - 1) > 0.1f && fabsf(x - 10) > 0.1f) || (fabsf(y + 1) > 0.1f && fabsf(y - 8) > 0.1f)) continue;
             memcpy(moved, q, sizeof moved);
             for (int i = 0; i < 4; i++) moved[i].x -= 2;
             return moved;
@@ -250,8 +248,8 @@ static const vtx_t *sel_box(const vtx_t *q) {
     float by = -1;
     /* (round a square button, OK, Cancel...: the game's a pixel up and left of round its face, which it draws a pixel down and right) */
     for (unsigned b = 0; b < 16 && by < 0; b++) {
-        const float *B = g_sqb[b]; float x = fminf(q[0].x, q[1].x) - B[0], y = fminf(q[0].y, q[2].y) - B[1];
-        if (B[2] == (float)g_frame && (fabsf(x + 2) < 0.1f || fabsf(x - 15) < 0.1f) && (fabsf(y + 2) < 0.1f || fabsf(y - 15) < 0.1f)) by = 1;
+        const spot_t *B = &g_sqb[b]; float x = fminf(q[0].x, q[1].x) - B->x, y = fminf(q[0].y, q[2].y) - B->y;
+        if (B->frame == g_frame && (fabsf(x + 2) < 0.1f || fabsf(x - 15) < 0.1f) && (fabsf(y + 2) < 0.1f || fabsf(y - 15) < 0.1f)) by = 1;
     }
     for (int i = 0; i < 4; i++) { moved[i].x += by; moved[i].y += by; }
     return moved;

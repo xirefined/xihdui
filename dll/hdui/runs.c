@@ -343,8 +343,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (g_canvas_pass && i == 0 && j == n && G0->set != SET_MACRO)
                 for (unsigned b1 = 1; b1 <= 16 && sq < 0; b1++) {   /* (the latest: a button's face is drawn after its shadow, 2 right and down) */
                     int b2 = (int)((g_nsqb - b1) & 15);
-                    const float *B = g_sqb[b2], my = (g_run[i].v[0].y + g_run[i].v[2].y) * 0.5f;
-                    if (recent((unsigned)B[2]) && B[2] > 0 && gl > B[0] - 3 && gr < B[0] + 36 && my > B[1] && my < B[1] + 34) sq = b2;
+                    const spot_t *B = &g_sqb[b2]; float my = (g_run[i].v[0].y + g_run[i].v[2].y) * 0.5f;
+                    if (B->frame && recent(B->frame) && gl > B->x - 3 && gr < B->x + 36 && my > B->y && my < B->y + 34) sq = b2;
                 }
             if (sq >= 0) {
                 g_sq_run = 1;                            /* (a faint one is a disabled button's, not a shadow: flush_impl) */
@@ -356,7 +356,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 if (hg >= 0) base -= (1 - f) * (g_gl[hg].oy - g_gl[hg].is[3] * 0.5f) * k * ey[i];
                 for (int m = i; m < j; m++) { rel[m] *= f; es[m] *= f; ey[m] *= f; }
                 a *= f; b *= f;
-                gl = g_sqb[sq][0] + 16 - (rel[j - 1] + a + b) * 0.5f; gr = gl + rel[j - 1] + a + b;
+                gl = g_sqb[sq].x + 16 - (rel[j - 1] + a + b) * 0.5f; gr = gl + rel[j - 1] + a + b;
             }
             if (g_relabel_fit > 0) {                     /* a reworded label: smaller (as much both ways) if it would not fit */
                 float nat = rel[j - 1] + a + b;
@@ -453,12 +453,12 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (g_canvas_pass && i == 0 && j == n && n <= 2 && gd[i] >= 0 && gd[j - 1] >= 0 && g_gl[gd[i]].cp >= '0' && g_gl[gd[i]].cp <= '9') {
                 const vtx_t *q = g_run[i].v;
                 for (int b = 0; b < NIBOX; b++) {
-                    const float *B = g_ibox[b];
-                    if (B[2] != (float)g_frame || gl < B[0] - 3 || gr > B[0] + 19 || q[0].y < B[1] - 2 || q[2].y > B[1] + 18) continue;
+                    const spot_t *B = &g_ibox[b];
+                    if (B->frame != g_frame || gl < B->x - 3 || gr > B->x + 19 || q[0].y < B->y - 2 || q[2].y > B->y + 18) continue;
                     const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
                     float L = start + rel[i] - G0->ox * k * es[i], R = start + rel[j - 1] + (G1->is[2] - G1->ox) * k * es[j - 1];
-                    if (n == 2) start += B[0] + 8 - (L + R) * 0.5f;
-                    else if (R > B[0] + 16) start -= R - (B[0] + 16);
+                    if (n == 2) start += B->x + 8 - (L + R) * 0.5f;
+                    else if (R > B->x + 16) start -= R - (B->x + 16);
                     break;
                 }
             }

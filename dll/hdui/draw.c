@@ -247,8 +247,8 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         if (fabsf(q[1].x - q[0].x - 16) < 0.1f && fabsf(q[2].y - q[0].y - 16) < 0.1f && fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 1) < 0.001f) {
-            float *b = g_ibox[g_nibox++ % NIBOX]; b[0] = q[0].x; b[1] = q[0].y; b[2] = (float)g_frame;
-            if (g_hdart && g_lit_frame != ~0u && g_lit_frame + 1 == g_frame && fabsf(b[0] - g_lit_x) < 0.1f && fabsf(b[1] - g_lit_y) < 0.1f) { g_lit_due = 1; g_lit_z = q[0].z; }
+            spot_t *b = &g_ibox[g_nibox++ % NIBOX]; *b = (spot_t){ q[0].x, q[0].y, g_frame };
+            if (g_hdart && g_lit_frame != ~0u && g_lit_frame + 1 == g_frame && fabsf(b->x - g_lit_x) < 0.1f && fabsf(b->y - g_lit_y) < 0.1f) { g_lit_due = 1; g_lit_z = q[0].z; }
         }
     }
     /* the triangle after "Storage Options": with the words, where they are drawn (see layout_menu; the words are last frame's) */
@@ -629,20 +629,13 @@ game:
                 e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
                 e[i].u = (r ^ left) ? 0.5f : 0.0f; e[i].v = b ? 1.0f : 0.0f;
             }
-            DWORD sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-            g_own--;
+            blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
             HRESULT hr = draw_track(self, pt, count, e, stride);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, FALSE);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
-            g_own--;
+            blend_put(self, was);
             return hr;
         }
     }
-    /* the triangle after "Storage Options" (moved above): its own picture, as a letter of the words (ui	abtri.py: the second of two
+    /* the triangle after "Storage Options" (moved above): its own picture, as a letter of the words (ui\tabtri.py: the second of two
      * cells of 16x16 texels, the game's 10x12 at 3, 2), drawn blended, its edge soft (the game draws its own unblended) */
     if (so_tri && g_bound_repl >= 0 && g_repl[g_bound_repl].extra) {
         vtx_t e[4]; memcpy(e, sotri, sizeof e);
@@ -652,16 +645,9 @@ game:
             e[i].x += (r ? 3 : -3) * kx; e[i].y += (b ? 2 : -2) * ky;
             e[i].u = r ? 1.0f : 0.5f; e[i].v = b ? 1.0f : 0;
         }
-        DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
-        g_own++;
-        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        g_own--;
+        blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
         HRESULT hr = draw_track(self, pt, count, e, stride);
-        g_own++;
-        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
-        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
-        g_own--;
+        blend_put(self, was);
         return hr;
     }
     /* The scroll bar (the scroll sheet): its ball and the thumb's ends HD; its track (texels 56-64, all its length) and
@@ -692,24 +678,15 @@ game:
             return draw_track(self, pt, count, data, stride);
         /* a square button (its face, 32 by 32): noted, for its label */
         if (fabsf(u0 - 32) < 0.01f && fabsf(u1 - 64) < 0.01f && fabsf(v0 - 32) < 0.01f && fabsf(v1 - 64) < 0.01f && fabsf(q[1].x - q[0].x - 32) < 0.1f && fabsf(q[2].y - q[0].y - 32) < 0.1f) {
-            float *sb = g_sqb[g_nsqb++ & 15]; sb[0] = q[0].x; sb[1] = q[0].y; sb[2] = (float)g_frame;
+            g_sqb[g_nsqb++ & 15] = (spot_t){ q[0].x, q[0].y, g_frame };
         }
         /* the coin beside "Current Gil" (as last drawn there): the Gil item's icon, in its place on the sheet's other picture, its
          * edge soft (the game draws its coin unblended) */
         if (g_repl[g_bound_repl].extra && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && fabsf(u0 - 32) < 0.01f && fabsf(u1 - 48) < 0.01f &&
             fabsf(v0 - 16) < 0.01f && fabsf(v1 - 32) < 0.01f && recent(g_gil_frame) && fabsf(q[0].y - g_gil_y) < 12 && q[0].x > g_gil_x + 40 && q[0].x < g_gil_x + 130) {
-            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-            g_own--;
+            blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
             HRESULT hr2 = draw_track(self, pt, count, data, stride);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
-            g_own--;
+            blend_put(self, was);
             return hr2;
         }
         int main = fabsf(v0 - 1) < 0.01f && fabsf(v1 - 7) < 0.01f, mp = fabsf(v0 - 10) < 0.01f && fabsf(v1 - 14) < 0.01f;
@@ -722,20 +699,11 @@ game:
             g_rcaps[g_nrcap & 15][0] = fminf(q[0].x, q[1].x); g_rcaps[g_nrcap & 15][1] = q[0].y; g_rcap_frame[g_nrcap & 15] = g_frame; g_nrcap++;
         }
         if (cap) {
-            DWORD ab = rs(self, D3DRS_ALPHABLENDENABLE), sb = rs(self, D3DRS_SRCBLEND), db = rs(self, D3DRS_DESTBLEND);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-            g_own--;
+            blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
             struct saved s2 = before_draw(self);
             HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
             after_draw(self, s2);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, ab);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, sb);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, db);
-            g_own--;
+            blend_put(self, was);
             return hr2;
         }
         /* the character list's selected bar: its coloured highlight drawn from the track's rows, a pixel up and left
@@ -857,27 +825,13 @@ game:
             g_own--;
         }
     }
-    /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
-     * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
-     * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
-     * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
     if (s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && ((const vtx_t *)data)[0].v < 0.01f) note_tab(data);
     /* a tab is drawn unblended, all of it that is not clear whole (alpha over 0): its picture's soft edge came out as dark
      * steps. Blended, its inside (opaque) the same and its edge smooth. */
-    int tab_blend = s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS;
-    DWORD tb[3] = { 0, 0, 0 };
-    if (tab_blend) {
-        IDirect3DDevice8_GetRenderState(self, D3DRS_ALPHABLENDENABLE, &tb[0]);
-        if (tb[0]) tab_blend = 0;
-        else {
-            IDirect3DDevice8_GetRenderState(self, D3DRS_SRCBLEND, &tb[1]); IDirect3DDevice8_GetRenderState(self, D3DRS_DESTBLEND, &tb[2]);
-            g_own++;
-            IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, TRUE);
-            IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-            g_own--;
-        }
-    }
+    int tab_blend = s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS && !rs(self, D3DRS_ALPHABLENDENABLE);
+    blend_t tb = { 0 };
+    if (tab_blend) tb = blend_set(self, D3DBLEND_INVSRCALPHA);
     vtx_t lg[4];
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && title_shape(data, lg)) data = lg;
     /* a square picture of 28 to 40 in the menus, not a letter (an icon: the Friend List's online status ...): noted, for a label under it */
@@ -888,6 +842,10 @@ game:
     vtx_t bm[4];
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && banner_move(data, bm)) data = bm;
+    /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
+     * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
+     * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
+     * that ends a pill on the left only), so the pill sits evenly on it; below and right it still shows. */
     vtx_t sh[4];
     if (clamp && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data; DWORD c = q[0].c;     /* (a pill's shadow: noted, the pill 2 pixels up and left of it) */
@@ -916,12 +874,7 @@ game:
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
     HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
-    if (tab_blend) {
-        g_own++;
-        IDirect3DDevice8_SetRenderState(self, D3DRS_ALPHABLENDENABLE, tb[0]);
-        IDirect3DDevice8_SetRenderState(self, D3DRS_SRCBLEND, tb[1]); IDirect3DDevice8_SetRenderState(self, D3DRS_DESTBLEND, tb[2]);
-        g_own--;
-    }
+    if (tab_blend) blend_put(self, tb);
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);

@@ -1,5 +1,8 @@
 # Redrawing small rendered icons
 
+The "?", the "i" and the "!" orbs are now rendered in Blender: see [BLENDER_ICONS.md](BLENDER_ICONS.md). What follows finds the shape
+and the colours, and is how the pictures drawn by code are made.
+
 The method used for the new adventurer's question mark (`ui/question_mark.py`). It suits the game's other small icons that were made
 from early-2000s 3D renders.
 

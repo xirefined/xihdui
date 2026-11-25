@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.53 (2026-11-25)
+
+- The nameplates' yellow star drawn anew: flat, even points and sides, its gold shaded as the game's.
+
+## 0.16.52 (2026-11-25)
+
+- The "!" orbs' glass rendered anew: the light lies along the edge and melts inward, with no ring round it, and the "!" sits behind the glass's sheen.
+- docs/BLENDER_ICONS.md: how the icons made in Blender are made, changed and added to; ui/render_icons.ps1 renders them all.
+
+## 0.16.51 (2026-11-25)
+
+- Building the HD files no longer stops for want of a file the release left out; icons beside an enlarged name stay level with it at every icon size.
+- A person's picture can replace the window stripes, trim, corners and sides, the PlayOnline letters, the security token and the triangles, as it could the rest.
+- `/xh update` says why a check failed (no connection, timed out), not "none published".
+- On windows under 800x600, the UI scale goes no higher than the game can follow.
+- `/xh report` lists xikeys.
+
 ## 0.16.50 (2026-11-25)
 
 - The new adventurer's question mark modelled and rendered in Blender, its light the other redrawn icons'.
