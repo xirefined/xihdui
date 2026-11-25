@@ -9,12 +9,13 @@
 #   .\build_all.ps1 -Fonts ask      choose the fonts again (tools\fontroles.py; kept in out\fonts.json)
 #   .\build_all.ps1 -Cases a,b      while testing one thing: the replay gate runs only these cases (tools\regress_cases.json),
 #                                   and approved images are not taken; a full build (no -Cases) before committing
+#   .\build_all.ps1 -Free           also build with only the free fonts and gate that (a release does: tools\release.py)
 #   .\build_all.ps1 -Reload         after -Install, reload xihdui in the open game (tools\remote.ps1)
 # (XIHDUI_TIMES=1: how long each step of tools\build.py takes)
 # Inputs: the game's DAT files (read only), the textures the DLL saved from the game's memory (addons\xihdui\ref), the
 # fonts chosen. Outputs: out\ (fits, previews, ref\, ui\, the .bin files): local only, never committed (they are made
 # from the game's files and from fonts).
-param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload)
+param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload, [switch]$Free)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 # where the game is: C:\Games\FFXI unless local.ps1 (beside this repo's README, never committed) sets $game
@@ -36,8 +37,8 @@ try {
     if ($SkipFits) { $opts += '--skip-fits' }
     $opts += @('--flags', "$addon\flags")      # (the nations' flag pictures, as a player's build.cmd finds them)
     py ..\tools\build.py @opts
-    # the same with only the free fonts xihdui carries, as a new player has it: for the gate (out\free; nothing installed)
-    py ..\tools\build.py --work (Join-Path $here 'out\free') --game $game --fonts free --harvested "$addon\ref" --flags "$addon\flags"
+    # the same with only the free fonts xihdui carries, as a new player has it: for the gate (-Free; out\free; nothing installed)
+    if ($Free) { py ..\tools\build.py --work (Join-Path $here 'out\free') --game $game --fonts free --harvested "$addon\ref" --flags "$addon\flags" }
     # 4. the DLL and its tests (version from xihdui.lua unless given), then the addon's Lua tests (LuaJIT in WSL)
     if (-not $Version) { $Version = ([regex]::Match((Get-Content $lua -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value }
     wsl -e bash "$(wsl -e wslpath -a $dll)/build.sh" $Version
@@ -68,6 +69,7 @@ try {
         # (ximap's newest installed DLL, for the cases replayed with ximap over xihdui: the suite as loaded)
         $xm = Get-ChildItem "$game\ashita\addons\ximap\ximap-*.dll" -ErrorAction SilentlyContinue | Sort-Object { [version]($_.BaseName -replace '^ximap-', '') } | Select-Object -Last 1
         $xa = if ($xm) { @('--ximap', $xm.FullName) } else { @() }
+        $xa += @('--cells', $(if ($Free) { 'free,1440,1080' } else { '1440,1080' }))
         if ($Cases) { $xa += @('--only', $Cases); "the replay gate: only $Cases (a full build before committing)" }
         python -I ..\tools\regress.py --dll (Join-Path $dll "xihdui-$Version.dll") --cfg "$addon\xihdui.cfg" @xa
         if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }

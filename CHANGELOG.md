@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.14 (2026-11-24)
+
+- For contributors: a build reuses every step whose inputs haven't changed, whichever copy did it (tools\stepcache.py); the free
+  fonts are built and gated for a release only (`build_all.ps1 -Free`).
+
 ## 0.16.13 (2026-11-24)
 
 - For contributors: `tools\suite.py` keeps the files the five addons share the same.
