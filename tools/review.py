@@ -33,8 +33,8 @@ def write(p, b):
 
 def main_out():
     """the main folder's built files (a working copy's "before" for an art check), or None"""
-    r = subprocess.run(['git', '-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True)
-    m = os.path.dirname(r.stdout.strip()) if r.returncode == 0 else ''
+    r = subprocess.run(['git', '-C', root, 'rev-parse', '--git-common-dir'], capture_output=True, text=True)
+    m = os.path.dirname(os.path.abspath(os.path.join(root, r.stdout.strip()))) if r.returncode == 0 else ''
     return os.path.join(m, 'fonts', 'out') if m and os.path.normcase(os.path.abspath(m)) != os.path.normcase(root) else None
 
 def items():
@@ -60,7 +60,7 @@ def items():
         if c['was'] is not None and load(scores, {}).get(c['check']) == c['now']: continue       # (recorded since)
         pics = art_pics(c['check'], mo) or []
         up = c['was'] is not None and c['now'] > c['was']
-        same = mo and (lambda a, b: a and a == b)(rd(os.path.join(mo, 'ui', c['check'].split('@')[0] + '.png')), rd(os.path.join(out, 'ui', c['check'].split('@')[0] + '.png')))
+        same = mo and any(x['check'] == c['check'] and x['score'] == c['now'] for v in load(os.path.join(mo, 'assetcheck', 'scores.json'), {}).values() for x in v)
         c['on_purpose'] = ('This picture did not change: main already has it, and only the recorded score is from before. ' if same else '') + ('Better than the recorded score: approve to record it. ' if up else 'Worse than the recorded score. ' if c['was'] is not None else 'No score recorded yet. ') + c['on_purpose']
         got.append(dict(id='art ' + c['check'], group='art: ' + c['piece'], title=c['check'], why=c['on_purpose'], pics=pics, kind='art', check=c['check'], now=c['now'],
                         detail=(f"score {c['was']:.1f} -> {c['now']:.1f}" if c['was'] is not None else f"score {c['now']:.1f}, none recorded") + '; ' + c['detail']))
