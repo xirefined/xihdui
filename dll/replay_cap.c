@@ -123,6 +123,17 @@ static IDirect3DTexture8 *stand_in(IDirect3DDevice8 *dev, const char *id, UINT w
 }
 
 /* the back buffer as a BMP */
+/* (a device lost meanwhile, as when a game starts full screen, draws nothing and says nothing: the picture would be black) */
+static int lost(IDirect3DDevice8 *dev) {
+    HRESULT hr = IDirect3DDevice8_TestCooperativeLevel(dev);
+    if (FAILED(hr)) printf("the device was lost %#lx\n", hr);
+    return FAILED(hr);
+}
+static int present(IDirect3DDevice8 *dev) {
+    HRESULT hr = IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+    if (FAILED(hr)) printf("Present failed %#lx\n", hr);
+    return FAILED(hr);
+}
 static int save_bmp(IDirect3DSurface8 *bb, const char *path) {
     D3DLOCKED_RECT lr;
     if (FAILED(IDirect3DSurface8_LockRect(bb, &lr, NULL, D3DLOCK_READONLY))) { printf("lock failed\n"); return 2; }
@@ -525,13 +536,13 @@ static int replay(int argc, char **argv) {
                 if (g_xr) g_xr[3]++;                     /* (the shared block's frame: xirange still writing) */
                 TM(IDirect3DDevice8_EndScene(dev));
                 if (bench && pass >= 3) ms[pass - 3] = (double)g_ticks * 1000.0 / qf.QuadPart;
-                if (pass < 2 || bench) IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+                if (pass < 2 || bench) { if (present(dev)) return 2; }
                 else if (frames > 1 && frame < frames - 1) {   /* each frame of several saved, then on to the next */
                     char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
                     char *dot = strrchr(out, '.'); if (dot) *dot = 0;
                     snprintf(out + strlen(out), sizeof out - strlen(out), "_%03d.bmp", frame++);
-                    if (!last && save_bmp(bb, out)) return 2;
-                    IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+                    if (!last && (lost(dev) || save_bmp(bb, out))) return 2;
+                    if (present(dev)) return 2;
                     IDirect3DDevice8_BeginScene(dev);
                     if (!e) break;
                     *e = '\n'; p = e + 1;
@@ -615,7 +626,7 @@ static int replay(int argc, char **argv) {
         char *dot = strrchr(out, '.'); if (dot) *dot = 0;
         snprintf(out + strlen(out), sizeof out - strlen(out), "_%03d.bmp", frame);
         printf("%d frames saved\n", frame + 1);
-        return save_bmp(bb, out);
+        return lost(dev) ? 2 : save_bmp(bb, out);
     }
-    return save_bmp(bb, argv[5]);
+    return lost(dev) ? 2 : save_bmp(bb, argv[5]);
 }
