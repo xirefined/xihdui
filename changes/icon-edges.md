@@ -1,1 +1,0 @@
-- Spell and trust icons had light specks along their edges (spots of the scene showing through): gone.
