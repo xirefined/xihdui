@@ -394,6 +394,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (g_canvas_pass && n == 14 && j - i == n && run_says(n, "StorageOptions")) {
                 c0 = ((gr - gl) - (rel[j - 1] + a + b)) * 0.5f;
                 g_so_frame = g_frame; g_so_x = gr; g_so_bl = g_run[i].bl; g_so_dx = -c0;
+                base -= 1;                               /* (level with its box, as its bar: list_bars) */
             }
             for (int m = i; m < j; m++) px[m] = gl + a + rel[m] + c0;
             last_our_r = px[j - 1] + b;                   /* its ink's right edge, as laid out */

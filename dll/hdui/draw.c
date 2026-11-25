@@ -2,7 +2,7 @@
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
-        data = dl_marks(sel_box(target_grow(self, data)));
+        data = dl_marks(list_bars(sel_box(target_grow(self, data))));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
@@ -246,7 +246,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
         if (fabsf(fminf(q[0].u, q[1].u) * 256 - 243) < 0.1f && fabsf(fmaxf(q[0].u, q[1].u) * 256 - 253) < 0.1f && fabsf(q[0].v * 256 - 95) < 0.1f &&
             fabsf(q[2].v * 256 - 107) < 0.1f && q[0].x > g_so_x - 4 && q[0].x < g_so_x + 12 && g_so_bl > q[0].y && g_so_bl < q[2].y + 4) {
             memcpy(sotri, q, sizeof sotri);
-            for (int v = 0; v < 4; v++) sotri[v].x += g_so_dx;
+            for (int v = 0; v < 4; v++) { sotri[v].x += g_so_dx; sotri[v].y -= 1; }
             data = sotri; so_tri = 1;
         }
     }
