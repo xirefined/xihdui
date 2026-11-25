@@ -358,7 +358,9 @@ def run(a):
         # information's without its font, leaves its number empty)
         args = ['--set', w('glyphs.json'), w('glyph_fit.json'), names, '19', 'names', '--set', w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'), dmg, '35', 'none',
                 '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'game', '--small', w('small_font.json'), dat, f'{small}@weight=0.1667', 'natural']
-        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94']
+        # (Bookman's letters a little narrower than the game's widest: "Ear" on the equipment slots, as narrow as the game's, overlapped)
+        narrow = '@xs=0.91' if rock and fontroles.name_of(rock) == 'bookmanoldstylebold' else ''
+        if titles: args += ['--titles', w('title_font.json'), dat, f'{rock}@upright=3@leanall=1@fit=0@radius=1.2@outline=0.08@fill=0.94{narrow}']
         if labels: args += ['--titles', w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
         if info: args += ['--titles', w('charinfo_font.json'), dat, f'{infofont}@fit=0@fill=0.9@radius=0.6@outline=0.0']
         elif cells: args += ['--cells', w('charinfo_font.json'), ref('charinfo')]
