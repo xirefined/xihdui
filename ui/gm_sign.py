@@ -111,7 +111,7 @@ if __name__ == '__main__':
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (o,))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the blue sphere (PlayOnline's, made by the build: ui\\pol_icons.py --sphere), when there is one
-    pa = os.environ.get('XIHDUI_POLART')
+    pa = sys.argv[4] if len(sys.argv) > 4 else None     # (the folder of pictures the build made from PlayOnline)
     if pa and os.path.exists(os.path.join(pa, 'sphere.png')):
         for y, x, n in ((32, 224, 32), (0, 0, 16)):
             a, _ = icon(pa, n * K, p[y:y + n, x:x + n], ('sphere.png',))

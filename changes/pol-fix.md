@@ -1,0 +1,1 @@
+- The nameplates' blue sphere from PlayOnline now really used (0.16.59 built it but kept the game's).
