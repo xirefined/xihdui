@@ -289,7 +289,7 @@ def landing(a, b, base):
         if git('merge', '--ff-only', '-q', b, cwd=base, ok=True).returncode:
             git('reset', '-q', '--hard', ready); die(f'main would not move on: a file in its folder is in the way ({base})')
         images_out(base)
-    print(f'landed on main: {git("log", "-1", "--format=%h %s", "main")}\n  install it from the main folder: {os.path.join(base, "fonts", "build_all.ps1")} -SkipFits -Install')
+    print(f'landed on main: {git("log", "-1", "--format=%h %s", "main")}\n  install it from the main folder: {os.path.join(base, "fonts", "build_all.ps1")} -Install')
     return True
 
 def main():

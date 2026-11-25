@@ -1,7 +1,7 @@
 """HUD pieces in HD, drawn again from what each is (not enlarged): each sheet is first enlarged smoothly (whatever
 on it is not redrawn keeps its look), then the pieces hdui knows are drawn over it from shapes fitted to the game's
 pixels, in the game's colours:
-  icons    the white triangles in menu buttons that open a submenu (and, tinted red, beside "Locked"): a clean
+  icons    the white triangles in menu buttons that open a submenu (those beside "Locked": ui\\locktri.py): a clean
            triangle with the game's back stripe and dark edge
   parts    the red flags on either side of the target window: a flat one and a shaded cone
   bracket  the chat log's auto-translate brackets (a green and a red ball, half of each drawn): the bars' cap ball

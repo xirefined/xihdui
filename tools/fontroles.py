@@ -24,7 +24,7 @@ ROLES = [
          'TeX Gyre Heros Cn Italic', ['texgyreheroscnitalic'], GYRE, required=True),
     Role('damage', 'damage numbers', 'Helvetica Condensed Bold Oblique', ['helveticacondensedboldoblique'],
          'TeX Gyre Heros Cn Bold Italic', ['texgyreheroscnbolditalic'], GYRE, required=True),
-    Role('menu', 'menu labels and buttons (the small font)', 'Nimbus Sans L Bold Italic',
+    Role('menu', 'menu labels and buttons (the small font), the number on a chat tab', 'Nimbus Sans L Bold Italic',
          ['nimbussanlbolditalic', 'nimbussanslbolditalic', 'nimbussansbolditalic'], 'TeX Gyre Heros Bold Italic', ['texgyreherosbolditalic'], GYRE,
          required=True),
     Role('labels', 'title screen button letters, rank letters', 'Nimbus Sans L Bold', ['nimbussanlbold', 'nimbussanslbold', 'nimbussansbold'],

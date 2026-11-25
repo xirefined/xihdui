@@ -118,7 +118,7 @@ Words used in the "made" column:
 | Names over characters, party names | font | Helvetica Condensed Oblique, each letter's width, height and place fitted to the game's cell (`fonts\fit_glyphs.py`; one stroke weight for the whole font) |
 | Damage numbers | font | Helvetica Condensed Bold Oblique |
 | Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
-| Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, widths fitted to the game's (`fonts\fit_small.py --width-only`) |
+| Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
@@ -135,9 +135,9 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
-| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
+| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
-| The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic, narrower and further over, as the game's |
+| The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
@@ -164,7 +164,7 @@ Words used in the "made" column:
 | The chat window's tabs (`ui\tabs.py`) | drawn | the game's light across the face, fitted smooth; the rim drawn freely (one even bevel, its edge a soft grey: the game's is nearly black at the corners and down the right), its corners round as the game squeezes them; its soft edge blended by the DLL (the game draws a tab unblended) |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
 | Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/xh cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
-| Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
+| Submenu triangles | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |
 | Red flags beside the target window and the menus | drawn | crisp outlines, each face (the shaded one's upper face, crease and lower face) a smooth colour surface fitted to the game's texels, meeting softly, a thin edge in the game's edge colour |
 | The chat log's auto-translate brackets (a green and a red ball, half of each drawn) | drawn | the bars' end-cap ball (`ui\hud.py` ball), its colour ramp from each ball's own texels, as see-through as the game's, a third of a texel clear of its cell's edge |
 | The days' balls beside the clock (eight, one for each day) | sphere | the marbled glass ball, tinted as the brackets' are, each its own day's colour |

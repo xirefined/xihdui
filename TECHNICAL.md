@@ -89,7 +89,7 @@ itself, xihdui leaves it alone and windows open at the game's speed until a new 
 every test, and copies the result into the game's `ashita\addons\xihdui`. It needs Python 3 with numpy and Pillow,
 and WSL with `i686-w64-mingw32-gcc` and `luajit`. The game is taken to be in `C:\Games\FFXI`; if yours is elsewhere,
 put `$game = '<your game folder>'` in a `local.ps1` beside the README (never committed). `-Fonts ask` chooses the
-fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits. Everything built stays in `fonts\out` and is
+fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits (not after a font changed). Everything built stays in `fonts\out` and is
 never committed.
 
 ## Landing a change
