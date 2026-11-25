@@ -67,6 +67,7 @@ ffi.cdef[[
     void hdui_helpscroll(int revamped);
     void hdui_prompt(int place, int style, int keycap);
     void hdui_viewhint(int on, int pad);
+    int hdui_creator(void);
     typedef void* HKEY;
     long __stdcall RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
     void hdui_netwindow(int on);
@@ -141,6 +142,17 @@ end);
 -- (the game reads the keyboard through DirectInput: its keys may never come as window messages)
 ashita.events.register('key_data', 'prompt_keydata_cb', function (e)
     if (e.down) then input_used(false); end
+end);
+-- The character creator's shortcuts are the numeric keypad's (5 changes the view, + makes up a name): on a keyboard without
+-- one, the top row's 5 and + (=) count as them there, and nowhere else. (The state the game reads: one byte a key, by
+-- DirectInput's numbers, its top bit set while the key is down.)
+local CREATOR_KEYS = { [1] = { 0x06, 0x4C }, [2] = { 0x0D, 0x4E } };   -- (by hdui_creator(): the key pressed, the keypad's)
+ashita.events.register('key_state', 'creator_keys_cb', function (e)
+    if (lib == nil or e.data_raw == nil) then return; end
+    local k = CREATOR_KEYS[lib.hdui_creator()];
+    if (k == nil) then return; end
+    local st = ffi.cast('uint8_t*', e.data_raw);
+    if (st[k[1]] >= 0x80) then st[k[2]] = 0x80; end
 end);
 ashita.events.register('xinput_button', 'prompt_xinput_cb', function (e)
     if (e.button ~= nil and e.button >= 0 and e.button < 16 and (e.state or 0) ~= 0) then input_used(true); end

@@ -1120,6 +1120,8 @@ static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap
 #define VIEW_KEY_CP 0xF7C8
 #define VIEW_KEY_K 1.5f                   /* (the key's size: a hint's times this, as tall as the script's capitals) */
 static int16_t g_view_gl[2][4];
+static unsigned g_creator_frame = ~0u, g_name_frame = ~0u;   /* the character creator seen (its "Face 7 ..."), and its name screen ("Press the + Key") */
+static int recent(unsigned f) { return f != ~0u && g_frame - f <= 2; }
 static int g_view_on = 1, g_view_pad; static unsigned g_view_frame = ~0u; static int g_view_key_run;
 static int16_t g_info_cp[128];                    /* set 6's letters by character (the hint's words), -1 none */
 static int g_s3plus = -1;                         /* the menu font's "+" (set 3: a cell to stand the key in) */
@@ -2370,6 +2372,8 @@ static int net_dist_run(vtx_t tm) {
 static void flush_impl(IDirect3DDevice8 *d);
 static void view_hint(IDirect3DDevice8 *d, vtx_t tm);
 static void info_letter(IDirect3DDevice8 *d, const vtx_t *q);
+/* (not on the name screen for the keyboard: the game does not change the view while a name is typed) */
+static int view_wanted(void) { return g_hdart && g_view_on && (g_view_pad || !recent(g_name_frame)); }
 static void flush(IDirect3DDevice8 *d) {
     double t = now_ms();
     /* (a macro name taken over from the big font: drawn as the game draws its own macros' names, added by their alpha
@@ -2473,8 +2477,10 @@ static void flush_impl(IDirect3DDevice8 *d) {
      * for the next frame; with the window grown, the distance row drawn after the title, under where the name is */
     int tt = 0; vtx_t tt_v = g_run[0].v[0];
     /* the character creator's "Face 7 Hair B Size M" (set 6): the Change View hint drawn after it, once a frame */
-    int vh = g_canvas_pass && g_hdart && g_view_on && n >= 4 && g_run[0].g >= 0 && g_gl[g_run[0].g].set == SET_INFO;
+    int vh = g_canvas_pass && n >= 4 && g_run[0].g >= 0 && g_gl[g_run[0].g].set == SET_INFO;
     for (int i = 0; vh && i < 4; i++) vh = g_run[i].g >= 0 && g_gl[g_run[i].g].cp == (unsigned char)"Face"[i];
+    if (vh) g_creator_frame = g_frame;
+    vh = vh && view_wanted();
     if (g_canvas_pass && target_title(n)) {
         float cx = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f, ty = g_run[0].bl + (g_tw_live ? TROW_H : 0);
         if (g_twc_frame == g_frame && cx > g_twc[0] && cx < g_twc[2] && ty > g_twc[1] - 4 && ty < g_twc[1] + 12) {
@@ -2683,6 +2689,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int small_run = g_canvas_pass && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_SMALL &&
                         (g_gl[g_run[0].g].set == SET_SMALL || g_gl[g_run[0].g].set == SET_SMALL + 1);
         int kp_recent = g_kp_frame != ~0u && g_kp_frame + 1 >= g_frame;
+        if (small_run && n == 4 && run_says(n, "+Key")) g_name_frame = g_frame;
         if (small_run && g_hdart && n == 4 && run_says(n, "+Key")) {
             int si = g_gl[g_run[0].g].set - SET_SMALL;
             int pg = g_prompt >= 0 ? g_prompt_gl[si][PROMPT_BUTTON[g_prompt_style][g_prompt]] : g_prompt_key ? g_prompt_gl[si][8] : -1;
@@ -2889,14 +2896,15 @@ done:
  * enlarged): the Change View hint drawn at its first four, once a frame */
 static void info_letter(IDirect3DDevice8 *d, const vtx_t *q) {
     static int at; static float lx, ly;
-    int gi = g_view_on && g_hdart ? find_title(q, SET_INFO) : -1;
+    int gi = find_title(q, SET_INFO);
     if (gi < 0) { at = 0; return; }
     if (at && (fabsf(q[2].y - ly) > 12 || q[0].x < lx - 8 || q[0].x > lx + 8)) at = 0;
     at = g_gl[gi].cp == (unsigned char)"Face"[at] ? at + 1 : g_gl[gi].cp == 'F';
     lx = q[1].x; ly = q[2].y;
     if (at < 4) return;
     at = 0;
-    if (g_view_frame == g_frame) return;
+    g_creator_frame = g_frame;
+    if (g_view_frame == g_frame || !view_wanted()) return;
     g_view_frame = g_frame;
     vtx_t tm = q[0];
     sync(d);
@@ -5126,6 +5134,8 @@ EXPORT void hdui_prompt(int place, int style, int keycap) {
     g_prompt_key = keycap ? 1 : 0;
 }
 /* the character creator's Change View hint: on; the controller's button (1) or the keyboard's key (0) */
+/* the character creator on screen: 0 no, 1 yes, 2 its name screen (for the keys its hints name: xihdui.lua) */
+EXPORT int hdui_creator(void) { return !recent(g_creator_frame) ? 0 : recent(g_name_frame) ? 2 : 1; }
 EXPORT void hdui_viewhint(int on, int pad) { g_view_on = on ? 1 : 0; g_view_pad = pad ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {
