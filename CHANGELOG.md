@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.42 (2026-11-25)
+
+- The HD expansion banners also show when the game's textures are loaded uncompressed (xiperf's switch).
+
 ## 0.16.41 (2026-11-25)
 
 - The blue "i" icon beside names drawn again, in the new adventurer's question mark's style.
