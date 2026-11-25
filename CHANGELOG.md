@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.53 (2026-11-25)
+
+- The nameplates' yellow star drawn anew: flat, even points and sides, its gold shaded as the game's.
+
 ## 0.16.52 (2026-11-25)
 
 - The "!" orbs' glass rendered anew: the light lies along the edge and melts inward, with no ring round it, and the "!" sits behind the glass's sheen.

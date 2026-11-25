@@ -1,1 +1,0 @@
-- The nameplates' yellow star drawn anew: flat, even points and sides, its gold shaded as the game's.
