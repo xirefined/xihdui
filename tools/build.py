@@ -526,6 +526,8 @@ def run(a):
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool'))
         i = pairs.index(t7); pairs[i:i + 2] = ['keep:' + t7, U('wordtool')]
         i = pairs.index('keep:' + ref('icons256')); del pairs[i:i + 2]   # (the same texture: one picture, that one)
+        # the triangle after "Storage Options": its other picture (ui\tabtri.py)
+        mk([U('tabtri')], uip('tabtri'), U('tabtri')); pairs += ['extra:' + ref('wordtool'), U('tabtri')]
     # the Target window's side wedges: the parts sheet's other picture, drawn where the game draws its flag that tall
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); pairs += ['extra:' + ref('parts'), U('wedge')]
     # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui

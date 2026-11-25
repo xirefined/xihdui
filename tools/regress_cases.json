@@ -74,6 +74,7 @@
    "regions": {"map_chat": [0, 370, 480, 560], "chat": [20, 470, 900, 568]}},
   {"name": "suite_plain", "capture": "port_bastok", "ximap": "",
    "why": "the suite: ximap over xihdui, as loaded in game", "regions": {"whole": null, "chat": [20, 500, 1120, 568]}},
-  {"name": "trust_icons", "capture": "trust_icons", "why": "0.16.20: spell and trust icons' edges had light specks (the canvas's alpha squared to 0 there)", "regions": {"list": [15.8, 181.5, 123.6, 299.8]}}
+  {"name": "trust_icons", "capture": "trust_icons", "why": "0.16.20: spell and trust icons' edges had light specks (the canvas's alpha squared to 0 there)", "regions": {"list": [15.8, 181.5, 123.6, 299.8]}},
+  {"name": "storage_options", "capture": "storage_options", "why": "0.16.21: Storage Options and its triangle apart in close label spacing; an item's count out of its box", "regions": {"list": [188.6, 28.4, 302.5, 65.0]}}
  ]
 }
