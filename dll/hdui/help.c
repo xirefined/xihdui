@@ -247,6 +247,11 @@ static glyph_t g_gl[1024]; static int g_ngl;
 /* each glyph's ink in its letter layer, in the bottom band of its letters (its baseline up a quarter of the way to its
  * top, where a period sits: italic letters lean, so their ink higher up says little about the gap to one): the first
  * column and one past the last (atlas pixels from its left; l >= r: none), measured as the atlas is loaded */
+/* the number font's digits (set 0) and its fraction slash: their ink's left and right in each of EDGES rows from its top to its
+ * bottom (atlas px from its slot's left; left > right: none), as the atlas is loaded */
+#define EDGES 48
+static struct { int16_t l[EDGES], r[EDGES]; } g_edge[11];      /* (0-9, the slash) */
+static int edge_of(int gi);
 static int16_t g_inkl[sizeof g_gl / sizeof g_gl[0]], g_inkr[sizeof g_gl / sizeof g_gl[0]];
 /* by character (ASCII), for text hdui writes itself (the distance, a window's new title): set 0's cells and its
  * punctuation, and the window titles' letters; -1 none (filled as the glyphs are loaded) */

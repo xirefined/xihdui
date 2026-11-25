@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.29 (2026-11-25)
+
+- The slash in a count drawn as a fraction (the bag's 6/30) stands evenly between its two numbers, whatever they are.
+- The triangle after "Storage Options": its outline as wide as the words' (its left edge was wider).
+
 ## 0.16.28 (2026-11-25)
 
 - The Help window's line could stay too far left, its first letters cut off ("elect an item."), after a long line had scrolled.

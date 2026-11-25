@@ -1,6 +1,6 @@
 """The triangle after "Storage Options" (the equipment screen), beside the one for "Locked" in one picture (two cells of 16x16
 texels, the game's 10x12 triangle at 3, 2 in each: ui\locktri.py's first). As a letter of the words it follows: their flat fill
-(0.98: on screen the same grey), their black outline (one texel, radius 1) and, drawn blended by xihdui (dll\hdui\draw.c), their
+(0.98: on screen the same grey), their black outline (as wide on screen) and, drawn blended by xihdui (dll\hdui\draw.c), their
 opacity. At the project author's request (2026-11-24); the game's is a darker grey, drawn opaque with hard edges.
 usage: tabtri.py <locktri.png> <out.png>"""
 import sys
@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image
 
 S, N, SS = 16, 16, 4                                # HD pixels a texel; texels; samples a pixel each way
-TRI = ((4.0, 2.9), (4.0, 13.1), (12.9, 8.0))        # the face's corners: top, bottom, tip (its outline's left at the game's, 3)
-OUTLINE, FILL = 1.0, 0.98
+TRI = ((3.88, 2.9), (3.88, 13.1), (12.9, 8.0))       # the face's corners: top, bottom, tip (its outline's left at the game's, 3)
+OUTLINE, FILL = 0.9, 0.98                          # (a texel as the words', less a little: straight edges read heavier than letters')
 INK = 0.75                                          # the words' opacity: their outline, and their fill over that (so most of what is behind it is hidden)
 TWICE = 1.5                                         # (the game draws this picture at twice its alpha times that opacity)
 
