@@ -1,7 +1,7 @@
-# UI textures that still draw text or chrome as low-res pixels (dive, 2026-10-24)
+# The game's UI textures
 
-Research notes, from xihdui's early days (then "hdui"): some paths and numbers have moved since. Made read-only from the
-game's texture headers, `fonts/ffxitex.py`, 4K screenshots and a capture. Offsets point at the texture header's flag
+Where the interface's textures are in the game's DAT files, read from their headers (`fonts/ffxitex.py`) and from captures. Some
+entries were open questions when written; docs/features.md says what xihdui draws. Offsets point at the texture header's flag
 byte (0xA1).
 
 **Current Western set** = `ROM/119/51.DAT`. The same textures sit at the **same offsets** in `ROM/176/75` and
@@ -19,7 +19,7 @@ copies are in `ROM/118/111` and `ROM/0/1`, at different offsets.
 | 3 | "Locked" (target window) | most likely `menu2fon` row (c) glyphs, tinted red | 119/51 @0x225630 | — | **probable, not confirmed**: no capture with a lock-on yet. There is no "Locked" word texture anywhere |
 | 3b | the red ▶ ◀ arrows around "Locked" | probably `menu colorbal` (red pennants, bottom right) | 119/51 @0x203670 | 64x64 DXT1 | probable |
 | 4 | "Downloading data..." | no word texture in any DAT. Probably `menu2fon` row (c) glyphs; the pulsing dots •●● are `menu2fon` top row (x 72–112, y 2–15) | 119/51 @0x225630 | — | **text not found as a texture**. Dots found |
-| 5a | Menu pill buttons (one grey texture; blue/orange come from vertex tint) | `menu buttonto` | 119/51 @0x2025b0 | 64x64 DXT1 | found (see menu_elements.md) |
+| 5a | Menu pill buttons (one grey texture; blue/orange come from vertex tint) | `menu buttonto` | 119/51 @0x2025b0 | 64x64 DXT1 | found |
 | 5b | Large first-party pill (reference art) | `menu b1n` | 119/51 @0x2475b0 (also 119/50 @0x129670) | 128x128 DXT1 | found |
 | 5c | Window type 1 (blue stripes) | `newtex` / `hfr1` / `corner` / `vfr1` | 0/14: @0x30 / 0x2090 / 0x22f0 / 0x2550 | 128² / 32² / 32² / 32², all DXT1 | found |
 | 5d | Window type 2 (brushed metal) | newtex / hfr1 / corner / vfr1 | 0/15: 0x30 / 0x2090 / 0x22f0 / 0x2550 | same | found |
@@ -40,12 +40,12 @@ copies are in `ROM/118/111` and `ROM/0/1`, at different offsets.
 | 7f | Service logos ("XI", "TM", "EQII", "FMO") | `menu cicon` | 119/51 @0x20d850 | 64x64 DXT1 | found (logo art) |
 | 7g | Round blue message icons (some with "No", "OK"-style marks) | `menu mesicon` | 119/51 @0x2130d0 | 64x64 DXT1 | found (icons) |
 | 7h | ○ × □ △ pad symbols | `menu marubatu` | 119/51 @0x211e30 | 32x32 DXT3 | found |
-| 7i | "GEO" "RUN" (+ JP config words) | `menu mn10font` | 119/51 @0x269670 | 128x128 DXT3 | found (survey #7) |
+| 7i | "GEO" "RUN" (+ JP config words) | `menu mn10font` | 119/51 @0x269670 | 128x128 DXT3 | found |
 | 7j | "Mnt" (mount) | `menu mnt` | 0/13 @0x2bd0 | 16x16 DXT3 | found, tiny baked word |
 | 7k | "Congratulations!" (rainbow) | `hanabi_2text01` | 136/79 @0x7460 (also 372/35 @0x8460) | 256x64 DXT3 | found (event effect) |
 | 7l | Help/compose/message icons | `menu msgicon` | 119/51 @0x203ed0 | 64x64 DXT1 | found (icons, no words) |
 
-The survey already lists these, so they are not repeated here: `lvup`/`lvdw` banners, `titlwin`, `chmkfnt`,
+Other textures with words: `lvup`/`lvdw` banners, `titlwin`, `chmkfnt`,
 `ex*us` logos, `dg_font`, `keytop(hd)`, and the JP label sheets (`menufont`, `menu4fon`, `mn3`–`mn12font`).
 
 ## Evidence for the headers (item 1)
@@ -60,12 +60,11 @@ Status  S(190,161) t(190,173) a(22,175) t u(197,175) s(181,175)        (x2)
 Party   P(158,161) a r t y
 ```
 
-Cutting those rects out of `menu2fon` spells the words exactly (`headers_composed_from_capture_6x.png`). They also
-match the screen pixel for pixel (`screen_Status_vs_menu2fon.png`). So the headers are **not** a sheet of
+Cutting those rects out of `menu2fon` spells the words exactly. They also
+match the screen pixel for pixel. So the headers are **not** a sheet of
 pre-drawn words. They are run-time strings drawn glyph by glyph from `menu2fon` row (c).
 
-This is the sheet hdui's notes called "29a62448-like 256x256". That was a pointer from another session, not a
-hash. The upper half of `menu2fon` is empty in the Western set; the JP set fills it with words.
+The upper half of `menu2fon` is empty in the Western set; the JP set fills it with words.
 
 The glyphs sit at fixed cells: caps A–X on y≈160–172, then "Y Z a–z" on y≈173–185, about 10.6 / 9.5 texels
 apart. The capture gives exact rects for 14 letters. The rest can be read off the sheet, or taken from a capture of
@@ -77,7 +76,7 @@ more windows.
   low contrast and a big x-height. It is only slightly oblique: the sheet reads as italic at 4x, but on screen it
   looks upright. White fill with a 1-texel grey/dark outline. Caps ~9–10 texels, x-height ~7.
   Best guesses: **Rockwell Extra Bold / Rockwell Bold**, **Clarendon Bold**, or **ITC Lubalin Graph Demi**; at this
-  size Courier Bold made much heavier is also close. This agrees with the survey's #6 call. "Locked" uses the same
+  size Courier Bold made much heavier is also close. "Locked" uses the same
   heavy slab in red, consistent with the same glyphs under a red vertex tint.
 * **Compass N E W S (`news`).** A calligraphic, chancery-style italic serif: swash N, tall narrow letters, thick
   diagonals, little drop shadow. Grey/white, tinted red in game. Guess: **ITC Zapf Chancery Medium** or
@@ -100,18 +99,8 @@ more windows.
 * **"Locked"**: no word texture. The `menu2fon` glyphs plus `colorbal` arrows are inferred from the screenshot's
   style only. Capture once with a monster locked on to confirm.
 * **HP/MP/TP labels in battle**: no dedicated texture exists. The 4K battle screenshots show no labels beside the
-  Commands-window gauges. The labels in the Status window are the small `font font` font (already handled). If the
-  user means some other spot, a capture of that screen will show which sheet draws it.
-* **Theme mapping**: the order 0/14 → type 1 … 0/21 → type 8 comes from menu_elements.md (VTABLE order) and the
+  Commands-window gauges. The labels in the Status window are the small `font font` font (already handled).
+* **Theme mapping**: the order 0/14 → type 1 … 0/21 → type 8 comes from the game's table order and the
   look of the screenshots. It has not been checked against the config setting by switching themes.
-* Campaign-map labels (from the roadmap) were not part of this dive. The map art is `menumap conquest` 512x512.
+* Campaign-map labels are not covered. The map art is `menumap conquest` 512x512.
 
-## Files in ui_dive/
-
-Raw previews are named `ROM_<rom>_<dat>_<offset>_<name>.png`. Also:
-
-* `menu2fon_rowc_headers_4x.png`: the header glyph rows;
-* `menu2fon_top_loading_dots_4x.png`: the loading dots;
-* `headers_composed_from_capture_6x.png`: words rebuilt from the capture's UVs;
-* `screen_Status_vs_menu2fon.png` and `screen_Target_Locked.png`: screenshot crops;
-* all 32 window-theme textures from `ROM_0_14` to `ROM_0_21`.

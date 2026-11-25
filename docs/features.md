@@ -9,8 +9,8 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
   which are shown (all, none, not yours, not players', not NPCs') are settings.
 - **Names near walls stay readable**: a name a little inside a wall still shows; one behind a building doesn't. How far is a
   setting.
-- **Icons beside names** follow the name's size or their own. The GM sign and the new adventurer's "?" are drawn again; the rest
-  are the game's, enlarged smoothly. Job Mastery stars can be hidden.
+- **Icons beside names** follow the name's size or their own. The GM sign, the new adventurer's "?" and the "!" in a glass ball
+  are drawn again; the rest are the game's, enlarged smoothly. Job Mastery stars can be hidden.
 - **Damage numbers** in sharp letters and the game's colours, always over names, with their own size and spacing.
 
 ## Menus and windows
@@ -64,5 +64,5 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 
 ## Not done
 
-The status icons (paused), the campaign map (not started), and pieces that are only enlarged and want a person to draw them
+The status icons (paused), the campaign map (not started), and pieces that are only enlarged
 ([what to redo next](../ASSETS.md#what-to-redo-next)).

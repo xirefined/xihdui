@@ -30,8 +30,8 @@ creator's Change View hint is written in the game's letters, enlarged.)
 
 ## How close they are
 
-Each letter against the game's own pixels, 1 being the same (2026-11-25; over 400 fonts tried for each part). It is a guide, not the whole
-story: the game's letters are small and hand-touched, their outline favours a bold font for the names, and its squeezed letters count
+Each letter against the game's own pixels, 1 being the same (over 400 fonts tried for each part). It is a guide only:
+the game's letters are small and hand-touched, their outline favours a bold font for the names, and its squeezed letters count
 against every font. Parts of a few letters only (the compass, the signs) are not here.
 
 | Part | Made with | Comes with xihdui | Closest of those tried |
@@ -60,9 +60,7 @@ name doesn't matter: fonts are known by the name inside them. Then run `build.cm
 keeps your last choices, and says when a font xihdui is made with has turned up).
 
 When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had
-chosen the free font, one of your own or none for that part. (Since 0.16.22: Bookman Old Style Bold
-for the window titles, Courier New Bold for the abbreviations; since 0.16.30 TeX Gyre Heros Cn Bold Italic for the damage numbers, Segoe UI
-Semibold for the title screen's buttons, Mistral for the character list.)
+chosen the free font, one of your own or none for that part.
 
 ## Licences
 

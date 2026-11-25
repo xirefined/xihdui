@@ -12,5 +12,5 @@
 - [ ] The score before and after, from `try.cmd`:
 
 **For code**
-- [ ] Written with AI? Say so, and that you ran it
+- [ ] If written with AI: stated here, and run
 - [ ] No game file, capture, font or anything of Square Enix's is added
