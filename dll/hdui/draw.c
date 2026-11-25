@@ -719,6 +719,12 @@ game:
     /* a tab is drawn unblended, all of it that is not clear whole (alpha over 0): its picture's soft edge came out as dark
      * steps. Blended, its inside (opaque) the same and its edge smooth. */
     int tab_blend = s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TABS;
+    /* (so are the triangles beside "Locked" and in menu buttons, on the title screen's letters' sheet: zigzag edges) */
+    if (!tab_blend && s.repl && g_canvas_pass && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].text == SET_MACRO && pt == D3DPT_TRIANGLESTRIP &&
+        count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+        const vtx_t *q = data;
+        tab_blend = q[0].u > 239.0f / 256 && q[0].v > 79.0f / 256 && q[2].v < 109.0f / 256;
+    }
     DWORD tb[3] = { 0, 0, 0 };
     if (tab_blend) {
         IDirect3DDevice8_GetRenderState(self, D3DRS_ALPHABLENDENABLE, &tb[0]);

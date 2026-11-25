@@ -47,11 +47,14 @@ def outlined(m, outline):
     L = np.where(A > 0, (m * FILL + (A - m) * EDGE) / np.maximum(A, 1e-6), EDGE)
     return np.dstack([L, L, L * 1.02, A]).clip(0, 1)
 
-def text_mask(font_path, text, px):
+def text_mask(font_path, text, px, stroke=0):
     font = ImageFont.truetype(font_path, max(4, int(round(px))))
     l, t, r, b = font.getbbox(text)
     img = Image.new('L', (r - l + 8, b - t + 8), 0)
     ImageDraw.Draw(img).text((4 - l, 4 - t), text, font=font, fill=255)
+    if stroke:                                               # (bolder by that many pixels all round)
+        img = Image.new('L', (img.width + 2 * stroke, img.height + 2 * stroke), 0)
+        ImageDraw.Draw(img).text((4 + stroke - l, 4 + stroke - t), text, font=font, fill=255, stroke_width=stroke, stroke_fill=255)
     m = np.asarray(img, np.float32) / 255
     ys, xs = np.nonzero(m > 0.05)
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
@@ -138,7 +141,7 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 7.0, 8.0
 DIGIT_CAP = 7.3                              # the abbreviations' digits: a little taller, as the game's
-SANS_H, SANS_W = 7.6, 0.85
+SANS_H, SANS_W, SANS_BOLD = 7.6, 0.85, 5      # (bolder: beside a title's word its strokes are as thick, the project author's wish)
 
 def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
@@ -186,7 +189,7 @@ def enlarged(p):
 def sans_digit(ch, bx):
     """a digit as the game's: bold sans, slanted further than the menus' italic, narrow (its closest of the fonts tried,
     2026-11-24), standing at the foot of the game's fill, centred on the game's box"""
-    m = text_mask(NIMBI, ch, 240); k = 0.12
+    m = text_mask(NIMBI, ch, 240, stroke=SANS_BOLD); k = 0.12
     im = Image.fromarray((np.pad(m, ((0, 0), (0, int(k * m.shape[0]) + 2))) * 255).astype(np.uint8))
     m = np.asarray(im.transform(im.size, Image.AFFINE, (1, k, -k * im.height, 0, 1, 0), Image.BILINEAR), np.float32) / 255
     xs = np.nonzero((m > 0.05).any(0))[0]; m = m[:, xs.min():xs.max() + 1]

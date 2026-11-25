@@ -167,34 +167,38 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
     m = poly(S * n, x0, y0, w, h, pts)
     return m.reshape(h * S, n, w * S, n).mean((1, 3))
 
-def triangle(sh, p, back, top, bot, tip, edge, edge_k, col_w, col_k):
-    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: its fill,
-    an edge `edge` texels wide on the slanted sides (edge_k times the fill: the game's half-covered texels, over
-    black), and a darker column col_w texels either side of the back (col_k times the fill). Hard edged, at the HD
-    sheet's own texels: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole."""
-    K = sh.K; x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
+def triangle(sh, p, back, top, bot, tip, shade, depth):
+    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: an even fill,
+    darker toward all three edges alike (shade times the fill at the edge itself, the whole fill `depth` texels inside; the
+    game's edge texels are half dark, and it has no line round it). Its edge is smooth: xihdui draws it blended
+    (dll\hdui\draw.c), where the game's own is not"""
+    K = sh.K; x0, x1 = int(min(back, tip[0])) - 2, min(p.shape[1], int(max(back, tip[0])) + 3); y0, y1 = int(top) - 2, int(bot) + 3
     W, H = x1 - x0, y1 - y0
     d = 1 if tip[0] > back else -1
-    L = abs(tip[0] - back); hh = (bot - top) / 2; hyp = np.hypot(L, hh)
-    out = poly_aa(K, x0, y0, W, H, [(back, top), tip, (back, bot)])
-    inner = poly_aa(K, x0, y0, W, H, [(back, top + edge * hyp / L), (tip[0] - d * edge * hyp / hh, tip[1]), (back, bot - edge * hyp / L)])
-    X, _ = grid(K, x0, y0, W, H)
+    hh = (bot - top) / 2
     ix0, ix1 = (int(back) + 2, int(back) + 6) if d > 0 else (int(back) - 6, int(back) - 2)   # the fill, clear of the edges
     fill = mean_rgb(p, ix0, int(top + hh) - 2, ix1, int(top + hh) + 2)
-    col = (np.abs(X - back) < col_w)[..., None]
-    rgb = np.where((inner >= 0.5)[..., None], np.where(col, fill * col_k, fill), fill * edge_k)
-    r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]                   # (its own texels only: the pair's boxes share a row)
-    m = out >= 0.5
-    r[m] = np.dstack([rgb, np.ones(m.shape, np.float32)])[m]
+    n = 4                                                    # (drawn finer, then averaged)
+    X, Y = np.meshgrid((np.arange(W * K * n) + 0.5) / (K * n) + x0, (np.arange(H * K * n) + 0.5) / (K * n) + y0)
+    def inside(ax, ay, bx, by):                              # how far inside the edge a-b, texels
+        L = np.hypot(bx - ax, by - ay); v = ((bx - ax) * (Y - ay) - (by - ay) * (X - ax)) / L
+        return v if ((bx - ax) * (top + hh - ay) - (by - ay) * ((2 * back + tip[0]) / 3 - ax)) > 0 else -v
+    near = np.minimum(inside(back, top, back, bot), np.minimum(inside(back, top, *tip), inside(back, bot, *tip)))
+    t = np.clip(near / depth, 0, 1); t = t * t * (3 - 2 * t)
+    avg = lambda a: a.reshape(H * K, n, W * K, n).mean((1, 3))
+    lum, A = avg(shade + (1 - shade) * t), avg((near > 0).astype(np.float32))
+    r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]
+    m = A > r[..., 3]                                        # (its own texels only: the pair's boxes share a row)
+    r[m] = np.dstack([fill * lum[..., None], A])[m]
+    c = r[..., 3] == 0; r[c] = np.concatenate([fill * shade, [0]])    # (clear texels in the edge's colour: its smoothing never darkens it)
 
 def icons(p, sh):
-    """the submenu triangles (and the red pair beside "Locked"), fitted to the game's texels by the native-size check
-    (tools\assetcheck.py's score, searched over the outline and the shading: 94.4 and 93.9, from 69.5 and 76.5). Each
-    outline is its own sprite's (the game's two are not mirror images); the shading is the pair's, so they match."""
-    shade = dict(edge=0.58, edge_k=0.0, col_w=0.58, col_k=0.0)     # (the back edge black as the slanted ones: the project author's wish; the game's is darker red)
+    """the submenu triangles (and the red pair beside "Locked"): each outline its own sprite's (the game's two are not
+    mirror images), the shading the pair's, so they match"""
+    shading = dict(shade=0.25, depth=1.2)
     sh.a[80 * sh.K:108 * sh.K, 240 * sh.K:256 * sh.K] = 0    # (the game's, enlarged, gone: clear, black under it)
-    triangle(sh, p, 243.16, 94.81, 107.46, (254.06, 101.15), **shade)   # right
-    triangle(sh, p, 252.99, 81.93, 94.51, (242.08, 88.09), **shade)     # left
+    triangle(sh, p, 243.0, 94.7, 107.2, (254.2, 101.1), **shading)      # right
+    triangle(sh, p, 253.0, 81.9, 94.3, (241.9, 88.1), **shading)        # left
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------
