@@ -1,0 +1,2 @@
+- The Help window's line could stay too far left, its first letters cut off ("elect an item."), after a long line had scrolled.
+- The bag's count in the Help window ("6/30") ran over its window's edge: inside it, at its right.
