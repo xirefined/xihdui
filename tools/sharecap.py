@@ -32,12 +32,12 @@ def level0(b):
 
 def own_textures():
     """{what level0 gives: the .tex's bytes}: the textures of this PC's game, from the DATs xihdui reads and fonts\\out\\ref"""
-    import game_refs, newcase
+    import game_refs, build
     got = {}
     for p in glob.glob(os.path.join(out, 'ref', '**', '*.tex'), recursive=True):
         b = open(p, 'rb').read()
         if b[:4] == b'HDTX': got[level0(b)] = b
-    rom = os.path.join(newcase.game(), 'SquareEnix', 'FINAL FANTASY XI', 'ROM')
+    rom = os.path.join(build.find_game(None, None, out), 'SquareEnix', 'FINAL FANTASY XI', 'ROM')
     for dat in sorted({v[0] for v in game_refs.DAT_REFS.values()}):
         p = os.path.join(rom, *dat.split('/')) + '.DAT'
         if not os.path.exists(p): continue
@@ -159,9 +159,12 @@ def fill_one(f, have):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('what', choices=('fill', 'make')); ap.add_argument('cases', nargs='*'); a = ap.parse_args()
     if a.what == 'make': return make(a.cases)
+    fill()
+
+def fill(say=True):
     shutil.rmtree(os.path.join(out, 'shared'), ignore_errors=True)
     have, fs = own_textures(), sorted(glob.glob(os.path.join(shared, '*.txt.gz')))
     n = sum(fill_one(f, have) for f in fs)
-    print(f'{len(fs)} captures in {os.path.join(out, "shared")}; {n} of their textures not in this game\'s files (grey tiles)')
+    if say: print(f'{len(fs)} captures in {os.path.join(out, "shared")}; {n} of their textures not in this game\'s files (grey tiles)')
 
 if __name__ == '__main__': main()

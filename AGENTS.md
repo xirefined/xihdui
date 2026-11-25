@@ -14,7 +14,8 @@ changed.** The HD files are built on each player's PC from their own game and fo
 | `addon/` | Lua (LuaJIT): settings (`hdui_core.lua`), window (`hdui_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are shared by six addons, the same file in each: changed here, then `python tools/suite.py sync` |
 | `dll/` | C: `hdui.c` (text, textures: in pieces by feature, `dll/hdui/*.c`, included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (plays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
-| `tools/` | the build, checks, gate, landing, release |
+| `tools/` | the build, checks, gate, landing, release; `dev.py` is a contributor's way in |
+| `captures/` | 33 of the gate's screens without game art, chat or player names (`tools/sharecap.py`) |
 | `docs/`, `research/` | rules and findings; read before redoing an investigation |
 
 Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and many comments still say so, on purpose.
@@ -22,8 +23,9 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 ## Two kinds of copy: find out which you are in
 
 - **The author's PC** has `local.ps1`, `fonts/out/regress/captures` and a `main` folder other sessions share. Everything below applies.
-- **A contributor's clone** has none of those. You can't run the replay gate or see the author's screens; say so rather than
-  guess, and never weaken a check to get past it. What you can run is marked **(anyone)**.
+- **A contributor's clone** has none of those. Start with `python tools/dev.py setup`. You can't run the replay gate or see the
+  author's screens, only the 33 shared ones (`captures/`); say so rather than guess, and never weaken a check to get past it. What
+  you can run is marked **(anyone)**.
 
 ## Making a change
 
@@ -41,6 +43,7 @@ Names: the project was called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and
 
 | Check | Command | Who |
 |---|---|---|
+| **What can be checked without the author, at once**, with the shared captures drawn before and after | `python tools/dev.py check` (`setup` first; `install` puts the build in the player's game: ask them) | anyone |
 | Lua tests | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
 | The DLL compiles | `bash dll/build.sh 0.0.0` (needs gcc-mingw-w64-i686) | anyone |
 | Every picture and font recorded | `python -I tools/assetaudit.py art fonts` | anyone |
@@ -77,8 +80,10 @@ and pictures hold game content and people's chat: never commit, upload or descri
 
 ## Never
 
-- Commit or ship anything of Square Enix's, a capture, a `.bin`, `.tex`, DLL, or a font outside `fonts/free`.
+- Commit or ship anything of Square Enix's, a capture (but `captures/`, below), a `.bin`, `.tex`, DLL, or a font outside `fonts/free`.
 - Write to the game's files, or automate play on the live servers. Game input is for a private test server only.
+- Add to `captures/` by hand, or without looking at every picture `sharecap.py make` writes (its word list does not read the chat's
+  font: a name once got that far). It keeps out the names in the untracked `private.txt`.
 - Put anyone's name, e-mail, path or chat in the repo. Reports (`xireport.lua`) strip them; keep it so.
 - Rewrite history, push, publish, or make releases. The author does that.
 - Say something works that you didn't run. Say what you checked, and what you couldn't.

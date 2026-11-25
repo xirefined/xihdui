@@ -1,30 +1,22 @@
 # Roadmap
 
-Where the game's UI stands in xihdui, and what is next. How each piece is made, and its score against the game's,
-is in ASSETS.md; texture names and offsets in `research\ui_textures_dive.md`
-(ROM/119/51.DAT unless noted).
+What xihdui does today: [docs/features.md](docs/features.md). Pieces of art to redo, ranked:
+[ASSETS.md](ASSETS.md#what-to-redo-next).
 
-## Done
+## Wanted
 
-- **Text**: names, damage numbers, menu letters, the big font (chat log, Help line), the window titles, the compass
-  letters, the job and race abbreviations, "Locked" and "Downloading data..." (the titles' sheet), the character
-  list's information and the character creator's stats.
-- **Windows and menus**: window type 1 (background and frame), the menu buttons and pills, the menu cursor, the
-  HP/MP/TP bars, the scroll bars, the Network window (its title renamed, its numbers smaller or hidden).
-- **The Help line**: drawn by xihdui from the game's help strings, with its own smooth scroll.
-- **Balls and icons**: the days' balls, the map's markers, the auto-translate brackets, the 128 and 256 icon sheets,
-  the security token, the title screen's buttons and letters.
-- **Button hints**: "+ : Sort" and the character creator's "Change View" with a controller button or keyboard key.
-- **Item badges** (Aug, Alt, Rare, Ex, Tmp, both sheets): rendered balls with the game's letters drawn again.
-- **Metal end caps** for the bars, the party MP bar and the scroll bars' knob, from a rendered metal ball.
-- **The nations' crests**: HD from flag pictures the player supplies (docs/flags.md); none ship.
-- **UI scale**: a slider on the General page (and `/xh uiscale`), saved in Ashita's boot file for the next start.
-- **Job Mastery stars**: can be hidden (`/xh stars off`).
-- **Update notice**: a chat line when a newer release is on GitHub (`/xh update`).
+- **Pictures by people**, above all the compass ring, the nameplate icons and the menu cursor. Anyone can send one.
+- **A free font for the character list's script** (none close to Mistral is known) and for the GM sign.
+- **Reports from** Proton, CrossOver and macOS, from 1080p and 1440p screens, and from people who read Japanese.
+- The status icons (paused) and the campaign map (not started).
 
-## Next
+## Looked into and left
 
-- The campaign map: not started.
+- **Redrawing the shaded nameplate icons in code**: tried and turned down; they need a person.
+- **Fitting a font's weight to the game's pixels**: turned down; a font keeps its own weight.
+- **AI-made or AI-enlarged art**: not used ([rules](docs/ASSET_RULES.md)).
+- **Keys and input** are not xihdui's: see [xikeys](https://github.com/petreman/xikeys). Nor is the game's speed: see
+  [xiperf](https://github.com/petreman/xiperf).
 
 ## Known issues
 

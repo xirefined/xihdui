@@ -4,13 +4,15 @@ Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4.
 
 ## What you get
 
-- Names and damage numbers in crisp letters that stay readable next to walls
-- Menus, window titles, buttons, the chat window's tabs, the cursor, HP/MP/TP bars, the compass and the new adventurer's "?" drawn at your screen's resolution
-- The chat log and the Help line (Japanese too) in sharp letters; the Help line scrolls smoothly
-- Menu hints show your controller's buttons (Xbox, PlayStation or Switch) or your keyboard's keys (no numeric keypad?
+- **Names and damage numbers** in crisp letters: names readable next to walls, damage always on top
+- **Menus, windows, buttons, bars, the cursor, the compass and the title screens** drawn at your screen's resolution
+- **The chat log and Help line** in sharp letters (Japanese too); the Help line scrolls smoothly
+- **Menus bigger or smaller as you play**, with a slider
+- **Menu hints for your controller** (Xbox, PlayStation or Switch) or your keyboard (no numeric keypad?
   [xikeys](https://github.com/petreman/xikeys) makes the top row's + and 5 work)
-- The title screen, character list and character creator in HD
-- A settings window (`/xh`), with a preset for Square Enix's own look
+- **A settings window** (`/xh`), with a preset for Square Enix's own look
+
+Everything it does: [docs/features.md](docs/features.md).
 
 No game file is changed.
 
@@ -98,7 +100,8 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 ## Contributing
 
 Art is the best way to help: [ASSETS.md](ASSETS.md#what-to-redo-next) ranks what to redo next, and `try.cmd` shows your
-picture in place in seconds. [CONTRIBUTING.md](CONTRIBUTING.md) says how, for art and for code.
+picture in place in seconds. For code, `python tools/dev.py setup` in
+a clone gets you going. [CONTRIBUTING.md](CONTRIBUTING.md) says how, for both.
 
 ## Credits and licence
 

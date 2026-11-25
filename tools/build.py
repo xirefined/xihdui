@@ -68,6 +68,11 @@ def registry_games():
                 yield str(winreg.QueryValueEx(k, '0001')[0])
         except OSError: pass
 
+def addon_folder(game):
+    """the game's addons\\xihdui (<game>\\ashita\\addons, or HorizonXI's <game>\\addons), or None"""
+    for d in (os.path.join(game, 'ashita', 'addons', 'xihdui'), os.path.join(game, 'addons', 'xihdui')):
+        if os.path.isdir(d): return d
+
 def find_game(given, addon, work):
     """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui, or
     <game>\\addons\\xihdui as HorizonXI's); else local.ps1 beside the repo's README ($game = '...'); else the answer
@@ -285,7 +290,8 @@ def run(a):
     say(f'\nbuilding xihdui {VERSION}\'s HD files from {a.game}')
     rom = os.path.join(a.game, 'SquareEnix', 'FINAL FANTASY XI', 'ROM')
     dat = os.path.join(rom, '119', '51.DAT')
-    harvested = a.harvested or (os.path.join(addon, 'ref') if addon else None)
+    there = addon or addon_folder(a.game)                # (a clone's build: what the installed xihdui saved)
+    harvested = a.harvested or (os.path.join(there, 'ref') if there else None)
     written, changed, missing = game_refs.extract(a.game, os.path.join(a.work, 'ref'), harvested)
     say(f'  {len(written)} of the game\'s textures read' + (f'; changed by a game update (check them in game): {", ".join(changed)}' if changed else ''))
     if missing: say(f'  not yet saved from the game\'s memory ({", ".join(missing)}): load xihdui in game and look around, then build again')
