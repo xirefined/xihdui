@@ -48,18 +48,18 @@ def draw(px):
             poly([r(*q) for q in tri], 'corner'); line([r(*q) for q in tri], 2.6, 'cream', True)
     # the triangle's blue line, with a step at each top corner and a waist round the diamond
     blue = up([(X, 186), (260, 186), (240, 159), (90, 160), (175, 282), (200, 282), (402, 637), (383, 672), (X, 805)])
-    line(blue + mirror(blue[-2::-1])[1:], 4.6, 'blue', True)
+    line(blue + mirror(blue[-2::-1]), 4.6, 'blue', True)
     # inside: the green band and the navy line, with their wedge at each top corner
     for f in (lambda p: p, mirror):
         poly(up(f([(224, 232), (X, 232), (X, 600), (438, 598)])), 'green')
         poly(up(f([(X, 244), (299, 244), (332, 287), (276, 287), (X, 582)])), 'field')
         line(up(f([(X, 241), (295, 241), (327, 284), (271, 284), (X, 586)])), 6, 'navy', caps=False)
     # the brown band: the main one (top bar, sides crossing into the diamond), and the loop at each corner over it
-    main = [(X, 221.5), (192, 221.5), (450, 612), (494, 673), (X, 758)]
-    for f in (lambda p: p, mirror): band(up(f(main)), 11, 'maroon')
-    band(up(mirror([(424, 573), (476, 651)])), 11, 'maroon', 3.2)      # (where they cross, the right one over)
-    poly(up([(X, 619), (458, 632), (X, 645), (442, 632)]), 'green')
-    band(up([(434, 645), (X, 675), (466, 645)]), 10, 'maroon', 3)
+    for f in (lambda p: p, mirror): band(up(f([(X, 221.5), (192, 221.5), (X, 594)])), 11, 'maroon')
+    band(up([(X, 594), (494, 668), (X, 758), (406, 668)]), 11, 'maroon', 0, True)
+    band(up([(466, 570), (432, 624)]), 11, 'maroon', 3.2)        # (where they cross, one over the other)
+    poly(up([(X, 612), (459, 626), (X, 641), (441, 626)]), 'green')
+    band(up([(431, 650), (X, 682), (469, 650)]), 11, 'maroon')
     for f in (lambda p: p, mirror):
         band(up(f([(206, 256), (187, 256), (138, 186.5), (232, 186.5), (282, 258), (250, 258)])), 11, 'maroon', 3.2)
     # the sun: its ring, the curling rays, the long rays with their narrow necks, its bright middle
