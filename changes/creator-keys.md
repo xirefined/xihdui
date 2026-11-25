@@ -1,3 +1,2 @@
-- The character creator's and the character list's shortcuts work without a numeric keypad: the top row's 5 changes the view,
-  its + (=) makes up a name and opens Manage Settings (the game takes the keypad's only). The Change View hint is not shown
-  for the keyboard on the name screen, where the game does not change the view.
+- The Change View hint is not shown for the keyboard on the character creator's name screen, where the game does not change the
+  view. (Its keys, and the menus' +, are the numeric keypad's: xikeys, a new addon of the suite, makes the top row's count.)

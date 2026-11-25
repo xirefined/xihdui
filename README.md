@@ -5,9 +5,10 @@ Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4.
 ## What you get
 
 - Names and damage numbers in crisp letters that stay readable next to walls
-- Menus, window titles, buttons, the cursor, HP/MP/TP bars and the compass drawn at your screen's resolution
+- Menus, window titles, buttons, the chat window's tabs, the cursor, HP/MP/TP bars, the compass and the new adventurer's "?" drawn at your screen's resolution
 - The chat log and the Help line (Japanese too) in sharp letters; the Help line scrolls smoothly
-- Menu hints show your controller's buttons (Xbox, PlayStation or Switch) or your keyboard's keys
+- Menu hints show your controller's buttons (Xbox, PlayStation or Switch) or your keyboard's keys (no numeric keypad?
+  [xikeys](https://github.com/petreman/xikeys) makes the top row's + and 5 work)
 - The title screen, character list and character creator in HD
 - A settings window (`/xh`), with a preset for Square Enix's own look
 
@@ -89,9 +90,9 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 - Menus bigger or smaller, as you play: drag the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's
   saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
   is kept beside it, ending `.xihdui-bak`).
-- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them all,
   in this order:
-  `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
+  `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`, `/addon load xikeys`
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
 
 ## Contributing

@@ -232,7 +232,7 @@ core.settings = {
       words = function (v) return v == 'keycap' and 'a Numpad + keycap' or 'the game\'s +'; end },
     { key = 'viewhint', group = 'Button hints', label = 'Change View hint', default = 'on', check = check_onoff,
       apply = function (lib, v) core.apply_prompt(lib); end,
-      words = function (v) return v == 'on' and 'shown in the character creator (as on PS2: R3, or Numpad 5)' or 'off'; end },
+      words = function (v) return v == 'on' and 'shown in the character creator (as on PS2: R3, or Numpad 5; with the keyboard, not on its name screen)' or 'off'; end },
     -- Distance: xirange's distance to the target, drawn by xihdui
     { key = 'targetrow', group = 'Distance', label = 'Distance in the Target window', default = 'on', check = check_onoff,
       apply = function (lib, v) lib.hdui_targetrowon(v == 'on' and 1 or 0); end,

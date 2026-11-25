@@ -136,7 +136,8 @@ Words used in the "made" column:
 |---|---|---|
 | Title letters (when xihdui does not draw them itself) | font | Rockwell Bold Italic |
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Rockwell Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
-| Rank letters (J E F G D ?) and the italic digits | font | Nimbus Sans L Bold, Regular and Bold Italic |
+| Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
+| The italic digits ("Window 1") | font | the title letters' (Rockwell Bold Italic), their size, slant and baseline |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
@@ -160,6 +161,7 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Menu buttons (pills) | drawn | the game's shading rebuilt as smooth profiles |
+| The chat window's tabs (`ui\tabs.py`) | drawn | the game's light across the face, fitted smooth; the rim drawn freely (one even bevel, its edge a soft grey: the game's is nearly black at the corners and down the right), its corners round as the game squeezes them; its soft edge blended by the DLL (the game draws a tab unblended) |
 | Title screen buttons (one pill, in three pieces) | drawn | the menu buttons' lighting and colours at the title pill's size |
 | Menu cursor (six frames) | drawn / enlarged | its head (with a narrow bevel along its back) and tail as polygons; each facet a curved colour surface fitted to the game's pixels on it, plus the game's own detail on that facet (its frame enlarged smoothly, less its fitted surface), so the light and sparkle the game animates move as they did, inside crisp edges; as see-through as the game's (its opacity fitted the same way). Faithful style (the default): that and nothing more. Crystal style (`/xh cursorstyle crystal`): light added along the ridges and the upper edges, shade on the lower ones, a glint at the tip, after stock pictures of crystals the author showed (a style reference only: nothing taken from them) |
 | Submenu triangles (and the red ones beside "Locked") | drawn | triangles with the game's fill, darker toward the back in a smooth gradient, a dark edge |

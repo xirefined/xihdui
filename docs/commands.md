@@ -73,7 +73,7 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 | `promptstyle`: Controller style | xbox, playstation or switch | `xbox` (Xbox) |
 | `promptbutton`: Controller button | auto (the button bound to it in the game's gamepad settings), or bottom, right, left or top | `auto` (the one bound in the game's gamepad settings) |
 | `promptkey`: Keyboard key | keycap (a Numpad + key) or plain (the game's +) | `keycap` (a Numpad + keycap) |
-| `viewhint`: Change View hint | on or off | `on` (shown in the character creator (as on PS2: R3, or Numpad 5)) |
+| `viewhint`: Change View hint | on or off | `on` (shown in the character creator (as on PS2: R3, or Numpad 5; with the keyboard, not on its name screen)) |
 
 ### Distance
 

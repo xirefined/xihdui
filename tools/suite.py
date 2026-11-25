@@ -1,5 +1,5 @@
-"""The files the five addons share, kept the same: each is changed in xihdui and copied to the others, beside it on this PC
-(..\\ximap, ..\\xirange, ..\\xiperf, ..\\imguiscale; from a working copy too).
+"""The files the six addons share, kept the same: each is changed in xihdui and copied to the others, beside it on this PC
+(..\\ximap, ..\\xirange, ..\\xiperf, ..\\imguiscale, ..\\xikeys; from a working copy too).
   python tools/suite.py check      which differ from xihdui's (exit 1 when any does), as committed on each main
   python tools/suite.py sync       copies xihdui's over the others' that differ: not over one with changes not committed
 A repo that isn't there is said and skipped."""
@@ -8,13 +8,13 @@ import os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua')
-OTHERS = ('ximap', 'xirange', 'xiperf', 'imguiscale')
+OTHERS = ('ximap', 'xirange', 'xiperf', 'imguiscale', 'xikeys')
 
 def git(d, *a, raw=False):
     r = subprocess.run(['git', '-C', d] + list(a), capture_output=True)
     return (r.stdout if raw else r.stdout.decode('utf-8', 'replace').strip()) if r.returncode == 0 else (b'' if raw else '')
 def home():
-    """the folder the five are in: beside the folder with main checked out (a working copy is elsewhere)"""
+    """the folder the six are in: beside the folder with main checked out (a working copy is elsewhere)"""
     for t in git(root, 'worktree', 'list', '--porcelain').split('\n\n'):
         if 'branch refs/heads/main' in t: return os.path.dirname(os.path.abspath(t.split('\n')[0][len('worktree '):]))
     return os.path.dirname(root)

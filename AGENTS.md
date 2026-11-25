@@ -11,7 +11,7 @@ changed.** The HD files are built on each player's PC from their own game and fo
 
 | Folder | What |
 |---|---|
-| `addon/` | Lua (LuaJIT): settings (`hdui_core.lua`), window (`hdui_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are shared by five addons, the same file in each: changed here, then `python tools/suite.py sync` |
+| `addon/` | Lua (LuaJIT): settings (`hdui_core.lua`), window (`hdui_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are shared by six addons, the same file in each: changed here, then `python tools/suite.py sync` |
 | `dll/` | C: `hdui.c` (text, textures), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (plays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, gate, landing, release |
