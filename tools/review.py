@@ -119,11 +119,12 @@ def art_pics(check, main):
         spec = importlib.util.spec_from_file_location('xihdui_try', os.path.join(here, 'try.py')); t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
         c = next(c for pc in PIECES for c in pc['check'] or [] if t.label(c) == check)
         def png(im): b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
+        sheet = []
         if not c[2].startswith('place'):
             before = t.score(main, c) if main else None
             if before and before[0]['score'] == t.score(out, c)[0]['score']: before = None
             f = os.path.join(report, 'art_' + check.replace('@', '_').replace(',', '-') + '.png'); os.makedirs(report, exist_ok=True)
-            return [('the game\'s, ours, the difference x4; then ours at full size on three backgrounds', rd(t.sheet(out, c, before, f)))]
+            sheet = [('the game\'s, ours, the difference x4; then ours at full size on three backgrounds', rd(t.sheet(out, c, before, f)))]
         from textures import load
         g = np.asarray(load(os.path.join(out, 'ref', c[0] + '.tex'))[0], np.float32)
         if g.max() > 2: g = g / 255
@@ -137,7 +138,7 @@ def art_pics(check, main):
         if os.path.exists(mp):
             b = np.asarray(Image.open(mp).convert('RGBA').crop((x0 * k, y0 * k, x1 * k, y1 * k)), np.float32) / 255
             if b.shape == o.shape and np.abs(b - o).max() > .05: pics.append(('ours before', png(on(b))))
-        return pics + [('ours now', png(on(o)))]
+        return pics + [('ours now', png(on(o)))] + sheet
     except Exception as x:                        # (a picture that can't be made never hides the score)
         print(f'review: no picture of {check}: {x}'); return None
 
@@ -180,9 +181,16 @@ figure{margin:0;flex:1 1 300px;min-width:0}figcaption{color:var(--dim);font-size
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:4px;padding:5px 14px;cursor:pointer}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .approve button.y{background:var(--yes);color:#fff}.reject button.n{background:var(--no);color:#fff}
-.msg{min-height:1.4em;font-size:13px;color:var(--dim)}.pics img{max-height:70vh;object-fit:contain;object-position:left}
+.msg{min-height:1.4em;font-size:13px;color:var(--dim)}main .pics img{max-height:70vh;object-fit:contain;object-position:left}
 .act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}input{font:inherit;flex:1;min-width:160px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:4px;padding:5px 8px}
-dialog{max-width:98vw;max-height:98vh;padding:0;border:0;background:#333;color:#eee}dialog img{max-width:none;cursor:pointer}dialog p{margin:6px 10px}"""
+dialog{max-width:98vw;max-height:98vh;padding:10px;border:1px solid #555;border-radius:6px;background:#202125;color:#eee}dialog::backdrop{background:rgba(0,0,0,.7)}
+.tools,.pairs,.mix{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pairs{flex:1}dialog button{background:#33353b;color:#eee;border-color:#555}.pair.on{background:#e8e6df;color:#222}
+.mix{margin:8px 0;flex-wrap:nowrap}.mix input{flex:1;min-width:80px;padding:0}.mix span{width:6.5em}.mix .l{text-align:right}.single .mix,.single .flip,.single .mode,.single .over,.single .bar{display:none}
+.view{overflow:auto;max-height:calc(98vh - 120px)}.stage{position:relative;cursor:pointer;touch-action:none;margin:auto}.stage img{position:absolute;inset:0;width:100%;height:100%;max-height:none;cursor:inherit;object-fit:fill}
+.bar{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 3px #000;pointer-events:none}"""
+DIALOG = """<dialog id=z><div class=tools><div class=pairs></div><button class=flip>Flip (space)</button><button class=mode>Slide instead</button><button class=fit>Actual size</button><button class=close>Close (Esc)</button></div>
+<div class=mix><span class=l></span><input type=range min=0 max=100 value=100 aria-label="from one picture to the other"><span class=r></span></div>
+<div class=view><div class=stage><img class=base alt=""><img class=over alt=""><i class=bar></i></div></div></dialog>"""
 JS = """const T=document.body.dataset.t;
 async function send(p,b){const r=await fetch('/'+T+p,{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw await r.text();return r.json()}
 function count(){const a=[...document.querySelectorAll('.item[data-k]')],w=a.filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject'));
@@ -196,9 +204,35 @@ if(b.id=='done'){const w=[...document.querySelectorAll('.item[data-k]')].filter(
 if(b.id=='all'){const w=[...document.querySelectorAll('.item[data-k]')].filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject'));if(w.length&&confirm('Approve '+w.length+'?'))go(w,'approve');return}
 if(b.dataset.all){go([...b.closest('section').querySelectorAll('.item')].filter(e=>e.querySelector('.'+b.dataset.all[0].replace('a','y').replace('r','n'))),b.dataset.all);return}
 go([b.closest('.item')],b.classList.contains('y')?'approve':'reject');return}
-const im=ev.target;if(im.tagName=='IMG'&&!im.closest('dialog')){const set=[...im.closest('.pics').querySelectorAll('img')];let k=set.indexOf(im);
-const d=document.getElementById('z'),z=d.querySelector('img'),show=()=>{z.src=set[k].src;d.querySelector('p').textContent=set[k].alt+' (click: the next one, in the same place; Esc closes)'};
-z.onclick=()=>{k=(k+1)%set.length;show()};show();d.showModal()}});count();"""
+const im=ev.target;if(im.tagName=='IMG'&&!im.closest('dialog'))compare(im)});
+const Z=document.getElementById('z'),base=Z.querySelector('.base'),over=Z.querySelector('.over'),rng=Z.querySelector('[type=range]'),stage=Z.querySelector('.stage');
+let cur={},pairs=[],wipe=false,fit=true;
+function kind(n){return n.startsWith('the game')&&!n.includes('difference')?'game':n.includes('difference')?'':n.includes('before')?'current':n.includes('after')||n.includes('now')?'new':''}
+function draw(){const v=+rng.value;over.style.opacity=wipe?1:v/100;over.style.clipPath=wipe?`inset(0 0 0 ${v}%)`:'none';Z.querySelector('.bar').style.left=v+'%';Z.querySelector('.bar').hidden=!wipe;
+Z.querySelector('.l').style.fontWeight=wipe||v<50?700:400;Z.querySelector('.r').style.fontWeight=wipe||v>=50?700:400}
+function size(){const i=base,w=innerWidth*.95-20,h=innerHeight*.95-130;if(!i.naturalWidth)return;const k=fit?Math.min(w/i.naturalWidth,h/i.naturalHeight,8):1;stage.style.width=i.naturalWidth*k+'px';stage.style.height=i.naturalHeight*k+'px'}
+function pick(k){if(!pairs[k])return;const[a,b]=pairs[k];base.src=cur[a];over.src=cur[b];Z.querySelector('.l').textContent=NAME[a];Z.querySelector('.r').textContent=NAME[b];
+[...Z.querySelectorAll('.pair')].forEach((x,i)=>x.classList.toggle('on',i==k));draw()}
+const NAME={game:'Base game',current:'Current',new:'New'};
+function compare(im){cur={};for(const x of im.closest('.pics').querySelectorAll('img')){const k=kind(x.alt);if(k&&!cur[k])cur[k]=x.src}
+pairs=[['game','current'],['game','new'],['current','new']].filter(([a,b])=>cur[a]&&cur[b]);
+const k=kind(im.alt);if(!pairs.length||!k){cur={one:im.src};pairs=[]}
+Z.querySelector('.pairs').innerHTML=pairs.map(([a,b],i)=>`<button class=pair data-p=${i}>${i+1}. ${NAME[a]} / ${NAME[b]}</button>`).join('');
+Z.classList.toggle('single',!pairs.length);rng.value=100;base.onload=size;
+if(pairs.length){const w=k=='current'?'current':'new',n=pairs.findIndex(([a,b])=>a=='game'&&b==w);pick(n<0?0:n)}else{base.src=over.src=im.src}
+Z.showModal();size();rng.focus()}
+rng.addEventListener('input',draw);addEventListener('resize',()=>{if(Z.open)size()});
+Z.addEventListener('click',ev=>{const t=ev.target;if(t.dataset.p!=null)return pick(+t.dataset.p);
+if(t.classList.contains('mode')){wipe=!wipe;t.textContent=wipe?'Fade instead':'Slide instead';rng.value=wipe?50:100;return draw()}
+if(t.classList.contains('fit')){fit=!fit;t.textContent=fit?'Actual size':'Fit to window';return size()}
+if(t.classList.contains('flip')){rng.value=+rng.value<50?100:0;return draw()}
+if(t==Z||t.classList.contains('close'))Z.close()});
+let drag=false;stage.addEventListener('pointerdown',ev=>{if(!pairs.length)return;ev.preventDefault();drag=true;stage.setPointerCapture(ev.pointerId);if(wipe)move(ev)});
+function move(ev){const b=stage.getBoundingClientRect();rng.value=Math.max(0,Math.min(100,(ev.clientX-b.left)/b.width*100));draw()}
+stage.addEventListener('pointermove',ev=>{if(drag&&wipe){move(ev)}});
+stage.addEventListener('pointerup',()=>{if(drag&&!wipe){rng.value=+rng.value<50?100:0;draw()}drag=false});
+Z.addEventListener('keydown',ev=>{if(ev.key==' '){ev.preventDefault();rng.value=+rng.value<50?100:0;draw()}else if('123'.includes(ev.key))pick(+ev.key-1)});
+count();"""
 
 def page(xs, token):
     ds, e = decided(), html.escape
@@ -219,7 +253,7 @@ def page(xs, token):
             if not x['pics'] and x['kind'] != 'text': h.append('<p class=d>No picture could be made: only the score.</p>')
             h.append(f'</div><div class=act>{yes}<button class=n>Reject</button><input placeholder="What is wrong, or a note (optional)" value="{e(a["note"] if a else "", quote=True)}"></div><div class=msg role=status>{("Approved" if a["answer"] == "approve" else "Rejected") if a else ""}</div></div>')
         h.append('</section>')
-    h.append(f'</main><dialog id=z><p></p><img alt=""></dialog><script>{JS}</script>')
+    h.append(f'</main>{DIALOG}<script>{JS}</script>')
     return ''.join(h).encode()
 
 def serve(xs, port=0, browser=True):
