@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.18 (2026-11-24)
+
+- The title screens' bottom line is known at any UI scale: on very small and very large menus (at 4K a scale under 2.2, at 1440p
+  under 1.5 or over 3.4) it was not centred by the chat spacing in use, and a long one did not scroll smoothly.
+
 ## 0.16.17 (2026-11-24)
 
 - The character creator's Change View hint keeps its place in the bottom right corner at any UI scale (it was placed for one).
