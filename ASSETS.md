@@ -264,9 +264,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 27, B 29, C 10, D 0, F 0.
+Pieces by tier: S 0, A 27, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.22.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.23.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -311,6 +311,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
+| B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity (at the project author request, 2026-11-24) |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy: at the project author's request (2026-10-30); decided: as is (2026-11-24): good |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
