@@ -474,7 +474,7 @@ def run(a):
         # bracket's never is; waiting on the project author's decision, 2026-10-28)
         if n == 'at_open': mark = 'dup:'
         # (maparrow also reads markers.tex beside its own)
-        if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else []); pairs += [mark + ref(n), U(n)]
+        if hasref(n): mk([U(n)], uip('hud'), kind, ref(n), U(n), ins=[ref('markers')] if kind == 'maparrow' else [uip('net_arrow')] if kind == 'netarrow' else []); pairs += [mark + ref(n), U(n)]
     # the item badges (itemgenr: Aug, Rare, Ex, Tmp; itm2genr: Alt, Rare, Ex, Tmp): rendered balls with the game's
     # letters drawn again printed on them (ui\art\badges), in each badge's colours; no font
     passes = sorted(glob.glob(os.path.join(here, '..', 'ui', 'art', 'badges', '*.png')))

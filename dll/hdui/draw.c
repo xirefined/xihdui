@@ -463,9 +463,9 @@ game:
         }
     }
     /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
-     * moves). With the HD sheet bound, the head is drawn as hdui's whole glass arrow (rod and head, from the sheet's
-     * unused bottom rows) over both pieces' place and the shaft not at all; while the game's shaft moves, a soft light
-     * slides along the rod toward the head */
+     * moves). With the HD sheet bound, the head is drawn as hdui's whole arrow (ui/net_arrow.py, in the sheet's unused
+     * bottom rows) over both pieces' place and the shaft not at all; the game's dark rings are drawn over its rod, moving
+     * smoothly where the game's go two texels at a time */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&
         IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE && is_quad((const vtx_t *)data) && net_area(data)) {
         const vtx_t *q = data;
@@ -475,20 +475,26 @@ game:
         int shaft = tw > 8.5f && tw < 11.5f && th > 3.5f && th < 4.5f, head = tw > 11.5f && tw < 12.5f && th > 7.5f && th < 8.5f;
         if ((shaft || head) && q[1].x - q[0].x <= 16 && q[2].y - q[0].y <= 16 && net_arrow_piece(q) &&
             SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 32 && td.Height == 32) {
-            /* the game's four shaft pictures each have a groove 2 texels further along (toward the head) than the last,
-             * repeating every 8: the glint is at the groove's place, moving smoothly over each step's time, so it goes
-             * at the game's speed and stops when the game's does */
-            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2]; static DWORD moved[2];
-            DWORD now = (DWORD)now_ms();                 /* (to the millisecond: GetTickCount steps in 16 ms) */
+            /* the game's four shaft pictures each have their rings 2 texels further along (toward the head) than the
+             * last, repeating every 8. Each change moves where the rings should be on by that much, over the time the
+             * last ones took; what is drawn (at) follows that with a short lag, so uneven changes never show as a jump, and
+             * it rests where the game's do */
+            static float last_v[2], step_ms[2] = { 100, 100 }, groove[2] = { 7, 7 }, mid[2] = { 7, 7 }, at[2] = { 7, 7 };
+            static DWORD moved[2]; static double drawn[2];
+            double nowd = now_ms();                      /* (to the millisecond: GetTickCount steps in 16 ms) */
+            DWORD now = (DWORD)nowd;
             if (shaft) {
                 float v = fminf(q[0].v, q[2].v) * 32;
                 if (fabsf(v - last_v[left]) > 0.1f) {
                     float dt = (float)(now - moved[left]);
                     if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
+                    int first = !moved[left];
                     last_v[left] = v; moved[left] = now;
-                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: grooves at 6.5, 0.5, 2.5, 4.5 */
-                    static const float gc[4] = { 6.5f, 0.5f, 2.5f, 4.5f };
-                    groove[left] = gc[k];
+                    int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: rings at 7, 1, 3, 5 */
+                    static const float gc[4] = { 7, 1, 3, 5 };
+                    groove[left] += fmodf(gc[k] - fmodf(groove[left], 8) + 8, 8);   /* (not wrapped: never backward) */
+                    if (first) { mid[left] = at[left] = groove[left]; moved[left] = now - 1000; }   /* (found where it is, not moving) */
+                    if (groove[left] > 8000) { groove[left] -= 8000; mid[left] -= 8000; at[left] -= 8000; }
                 }
                 return D3D_OK;
             }
@@ -496,29 +502,47 @@ game:
             if (!net_shown() || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
             float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
-            vtx_t c[8];
-            float u0 = 1.0f / 32, u1 = 14.1f / 32;
-            for (int i = 0; i < 4; i++) {
-                c[i] = q[i];
-                c[i].x = i & 1 ? X1 : X0; c[i].y = i & 2 ? Y1 : Y0;
-                c[i].u = (i & 1) ^ left ? u1 : u0; c[i].v = i & 2 ? 31.6f / 32 : 26.6f / 32;
+            vtx_t c[16];
+            float tx = W / 21, ty = H / 8;                           /* (a texel of the game's, in its units) */
+            /* (with a texel round it: its outline. Two quads meeting at the head's back: the game has a darker head too
+             * (0.71 as bright, its shaft the same); ours goes from one to the other in a few frames) */
+            static float bright[2];
+            float cut = 9.6f;
+            for (int i = 0; i < 8; i++) {
+                int h = i >> 2, far1 = (i & 1) ^ left;               /* (the rod, the head; a quad's side nearer the tip) */
+                float along = h ? (far1 ? 22 : cut) : (far1 ? cut : -1);
+                c[i] = q[i & 3];
+                c[i].x = left ? X1 - along * tx : X0 + along * tx; c[i].y = i & 2 ? Y1 + ty : Y0 - ty;
+                c[i].u = (1 + (along + 1) * 14 / 23) / 32; c[i].v = (i & 2 ? 31.5f : 26.5f) / 32;
             }
-            int n = 4;
-            float since = (float)(now - moved[left]);
-            if (since < step_ms[left] * 2.5f + 50) {
-                float ph = fmodf(groove[left] + 2.0f * fminf(since / step_ms[left], 1.0f), 8.0f) / 8.0f;
-                float f = 0.04f + ph * 0.5f;                     /* along the rod, from its end to the head's notch */
-                float gx = left ? X1 - f * W : X0 + f * W, gy = Y0 + 0.5f * H, gw = W * 5.0f / 13.1f, gh = H * 3.5f / 5.0f;
-                DWORD a = (DWORD)((q[0].c >> 24) * sinf(ph * 3.14159f));
-                DWORD r = (q[0].c >> 16) & 255, gg = (q[0].c >> 8) & 255, bl = q[0].c & 255;   /* paler than the arrow: a glint */
-                DWORD pale = (r + (255 - r) * 6 / 10) << 16 | (gg + (255 - gg) * 6 / 10) << 8 | (bl + (255 - bl) * 6 / 10);
+            int n = 8;
+            float since = (float)(now - moved[left]), dt = (float)(nowd - drawn[left]), want = groove[left];
+            drawn[left] = nowd;
+            float lit = fminf(q[0].v, q[2].v) * 32 > 11 ? 0.71f : 1;
+            if (dt > 500 || dt < 0 || !bright[left]) bright[left] = lit;
+            else bright[left] += (lit - bright[left]) * (1 - expf(-dt / 40));
+            for (int i = 4; i < 8; i++) {
+                DWORD k = (DWORD)(bright[left] * 256 + 0.5f);
+                c[i].c = (c[i].c & 0xff000000) | ((c[i].c >> 16 & 255) * k >> 8) << 16 | ((c[i].c >> 8 & 255) * k >> 8) << 8 | (c[i].c & 255) * k >> 8;
+            }
+            want -= 2 * fmaxf(1 - since / step_ms[left], 0);          /* (from the step before to this one: never ahead of the game, so never back) */
+            if (dt > 500 || dt < 0 || fabsf(want - at[left]) > 12) mid[left] = at[left] = want;
+            else {                                                   /* (twice: its speed never jumps either) */
+                float k = 1 - expf(-dt / fmaxf(step_ms[left], 80));
+                mid[left] += (want - mid[left]) * k; at[left] += (mid[left] - at[left]) * k;
+            }
+            for (float p = fmodf(at[left] + 16, 8) - 8; p < 12 && n < 16; p += 8) {
+                float a0 = fmaxf(p - 2, 0.35f), a1 = fminf(p + 2, 9.6f);   /* (along the rod: from its end to the head) */
+                if (a1 - a0 < 0.05f) continue;
                 for (int i = 0; i < 4; i++) {
-                    c[4 + i] = q[i];
-                    c[4 + i].x = gx + (i & 1 ? 0.5f : -0.5f) * gw; c[4 + i].y = gy + (i & 2 ? 0.5f : -0.5f) * gh;
-                    c[4 + i].u = i & 1 ? 5.0f / 32 : 0; c[4 + i].v = i & 2 ? 3.5f / 32 : 0;
-                    c[4 + i].c = pale | a << 24;
+                    vtx_t *r = &c[n + i];
+                    float along = (i & 1) ^ left ? a1 : a0;
+                    *r = q[i];
+                    r->x = left ? X1 - along * tx : X0 + along * tx; r->y = Y0 + (i & 2 ? 6.2f : 1.8f) * ty;
+                    r->u = (along - p + 2.5f) / 32; r->v = (i & 2 ? 3.5f : 0.5f) / 32;
+                    r->c = q[i].c & 0xff000000;
                 }
-                n = 8;
+                n += 4;
             }
             if (!net_shown() || net_moving()) {
                 float ax, ay, wx, wy;
@@ -528,7 +552,7 @@ game:
             }
             if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
-            if (n == 8) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + 4, stride);
+            for (int i = 4; i < n; i += 4) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + i, stride);
             return hr;
         }
     }
