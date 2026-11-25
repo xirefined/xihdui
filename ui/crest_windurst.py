@@ -1,4 +1,4 @@
-"""Windurst's crest, drawn anew as shapes: the tree with its lighter rim, five stars, and the border's vine with flowers and
+"""Windurst's crest, drawn anew as shapes: the tree with its thin-gapped outline, five stars, and the border's vine with flowers and
 berries, after the game's manual (its border's layout read with the help of fuzzyren's flag; nothing of either copied), from the
 numbers below (a crest of 900 units).
 usage: crest_windurst.py <out.png> [pixels]"""
@@ -6,7 +6,7 @@ import math, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-INK = dict(field=(253, 244, 156), tree=(38, 118, 22), rim=(94, 152, 40), starrim=(102, 162, 50), star=(252, 234, 24), orange=(255, 160, 18), edge=(28, 96, 30), line=(20, 40, 22), pale=(250, 246, 210),
+INK = dict(field=(253, 244, 156), tree=(38, 118, 22), rim=(94, 152, 40), gap=(222, 228, 136), starrim=(102, 162, 50), star=(252, 234, 24), orange=(255, 160, 18), edge=(28, 96, 30), line=(20, 40, 22), pale=(250, 246, 210),
            vine=(108, 186, 66), dark=(30, 104, 24), petal=(228, 66, 34), berry=(18, 98, 112))
 C, K, X0 = 450, .9836, 458                                 # (the tree's points were read off a picture 915 wide)
 def T(x, y): return C + (x - X0) * K, y * K
@@ -59,9 +59,9 @@ def draw(px):
     def mask(): return Image.new('L', size, 0)
     def lay(m, col): im.paste(Image.new('RGB', size, col), (0, 0), m)
     def both(m): return Image.fromarray(np.maximum(np.asarray(m), np.asarray(m)[:, ::-1]))
-    # the tree, and its lighter rim (as the print has it: no gap)
+    # the tree, a thin pale gap, and its lighter outline
     half = [T(x, y) for x, y in TRUNK]; half = [tuple(v) for v in smooth(half, 6)]; trunk = half + [(2 * C - x, y) for x, y in reversed(half)]
-    for grow, col in ((4.2, 'rim'), (0, 'tree')):
+    for grow, col in ((5.6, 'rim'), (2.2, 'gap'), (0, 'tree')):
         m = mask()
         for pts, w in BRANCHES: stroke(m, [T(*q) for q in pts], [v * K - 1.4 for v in w], grow)
         fat(m, trunk, grow); lay(both(m), INK[col])
