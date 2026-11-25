@@ -1,1 +1,1 @@
-- The Network window's arrows drawn again: a lit cone and rod, opaque and in the game's own tones, with a faint dark outline. The game's dark rings now move along the rod, smoothly, and the heads darken when the game's do.
+- The Network window's arrows drawn again: a lit cone and rod, opaque and in the game's own tones, with a faint dark outline. The game's dark rings now move along the rod, smoothly, and the light of the heads moves with them in place of the game's flicker.

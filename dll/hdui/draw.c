@@ -506,29 +506,29 @@ game:
             if (!net_shown() || !g_net_arrows || fa <= 0) return D3D_OK;
             float hw = q[1].x - q[0].x, X0 = left ? q[0].x : q[0].x - 0.75f * hw, X1 = left ? q[1].x + 0.75f * hw : q[1].x;
             float Y0 = q[0].y, Y1 = q[2].y, W = X1 - X0, H = Y1 - Y0;
-            vtx_t c[16];
+            vtx_t c[12 + 18];
+            vtx_t *hd = c + 12;                                      /* (the head: a strip of 8 pieces) */
             float tx = W / 21, ty = H / 8;                           /* (a texel of the game's, in its units) */
-            /* (with a texel round it: its outline. Two quads meeting at the head's back: the game has a darker head too
-             * (0.71 as bright, its shaft the same) and, while data moves, goes between the two on nearly every frame: ours
-             * eases between them, so it rests at the middle of a flicker and follows one that stays) */
-            static float bright[2];
+            /* (with a texel round it: its outline. The rod and the head meet at the head's back: the game has a darker head
+             * too (0.71 as bright, its shaft the same) and, while data moves, goes between the two on nearly every frame,
+             * which only flickers. Ours is as bright as the game's while that stays; while data moves, its light and dark
+             * run along the head as a soft wave with the rings, dark where a ring would be) */
+            static float bright[2], wave[2];
             float cut = 9.6f;
-            for (int i = 0; i < 8; i++) {
-                int h = i >> 2, far1 = (i & 1) ^ left;               /* (the rod, the head; a quad's side nearer the tip) */
-                float along = h ? (far1 ? 22 : cut) : (far1 ? cut : -1);
-                c[i] = q[i & 3];
+            for (int i = 0; i < 4; i++) {
+                float along = (i & 1) ^ left ? cut : -1;
+                c[i] = q[i];
                 c[i].x = left ? X1 - along * tx : X0 + along * tx; c[i].y = i & 2 ? Y1 + ty : Y0 - ty;
                 c[i].u = (1 + (along + 1) * 14 / 23) / 32; c[i].v = (i & 2 ? 31.5f : 26.5f) / 32;
             }
-            int n = 8;
+            int n = 4;
             float since = (float)(now - moved[left]), dt = (float)(nowd - drawn[left]), want = groove[left];
             drawn[left] = nowd;
             float lit = fminf(q[0].v, q[2].v) * 32 > 11 ? 0.71f : 1;
-            if (dt > 500 || dt < 0 || !bright[left]) bright[left] = lit;
-            else bright[left] += (lit - bright[left]) * (1 - expf(-dt / 150));
-            for (int i = 4; i < 8; i++) {
-                DWORD k = (DWORD)(bright[left] * 256 + 0.5f);
-                c[i].c = (c[i].c & 0xff000000) | ((c[i].c >> 16 & 255) * k >> 8) << 16 | ((c[i].c >> 8 & 255) * k >> 8) << 8 | (c[i].c & 255) * k >> 8;
+            if (dt > 500 || dt < 0 || !bright[left]) { bright[left] = lit; wave[left] = 0; }
+            else {
+                bright[left] += (lit - bright[left]) * (1 - expf(-dt / 150));
+                wave[left] += ((since < step_ms[left] * 2.5f + 50 ? 1 : 0) - wave[left]) * (1 - expf(-dt / 150));
             }
             want -= 0.5f * fmaxf(1 - since / step_ms[left], 0);          /* (from the step before to this one: never ahead of the game, so never back) */
             if (dt > 500 || dt < 0 || fabsf(want - at[left]) > 12) mid[left] = at[left] = want;
@@ -536,7 +536,16 @@ game:
                 float k = 1 - expf(-dt / fmaxf(step_ms[left], 80));
                 mid[left] += (want - mid[left]) * k; at[left] += (mid[left] - at[left]) * k;
             }
-            for (float p = fmodf(at[left] + 16, 8) - 8; p < 12 && n < 16; p += 8) {
+            for (int i = 0; i < 18; i++) {                           /* (left to right on the screen, its foot before its top) */
+                float along = left ? 22 - (i >> 1) * (22 - cut) / 8 : cut + (i >> 1) * (22 - cut) / 8;
+                float b = bright[left] + (0.855f - 0.145f * cosf((along - at[left]) * 0.785398f) - bright[left]) * wave[left];
+                DWORD k = (DWORD)(b * 256 + 0.5f), top = i & 1;
+                hd[i] = q[top ? 0 : 2];
+                hd[i].x = left ? X1 - along * tx : X0 + along * tx; hd[i].y = top ? Y0 - ty : Y1 + ty;
+                hd[i].u = (1 + (along + 1) * 14 / 23) / 32; hd[i].v = (top ? 26.5f : 31.5f) / 32;
+                hd[i].c = (hd[i].c & 0xff000000) | ((hd[i].c >> 16 & 255) * k >> 8) << 16 | ((hd[i].c >> 8 & 255) * k >> 8) << 8 | (hd[i].c & 255) * k >> 8;
+            }
+            for (float p = fmodf(at[left] + 16, 8) - 8; p < 12 && n < 12; p += 8) {
                 float a0 = fmaxf(p - 2, 0.35f), a1 = fminf(p + 2, 9.6f);   /* (along the rod: from its end to the head) */
                 if (a1 - a0 < 0.05f) continue;
                 for (int i = 0; i < 4; i++) {
@@ -553,10 +562,11 @@ game:
                 float ax, ay, wx, wy;
                 net_seen(X0, X1, Y0, Y1);
                 if (!net_place(&ax, &ay, &wx, &wy)) { ax = wx = X0; ay = wy = Y0; }
-                for (int i = 0; i < n; i++) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
+                for (int i = 0; i < 30; i++) if (i < n || i >= 12) { c[i].x = wx + (c[i].x - ax) * g_net_size; c[i].y = wy + (c[i].y - ay) * g_net_size; }
             }
-            if (fa < 1) for (int i = 0; i < n; i++) fade_c(&c[i].c, fa);
+            if (fa < 1) for (int i = 0; i < 30; i++) if (i < n || i >= 12) fade_c(&c[i].c, fa);
             HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
+            ORIG(DPUP_t, V_DPUP)(self, pt, 16, hd, stride);
             for (int i = 4; i < n; i += 4) ORIG(DPUP_t, V_DPUP)(self, pt, count, c + i, stride);
             return hr;
         }
