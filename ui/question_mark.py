@@ -1,8 +1,9 @@
 """The new adventurer's question mark (the nameplate icon sheet's texels 224-256, 0-32), drawn anew: Times New Roman's "?"
 (it is what the game's is: of the fonts tried, by far the nearest), white with a red outline of one width, its dot round
-and in front, its ring as wide as the outline. Two pictures: ui\\art\\question_cg.png, lit as a computer rendering of the
-early 2000s (the one used), and ui\\art\\question_flat.png (and .svg), flat with the game's gradients (used without it).
-Both are kept in the repository: this is run again only to change them.
+and in front, its ring as wide as the outline. The picture used is rendered in Blender from this shape
+(ui\\art\\question_cg.png: ui\\blender_question.py). Two more: question_drawn.png, lit by code as a computer rendering of the early
+2000s (used without it), and question_flat.png (and .svg), flat with the game's gradients (used without both). All are kept in the
+repository: this is run again only to change them.
 usage: question_mark.py <ui\\art folder> [times.ttf]"""
 import math, os, struct, sys
 import numpy as np
@@ -174,8 +175,8 @@ def svg(sh):
             '<g id="top"><path fill="url(#r)" stroke="url(#r)" stroke-width="%.3f" stroke-linejoin="round" d="%s"/><path fill="url(#w)" clip-path="url(#c)" d="%s"/>' % (2 * OUTLINE, path, path)
             + circle % ('w', sh.ex, TAIL, sh.er) + '</g>\n<g id="dot">' + circle % ('d', DOT_X, DOT_Y, DOT + OUTLINE) + circle % ('e', DOT_X, DOT_Y, DOT) + '</g></svg>\n')
 
-def icon(art, px, game, names=('question_cg.png', 'question_flat.png')):
-    """the icon px pixels square (rgba uint8), from the pictures in ui/art: the CG one, else the flat one (names: the first there is), else None; as
+def icon(art, px, game, names=('question_cg.png', 'question_drawn.png', 'question_flat.png')):
+    """the icon px pixels square (rgba uint8), from the pictures in ui/art: the rendered one, else the drawn one, else the flat one (names: the first there is), else None; as
     see-through as the game's cell"""
     for n in names:
         p = os.path.join(art, n)
@@ -188,7 +189,9 @@ def icon(art, px, game, names=('question_cg.png', 'question_flat.png')):
     return None, None
 
 if __name__ == '__main__':
-    sh = Shape(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'times.ttf'))
-    cell(*cg(sh)).save(os.path.join(sys.argv[1], 'question_cg.png')); cell(*flat(sh)).save(os.path.join(sys.argv[1], 'question_flat.png'))
+    sh = Shape(sys.argv[3] if sys.argv[1] == '--shape' and len(sys.argv) > 3 else sys.argv[2] if sys.argv[1] != '--shape' and len(sys.argv) > 2 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'times.ttf'))
+    if sys.argv[1] == '--shape':                           # (for Blender: each part's distances, 768 over the 34 texels)
+        np.savez(sys.argv[2], **{k: np.asarray(Image.fromarray(getattr(sh, k).astype(np.float32)).resize((768, 768), Image.BOX)) for k in ('red', 'white', 'dot_red', 'dot_white')}); print('the shape written'); sys.exit()
+    cell(*cg(sh)).save(os.path.join(sys.argv[1], 'question_drawn.png')); cell(*flat(sh)).save(os.path.join(sys.argv[1], 'question_flat.png'))
     open(os.path.join(sys.argv[1], 'question_flat.svg'), 'w', newline='\n').write(svg(sh))
-    print('question_cg.png, question_flat.png and question_flat.svg written')
+    print('question_drawn.png, question_flat.png and question_flat.svg written')
