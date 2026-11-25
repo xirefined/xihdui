@@ -216,12 +216,12 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 | Nimbus Sans L Regular | URW | rank letters | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Regular (GUST Font License) |
 | Nimbus Sans L Bold Condensed | URW | the big font's Latin letters (the chat log, the Help line) | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Cn Bold (GUST Font License) |
 | FOT-Rodin Pro DB | Fontworks | the big font's kana, kanji and symbols | commercial | bought (Fontworks LETS, Monotype) | Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License) |
-| Rockwell Bold Italic | Monotype | window titles | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold Italic (SIL Open Font License) |
-| Rockwell Bold | Monotype | job and race abbreviations, GEO and RUN | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold or Rokkitt Bold (SIL Open Font License) |
+| Bookman Old Style Bold | Monotype | window titles (slanted: the game's own letters are an upright font slanted) | commercial | with Microsoft Office; bought (Monotype) | Arvo Bold Italic (SIL Open Font License); not tried: TeX Gyre Bonum Bold, slanted (GUST Font License) |
+| Courier New Bold | Monotype | job and race abbreviations, GEO and RUN | commercial (Windows) | with Windows | Arvo Bold (SIL Open Font License); not tried: TeX Gyre Cursor Bold (GUST Font License) |
 | MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | not with Windows or Office: search for "MistralMN"; Office's Mistral has another name, pick it as another font, untested | no close free font known: without it, keep the game's lettering (enlarged) |
 | Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003's 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL) |
 | Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
-| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | Rockwell Bold Italic (the window titles' font) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
+| Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | Rockwell Bold Italic (Monotype, with Microsoft Office) when Georgia is missing; without either, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
 
 <!-- end of font table -->
 
@@ -251,7 +251,7 @@ tier always may replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from 
 | 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
 | 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
-| 17 | Submenu triangles (and the red ones beside "Locked") (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
+| 17 | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
 | 18 | Target window's red corner (`redcorner`) | B | 96 | often |  |
 | 19 | Macro palette button tile (`macrotile`) | B | 99 | often |  |
 | 20 | The equipment menu's slot tiles (`itemslot`) | B | 100 | often |  |
@@ -266,24 +266,24 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 27, B 29, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.21.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-24, xihdui 0.16.22.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
 | A | Names over characters, party names | font | Helvetica Condensed Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Damage numbers | font | Helvetica Condensed Bold Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Menu labels and buttons (the small font), the macro book buttons | font | Nimbus Sans L Bold Italic (URW) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
-| A | Window titles drawn by xihdui, their digits and punctuation | font | Rockwell Bold Italic (Monotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
+| A | Window titles drawn by xihdui, their digits and punctuation | font | Bookman Old Style Bold, slanted (Monotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Controller buttons and the Numpad + keycap in menu hints | provided | Kenney's Input Prompts | CC0 | ui\prompts | on screen only, no score of its own (Kenney's shapes, sized to the menu font) |  |
 | A | The underscore in the title screen's version | font | Helvetica Condensed Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | The Help line and the title screens' bottom line (scrolling, holding, fading) | game's | the big font's letters, below; timing by code |  | code | on screen only, no score of its own (the big font's letters are checked: bigfont) |  |
 | A | The big font's letters (chat log, Help line; Latin, kana, kanji) | font | Nimbus Sans L Condensed Bold (URW) for Latin, FOT-Rodin Pro DB (Fontworks) for kana and kanji; cells it cannot name are Square Enix's (from your install, not shipped), enlarged | installed fonts | no | 97 (font) |  |
 | A | Character list information (name, World, Race, Job, Level, Area), the race names as pictures | font | MistralMN | installed font | no | 95 (font) |  |
 | A | Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW) | installed font | no | 100 (font) |  |
-| A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Rockwell Bold Italic, Rockwell Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 91 (font) |  |
+| A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Bookman Old Style Bold, slanted, and Courier New Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 94 (font) |  |
 | A | Male and female signs on the window title sheet | font | Segoe UI Symbol (Microsoft) | installed font | no | on screen only, no score of its own |  |
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
-| A | GEO and RUN | font | Rockwell Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
+| A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact, but its early-2000s CGI look suits the game's era, and it is from a human-made picture (a human recreation is welcome) |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
@@ -308,7 +308,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom (at the project author's request, 2026-11-24) |
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
 | B | Menu cursor (six frames; faithful and crystal styles) | drawn | fitted to Square Enix's (from your install, not shipped); its fine detail the game's, enlarged |  | code | 62 | on purpose: crystal style: light and glints added; decided: as is for now (2026-10-27): may be reworked later |
-| B | Submenu triangles (and the red ones beside "Locked") | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
+| B | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27): the project author prefers this end-cap ball to the glass sphere here |
