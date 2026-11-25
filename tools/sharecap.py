@@ -7,7 +7,8 @@ those xihdui saved there (tools\\game_refs.py). One in neither (a map, an item's
   sharecap.py fill            every shared capture made whole again, in fonts\\out\\shared (after a build: it uses fonts\\out\\ref)
                               then: python tools/regress.py --dll <new.dll> --captures fonts/out/shared --base <old.dll>
   sharecap.py make [<case> ...]    (the author's: from fonts\\out\\regress\\captures) made, filled again, replayed and compared
-                              with the whole capture in its regions, and the words left in it listed: READ THEM before committing"""
+                              with the whole capture in its regions, and the words left in it listed: READ THEM, and
+                              LOOK AT every picture (fonts\out\shared\<case>\now.png: the chat's font is not in the words), before committing"""
 import argparse, glob, gzip, hashlib, io, json, os, re, shutil, struct, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,8 @@ out = os.path.join(root, 'fonts', 'out')
 shared = os.path.join(root, 'captures')
 FMT = {0x31545844: 8, 0x33545844: 16}                     # (DXT1, DXT3: a 4x4 block's bytes)
 WHOLE = 0.6                                               # (a quad this part of the target, each way: the screen, not something on it)
-NOT_SHARED = ('zoning_label', 'number_over_name',         # (they need the name that is left out)
+NOT_SHARED = ('storage_options',                          # (its region is over the chat)
+              'zoning_label', 'number_over_name',         # (they need the name that is left out)
               'widescan_crosshair',                       # (nothing but its map, which is not shared)
               'damage_number')                            # (another player's name; damage_number_two is the same)
 MX, MY = 25, 6                                            # (around a region, in its units: the rest of its words)
@@ -76,14 +78,14 @@ def runs(txt, names):
 def reduced(text, boxes, k, hide=()):
     """the lines kept, and the ids of the textures their draws use"""
     m = re.search(r'back buffer (\d+)', text[:200]); back = int(m.group(1)) if m else 3840
-    keep, used, tex, fvf, w, h = [], set(), {}, 0, back, back * 9 // 16
+    keep, used, tex, size, fvf, w, h = [], set(), {}, {}, 0, back, back * 9 // 16
     for l in text.splitlines():
         x = l.split()
         if not x: continue
         if x[0] == '#':
             if 'back buffer' in l: keep.append(l)
             continue
-        if x[0] == 'T': tex[x[1]] = x[2]
+        if x[0] == 'T': tex[x[1]] = x[2]; size[x[1]] = x[3:5]
         elif x[0] == 'V': fvf = int(x[1])
         elif x[0] == 'G': w, h = int(x[1]), int(x[2])
         elif x[0] == 'U':
@@ -95,6 +97,8 @@ def reduced(text, boxes, k, hide=()):
                not any(b[0] < (r[2] + MX) * s and b[2] > (r[0] - MX) * s and b[1] < (r[3] + MY) * s and b[3] > (r[1] - MY) * s for r in boxes): continue
             if any(b[0] < q[3] and b[2] > q[1] and b[1] < q[4] and b[3] > q[2] and b[2] - b[0] < 2 * (q[4] - q[2])
                    for q in hide if (q[0] == 'screen') == (w == back)): continue      # (a letter of a private name)
+            # (the chat's font: only what is wholly inside a region. The words below do not list it: look at the pictures)
+            if size.get('0') == ['2048', '4096'] and not any(b[0] >= r[0] * s and b[2] <= r[2] * s and b[1] >= r[1] * s and b[3] <= r[3] * s for r in boxes): continue
             used |= set(tex.values())
         keep.append(l)
     return keep, used
@@ -125,6 +129,7 @@ def make(names):
         missing = fill_one(f, have)
         txt = os.path.join(tmp, c['name'], 'words.txt')
         shots = whole, regress.replay(dll, os.path.join(tmp, c['name'], 'capture.txt'), settings + ['text=' + txt], os.path.join(tmp, 'a.bmp'))
+        from PIL import Image; Image.fromarray(shots[1]).resize((1600, 900)).save(os.path.join(tmp, c['name'], 'now.png'))
         ws = sorted({w.split('|')[-1] for w in regress.read_text(txt)})
         if any(named(w, names_out) for w in ws): os.remove(f); print(f'  REFUSED  {c["name"]}: a private name is still in it: {" ".join(ws)}'); continue
         r = []
@@ -154,6 +159,7 @@ def fill_one(f, have):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('what', choices=('fill', 'make')); ap.add_argument('cases', nargs='*'); a = ap.parse_args()
     if a.what == 'make': return make(a.cases)
+    shutil.rmtree(os.path.join(out, 'shared'), ignore_errors=True)
     have, fs = own_textures(), sorted(glob.glob(os.path.join(shared, '*.txt.gz')))
     n = sum(fill_one(f, have) for f in fs)
     print(f'{len(fs)} captures in {os.path.join(out, "shared")}; {n} of their textures not in this game\'s files (grey tiles)')
