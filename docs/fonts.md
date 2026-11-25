@@ -7,9 +7,9 @@ or come with Windows or Office, so they can't be included.
 | Part | Made with | Where that comes from | Comes with xihdui |
 |---|---|---|---|
 | Names over characters, party names | Helvetica Condensed Oblique | commercial (Linotype) | TeX Gyre Heros Cn Italic |
-| Damage numbers | Helvetica Condensed Bold Oblique | commercial (Linotype) | TeX Gyre Heros Cn Bold Italic |
+| Damage numbers | TeX Gyre Heros Cn Bold Italic | free (GUST): comes with xihdui | the same |
 | Menu labels and buttons, the number on a chat tab | Nimbus Sans L Bold Italic | free (Ghostscript, Linux distributions) | TeX Gyre Heros Bold Italic |
-| Title screen buttons, the software keyboard | Nimbus Sans L Bold | free (Ghostscript, Linux distributions) | TeX Gyre Heros Bold |
+| Title screen buttons, the software keyboard | Segoe UI Semibold | with Windows | TeX Gyre Heros Bold |
 | Rank letters | Nimbus Sans L Regular | free (Ghostscript, Linux distributions) | TeX Gyre Heros Regular |
 | Chat log and Help line | Nimbus Sans L Bold Condensed | free (Ghostscript, Linux distributions) | TeX Gyre Heros Cn Bold |
 | Japanese in the chat log and Help line | FOT-Rodin Pro DB | commercial (Fontworks) | Noto Sans JP Medium |
@@ -25,7 +25,7 @@ creator's Change View hint is written in the game's letters, enlarged.)
 
 | Part | Font | Where |
 |---|---|---|
-| The character list's information, the character creator's race names and stats | **MistralMN** | commercial; not with Windows or Office (Office's Mistral has another name, so it is not found as this one) |
+| The character list's information, the character creator's race names and stats | **Mistral** (or MistralMN) | with Microsoft Office |
 | The GM sign over a Game Master's name | **Georgia Bold Italic** | comes with Windows (look for it on Linux and macOS) |
 
 ## How close they are
@@ -37,14 +37,14 @@ against every font. Parts of a few letters only (the compass, the signs) are not
 | Part | Made with | Comes with xihdui | Closest of those tried |
 |---|---|---|---|
 | Names | Helvetica Condensed Oblique: 0.85 | TeX Gyre Heros Cn Italic: 0.86 | (bold fonts: 0.90-0.91; see above) |
-| Damage numbers | Helvetica Condensed Bold Oblique: 0.82 | TeX Gyre Heros Cn Bold Italic: 0.91 | Nimbus Sans L Bold Condensed, slanted: 0.93 |
+| Damage numbers | TeX Gyre Heros Cn Bold Italic: 0.91 | the same | Nimbus Sans L Bold Condensed, slanted: 0.93 |
 | Menu labels | Nimbus Sans L Bold Italic: 0.84 | TeX Gyre Heros Bold Italic: 0.84 | Rodin Pro UB, slanted: 0.87 |
-| Title screen buttons | Nimbus Sans L Bold: 0.89 | TeX Gyre Heros Bold: 0.88 | Rodin Pro B: 0.92; Segoe UI Semibold (with Windows): 0.91 |
+| Title screen buttons | Segoe UI Semibold: 0.91 | TeX Gyre Heros Bold: 0.88 | Rodin Pro B: 0.92 |
 | Chat log, Help line | Nimbus Sans L Bold Condensed: 0.91 | TeX Gyre Heros Cn Bold: 0.91 | Arial Rounded MT Bold: 0.92 |
 | Japanese | FOT-Rodin Pro DB: 0.88 | Noto Sans JP Medium: 0.85 | the first |
 | Window titles | Bookman Old Style Bold, slanted: 0.96 | TeX Gyre Bonum Bold, slanted: 0.95 | the first |
 | Abbreviations | Courier New Bold: 0.92 | TeX Gyre Cursor Bold: 0.91 | the first |
-| Character list | MistralMN: 0.96 | none | Mistral (with Office): 0.97 |
+| Character list | Mistral: 0.97 | none | the first (MistralMN: 0.96) |
 | Rank letters | Nimbus Sans L Regular: 0.93 | TeX Gyre Heros Regular: 0.93 | Cascadia Mono: 0.95 |
 
 ## Choosing
@@ -60,8 +60,9 @@ name doesn't matter: fonts are known by the name inside them. Then run `build.cm
 keeps your last choices, and says when a font xihdui is made with has turned up).
 
 When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had
-chosen the free font, one of your own or none for that part. (0.16.22: Bookman Old Style Bold for the window titles, Courier
-New Bold for the abbreviations.)
+chosen the free font, one of your own or none for that part. (Since 0.16.22: Bookman Old Style Bold
+for the window titles, Courier New Bold for the abbreviations; since 0.16.30 TeX Gyre Heros Cn Bold Italic for the damage numbers, Segoe UI
+Semibold for the title screen's buttons, Mistral for the character list.)
 
 ## Licences
 

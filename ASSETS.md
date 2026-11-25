@@ -116,13 +116,13 @@ Words used in the "made" column:
 | What | Made | How |
 |---|---|---|
 | Names over characters, party names | font | Helvetica Condensed Oblique, each letter's width, height and place fitted to the game's cell (`fonts\fit_glyphs.py`; one stroke weight for the whole font) |
-| Damage numbers | font | Helvetica Condensed Bold Oblique |
+| Damage numbers | font | TeX Gyre Heros Cn Bold Italic |
 | Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
-| Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
-| The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
-| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
-| Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW), upright, `fonts\label_font.py` maps the game's sheet |
+| Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering; found as MistralMN by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
+| The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
+| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (Mistral's are thin and plain beside the game's brush strokes) |
+| Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
@@ -136,7 +136,7 @@ Words used in the "made" column:
 |---|---|---|
 | Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
-| Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
+| Rank letters (J E F G D ?) | font | Segoe UI Semibold and Nimbus Sans L Regular |
 | The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
@@ -191,7 +191,7 @@ Words used in the "made" column:
 | The blue map dot (party members, on the game's map and ximap's) | drawn | the brackets' ball, in a party member's name's light cyan rather than the game ball's navy (the project author's choice) |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags) | provided | only from flag pictures the player puts in the addon's `flags` folder; none ship. Made for fuzzyren's HD flag set (below): the picture with its background and border is fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). Without a picture, the game's own crest |
-| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Nimbus Sans L Bold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
+| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
 | The rest of the small icon sheet (the small nation crests, mentor leaf, ...) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
@@ -209,16 +209,16 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 
 | Font | Maker | Draws | Licence | How to get it | Free alternative |
 |---|---|---|---|---|---|
+| TeX Gyre Heros Cn Bold Italic | GUST e-foundry, after URW's fonts | damage numbers | free (GUST Font License) | comes with xihdui | itself |
 | Helvetica Condensed Oblique | Linotype (Monotype) | names over characters, party names, the version underscore | commercial | bought (Linotype, MyFonts) | TeX Gyre Heros Cn Italic (GUST Font License, free); Nimbus Sans Narrow Oblique (URW, free) |
-| Helvetica Condensed Bold Oblique | Linotype (Monotype) | damage numbers | commercial | bought (Linotype, MyFonts) | TeX Gyre Heros Cn Bold Italic (GUST Font License, free); Nimbus Sans Narrow Bold Oblique (URW, free) |
 | Nimbus Sans L Bold Italic | URW | menu labels and buttons, the macro book buttons | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Bold Italic (GUST Font License) |
-| Nimbus Sans L Bold | URW | title screen button letters, rank letters | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Bold (GUST Font License) |
+| Segoe UI Semibold | Microsoft | title screen button letters, the software keyboard, rank letters | commercial (Windows) | with Windows | TeX Gyre Heros Bold (GUST Font License): 0.88 alike, against 0.91 (2026-11-25) |
 | Nimbus Sans L Regular | URW | rank letters | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Regular (GUST Font License) |
 | Nimbus Sans L Bold Condensed | URW | the big font's Latin letters (the chat log, the Help line) | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Cn Bold (GUST Font License) |
 | FOT-Rodin Pro DB | Fontworks | the big font's kana, kanji and symbols | commercial | bought (Fontworks LETS, Monotype) | Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License) |
 | Bookman Old Style Bold | Monotype | window titles (slanted: the game's own letters are an upright font slanted) | commercial | with Microsoft Office; bought (Monotype) | TeX Gyre Bonum Bold, slanted (GUST Font License): 0.95 alike, against 0.97 (2026-11-24) |
 | Courier New Bold | Monotype | job and race abbreviations, GEO and RUN | commercial (Windows) | with Windows | TeX Gyre Cursor Bold (GUST Font License): 0.92 alike, against 0.93 (2026-11-24) |
-| MistralMN | after Mistral (Roger Excoffon, 1953; Monotype/ITC) | character list information, the race names | commercial | not with Windows or Office: search for "MistralMN"; Office's Mistral has another name, pick it as another font, untested | no close free font known: without it, keep the game's lettering (enlarged) |
+| Mistral | after Roger Excoffon (1953; Monotype/ITC) | character list information, the race names | commercial | with Microsoft Office; MistralMN, the same script, is used where that is missing | no close free font known: without it, keep the game's lettering (enlarged) |
 | Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003's 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL) |
 | Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
 | Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | without it, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
@@ -266,20 +266,20 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 27, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.29.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.30.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
 | A | Names over characters, party names | font | Helvetica Condensed Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
-| A | Damage numbers | font | Helvetica Condensed Bold Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
+| A | Damage numbers | font | TeX Gyre Heros Cn Bold Italic (GUST) | comes with xihdui | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Menu labels and buttons (the small font), the macro book buttons | font | Nimbus Sans L Bold Italic (URW) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Window titles drawn by xihdui, their digits and punctuation | font | Bookman Old Style Bold, slanted (Monotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | Controller buttons and the Numpad + keycap in menu hints | provided | Kenney's Input Prompts | CC0 | ui\prompts | on screen only, no score of its own (Kenney's shapes, sized to the menu font) |  |
 | A | The underscore in the title screen's version | font | Helvetica Condensed Oblique (Linotype) | installed font | no | fitted: each letter's width, height and place to the game's cell (fonts\fit_glyphs.py, fit_small.py), never its weight |  |
 | A | The Help line and the title screens' bottom line (scrolling, holding, fading) | game's | the big font's letters, below; timing by code |  | code | on screen only, no score of its own (the big font's letters are checked: bigfont) |  |
 | A | The big font's letters (chat log, Help line; Latin, kana, kanji) | font | Nimbus Sans L Condensed Bold (URW) for Latin, FOT-Rodin Pro DB (Fontworks) for kana and kanji; cells it cannot name are Square Enix's (from your install, not shipped), enlarged | installed fonts | no | 97 (font) |  |
-| A | Character list information (name, World, Race, Job, Level, Area), the race names as pictures | font | MistralMN | installed font | no | 95 (font) |  |
-| A | Title screen button letters ("Select Character", "Accept") | font | Nimbus Sans L Bold (URW) | installed font | no | 100 (font) |  |
+| A | Character list information (name, World, Race, Job, Level, Area), the race names as pictures | font | Mistral (Monotype/ITC) | installed font | no | 95 (font) |  |
+| A | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold (Microsoft) | installed font | no | 100 (font) |  |
 | A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Bookman Old Style Bold, slanted, and Courier New Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 94 (font) |  |
 | A | Male and female signs on the window title sheet | font | Segoe UI Symbol (Microsoft) | installed font | no | on screen only, no score of its own |  |
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
@@ -295,7 +295,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out by the project's owner (Affinity, with Claude); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
 | A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
-| A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Nimbus Sans L Bold (URW), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
+| A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | on screen only, no score of its own |  |
 | B | The fraction slash (33/50) | drawn | a stroke as thick as the digits' stems |  | code | on screen only, no score of its own |  |
@@ -327,7 +327,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Macro palette button tile | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 99 |  |
 | B | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) | drawn | fitted to Square Enix's (from your install, not shipped); the thumb's ends the bar caps' metal ball ("Metal ball" by sannas66 (its shape; our own material and lights), rendered in Blender (ui\blender_ball.py)) | CC BY 4.0 (the thumb's ends) | code, ui\art\metal_ball.png | 88 | decided: as is (2026-10-27) |
 | B | Compass dot | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 85 | decided: as is (2026-10-27) |
-| C | The Change View hint's words without MistralMN (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
+| C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
 | C | The rest of the nameplate icons (all but the GM sign and the question mark) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 94 |  |

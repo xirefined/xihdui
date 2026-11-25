@@ -1,11 +1,11 @@
 """The character list's information sheet (256x256: World, Race, Job and the name in a brush script, with the race
 names and the female and male signs drawn as pictures at its top) made again at 4x for the texture pack: the race
-names in MistralMN (the font the game's script is), each fitted to the game's own box for it (the same height,
+names in Mistral (the font the game's script is), each fitted to the game's own box for it (the same height,
 never wider: the game samples that box), grey with a dark outline as the game's are; the two signs the game's own,
-their edges smoothed (MistralMN has no signs, and Windows' Mistral's are thin and plain beside the game's brush
+their edges smoothed (its own signs are thin and plain beside the game's brush
 strokes). The rest of the sheet (the letters hdui draws itself from glyph set 6, the PlayStation notices, the
 digits) is the game's, enlarged.
-usage: charinfo_art.py <charinfo.tex> <MistralMN.ttf> <out.png> [preview.png]"""
+usage: charinfo_art.py <charinfo.tex> <Mistral.ttf> <out.png> [preview.png]"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from textures import load
 
 K = 4
-# each picture: what it says, how it is made (0 in MistralMN, 1 the game's own, smoothed), its row of the sheet
+# each picture: what it says, how it is made (0 in Mistral, 1 the game's own, smoothed), its row of the sheet
 WORDS = [('Hume', 0, 0), ('Elvaan', 0, 0), ('Mithra', 0, 0), ('Tarutaru', 0, 1), ('Galka', 0, 1), ('♀', 1, 1), ('♂', 1, 1)]
 BANDS = [(0, 30), (30, 64)]
 

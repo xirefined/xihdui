@@ -1,4 +1,4 @@
-"""The character list's information font (World, Race, Job, the name: a brush script, MistralMN) on the game's
+"""The character list's information font (World, Race, Job, the name: a brush script, Mistral) on the game's
 256x256 sheet (with the race names and the female and male signs): its three rows of letters and digits, each split
 where a column of the row is empty (its thin strokes break into pieces at this size, so not by connected ink), and
 named from ROWS. Same JSON as title_font.py (cells in the sheet's texels: the ink's box and a texel round it), so

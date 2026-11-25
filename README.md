@@ -18,7 +18,7 @@ No game file is changed.
 
 - [Ashita v4](https://www.ashitaxi.com/)
 - No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
-  when you have them. Two parts have no free one: the character list's information (MistralMN) and the GM sign (Georgia,
+  when you have them. Two parts have no free one: the character list's information (Mistral) and the GM sign (Georgia,
   which comes with Windows) ([docs/fonts.md](docs/fonts.md))
 
 ## Install
