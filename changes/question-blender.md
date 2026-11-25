@@ -1,1 +1,0 @@
-- The new adventurer's question mark modelled and rendered in Blender, its light the other redrawn icons'.

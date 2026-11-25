@@ -274,7 +274,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 31, B 33, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.49.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.50.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -292,7 +292,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Male and female signs on the window title sheet | font | Segoe UI Symbol (Microsoft) | installed font | no | on screen only, no score of its own |  |
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
-| A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\question_mark.py (a flat picture kept beside it) | font (a picture of it) | ui\art\question_cg.png | 33 | decided: as is (2026-11-24): one picture everywhere the icon is used |
+| A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, as rounded solids rendered in Blender (ui/blender_question.py; one lit by code and a flat one by ui/question_mark.py kept beside it) | font (a picture of it) | ui\art\question_cg.png, ui\art\question_drawn.png, ui\art\question_flat.png | 31 | decided: as is (2026-11-24): one picture everywhere the icon is used |
 | A | The green "!" and red "-" of the OK, Take, Cancel and Drop buttons | drawn | Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code | font (a picture of it) | ui\art\exclaim.png | 76 | **under the pass mark: for review** |
 | A | The green and red "!" in a glass ball (nameplate icons, and the small icon sheet's) | drawn | the menus' "!" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid in a ball of glass, modelled and rendered in Blender (ui/blender_orb.py; one drawn by code, ui/bang_orb.py, kept beside it), fitted to Square Enix's (from your install, not shipped) | font (a picture of it) | ui\art\orb_green.png, ui\art\orb_red.png, ui\art\orb_green_drawn.png, ui\art\orb_red_drawn.png | 64 | on purpose: clear glass, darker than the game's, its light set out as the game's; the "!" rounded and in its middle; one picture everywhere the icon is used; **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |

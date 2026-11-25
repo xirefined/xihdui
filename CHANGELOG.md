@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.50 (2026-11-25)
+
+- The new adventurer's question mark modelled and rendered in Blender, its light the other redrawn icons'.
+
 ## 0.16.49 (2026-11-25)
 
 - The green and red "!" icons modelled and rendered in Blender: a ball of real glass, lit more closely to the game's, the "!" a solid inside it.
