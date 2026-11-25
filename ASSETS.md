@@ -118,7 +118,7 @@ Words used in the "made" column:
 | Names over characters, party names | font | Helvetica Condensed Oblique, each letter's width, height and place fitted to the game's cell (`fonts\fit_glyphs.py`; one stroke weight for the whole font) |
 | Damage numbers | font | Helvetica Condensed Bold Oblique |
 | Menu labels and buttons (the small font), and the macro book's buttons ("Book01", lettered from the text-input sheet: drawn in this font for consistency) | font | Nimbus Sans L Bold Italic (URW), at the game's cap height |
-| Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Rockwell Bold Italic, widths fitted to the game's (`fonts\fit_small.py --width-only`) |
+| Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, widths fitted to the game's (`fonts\fit_small.py --width-only`) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | MistralMN (the game's own lettering is this font; found by the project's author), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | MistralMN, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (MistralMN has no signs; Windows' Mistral's are thin and plain beside the game's brush strokes) |
@@ -134,16 +134,16 @@ Words used in the "made" column:
 
 | What | Made | How |
 |---|---|---|
-| Title letters (when xihdui does not draw them itself) | font | Rockwell Bold Italic |
-| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Rockwell Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
+| Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
+| Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a texel taller (as the game's), a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) | font | Nimbus Sans L Bold and Regular |
-| The italic digits ("Window 1") | font | the title letters' (Rockwell Bold Italic), their size, slant and baseline |
+| The italic digits ("Window 1") | font | the title letters' (Bookman Old Style Bold, slanted), their size, slant and baseline |
 | Male and female signs | font | Segoe UI Symbol |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
 | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |
 | The title screen's logo | provided | the logo from Square Enix's site, cut out by the project's owner (`ui\art\logo.png`), used as it is: black letters and TM where the game's are white with a registered sign; laid on the game's own by size and place (`ui\logo.py`) |
-| GEO and RUN (on a second sheet) | font | Rockwell Bold; the Japanese option labels around them enlarged |
+| GEO and RUN (on a second sheet) | font | Courier New Bold; the Japanese option labels around them enlarged |
 | Everything else on the sheet | enlarged | |
 
 ### Windows (window type 1, `ui\window1.py`)

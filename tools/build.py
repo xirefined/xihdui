@@ -139,7 +139,9 @@ def choose_fonts(saved_path, mode, extra_dirs):
     chosen = {}
     ask_all = mode == 'ask'
     auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
-    kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or ''))
+    kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or '')) and not (
+        # (xihdui is made with another font here since: chosen again, where that one is on this PC)
+        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) not in r.keys)
     if not all(kept(r) for r in fontroles.ROLES):
         explain_fonts(found, extra_dirs, mode)
         if not auto and not ask_all:

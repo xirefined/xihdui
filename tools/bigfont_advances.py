@@ -21,7 +21,9 @@ for path in sys.argv[2:]:
                 step = (b[0] - a[0]) * 32 / w                 # in sheet texels (a quad is a 32-texel cell)
                 if 0 < step < 40: seen[a[4]][round(step)] += 1
         quads.clear()
-    for line in open(path, errors='replace'):
+    try: lines = open(path, errors='replace')
+    except FileNotFoundError: return                  # (a capture deleted meanwhile)
+    for line in lines:
         p = line.split()
         if not p: continue
         if p[0] == 'T' and len(p) >= 6 and p[1] == '0':

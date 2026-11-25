@@ -13,8 +13,8 @@ or come with Windows or Office, so they can't be included.
 | Rank letters | Nimbus Sans L Regular | free (Ghostscript, Linux distributions) | TeX Gyre Heros Regular |
 | Chat log and Help line | Nimbus Sans L Bold Condensed | free (Ghostscript, Linux distributions) | TeX Gyre Heros Cn Bold |
 | Japanese in the chat log and Help line | FOT-Rodin Pro DB | commercial (Fontworks) | Noto Sans JP Medium |
-| Window titles | Rockwell Bold Italic | with Microsoft Office | Arvo Bold Italic |
-| Job and race abbreviations | Rockwell Bold | with Microsoft Office | Arvo Bold |
+| Window titles | Bookman Old Style Bold (slanted by the build) | with Microsoft Office | Arvo Bold Italic |
+| Job and race abbreviations | Courier New Bold | with Windows | Arvo Bold |
 | Compass letters, "Prev" and "Next" | Monotype Corsiva | with Microsoft Office | TeX Gyre Chorus |
 | Male and female signs, the music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
 

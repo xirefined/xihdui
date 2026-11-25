@@ -13,16 +13,24 @@ import hashlib, json, os, re, shutil, subprocess, sys, time
 
 LIMIT = 6 << 30                                   # (bytes kept; the least lately used go first)
 NEVER = ('assetaudit.py',)                        # (it judges the whole repository)
-VERSION = 3
+VERSION = 4
 
 def names(d):
     """what a folder holds, its scripts aside (Python lists a script's folder for each import: one more script there is no change,
     and one a step runs is among what it read)"""
     return sorted(n for n in os.listdir(d) if not n.endswith('.py') and n != '__pycache__')
 
+def digest(p):
+    h = hashlib.blake2b(digest_size=16)
+    with open(p, 'rb') as f:
+        if p.lower().endswith('.py'): h.update(f.read().replace(b'\r\n', b'\n'))   # (git gives some copies other line endings)
+        else:
+            for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+    return h.hexdigest()
+
 # --- running a step, and noting what it touches ----------------------------------------------------------------------
 def record(log, script, args):
-    reads, writes, looked, listed = set(), set(), {}, {}
+    reads, writes, looked, listed, inplace = set(), set(), {}, {}, {}
     base = os.path.normcase(os.path.abspath(sys.prefix)); on = [True]
     def keep(p):
         if not isinstance(p, (str, bytes)): return None
@@ -32,6 +40,13 @@ def record(log, script, args):
             d, n = os.path.split(p)
             if os.path.basename(d) == '__pycache__': p = os.path.join(os.path.dirname(d), n.split('.')[0] + '.py')
         return p
+    def before(q):
+        """a file read and then written again: as it was read (it is among what the step was made from)"""
+        if q in writes or q not in reads or q in inplace: return
+        on[0] = False
+        try: inplace[q] = digest(q)
+        except OSError: pass
+        finally: on[0] = True
     def hook(event, a):
         if not on[0]: return
         if event == 'open':
@@ -39,7 +54,8 @@ def record(log, script, args):
             q = keep(p)
             if not q: return
             w = (isinstance(mode, str) and any(c in mode for c in 'wax+')) or (mode is None and isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR))
-            (writes if w else reads).add(q)
+            if w: before(q); writes.add(q)
+            elif q not in writes: reads.add(q)
         elif event in ('os.listdir', 'os.scandir'):
             q = keep(a[0]) if a and a[0] else None
             if q and q not in listed and os.path.isdir(q):
@@ -48,7 +64,7 @@ def record(log, script, args):
                 finally: on[0] = True
         elif event == 'os.rename':
             q = keep(a[1])
-            if q: writes.add(q)
+            if q: before(q); writes.add(q)
     sys.argv = [script] + args
     real = os.path.exists, os.path.isfile
     def ask(f):
@@ -63,7 +79,7 @@ def record(log, script, args):
     try: runpy.run_path(script, run_name='__main__')
     finally:
         on[0] = False
-        json.dump(dict(reads=sorted(reads - writes), writes=sorted(writes), looked=looked, listed=listed), open(log, 'w', encoding='utf-8'))
+        json.dump(dict(reads=sorted(reads - writes), writes=sorted(writes), looked=looked, listed=listed, inplace=inplace), open(log, 'w', encoding='utf-8'))
 
 # --- the cache -------------------------------------------------------------------------------------------------------
 class Cache:
@@ -88,12 +104,7 @@ class Cache:
         except OSError: return None
         k = (os.path.normcase(p), st.st_size, st.st_mtime_ns)
         if k not in s.memo:
-            h = hashlib.blake2b(digest_size=16)
-            with open(p, 'rb') as f:
-                if p.lower().endswith('.py'): h.update(f.read().replace(b'\r\n', b'\n'))   # (git gives some copies other line endings)
-                else:
-                    for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
-            s.memo[k] = h.hexdigest()
+            s.memo[k] = digest(p)
         return s.memo[k]
     def rel(s, p):
         p = os.path.abspath(p); n = os.path.normcase(p)
@@ -180,7 +191,7 @@ class Cache:
         asks = any(os.path.basename(x) == 'fontroles.py' for x in reads) or 'XIHDUI_FONTS' in open(p, encoding='utf-8', errors='replace').read()
         me = os.path.normcase(os.path.abspath(__file__))
         e = dict(script=name, secs=secs, stdout=r.stdout, fonts=s.fonts if asks else None, writes=[s.rel(w) for w in writes],
-                 reads={s.rel(x): s.hash(x) for x in sorted(reads) if os.path.normcase(x) != me and not x.lower().endswith(('.ttf', '.otf', '.ttc'))},
+                 reads={**{s.rel(x): h for x, h in L['inplace'].items()}, **{s.rel(x): s.hash(x) for x in sorted(reads) if os.path.normcase(x) != me and not x.lower().endswith(('.ttf', '.otf', '.ttc'))}},
                  looked={s.rel(x): v for x, v in L['looked'].items() if x not in writes and os.path.exists(x) == v},
                  listed={s.rel(x): v for x, v in L['listed'].items() if not os.path.normcase(x).startswith(os.path.normcase(s.dir))})
         d = os.path.join(s.dir, k); n = hashlib.blake2b(json.dumps([e['reads'], e['fonts'], e['looked'], e['listed']], sort_keys=True).encode(), digest_size=8).hexdigest()

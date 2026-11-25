@@ -60,9 +60,11 @@ def items():
         if c['was'] is not None and load(scores, {}).get(c['check']) == c['now']: continue       # (recorded since)
         pics = art_pics(c['check'], mo) or []
         up = c['was'] is not None and c['now'] > c['was']
-        c['on_purpose'] = ('Better than the recorded score: approve to record it. ' if up else 'Worse than the recorded score. ' if c['was'] is not None else 'No score recorded yet. ') + c['on_purpose']
+        same = mo and (lambda a, b: a and a == b)(rd(os.path.join(mo, 'ui', c['check'].split('@')[0] + '.png')), rd(os.path.join(out, 'ui', c['check'].split('@')[0] + '.png')))
+        c['on_purpose'] = ('This picture did not change: main already has it, and only the recorded score is from before. ' if same else '') + ('Better than the recorded score: approve to record it. ' if up else 'Worse than the recorded score. ' if c['was'] is not None else 'No score recorded yet. ') + c['on_purpose']
         got.append(dict(id='art ' + c['check'], group='art: ' + c['piece'], title=c['check'], why=c['on_purpose'], pics=pics, kind='art', check=c['check'], now=c['now'],
                         detail=(f"score {c['was']:.1f} -> {c['now']:.1f}" if c['was'] is not None else f"score {c['now']:.1f}, none recorded") + '; ' + c['detail']))
+    got.sort(key=lambda x: x['kind'] != 'art')
     for x in got:
         x['sha'] = hashlib.sha256(x['detail'].encode() + b''.join(b for _, b in x['pics'])).hexdigest()[:16]
     return got
@@ -150,6 +152,7 @@ document.addEventListener('change',ev=>{const e=ev.target.closest('.item');if(e&
 document.addEventListener('keydown',ev=>{if(ev.key=='Enter'&&ev.target.tagName=='INPUT')ev.target.blur()});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(b){
 if(b.id=='done'){const w=[...document.querySelectorAll('.item[data-k]')].filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject')).length;if(w&&!confirm(w+' still waiting. Close anyway?'))return;await send('/done',{});document.body.textContent='Done. You can close this page.';return}
+if(b.id=='all'){const w=[...document.querySelectorAll('.item[data-k]')].filter(e=>!e.classList.contains('approve')&&!e.classList.contains('reject'));if(w.length&&confirm('Approve '+w.length+'?'))go(w,'approve');return}
 if(b.dataset.all){go([...b.closest('section').querySelectorAll('.item')].filter(e=>e.querySelector('.'+b.dataset.all[0].replace('a','y').replace('r','n'))),b.dataset.all);return}
 go([b.closest('.item')],b.classList.contains('y')?'approve':'reject');return}
 const im=ev.target;if(im.tagName=='IMG'&&!im.closest('dialog')){const set=[...im.closest('.pics').querySelectorAll('img')];let k=set.indexOf(im);
@@ -161,7 +164,7 @@ def page(xs, token):
     groups = {}
     for i, x in enumerate(xs): groups.setdefault(x['group'], []).append((i, x))
     h = [f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>xihdui: changed pictures</title><style>{CSS}</style>'
-         f'<body data-t="{token}"><header><h1>Changed pictures</h1><span id=n></span><button id=done>Done</button></header><main>']
+         f'<body data-t="{token}"><header><h1>Changed pictures</h1><span id=n></span><button id=all>Approve everything waiting</button><button id=done>Done</button></header><main>']
     if not xs: h.append('<p>Nothing to decide: the last build changed no picture and no score.</p>')
     for g, its in groups.items():
         can = [x for _, x in its if x['kind'] != 'text']
