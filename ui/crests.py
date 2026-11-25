@@ -44,17 +44,18 @@ def pick(folder, nation):
     p = os.path.join(OURS, nation + '.png')
     return p if os.path.exists(p) else None
 
-def cell(path, game):
-    """a crest for a cell of an icon sheet, 4 times its size, as see-through as the game's cell (rgba uint8)"""
-    side = game.shape[0] * K; a = np.asarray(make(path, side), np.float32)
+def cell(path, game, k=K):
+    """a crest for a cell of an icon sheet, k times its size, as see-through as the game's cell (rgba uint8)"""
+    side = game.shape[0] * k; a = np.asarray(make(path, side), np.float32)
     ga = game[..., 3].astype(np.float32); a[..., 3] *= float(ga[ga > 100].mean()) / 255
     return a.round().clip(0, 255).astype(np.uint8)
 
 def cells(hd, p, spots, folder):
-    """the crests put in an icon sheet's cells: spots, (x, y, size, nation)"""
+    """the crests put in an icon sheet's cells: spots, (x, y, size, nation); the sheet as large as it is (4 or 8 times)"""
+    K = hd.shape[1] // p.shape[1]
     for x, y, n, nation in spots:
         pic = pick(folder, nation)
-        if pic: hd[y * K:(y + n) * K, x * K:(x + n) * K] = cell(pic, p[y:y + n, x:x + n])
+        if pic: hd[y * K:(y + n) * K, x * K:(x + n) * K] = cell(pic, p[y:y + n, x:x + n], K)
 
 def make(path, side):
     """the picture fitted whole to side x side, scaled down premultiplied"""

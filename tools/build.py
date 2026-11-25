@@ -298,7 +298,13 @@ def run(a):
     b = Build(a, fonts)
     flagdir = a.flags or (os.path.join(addon, 'flags') if addon else None)        # (the nations' crests: the player's flag pictures)
     flagdir = flagdir if flagdir and os.path.isdir(flagdir) else '-'
-    crestpics = glob.glob(os.path.join(here, '..', 'ui', 'art', 'crests', '*.png')) + (glob.glob(os.path.join(flagdir, '*.*')) if flagdir != '-' else [])
+    sys.path.insert(0, os.path.join(here, '..', 'ui'))
+    import crests
+    picks = {n: crests.pick(flagdir, n) for n in crests.NAMES}
+    stamp = os.path.join(a.work, 'crests.txt'); said = '; '.join(f'{n} {p}' for n, p in sorted(picks.items()))   # (which picture each crest is made from:
+    if not os.path.exists(stamp) or open(stamp, encoding='utf-8').read() != said:                     # changed, every step with a crest is made again)
+        open(stamp, 'w', encoding='utf-8').write(said)
+    crestpics = [p for p in picks.values() if p] + [stamp]
     # the builder itself (its scripts and the art it ships) by content, not by date: a release's files keep the dates
     # stored in its zip, older than what the last build made, so after an update every step would look up to date.
     # Changed since the last build that finished: every step made again
@@ -516,9 +522,9 @@ def run(a):
     made = []
     for n, nation in (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'),
                       ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord')):
-        pic = crests.pick(flagdir, nation)
+        pic = picks[nation]
         if not hasref(n) or not pic: continue
-        mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=[pic])
+        mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=[pic, stamp])
         pairs += [ref(n), U(n)]; made.append(nation + ('' if os.path.dirname(pic) == crests.OURS else ' (yours)'))
     say('  nations\' crests: ' + (', '.join(made) if made else 'the game\'s'))
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
