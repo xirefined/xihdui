@@ -102,6 +102,9 @@ if __name__ == '__main__':
     for y, x, n, o in ((64, 64, 32, 'green'), (64, 224, 32, 'red'), (0, 48, 16, 'green'), (48, 48, 16, 'red')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (f'orb_{o}.png',))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
+    # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
+    a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
+    if a is not None: hd[64 * K:96 * K, 0:32 * K] = a
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
     print(f'nameplate icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, ' +
           (f'the GM sign drawn anew ({os.path.basename(FONT or font())})' if gm is not None else 'the GM sign the game\'s (no font for it)') +

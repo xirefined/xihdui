@@ -435,7 +435,7 @@ def run(a):
         mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
-        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
