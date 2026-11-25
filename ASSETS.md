@@ -267,9 +267,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 29, B 30, C 10, D 0, F 0.
+Pieces by tier: S 0, A 30, B 30, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.39.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-25, xihdui 0.16.40.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -298,6 +298,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 92 (font) |  |
 | A | The title music's note (title screen config) | font | Segoe UI Symbol (Microsoft) | installed font | no | 80 (font) | decided: as is (2026-10-27) |
 | A | Security token (the title screen's "Secured") | provided | two product pictures of the token (Square Enix's, from its support site), made into the HD token by ui\securetoken.py |  | ui\art\token.png | 80 | decided: as is (2026-10-27) |
+| A | The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence) | provided | each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have |  | ui\art\banners.png | 87 | on purpose: the logos one size, centred, their TM beside them; the three Abyssea ones one picture |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
 | A | The nations' crests (the Profile's flags), only from flag pictures the player supplies | provided | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren), fitted by ui\crests.py; without them the game's own crest | the artist's (never shipped: the player supplies it) | no | 85 |  |
 | A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
