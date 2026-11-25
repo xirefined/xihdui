@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.28 (2026-11-25)
+
+- The Help window's line could stay too far left, its first letters cut off ("elect an item."), after a long line had scrolled.
+- The bag's count in the Help window ("6/30") ran over its window's edge: inside it, at its right.
+
 ## 0.16.27 (2026-11-25)
 
 - The user agreement's Accept and Decline buttons had a bright line at each end (since 0.16.20).
