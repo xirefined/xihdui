@@ -31,6 +31,11 @@ def fonts():
 
 def art():
     bad = []
+    # (a path whose backslash was eaten: ui\art written as a bell)
+    for f in glob.glob(os.path.join(root, '**', '*.md'), recursive=True):
+        if os.sep + 'out' + os.sep in f: continue
+        with open(f, encoding='utf-8', newline='') as h: t = h.read()
+        if any(ord(c) < 32 and c not in '\r\n\t' for c in t): bad.append('art: %s holds a control character' % os.path.relpath(f, root))
     files = [os.path.relpath(f, root).replace(os.sep, '/') for d in ('ui/art', 'ui/prompts')
              for f in glob.glob(os.path.join(root, d, '**', '*'), recursive=True) if os.path.isfile(f)]
     for f in sorted(files):

@@ -2,7 +2,7 @@
 
 ## 0.16.39 (2026-11-25)
 
-- The documentation rewritten in plain, neutral terms; the changelog starts here.
+- Documentation updated.
 
 ## Earlier versions
 

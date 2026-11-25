@@ -100,7 +100,7 @@ PIECES = [
       "Times New Roman's question mark (Monotype), outlined, its dot round, lit as an early-2000s rendering by ui\\question_mark.py (a flat picture kept beside it)", 'font (a picture of it)', 'ui\\art\\question_cg.png',
       [('ustatshd', (224, 0, 256, 32), 'art'), ('ustatshd', (16, 16, 32, 32), 'art'), ('icons128', (16, 16, 32, 32), 'art')], decision='as is (2026-11-24): one picture everywhere the icon is used'),
     P('exclaim', 'The green "!" and red "-" of the OK, Take, Cancel and Drop buttons', 'A', 'drawn',
-      "Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code", 'font (a picture of it)', 'ui\art\exclaim.png',
+      "Times New Roman Bold's exclamation mark (Monotype), its stem, slanted, with an oval dot (ui/exclaim.py); the bar drawn in code", 'font (a picture of it)', 'ui\\art\exclaim.png',
       [('bars', (1, 18, 9, 30), 'art')]),
     P('bangorbs', 'The green and red "!" in a glass ball (nameplate icons, and the small icon sheet\'s)', 'A', 'drawn',
       "the menus' \"!\" (Times New Roman Bold's stem, ui/exclaim.py), a rounded solid, in a glass ball drawn and lit by code (ui/bang_orb.py), fitted to " + GAME,
