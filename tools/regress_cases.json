@@ -81,7 +81,7 @@
   {"name": "help_bag", "capture": "help_bag", "why": "0.16.26: the bag's 6/30 ran over its window's edge in close spacing", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
   {"name": "help_start", "capture": "help_start", "settings": ["help=../fonts/out/hdui_help.bin"], "why": "0.16.26: a Help line first seen part scrolled moved where every line starts (made from a capture: its first frame's line 6 left)", "regions": {"help": [7.4, 6.0, 152.6, 25.5]}},
   {"name": "agreement", "capture": "agreement", "why": "0.16.20: the user agreement's buttons, not stretched as the title screen's, had a bright line at each end", "regions": {"buttons": [299.8, 194.6, 476.1, 218.3]}},
-  {"name": "damage_number", "capture": "damage_number", "settings": ["scene=1"], "why": "0.16.31: damage numbers: the digits xihdui drew itself were grey or olive (their tint and second stage not kept), and 1, 3, 4, 6, 8 and 9 were not its own at all", "regions": {"names": [510.3, 176.2, 594.4, 207.8], "number": [589.2, 215.7, 649.7, 257.8]}},
-  {"name": "damage_number_two", "capture": "damage_number_two", "settings": ["scene=1"], "why": "0.16.31: the same, a number beginning with a 1 (its 1 was the sheet's, beside two of xihdui's)", "regions": {"number": [489.2, 210.4, 562.9, 255.1]}}
+  {"name": "damage_number", "capture": "damage_number", "settings": ["scene=1"], "why": "0.16.32: damage numbers: the digits xihdui drew itself were grey or olive (their tint and second stage not kept), and 1, 3, 4, 6, 8 and 9 were not its own at all", "regions": {"names": [510.3, 176.2, 594.4, 207.8], "number": [589.2, 215.7, 649.7, 257.8]}},
+  {"name": "damage_number_two", "capture": "damage_number_two", "settings": ["scene=1"], "why": "0.16.32: the same, a number beginning with a 1 (its 1 was the sheet's, beside two of xihdui's)", "regions": {"number": [489.2, 210.4, 562.9, 255.1]}}
  ]
 }
