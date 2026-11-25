@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.60 (2026-11-25)
+
+- The nameplates' blue sphere from PlayOnline now really used (0.16.59 built it but kept the game's).
+
 ## 0.16.59 (2026-11-25)
 
 - The nameplates' blue sphere made from PlayOnline's own sphere (its wallpaper's), and the warning triangle from PlayOnline's, both read from your PlayOnline.
