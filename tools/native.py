@@ -3,7 +3,7 @@ time, in any working copy (kept in the repository's .git, in xihdui-made; XIHDUI
   native.py compile <version>
   native.py test <version> <out folder> [<folder of the game's own d3d8.dll>]
 A test that fails is run once more, and it is said: now and then one fails for no reason found (2026-11-24)."""
-import glob, hashlib, os, shutil, subprocess, sys
+import glob, hashlib, os, shutil, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
@@ -59,24 +59,35 @@ def test(ver, work, game=None):
             if os.path.basename(f) != os.path.basename(lib): os.remove(f)
         for f in (os.path.join(game, 'd3d8.dll'), os.path.join(game, 'd3d9.dll'), os.path.join(dll, 'test.exe'), os.path.join(dll, 'test_canvas.exe'), lib): shutil.copy2(f, dx)
         runs.append((dx, 'DXVK: '))
-    bad = 0
-    for at, say in runs:
+    def one(at, say, name, extra):
+        """what it said, and whether it passed"""
         own = [os.path.join(at, n) for n in ('d3d8.dll', 'd3d9.dll') if say]
-        for name, extra in (('test', hd), ('test_canvas', [])):
-            exe, l = os.path.join(at, name + '.exe'), os.path.join(at, os.path.basename(lib))
-            k = digest(exe, l, *extra, *own, text=say + name)
-            mark = os.path.join(d, k) if d else None
-            if mark and os.path.exists(mark): os.utime(mark); print(f'{say}{name}: passed before'); continue
-            for go in (1, 2):
-                r = subprocess.run([exe, l] + extra, capture_output=True, text=True, errors='replace', cwd=os.path.join(root, 'fonts'), env=dict(os.environ, DXVK_LOG_LEVEL='none'), timeout=180)
-                for x in r.stdout.splitlines():
-                    if 'FAIL' in x or x.endswith('all passed'): print(f'{say}{name}: {x}')
-                if r.returncode == 0: break
-                print(f'{say}{name}: failed ({r.returncode})' + (': once more' if go == 1 else ''))
-            if r.returncode: bad = 1
-            elif mark: open(mark, 'w').close(); trim(d, 400)
-            if go == 2 and not r.returncode: print(f'{say}{name}: FAILED ONCE, then passed: a failure that comes and goes')
-    return bad
+        exe, l, said = os.path.join(at, name + '.exe'), os.path.join(at, os.path.basename(lib)), []
+        k = digest(exe, l, *extra, *own, text=say + name)
+        mark = os.path.join(d, k) if d else None
+        if mark and os.path.exists(mark): os.utime(mark); return [f'{say}{name}: passed before'], True
+        for go in (1, 2):
+            # (a folder of its own for the files it makes: two runs at once, another copy's build say, were in each other's way. Its
+            # own HD files too: crash reports are written beside them)
+            with tempfile.TemporaryDirectory(prefix='xihdui-test-', ignore_cleanup_errors=True) as tmp:
+                hd_ = [shutil.copy2(f, tmp) for f in extra]
+                r = subprocess.run([exe, l] + hd_, capture_output=True, text=True, errors='replace', cwd=os.path.join(root, 'fonts'),
+                                   env=dict(os.environ, DXVK_LOG_LEVEL='none', TMP=tmp, TEMP=tmp), timeout=180)
+            said += [f'{say}{name}: {x}' for x in r.stdout.splitlines() if 'FAIL' in x or x.endswith('all passed')]
+            if r.returncode == 0: break
+            said.append(f'{say}{name}: failed ({r.returncode})' + (': once more' if go == 1 else ''))
+        if r.returncode: return said, False
+        if mark: open(mark, 'w').close()
+        if go == 2: said.append(f'{say}{name}: FAILED ONCE, then passed: a failure that comes and goes')
+        return said, True
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as ex:
+        got = [ex.submit(one, at, say, name, extra) for at, say in runs for name, extra in (('test', hd), ('test_canvas', []))]
+        got = [g.result() for g in got]
+    for said, _ in got:
+        for x in said: print(x)
+    if d: trim(d, 400)
+    return 0 if all(ok for _, ok in got) else 1
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(line_buffering=True)
