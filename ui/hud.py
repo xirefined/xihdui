@@ -289,7 +289,7 @@ def netarrow(p, sh):
     # the game's heads and shaft pieces stay as they are (enlarged): hdui draws its own whole arrow in their place, and
     # its rings (ui\net_arrow.py). The arrow in the sheet's unused bottom rows (u 1-15, v 26.5-31.5), a ring in its
     # unused top left (u 0.5-4.5, v 0.5-3.5): the DLL reads them there
-    import net_arrow
+    sys.path.insert(0, here); import net_arrow
     def lay(g, a, x0, y0):
         oy, ox = int(round(y0 * sh.K)), int(round(x0 * sh.K))
         sh.a[oy:oy + a.shape[0], ox:ox + a.shape[1]] = np.dstack([g, g, g, a])
