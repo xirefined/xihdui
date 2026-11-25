@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.55 (2026-11-25)
+
+- The menus' small blue round icons (the Friend List's To List, Messages, Online Stat. and nine more) twice as sharp: PlayOnline's own copies, read from your PlayOnline.
+
 ## 0.16.54 (2026-11-25)
 
 - The Friend List's online status pictures (Online, Away, Invisible, the page) in HD, flat as the game's.
