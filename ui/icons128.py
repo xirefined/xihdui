@@ -65,8 +65,10 @@ if __name__ == '__main__':
     for y, n in ((0, 'green'), (48, 'red')):                # (the "!" orbs, as the nameplate's)
         o, _ = icon(os.path.join(here, 'art'), 16 * K, p[y:y + 16, 48:64], (f'orb_{n}.png', f'orb_{n}_drawn.png'))
         if o is not None: hd[y * K:(y + 16) * K, 48 * K:64 * K] = o
-    o, _ = icon(os.path.join(here, 'art'), 16 * K, p[0:16, 32:48], ('dots_cg.png', 'dots_flat.png'))   # (the three dots, as the nameplate's)
+    o, _ = icon(os.path.join(here, 'art'), 16 * K, p[0:16, 32:48], ('dots_flat.png',))   # (the three dots, as the nameplate's)
     if o is not None: hd[0:16 * K, 32 * K:48 * K] = o
+    o, _ = icon(os.path.join(here, 'art'), 16 * K, p[16:32, 112:128], ('star_small.png',))   # (the yellow star, as the nameplate's small one)
+    if o is not None: hd[16 * K:32 * K, 112 * K:128 * K] = o
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

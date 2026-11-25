@@ -1,8 +1,8 @@
-"""Renders the nameplates' "!" in a glass ball (a developer's tool: its pictures ship ready-made in ui/art, so players never need
-Blender). A solid ball of clear glass (Blender's own sphere) that bends the light; in its middle the menus' "!" (ui/art/exclaim.png,
-ui/exclaim.py's shape), a rounded solid, lit from up and left as the other ball icons (ui/blender_icons.py) are. What the glass shows
-is the room round it, drawn by direction: a floor the lamp falls on (seen upside down, the grey sheen), dark walls, a lamp behind it
-(gathered into the light low and right), and, in its reflections, the lamp up and left. Nothing is drawn on the render afterwards.
+"""Renders the nameplates' "!" in a ball of clear glass (a developer's tool: its pictures ship ready-made in ui/art, so players never need
+Blender; docs/BLENDER_ICONS.md). A solid glass ball (Blender's own sphere) that bends the light; in its middle the menus' "!"
+(ui/art/exclaim.png, ui/exclaim.py's shape), a rounded solid, lit from up and left as the other ball icons (ui/blender_icons.py) are.
+What the glass shows is the room round it, drawn by direction, and what it reflects, drawn the same way. Nothing is drawn on the render
+afterwards.
   blender --background --factory-startup --python ui/blender_orb.py -- green|red <out.png> [name=value ...]"""
 import math, os, sys
 import bpy, mathutils
@@ -11,10 +11,14 @@ import numpy as np
 a = sys.argv[sys.argv.index('--') + 1:]
 PIECE, OUT = a[0], a[1]
 R = 15.7                                                          # the ball's radius, texels of the 32-texel icon
-# the "!": its colour, size, turn and thickness, its own lamp; the glass: its index and how dark its edge goes; the room: the floor's light
-# and its end's line, the light in front, the dark, the walls, the lamp behind and its spread, the lamp in the reflections and its place
-O = dict(size=512, samples=256, color='', scale=.70, turn=-8, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.915, floor=.17, l0=.17, l1=.30, l2=.22,
-         front=1.45, base=.004, ring=.03, kback=2.4, pool=.17, key=13, hi=66, melt=.10)
+# the "!": colour, size, turn, thickness, its own glow and lamp. The glass: its index, where its edge begins to darken and to what, how much its
+# far side reflects (the "!"'s own faint image in it). The room seen through it: the pale floor's light and where it ends, the dark below and its
+# warm and cool sides, the light gathered low right (inside: strength, where, how wide; at the edge; how far its colours part), the edge's paleness
+# and flecks, how much it darkens outward. Its reflections: the lamp at its upper left edge (strength, half its length, where, how far it melts
+# inward), a thin edge, the sheen over what is inside (strength, width, middle, how sharply it ends)
+O = dict(size=512, samples=256, color='', scale=.68, turn=-24, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.96, rimdark=.12, echo=.4,
+         top=.22, l0=.17, l1=.30, l2=.22, floorw=.2, see=.006, warm=.012, caustic=1.2, cr=.94, cw=.14, edgelow=1.2, fringe=1.2, pale=.10, fleck=1., shade=.3,
+         key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, sx=-.40, sy=.46, cut=.2)
 for s in a[2:]:
     k, v = s.split('=', 1); O[k] = v if isinstance(O[k], str) else float(v)
 rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', red='0.72,0.004,0.003')[PIECE]).split(',')]
@@ -28,11 +32,11 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=1); ba
 for p in ball.data.polygons: p.use_smooth = True
 m, nt, out = mat('glass'); L = nt.links.new
 # its edge: darker and darker where it turns away
-lw = nt.nodes.new('ShaderNodeNewGeometry'); se_ = nt.nodes.new('ShaderNodeSeparateXYZ'); L(lw.outputs['Position'], se_.inputs[0]); cx_ = nt.nodes.new('ShaderNodeCombineXYZ'); L(se_.outputs['X'], cx_.inputs[0]); L(se_.outputs['Z'], cx_.inputs[1]); le_ = nt.nodes.new('ShaderNodeVectorMath'); le_.operation = 'LENGTH'; L(cx_.outputs[0], le_.inputs[0]); rr_ = nt.nodes.new('ShaderNodeValToRGB'); L(le_.outputs['Value'], rr_.inputs[0]); rr_.color_ramp.interpolation = 'EASE'; rr_.color_ramp.elements[0].position = O['limb']; rr_.color_ramp.elements[0].color = (1, 1, 1, 1); rr_.color_ramp.elements[1].position = .999; rr_.color_ramp.elements[1].color = (.06, .06, .07, 1)
+lw = nt.nodes.new('ShaderNodeNewGeometry'); se_ = nt.nodes.new('ShaderNodeSeparateXYZ'); L(lw.outputs['Position'], se_.inputs[0]); cx_ = nt.nodes.new('ShaderNodeCombineXYZ'); L(se_.outputs['X'], cx_.inputs[0]); L(se_.outputs['Z'], cx_.inputs[1]); le_ = nt.nodes.new('ShaderNodeVectorMath'); le_.operation = 'LENGTH'; L(cx_.outputs[0], le_.inputs[0]); rr_ = nt.nodes.new('ShaderNodeValToRGB'); L(le_.outputs['Value'], rr_.inputs[0]); rr_.color_ramp.interpolation = 'EASE'; rr_.color_ramp.elements[0].position = O['limb']; rr_.color_ramp.elements[0].color = (1, 1, 1, 1); rr_.color_ramp.elements[1].position = .999; rr_.color_ramp.elements[1].color = (O['rimdark'],) * 3 + (1,)
 g = nt.nodes.new('ShaderNodeBsdfGlass'); L(rr_.outputs[0], g.inputs['Color']); g.inputs['IOR'].default_value = O['ior']; g.inputs['Roughness'].default_value = 0
 rf = nt.nodes.new('ShaderNodeBsdfRefraction'); rf.inputs['IOR'].default_value = O['ior']; rf.inputs['Roughness'].default_value = 0
 geo = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMixShader')
-L(geo.outputs['Backfacing'], mx.inputs[0]); L(g.outputs[0], mx.inputs[1]); L(rf.outputs[0], mx.inputs[2])
+bf = nt.nodes.new('ShaderNodeMath'); bf.operation = 'MULTIPLY'; L(geo.outputs['Backfacing'], bf.inputs[0]); bf.inputs[1].default_value = 1 - O['echo']; L(bf.outputs[0], mx.inputs[0]); L(g.outputs[0], mx.inputs[1]); L(rf.outputs[0], mx.inputs[2])
 # (lamps reach what is inside)
 tr = nt.nodes.new('ShaderNodeBsdfTransparent'); lp = nt.nodes.new('ShaderNodeLightPath'); m2 = nt.nodes.new('ShaderNodeMixShader')
 mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MAXIMUM'; L(lp.outputs['Is Shadow Ray'], mm.inputs[0]); L(lp.outputs['Is Diffuse Ray'], mm.inputs[1])
@@ -51,21 +55,27 @@ bb = np.linspace(0, .9995, 4000); tt = 2 * np.degrees(np.arcsin(bb) - np.arcsin(
 b_ = np.interp(t_, tt, bb); px_, py_ = -np.cos(np.radians(f_)) * b_, -np.sin(np.radians(f_)) * b_; seen = t_ < tt[-1]
 def arc(c, half, t0, w): return np.exp(-(np.abs((f_ - c + 180) % 360 - 180) / half) ** 2.4) * np.exp(-((t_ - t0) / w) ** 2)
 def at(c): return np.abs((np.degrees(np.arctan2(py_, px_)) - c + 180) % 360 - 180)
-add(O['base'] + 0 * x, (.95, .97, 1.05)); add(.013 * np.exp(-(((px_ - .34) / .30) ** 2 + ((py_ + .10) / .34) ** 2)) * seen, (1.2, .55, .4)); add(.007 * np.exp(-(((px_ + .48) / .18) ** 2 + ((py_ + .28) / .22) ** 2)) * seen, (.3, .5, 1.4))
-# the lit floor: the sheen, its end a curved line, low at the left, higher at the right, its light strongest up and left
+# a room, by where each direction is seen through the ball: a pale floor (seen on top), its end a soft curved line; a dark wall below with a warm side and a cool one
 line = O['l0'] + O['l1'] * px_ - O['l2'] * (px_ + .1) ** 2
-add(O['floor'] * np.exp(-(((px_ + .50) / .52) ** 2 + ((py_ - .50) / .46) ** 2)) * 1.5 * sm(py_ - line, -.22, .30) * seen, (.97, 1, 1.03))
-# the room's walls, dim, round its edge; the lamp behind, up and left: gathered low and right
-add(O['ring'] * sm(b_, .74, .97) * (.40 + .60 * np.exp(-(at(-58) / 80) ** 2) + .35 * np.exp(-(at(8) / 40) ** 2)) * seen, (1, .985, .96))
-add(O['kback'] * arc(136, 40, 64, 6)); add(O['kback'] * O['pool'] * arc(138, 36, 52, 12), (1, .99, .97)); add(O['kback'] * O['pool'] * .42 * arc(138, 46, 40, 14), (1, .99, .97))
-add(.5 * blob(-1, .28, .10, 6), (1, .85, .5)); add(.4 * blob(-1, .28, -.14, 5), (.45, .6, 1)); add(.4 * blob(1, .25, .18, 7), (.7, .85, 1))
+add(O['top'] * (.18 + .82 * np.exp(-(((px_ + .42) / .70) ** 2 + ((py_ - .55) / .62) ** 2))) * sm(py_ - line, -O['floorw'], O['floorw']) * seen, (1, 1, .99))
+add(O['see'] * seen, (1.15, 1, .9)); add(O['warm'] * np.exp(-(((px_ - .55) / .40) ** 2 + ((py_ + .15) / .50) ** 2)) * seen, (1.3, .75, .5)); add(O['warm'] * .7 * np.exp(-(((px_ + .55) / .30) ** 2 + ((py_ + .20) / .35) ** 2)) * seen, (.55, .75, 1.3))
+# the lamp behind, up and left: gathered to a soft spot inside, low and right, and to a bright edge there, each colour a little apart
+for c, dt in enumerate((-1, 0, 1)):
+    rr_c = np.hypot(px_ - .0, py_ + .0); E[..., c] += O['caustic'] * np.exp(-((rr_c - O['cr'] - .005 * dt) / O['cw']) ** 2) * np.exp(-(at(-46) / 34) ** 2) * seen
+    E[..., c] += O['edgelow'] * arc(136, 34, 62 + dt * O['fringe'], 6) + O['edgelow'] * .30 * arc(95, 60, 60 + dt * O['fringe'], 7)
+add(O['pale'] * sm(b_, .70, 1.0) * seen, (1, .98, .95))
+for (ang, w_, k_, c_) in ((150, 9, 1.0, (1, .92, .5)), (182, 8, .8, (.5, .6, 1.1)), (208, 7, .5, (1, .55, .45)), (60, 10, .45, (.9, 1, .6)), (28, 9, .5, (1.1, .85, .6)), (330, 10, .5, (.75, .8, 1.2))):
+    add(O['fleck'] * k_ * np.exp(-(np.abs((np.degrees(np.arctan2(py_, px_)) - ang + 180) % 360 - 180) / w_) ** 2) * np.exp(-((b_ - .965) / .03) ** 2) * seen, c_)
 # what the glass reflects (its own lamps: a long one that lies along its upper left edge, a faint one at its side)
 E2 = np.zeros_like(E); E2[...] = .25 * E
 def addr(k, c=(1, 1, 1)): E2[...] += k[..., None] * np.array(c)
-addr(O['key'] * arc(132, 27, O['hi'], 8), (1, .995, .98)); addr(O['key'] * .22 * arc(130, 40, 40, 9), (1, .995, .98)); addr(O['key'] * O['melt'] * arc(134, 24, 72, 18), (1, .995, .98)); addr(O['key'] * .06 * arc(130, 50, 84, 24)); addr(O['key'] * .16 * arc(-44, 26, 44, 8)); addr(O['key'] * .42 * arc(181, 12, 40, 9), (1, .88, .52)); addr(O['key'] * .32 * arc(202, 8, 40, 8), (.45, .62, 1)); addr(O['key'] * .14 * arc(18, 16, 42, 8), (.75, .88, 1))
-# the same sheen again in front (the room behind the viewer, lit): it lies over what is inside
-br = np.cos(np.radians(t_) / 2); qx_, qy_ = np.cos(np.radians(f_)) * br, np.sin(np.radians(f_)) * br; l2_ = O['l0'] + O['l1'] * qx_ - O['l2'] * (qx_ + .1) ** 2
-addr(O['front'] * (.10 + 1.5 * np.exp(-(((qx_ + .46) / .46) ** 2 + ((qy_ - .48) / .42) ** 2))) * sm(qy_ - l2_, -.22, .30) * sm(br, .02, .10) * (1 - sm(br, .80, .95)), (.97, 1, 1.03))
+# the lamp, up and left: a crescent on the ball, a thin one at its edge; a faint sheen over what is inside
+br = np.cos(np.radians(t_) / 2); qx_, qy_ = np.cos(np.radians(f_)) * br, np.sin(np.radians(f_)) * br
+qa = np.abs((np.degrees(np.arctan2(qy_, qx_)) - 133 + 180) % 360 - 180) / O['ha']; ww = np.clip(1 - qa ** 2, 0, 1) ** 2.4      # (a crescent bent round the ball, tapering to its ends, sharp outside and melting inward)
+addr(O['key'] * O['hk'] * ww * np.where(br > O['hr'], np.exp(-((br - O['hr']) / .03) ** 2), np.exp(-((O['hr'] - br) / O['hd']) ** 1.3)))
+for c, dt in enumerate((-1, 0, 1)): E2[..., c] += O['edgetop'] * O['key'] * arc(132, 34, 38 + 1.2 * dt, 10)
+addr(O['front'] * np.exp(-(((qx_ - O['sx']) / O['sheenw']) ** 2 + ((qy_ - O['sy']) / (O['sheenw'] * .85)) ** 2)) * (sm(qy_ - O['l0'] - O['l1'] * qx_, -O['cut'], O['cut']) if O['cut'] else 1))
+E *= (1 - O['shade'] * sm(b_, .45, .97) * (1 - .85 * np.exp(-(at(-46) / 48) ** 2)) * seen)[..., None]
 def picture(name, e):
     im = bpy.data.images.new(name, 2 * H, H, float_buffer=True, is_data=True); px = np.ones((H, 2 * H, 4), np.float32); px[..., :3] = e; im.pixels.foreach_set(px.ravel()); im.update(); im.pack(); return im
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; n2 = w.node_tree; bg = n2.nodes['Background']

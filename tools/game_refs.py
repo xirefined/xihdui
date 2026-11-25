@@ -49,6 +49,8 @@ DAT_REFS = {
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'titlwin':     ('119/50', 'menu    titlwin ', 11608004056313295258),   # the title screen's logo
+    'mesicon':     ('119/51', 'menu    mesicon ', 17936313359945936131),     # the menus' small blue round icons (To List, Messages, ...)
+    'msgicon':     ('119/51', 'menu    msgicon ', 12328588967520027471),     # the Friend List's online status pictures
     'banners1':    ('119/50', 'menu    ex1us   ', 7754109326632405187),    # the title screen's expansion banners
     'banners2':    ('119/50', 'menu    ex2us   ', 10053182991778290759),
     'banners3':    ('119/50', 'menu    ex5us   ', 7803042950943606428),
@@ -70,11 +72,13 @@ HARVEST = {
     'token_u':    (64, 64, 21, 10161153770404466475),
     'titlwin_u':  (1024, 1024, 21, 11990902951948245287),
 }
-# DXT3 textures whose uncompressed copy is made here too (<name>_u.tex), from the compressed one: its hash
+# DXT textures whose uncompressed copy is made here too (<name>_u.tex), from the compressed one: its hash
 UNPACKED = {
     'banners1': 4584007471953286176,
     'banners2': 7337672970363632023,
     'banners3': 13944357198250544381,
+    'msgicon': 16024007235621774411,
+    'mesicon': 14440820144554387829,
 }
 FOURCC = {b'DXT1': (0x31545844, 8), b'DXT3': (0x33545844, 16)}
 
@@ -167,24 +171,28 @@ def extract(game, ref, harvested=None):
         if os.path.exists(dst) and tex_hash(dst)[3] == want: continue
         d = open(src, 'rb').read()
         w, h, fmt = struct.unpack_from('<3I', d, 4)
-        if fmt != 0x33545844: continue
-        body = unpack_dxt3(w, h, d[24:])
+        if fmt not in (0x33545844, 0x31545844): continue
+        body = unpack_dxt(w, h, d[24:], fmt == 0x31545844)
         write_if_changed(dst, b'HDTX' + struct.pack('<5I', w, h, 21, w * 4, h) + body)
         if tex_hash(dst)[3] != want: changed.append(n + '_u')
     return written, changed, missing
 
-def unpack_dxt3(w, h, body):
-    """the A8R8G8B8 rows Direct3D makes of a DXT3 texture (exact colours, rounded at the end)"""
-    out = bytearray(w * h * 4)
-    for k in range(len(body) // 16):
+def unpack_dxt(w, h, body, dxt1):
+    """the A8R8G8B8 rows Direct3D makes of a DXT3 (or DXT1) texture (exact colours, rounded at the end)"""
+    out, size = bytearray(w * h * 4), 8 if dxt1 else 16
+    for k in range(len(body) // size):
         by, bx = divmod(k, w // 4)
-        alpha, c0, c1, bits = struct.unpack_from('<QHHI', body, k * 16)
+        alpha = 0 if dxt1 else struct.unpack_from('<Q', body, k * size)[0]
+        c0, c1, bits = struct.unpack_from('<HHI', body, k * size + size - 8)
+        three = dxt1 and c0 <= c1                          # (DXT1's other kind of block: a colour between, and none)
         pal = []
-        for n0, n1 in ((3, 0), (0, 3), (2, 1), (1, 2)):
-            pal.append([(510 * (n0 * (c0 >> sh & m) + n1 * (c1 >> sh & m)) + 3 * m) // (6 * m) for sh, m in ((0, 31), (5, 63), (11, 31))])
+        for n0, n1 in ((2, 0), (0, 2), (1, 1)) if three else ((3, 0), (0, 3), (2, 1), (1, 2)):
+            n = n0 + n1
+            pal.append([(510 * (n0 * (c0 >> sh & m) + n1 * (c1 >> sh & m)) + n * m) // (2 * n * m) for sh, m in ((0, 31), (5, 63), (11, 31))] + [255])
+        if three: pal.append([0, 0, 0, 0])
         for j in range(16):
-            at = ((by * 4 + j // 4) * w + bx * 4 + j % 4) * 4
-            out[at:at + 4] = bytes(pal[bits >> 2 * j & 3] + [(alpha >> 4 * j & 15) * 17])
+            at = ((by * 4 + j // 4) * w + bx * 4 + j % 4) * 4; c = pal[bits >> 2 * j & 3]
+            out[at:at + 4] = bytes(c if dxt1 else c[:3] + [(alpha >> 4 * j & 15) * 17])
     return bytes(out)
 
 def harvest_list(path):

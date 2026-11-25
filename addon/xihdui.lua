@@ -22,7 +22,7 @@
 
 addon.name      = 'xihdui';
 addon.author    = 'petreman';
-addon.version   = '0.16.50';
+addon.version   = '0.16.55';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/petreman/xihdui';
 
@@ -290,7 +290,8 @@ local function uiscale_state()
     -- (not 1: menus as big as the picture have no canvas of their own; and the menus 640x360 at the least: at 512x288
     -- the game's own do not follow)
     -- (nor more than 4096 either way, as large as the game's own canvas can be made)
-    st.lo, st.hi = math.max(1.05, math.ceil(math.max(w, h) / 4096 * 20) / 20), math.max(1.3, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
+    st.lo = math.max(1.05, math.ceil(math.max(w, h) / 4096 * 20) / 20);
+    st.hi = math.max(st.lo, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
     if (next_menu_w == nil and st.file ~= nil) then   -- (read once, then kept: the window draws every frame)
         local ini = read_ini(st.file);
         next_menu_w = ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0;
@@ -366,13 +367,13 @@ local function uiscale()
     if (w <= 0) then
         return { ('The menus are laid out at %dx%d.'):fmt(c[3], c[4]), 'The window\'s size could not be read, so the scale is not shown.' };
     end
+    local st = uiscale_state();
     return { ('UI scale %.2f: the menus are laid out at %dx%d and stretched to the %dx%d window.'):fmt(w / c[3], c[3], c[4], w, h),
-             uiscale_state() ~= nil and uiscale_state().live
+             st ~= nil and st.live
                  and 'Bigger is bigger menus. Drag the slider: the menus change as you do, and it is saved in your Ashita boot file (its menu resolution, 0037 and 0038) when you let go.'
                  or 'Bigger is bigger menus. It cannot change while the game runs here (an update may have changed the game\'s code): a new scale is saved in your Ashita boot file (its menu resolution, 0037 and 0038) for the next start.' };
 end
 
--- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
 -- imguiscale (its own addon): whether it is loaded (looked at once a second: Ashita's AddonManager, a global of its own,
 -- not one of AshitaCore's), the scale it has set, and setting it
 local imgui_seen, imgui_at = false, -9;
@@ -387,6 +388,7 @@ local function imgui_state()
 end
 local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
 
+-- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
 local function status()
     if (lib == nil) then return { 'xihdui is not running.' }; end
     local s, c = ffi.new('double[11]'), ffi.new('double[24]');

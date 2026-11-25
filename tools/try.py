@@ -22,7 +22,8 @@ def defaults():
     """the work folder and the addon's: a release's (builder\\ in the addon's folder), else the repo's and local.ps1's"""
     if os.path.basename(root) == 'builder': return os.path.join(os.path.dirname(root), 'build'), os.path.dirname(root)
     import build
-    return os.path.join(root, 'fonts', 'out'), os.path.join(build.find_game(None, None, os.path.join(root, 'fonts', 'out')), 'ashita', 'addons', 'xihdui')
+    game = build.find_game(None, None, os.path.join(root, 'fonts', 'out'))
+    return os.path.join(root, 'fonts', 'out'), build.addon_folder(game) or os.path.join(game, 'ashita', 'addons', 'xihdui')
 
 def label(c): return (c[3] if len(c) > 3 else c[0]) + ('@%d,%d,%d,%d' % c[1] if c[1] else '')
 
@@ -139,7 +140,7 @@ def main():
     before = {label(c): score(work, c) for c in p['check']}
     tex, keep = os.path.join(work, 'hdui_textures.bin'), os.path.join(work, 'try')
     os.makedirs(keep, exist_ok=True)
-    saved = [(f, os.path.join(keep, os.path.basename(f) + '.before')) for f in [tex] + [os.path.join(work, 'ui', h + '.png') for h in hds] if os.path.exists(f)]
+    saved = [(f, os.path.join(keep, os.path.basename(f) + '.before')) for f in [tex] + [os.path.join(work, 'ui', h + '.png') for h in hds + (['wordtool'] if 'icons256' in hds else [])] if os.path.exists(f)]
     for f, b in saved: shutil.copy2(f, b)
     env = dict(os.environ)
     if a.mine: env['XIHDUI_WITH'] = f'{a.piece}={os.path.abspath(a.mine)}'

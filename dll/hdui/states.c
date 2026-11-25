@@ -96,6 +96,20 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
 static DWORD rs(IDirect3DDevice8 *d, D3DRENDERSTATETYPE s) { DWORD v = 0; IDirect3DDevice8_GetRenderState(d, s, &v); return v; }
 static DWORD tss(IDirect3DDevice8 *d, D3DTEXTURESTAGESTATETYPE s) { DWORD v = 0; IDirect3DDevice8_GetTextureStageState(d, 0, s, &v); return v; }
 
+/* blending by alpha (dst: over, or added), and as it was before */
+typedef struct { DWORD on, src, dst; } blend_t;
+static void blend_put(IDirect3DDevice8 *d, blend_t b) {
+    g_own++;
+    IDirect3DDevice8_SetRenderState(d, D3DRS_ALPHABLENDENABLE, b.on);
+    IDirect3DDevice8_SetRenderState(d, D3DRS_SRCBLEND, b.src); IDirect3DDevice8_SetRenderState(d, D3DRS_DESTBLEND, b.dst);
+    g_own--;
+}
+static blend_t blend_set(IDirect3DDevice8 *d, DWORD dst) {
+    blend_t was = { rs(d, D3DRS_ALPHABLENDENABLE), rs(d, D3DRS_SRCBLEND), rs(d, D3DRS_DESTBLEND) };
+    blend_put(d, (blend_t){ TRUE, D3DBLEND_SRCALPHA, dst });
+    return was;
+}
+
 static UINT nverts(D3DPRIMITIVETYPE pt, UINT c) {
     switch (pt) {
     case D3DPT_POINTLIST: return c;

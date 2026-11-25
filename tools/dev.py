@@ -78,6 +78,7 @@ def setup(a):
         if build_hd(a, g)[0]: return 1
     if gcc and not os.path.exists(dll()): ok, t = build_dll(); line(ok, 'the DLL', t)
     if not os.path.isdir(base): keep_base()
+    elif not glob.glob(os.path.join(base, '*.dll')) and os.path.exists(dll()): shutil.copy2(dll(), base)   # (no compiler the first time)
     if WIN: import sharecap; sharecap.fill()
     print('\nReady. Change something, then: python tools/dev.py check')
     return 0

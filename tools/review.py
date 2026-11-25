@@ -188,8 +188,11 @@ def decide_one(x, answer, note):
     if answer == 'approve':
         if x['kind'] == 'gate': write(os.path.join(approved, x['file']), x['new'])
         else:
-            s = load(scores, {}); s[x['check']] = x['now']
+            s = load(scores, {}); x.setdefault('was', s.get(x['check'])); s[x['check']] = x['now']
             write(scores, json.dumps(dict(sorted(s.items())), indent=1).encode())
+    elif x['kind'] == 'art' and 'was' in x:                       # (a change of mind: the score recorded before, back)
+        s = load(scores, {}); s[x['check']] = x.pop('was')
+        write(scores, json.dumps({k: v for k, v in sorted(s.items()) if v is not None}, indent=1).encode())
     elif x['kind'] == 'gate' and answer_of(x, decided()) and answer_of(x, decided())['answer'] == 'approve':    # (a change of mind)
         old = [b for n, b in x['pics'] if n == 'before']
         if old: write(os.path.join(approved, x['file']), old[0])
