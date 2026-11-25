@@ -56,7 +56,15 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                            same ? (g_bt[k].pcode > 0 && big_known(g_bt[k].pcode) && big_known(code) ? g_bt[k].pnx + big_step(g_bt[k].pcode, code, w) : g_bt[k].nx) :
                            big_known(g_bt[k].code) && big_known(code) ? g_bt[k].nx + big_step(g_bt[k].code, code, w) :
                            g_bt[k].nx + (q[0].x - g_bt[k].gx);   /* (a letter without the font's metrics: the game's gap) */
+                /* (an item's use line, "<1/1 0:00/[10:00, 0:08]>", light blue: the game ends it at its window's right; moved to end
+                 * there in the font's spacing: as far as last frame's fell short) */
+                static struct { unsigned frame; float y0, shift, due; } ul = { ~0u, 0, 0, 0 };
+                int use = (q[0].c & 0xffffff) == USE_BLUE && g_canvas_pass && g_hdart;
                 if (k < 0) big_placed(q[0].y, q[0].x, &nx);   /* (drawn where a letter on its row was placed: as that one) */
+                if (use && k < 0 && code == '<') {
+                    ul.shift = recent(ul.frame) && fabsf(ul.y0 - q[0].y) < 0.5f ? ul.due : 0;
+                    nx = q[0].x + ul.shift; ul.y0 = q[0].y;
+                } else if (use && k >= 0 && code == '>' && fabsf(ul.y0 - q[0].y) < 0.5f) { ul.due = q[0].x - (nx - ul.shift); ul.frame = g_frame; }
                 g_bp[g_bpi % BIGPLACED].frame = g_frame; g_bp[g_bpi % BIGPLACED].y0 = q[0].y; g_bp[g_bpi % BIGPLACED].gx = q[0].x; g_bp[g_bpi % BIGPLACED].nx = nx; g_bpi++;
                 if (k < 0) { k = g_bti++ & 7; g_bt[k].pcode = 0; }
                 else if (!same) { g_bt[k].pnx = g_bt[k].nx; g_bt[k].pcode = g_bt[k].code; }
@@ -110,6 +118,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                     c[i].x -= 17 * w / 32; c[i].y -= 12 * h / 32;
                 }
                 c[i].x += shift; c[i].y += lift;
+                /* (the light blue of an item's use line: added to what is behind it, the HD letters' solid strokes came out nearly
+                 * white where the game's, thin and seldom whole, are blue: as strong as its are) */
+                if (g_big_hd && g_canvas_pass && (c[i].c & 0xffffff) == USE_BLUE) c[i].c = (c[i].c & 0xff000000) | USE_BLUE_HD;
                 if (fade < 1) c[i].c = (c[i].c & 0xffffff) | (DWORD)((c[i].c >> 24) * fade) << 24;
             }
             data = c;
@@ -237,6 +248,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
         const vtx_t *q = data;
         if (fabsf(q[1].x - q[0].x - 16) < 0.1f && fabsf(q[2].y - q[0].y - 16) < 0.1f && fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 1) < 0.001f) {
             float *b = g_ibox[g_nibox++ % NIBOX]; b[0] = q[0].x; b[1] = q[0].y; b[2] = (float)g_frame;
+            if (g_hdart && g_lit_frame != ~0u && g_lit_frame + 1 == g_frame && fabsf(b[0] - g_lit_x) < 0.1f && fabsf(b[1] - g_lit_y) < 0.1f) { g_lit_due = 1; g_lit_z = q[0].z; }
         }
     }
     /* the triangle after "Storage Options": with the words, where they are drawn (see layout_menu; the words are last frame's) */
