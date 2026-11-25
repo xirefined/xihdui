@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.59 (2026-11-25)
+
+- The nameplates' blue sphere made from PlayOnline's own sphere (its wallpaper's), and the warning triangle from PlayOnline's, both read from your PlayOnline.
+
 ## 0.16.58 (2026-11-25)
 
 - The nations' flags in HD without any download: Bastok's and Windurst's drawn anew, Jeuno's and San d'Oria's from the printed game

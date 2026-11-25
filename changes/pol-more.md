@@ -1,1 +1,0 @@
-- The nameplates' blue sphere made from PlayOnline's own sphere (its wallpaper's), and the warning triangle from PlayOnline's, both read from your PlayOnline.
