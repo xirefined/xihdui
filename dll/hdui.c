@@ -1710,6 +1710,7 @@ static int accent_of(const vtx_t *q) {
     return -1;
 }
 
+static unsigned g_manage_frame = ~0u;        /* the character list's "+ : Settings Management" seen */
 static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *gd) {
     float size = g_size[STYLE_MENU];
     const elem_t *re = &g_run[ref];
@@ -1792,6 +1793,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         for (int r = 0; r < (int)(sizeof RELABEL / sizeof RELABEL[0]); r++) {
             const char *p = strstr(t, RELABEL[r].from);
             if (!p) continue;
+            g_manage_frame = g_frame;
             at = (int)(p - t);
             int len = (int)strlen(RELABEL[r].from), set = g_gl[gd[at]].set, kind = g_gl[gd[at]].kind, hide = -1;
             for (int j = 0; j < g_ngl && hide < 0; j++) if (g_gl[j].kind == K_SPACE) hide = j;
@@ -5134,8 +5136,8 @@ EXPORT void hdui_prompt(int place, int style, int keycap) {
     g_prompt_key = keycap ? 1 : 0;
 }
 /* the character creator's Change View hint: on; the controller's button (1) or the keyboard's key (0) */
-/* the character creator on screen: 0 no, 1 yes, 2 its name screen (for the keys its hints name: xihdui.lua) */
-EXPORT int hdui_creator(void) { return !recent(g_creator_frame) ? 0 : recent(g_name_frame) ? 2 : 1; }
+/* the character creator on screen: 0 no, 1 yes, 2 its name screen; 3 the character list (for the keys their hints name: xihdui.lua) */
+EXPORT int hdui_creator(void) { return recent(g_creator_frame) ? recent(g_name_frame) ? 2 : 1 : recent(g_manage_frame) ? 3 : 0; }
 EXPORT void hdui_viewhint(int on, int pad) { g_view_on = on ? 1 : 0; g_view_pad = pad ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
 EXPORT void hdui_netwindow(int on) {
