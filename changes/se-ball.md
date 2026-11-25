@@ -1,0 +1,1 @@
+- The Square Enix ball redrawn: the logo's E, as it is, in a grey glass ball rendered in Blender.

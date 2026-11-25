@@ -21,6 +21,7 @@ replacing.
 | "?" | `ui/art/question_cg.png` | `ui/blender_question.py`, from `ui/question_mark.py --shape` | `question_drawn.png` (lit by code), then `question_flat.png` |
 | "i" | `ui/art/info_cg.png` | `ui/blender_icons.py`, piece `info` | `info_flat.png` (`ui/info_icon.py`) |
 | green, red "!" | `ui/art/orb_green.png`, `orb_red.png` | `ui/blender_orb.py` | `orb_green_drawn.png`, `orb_red_drawn.png` (`ui/bang_orb.py`) |
+| Square Enix ball | `ui/art/se_ball.png` | `ui/blender_orb.py`, piece `se` | the game's, enlarged |
 
 `ui/gm_sign.py` puts them on the nameplate sheet (`ustatshd`) and `ui/icons128.py` on the small icon sheet, each through
 `question_mark.icon`, which takes the first picture there is and gives it the game's own opacity (its cells are drawn at about half,
@@ -34,6 +35,7 @@ Where they lie (texels):
 | "i" | 32,160 to 64,192 | | |
 | green "!" | 64,64 to 96,96 | 48,0 to 64,16 | 48,0 to 64,16 |
 | red "!" | 224,64 to 256,96 | 48,48 to 64,64 | 48,48 to 64,64 |
+| Square Enix ball | 192,96 to 224,128 | 112,32 to 128,48 | 112,32 to 128,48 |
 
 ## What they have in common
 
@@ -79,6 +81,17 @@ A solid ball with an index of 1.45. Four things make it read as glass and not as
 Two workings to know: the lamps on the "!" are linked to it alone (in the glass they show as pale discs), and the ball is transparent to
 shadow rays, or no light would reach what is inside. The far wall reflects only partly (`echo`): all of it lays an upside-down copy of the
 "!" across the picture.
+
+## The Square Enix ball
+
+The logo's E is used as it is, never redrawn or modelled: its outline (three rectangles) and its red bar, in the logo's own units and
+colours (#e20a16), become a plain picture. That picture is laid on a grey ball inside the glass, straight from the front (a projection
+along the view), with no light on it: it keeps its outline and its colours exactly. The grey ball is lit by the lamp as any ball, which
+is what makes the icon read round; the glass round it adds the gloss and the rim. The glass's floor and warm lights are off for it.
+The E is set smaller than it shows (`eh`): the glass magnifies what is in it about one and a half times.
+
+What did not work: the E bent onto the ball's surface (crooked); the E as a modelled solid (not the logo); an E floating in clear glass
+with nothing behind it (a flat disc); a light, even glass (a button).
 
 ## Changing one
 
