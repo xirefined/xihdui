@@ -191,6 +191,7 @@ EXPORT void *hdui_preview(const char *text, int W, int H) {
 /* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
 EXPORT void hdui_shape(int on) { g_true_shape = on ? 1 : 0; }
 /* the Job Mastery stars over names: shown (1, the game's) or not drawn (0) */
+EXPORT void hdui_banners(int on) { g_banners = on ? 1 : 0; }
 EXPORT void hdui_stars(int on) { g_stars = on ? 1 : 0; }
 /* the names in the scene to hide: all (1), or those in list (one per line; 0 and an empty list: none) */
 EXPORT void hdui_hidenames(int all, const char *list) {

@@ -112,7 +112,14 @@ PIECES = [
       "a ball and a matching pair of claws modelled in code, in nacre made of Blender's own noise (no one's art), lit and rendered by ui\\blender_pearl.py; its light and colours after " + GAME, '',
       'ui\\art\\linkpearl.png', [('ustatshd', (0, 64, 32, 96), 'art')],
       design="a true ball where the game's is cut flat below; one matching pair of hooks, turned away, with an open gap between them; the nacre's colours in slow clouds, the game's dither left out"),
-    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign, the question mark, the linkpearl and the "!" orbs)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
+    P('infoicon', 'The blue "i" (a nameplate icon)', 'B', 'drawn',
+      "a ball, a bar and a dot drawn and lit in code as the question mark (ui/info_icon.py; a flat picture kept beside it), their sizes fitted to " + GAME, '', 'ui\\art\\info_cg.png, ui\\art\\info_flat.png',
+      [('ustatshd', (32, 160, 64, 192), 'art')], design='made even and in the middle (the game\'s dot and bar are a little off it); lit as the question mark'),
+    P('dotsicon', 'The three blue dots (a nameplate icon, and the small icon sheet\'s)', 'B', 'drawn',
+      "a ball with three dimples in it (Blender's own icosphere, sculpted, coloured and lit by ui/blender_icons.py; a flat picture by ui/dots_icon.py kept beside it), fitted to " + GAME, '', 'ui\\art\\dots_cg.png, ui\\art\\dots_flat.png',
+      [('ustatshd', (96, 64, 128, 96), 'art'), ('ustatshd', (32, 0, 48, 16), 'art'), ('icons128', (32, 0, 48, 16), 'art')],
+      design='a ball where the game has a flat disc: the dots follow its curve; one picture everywhere the icon is used'),
+    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots and the linkpearl)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact; from a human-made picture'),
     P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
@@ -152,6 +159,8 @@ PIECES = [
       [('icons128', (80, 48, 96, 64), 'place')], decision='as is (2026-10-27)'),
     P('token', 'Security token (the title screen\'s "Secured")', 'A', 'provided', 'two product pictures of the token (Square Enix\'s, from its support site), made into the HD token by ui\\securetoken.py', '', 'ui\\art\\token.png',
       [('token', (0, 1, 64, 29), 'art')], decision='as is (2026-10-27)'),
+    P('banners', "The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence)", 'A', 'provided', "each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have", '', 'ui\\art\\banners.png',
+      [('banners1', (0, 0, 240, 240), 'art'), ('banners2', (0, 0, 240, 240), 'art'), ('banners3', (0, 0, 240, 48), 'art')], design='the logos one size, centred, their TM beside them; the three Abyssea ones one picture'),
     P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
     P('crests', 'The nations\' crests (the Profile\'s flags), only from flag pictures the player supplies', 'A', 'provided',
@@ -253,6 +262,9 @@ ART = [
     ART_('ui/art/orb_*.png', "made by ui\\bang_orb.py: a glass ball drawn in code, the menus' \"!\" (ui/art/exclaim.png) in it", "MIT (xihdui's own; the letter's shape is Monotype's)", ['bangorbs']),
     ART_('ui/art/linkpearl.png', "a ball and claws modelled, coated and rendered in Blender by ui\\blender_pearl.py (nothing of anyone else's), its edge by ui\\linkpearl.py",
          "MIT (xihdui's own)", ['linkpearl']),
+    ART_('ui/art/info_*.png', 'made by ui\\info_icon.py: shapes drawn and lit in code; the flat one is used without the lit one', "MIT (xihdui's own)", ['infoicon']),
+    ART_('ui/art/banners.png', "each expansion's key art and logo; the Rise of the Zilart logo a redrawn copy from LaunchBox", "Square Enix's", ['banners']),
+    ART_('ui/art/dots_*.png', "Blender's own icosphere, sculpted and rendered by ui\\blender_icons.py; the flat one, used without it, by ui\\dots_icon.py", "MIT (xihdui's own)", ['dotsicon']),
     ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out (Affinity)", "Square Enix's", ['logo']),
     ART_('ui/prompts/*', 'Kenney\'s Input Prompts (www.kenney.nl), with their licence', 'CC0', ['prompts']),
 ]
@@ -272,7 +284,7 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
 SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
         2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
-            'compassdot', 'macrotile', 'resthud', 'tabtri', 'exclaim']}
+            'compassdot', 'macrotile', 'banners', 'resthud', 'tabtri', 'exclaim']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
            'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',

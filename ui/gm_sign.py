@@ -3,7 +3,7 @@ triangle (the game's: from its edges), and "GM" over it in Georgia Bold Italic, 
 black as the names are; the colours and the opacity the game cell's own.
 usage: gm_sign.py <ustatshd.tex> <out.png>   the nameplate icon sheet in HD (4 a texel): enlarged smoothly, the GM
                                              sign (texels 96-128, 96-128), the new adventurer's question mark
-                                             (texels 224-256, 0-32) and the "!" orbs (64-96 and 224-256, 64-96)
+                                             (texels 224-256, 0-32) the "!" orbs (64-96 and 224-256, 64-96) and the blue "i" (32-64, 160-192)
                                              drawn anew"""
 import os, sys
 import numpy as np
@@ -99,8 +99,10 @@ if __name__ == '__main__':
         q, qn = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n])
         if q is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = q
     # the "!" orbs (bang_orb.py's pictures): green, red, the green's small cell
-    for y, x, n, o in ((64, 64, 32, 'green'), (64, 224, 32, 'red'), (0, 48, 16, 'green'), (48, 48, 16, 'red')):
-        a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (f'orb_{o}.png',))
+    # the blue "i" and the three dots (info_icon.py's, dots_icon.py's: the lit one, else the flat one)
+    for y, x, n, o in ((64, 64, 32, ('orb_green.png',)), (64, 224, 32, ('orb_red.png',)), (0, 48, 16, ('orb_green.png',)), (48, 48, 16, ('orb_red.png',)),
+                       (160, 32, 32, ('info_cg.png', 'info_flat.png')), (64, 96, 32, ('dots_cg.png', 'dots_flat.png')), (0, 32, 16, ('dots_cg.png', 'dots_flat.png'))):
+        a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], o)
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))

@@ -104,6 +104,8 @@ static float g_sqb[16][3]; static unsigned g_nsqb;      /* the square buttons (O
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */
 #define SQ_PAD 2.5f
+static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
+static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */
 #define USE_BLUE 0x407090
 #define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64

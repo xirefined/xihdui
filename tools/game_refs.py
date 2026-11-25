@@ -49,6 +49,9 @@ DAT_REFS = {
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'titlwin':     ('119/50', 'menu    titlwin ', 11608004056313295258),   # the title screen's logo
+    'banners1':    ('119/50', 'menu    ex1us   ', 7754109326632405187),    # the title screen's expansion banners
+    'banners2':    ('119/50', 'menu    ex2us   ', 10053182991778290759),
+    'banners3':    ('119/50', 'menu    ex5us   ', 7803042950943606428),
     'icons128':    ('0/13',   'menu    ustats  ', 10205985846898825367),
     'win1bg':      ('0/14',   'menu    newtex  ', 4422574362156008323),
     'hline':       ('0/14',   'menu    hfr1    ', 15175882176582237779),
@@ -66,6 +69,12 @@ HARVEST = {
     'charinfo_u': (256, 256, 25, 5941604036353452454),    # (uncompressed copies: fastdxt's no-compression switch)
     'token_u':    (64, 64, 21, 10161153770404466475),
     'titlwin_u':  (1024, 1024, 21, 11990902951948245287),
+}
+# DXT3 textures whose uncompressed copy is made here too (<name>_u.tex), from the compressed one: its hash
+UNPACKED = {
+    'banners1': 4584007471953286176,
+    'banners2': 7337672970363632023,
+    'banners3': 13944357198250544381,
 }
 FOURCC = {b'DXT1': (0x31545844, 8), b'DXT3': (0x33545844, 16)}
 
@@ -152,7 +161,31 @@ def extract(game, ref, harvested=None):
             write_if_changed(os.path.join(ref, n + '.tex'), open(src, 'rb').read()); written.append(n)
         elif not os.path.exists(os.path.join(ref, n + '.tex')):
             missing.append(n)
+    for n, want in UNPACKED.items():
+        src, dst = os.path.join(ref, n + '.tex'), os.path.join(ref, n + '_u.tex')
+        if not os.path.exists(src): continue
+        if os.path.exists(dst) and tex_hash(dst)[3] == want: continue
+        d = open(src, 'rb').read()
+        w, h, fmt = struct.unpack_from('<3I', d, 4)
+        if fmt != 0x33545844: continue
+        body = unpack_dxt3(w, h, d[24:])
+        write_if_changed(dst, b'HDTX' + struct.pack('<5I', w, h, 21, w * 4, h) + body)
+        if tex_hash(dst)[3] != want: changed.append(n + '_u')
     return written, changed, missing
+
+def unpack_dxt3(w, h, body):
+    """the A8R8G8B8 rows Direct3D makes of a DXT3 texture (exact colours, rounded at the end)"""
+    out = bytearray(w * h * 4)
+    for k in range(len(body) // 16):
+        by, bx = divmod(k, w // 4)
+        alpha, c0, c1, bits = struct.unpack_from('<QHHI', body, k * 16)
+        pal = []
+        for n0, n1 in ((3, 0), (0, 3), (2, 1), (1, 2)):
+            pal.append([(510 * (n0 * (c0 >> sh & m) + n1 * (c1 >> sh & m)) + 3 * m) // (6 * m) for sh, m in ((0, 31), (5, 63), (11, 31))])
+        for j in range(16):
+            at = ((by * 4 + j // 4) * w + bx * 4 + j % 4) * 4
+            out[at:at + 4] = bytes(pal[bits >> 2 * j & 3] + [(alpha >> 4 * j & 15) * 17])
+    return bytes(out)
 
 def harvest_list(path):
     """hdui_harvest.txt for the DLL: one line per texture to save, '<name> <width> <height> <format> <hash>'"""

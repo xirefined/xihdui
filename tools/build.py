@@ -428,14 +428,19 @@ def run(a):
     if hasref('titlwin') and os.path.exists(logoart):
         mk([U('titlwin')], uip('logo'), ref('titlwin'), logoart, U('titlwin'))
         pairs += ['logo:' + ref('titlwin'), U('titlwin')]
+    bannerart = os.path.join(here, '..', 'ui', 'art', 'banners.png')     # its expansion banners, and two more the game has none for
+    if os.path.exists(bannerart) and all(hasref('banners%d' % i) for i in (1, 2, 3)):
+        for i in (1, 2, 3):
+            mk([U('banners%d' % i)], uip('banners'), bannerart, str(i), U('banners%d' % i)); pairs += ['banner:' + ref('banners%d' % i), U('banners%d' % i)]
+        mk([U('banners4')], uip('banners'), bannerart, '4', U('banners4')); pairs += ['extra:' + ref('banners3'), U('banners4')]
     if hasref('chattab'):                                                # the chat window's tabs
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         pairs += ['keep:tabs:' + ref('chattab'), U('chattab')]
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')))   # (its balls: hud's sphere; the GM sign)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), ins=[os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
-        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
+        mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), ins=[os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         pairs += [ref('ustatshd'), U('ustatshd')]
     if labels:                                                           # the title screen's letters: hdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))

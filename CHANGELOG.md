@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.16.44 (2026-11-25)
+
+- The three blue dots icon beside names drawn again: a ball with three dimples, modelled and rendered in Blender.
+
+## 0.16.43 (2026-11-25)
+
+- The title screen's banners, with the two added, as far from the top of the screen as from the bottom line's window, at any UI scale.
+
+## 0.16.42 (2026-11-25)
+
+- The HD expansion banners also show when the game's textures are loaded uncompressed (xiperf's switch).
+
+## 0.16.41 (2026-11-25)
+
+- The blue "i" icon beside names drawn again, in the new adventurer's question mark's style.
+
+## 0.16.40 (2026-11-25)
+
+- The title screen's expansion banners in HD, their logos at one size and centred; the three Abyssea ones one picture.
+- Two more under them, for Rhapsodies of Vana'diel and The Voracious Resurgence, when the game's version has them (Settings, Menus:
+  on or off); the column is then centred above the bottom line.
+
 ## 0.16.39 (2026-11-25)
 
 - Documentation updated.
