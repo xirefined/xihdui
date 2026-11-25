@@ -1,1 +1,0 @@
-- The documentation rewritten in plain, neutral terms; the changelog starts here.
