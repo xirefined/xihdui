@@ -9,7 +9,7 @@ import numpy as np
 W, H, PAD = 21.0, 8.0, 1.0
 ROD, HALF, BASE, TIP, END, ROUND = 2.0, 3.8, 9.6, 20.7, .35, .22     # the rod's half height, the head's, its back, its tip, the rod's end, corners
 LINE, DARK, RIM = .4, .4, .3                                        # the outline's width and opacity, the soft dark inside the edge
-RING_W, RING_H, RING, RING_DARK = 4.0, 4.4, .95, .42                 # a ring's picture (texels), its half width, how dark
+RING_W, RING_H, RING, RING_DARK = 4.0, 4.0, .95, .42                 # a ring's picture (texels), its half width, how dark
 FLAT = [(-1, .84), (-.1, .70), (.15, .62), (1, .34)]                 # the game's shades from top to bottom
 
 def rounded(x, y, pts, r):
@@ -54,5 +54,5 @@ def ring(w, h, ss=4):
     """a ring's picture: alpha (0-1) of a black drawn over the rod: the same from top to bottom, so the rod keeps its form
     and its width under it; soft at its sides"""
     yy, xx = np.mgrid[0:h * ss, 0:w * ss]; x, y = ((xx + .5) / (w * ss) - .5) * RING_W, ((yy + .5) / (h * ss) - .5) * RING_H
-    a = RING_DARK * np.exp(-(x / RING) ** 4) * soft((ROD - np.abs(y)) / .12 + .5)
+    a = RING_DARK * np.exp(-(x / RING) ** 4) * soft((ROD - .12 - np.abs(y)) / .24 + .5)
     return a.reshape(h, ss, w, ss).mean((1, 3))

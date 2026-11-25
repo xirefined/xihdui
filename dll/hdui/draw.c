@@ -478,7 +478,8 @@ game:
             /* the game's four shaft pictures each have their rings 2 texels further along (toward the head) than the
              * last, repeating every 8. Each change moves where the rings should be on by that much, over the time the
              * last ones took; what is drawn (at) follows that with a short lag, so uneven changes never show as a jump, and
-             * it rests where the game's do */
+             * it rests when the game's do. At a quarter of the game's pace: the game goes a whole cycle in four frames
+             * (seen in game, 2026-11-25), which only strobes */
             static float last_v[2], step_ms[2] = { 100, 100 }, groove[2] = { 7, 7 }, mid[2] = { 7, 7 }, at[2] = { 7, 7 };
             static DWORD moved[2]; static double drawn[2];
             double nowd = now_ms();                      /* (to the millisecond: GetTickCount steps in 16 ms) */
@@ -487,12 +488,15 @@ game:
                 float v = fminf(q[0].v, q[2].v) * 32;
                 if (fabsf(v - last_v[left]) > 0.1f) {
                     float dt = (float)(now - moved[left]);
-                    if (dt > 15 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
+                    if (dt > 2 && dt < 1000) step_ms[left] = step_ms[left] * 0.7f + dt * 0.3f;
                     int first = !moved[left];
                     last_v[left] = v; moved[left] = now;
                     int k = (int)floorf((v - 4) / 6 + 0.5f) & 3;   /* rows 4, 10, 16, 22: rings at 7, 1, 3, 5 */
                     static const float gc[4] = { 7, 1, 3, 5 };
-                    groove[left] += fmodf(gc[k] - fmodf(groove[left], 8) + 8, 8);   /* (not wrapped: never backward) */
+                    static float seen[2];
+                    if (first) groove[left] = gc[k];
+                    else groove[left] += fmodf(gc[k] - seen[left] + 8, 8) * 0.25f;   /* (not wrapped: never backward) */
+                    seen[left] = gc[k];
                     if (first) { mid[left] = at[left] = groove[left]; moved[left] = now - 1000; }   /* (found where it is, not moving) */
                     if (groove[left] > 8000) { groove[left] -= 8000; mid[left] -= 8000; at[left] -= 8000; }
                 }
@@ -505,7 +509,8 @@ game:
             vtx_t c[16];
             float tx = W / 21, ty = H / 8;                           /* (a texel of the game's, in its units) */
             /* (with a texel round it: its outline. Two quads meeting at the head's back: the game has a darker head too
-             * (0.71 as bright, its shaft the same); ours goes from one to the other in a few frames) */
+             * (0.71 as bright, its shaft the same) and, while data moves, goes between the two on nearly every frame: ours
+             * eases between them, so it rests at the middle of a flicker and follows one that stays) */
             static float bright[2];
             float cut = 9.6f;
             for (int i = 0; i < 8; i++) {
@@ -520,12 +525,12 @@ game:
             drawn[left] = nowd;
             float lit = fminf(q[0].v, q[2].v) * 32 > 11 ? 0.71f : 1;
             if (dt > 500 || dt < 0 || !bright[left]) bright[left] = lit;
-            else bright[left] += (lit - bright[left]) * (1 - expf(-dt / 40));
+            else bright[left] += (lit - bright[left]) * (1 - expf(-dt / 150));
             for (int i = 4; i < 8; i++) {
                 DWORD k = (DWORD)(bright[left] * 256 + 0.5f);
                 c[i].c = (c[i].c & 0xff000000) | ((c[i].c >> 16 & 255) * k >> 8) << 16 | ((c[i].c >> 8 & 255) * k >> 8) << 8 | (c[i].c & 255) * k >> 8;
             }
-            want -= 2 * fmaxf(1 - since / step_ms[left], 0);          /* (from the step before to this one: never ahead of the game, so never back) */
+            want -= 0.5f * fmaxf(1 - since / step_ms[left], 0);          /* (from the step before to this one: never ahead of the game, so never back) */
             if (dt > 500 || dt < 0 || fabsf(want - at[left]) > 12) mid[left] = at[left] = want;
             else {                                                   /* (twice: its speed never jumps either) */
                 float k = 1 - expf(-dt / fmaxf(step_ms[left], 80));
@@ -538,7 +543,7 @@ game:
                     vtx_t *r = &c[n + i];
                     float along = (i & 1) ^ left ? a1 : a0;
                     *r = q[i];
-                    r->x = left ? X1 - along * tx : X0 + along * tx; r->y = Y0 + (i & 2 ? 6.2f : 1.8f) * ty;
+                    r->x = left ? X1 - along * tx : X0 + along * tx; r->y = Y0 + (i & 2 ? 6 : 2) * ty;
                     r->u = (along - p + 2.5f) / 32; r->v = (i & 2 ? 3.5f : 0.5f) / 32;
                     r->c = q[i].c & 0xff000000;
                 }

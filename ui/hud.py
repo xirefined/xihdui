@@ -859,7 +859,7 @@ def slant(p, sh):
     sh.a[31 * sh.K:32 * sh.K] = np.concatenate([np.broadcast_to(dark, (sh.K, 32 * sh.K, 3)), np.ones((sh.K, 32 * sh.K, 1))], -1)
     return ["the character creator's slanted line"]
 
-KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 16), 'bars': (bars, 8),
+KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
          'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'itemslot': (itemslot, 8), 'markblue': (markblue, 8), 'scroll': (scroll, 8), 'bars_track': (bars_track, 8), 'scroll_track': (scroll_track, 8),
          'bars_track_grey': (lambda p, sh: bars_track(p, sh, True), 8), 'scroll_track_grey': (lambda p, sh: scroll_track(p, sh, True), 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8),
          'slant': (slant, 8)}
