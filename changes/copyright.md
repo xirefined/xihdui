@@ -1,1 +1,0 @@
-- The title screen's copyright line in HD, in its own font (Arial Black, which comes with Windows; without it, the game's).

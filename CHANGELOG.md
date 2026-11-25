@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.45 (2026-11-25)
+
+- The title screen's copyright line in HD, in its own font (Arial Black, which comes with Windows; without it, the game's).
+
 ## 0.16.44 (2026-11-25)
 
 - The three blue dots icon beside names drawn again: a ball with three dimples, modelled and rendered in Blender.
