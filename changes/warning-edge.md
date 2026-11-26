@@ -1,1 +1,0 @@
-- The warning triangle (as at log in) without the black block round it: PlayOnline's picture's soft shadow left out.

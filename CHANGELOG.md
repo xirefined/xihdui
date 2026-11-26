@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.62 (2026-11-25)
+
+- The warning triangle (as at log in) without the black block round it: PlayOnline's picture's soft shadow left out.
+
 ## 0.16.61 (2026-11-25)
 
 - The Square Enix ball: no dark bump beside it (the next icon's edge no longer bleeds in).
