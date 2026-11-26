@@ -1,1 +1,0 @@
-- The gil coin in the trade box (beside its amount) is the Gil item's icon too, as beside "Current Gil".

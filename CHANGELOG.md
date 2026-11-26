@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.64 (2026-11-25)
+
+- The gil coin in the trade box (beside its amount) is the Gil item's icon too, as beside "Current Gil".
+
 ## 0.16.63 (2026-11-25)
 
 - The triangle before "more..." in the search results (and wherever else the game draws it) in HD, as the one after "Storage Options".
