@@ -67,8 +67,11 @@ def warning(game, game_p, k):
     """the warning triangle: PlayOnline's (its help pictures' im03s), laid where the game's triangle is, k times the game's"""
     p = os.path.join(viewer(game) or '', 'pmlus', 'img_s', 'general', 'im03s.png')
     if not os.path.exists(p): return None
-    t = picture(p).convert('RGBA'); a = np.asarray(t)[..., 3]
-    ys, xs = np.nonzero(a > 128); t = t.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))   # (its triangle, without its shadow)
+    t = np.asarray(picture(p).convert('RGBA')).copy(); a = t[..., 3]
+    # its soft shadow left out: the game draws this picture without blending, every texel not quite clear as solid, so the shadow
+    # came out as a black block round it (0.16.59). Only the triangle and its outline: opaque, their edge a single step
+    keep = a >= 200; t[..., 3] = np.where(keep, 255, 0); t[~keep, :3] = 0
+    ys, xs = np.nonzero(keep); t = Image.fromarray(t[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 'RGBA')
     ga = game_p[..., 3]; gy, gx = np.nonzero(ga > 64)
     x0, y0, x1, y1 = gx.min(), gy.min(), gx.max() + 1, gy.max() + 1
     out = Image.new('RGBA', (game_p.shape[1] * k, game_p.shape[0] * k), (0, 0, 0, 0))
