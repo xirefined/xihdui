@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.63 (2026-11-25)
+
+- The triangle before "more..." in the search results (and wherever else the game draws it) in HD, as the one after "Storage Options".
+
 ## 0.16.62 (2026-11-25)
 
 - The warning triangle (as at log in) without the black block round it: PlayOnline's picture's soft shadow left out.

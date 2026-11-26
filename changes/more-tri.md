@@ -1,1 +1,0 @@
-- The triangle before "more..." in the search results (and wherever else the game draws it) in HD, as the one after "Storage Options".
