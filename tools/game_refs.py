@@ -49,6 +49,7 @@ DAT_REFS = {
     'charinfo':    ('119/50', 'menu    chmkfnt ', 3561099430575911839),
     'token':       ('119/50', 'menu    otp     ', 17590135557339033767),
     'titlwin':     ('119/50', 'menu    titlwin ', 11608004056313295258),   # the title screen's logo
+    'warning':     ('119/51', 'menu    warning ', 8853929808645055815),     # the warning triangle (the game's messages, as at log in)
     'mesicon':     ('119/51', 'menu    mesicon ', 17936313359945936131),     # the menus' small blue round icons (To List, Messages, ...)
     'msgicon':     ('119/51', 'menu    msgicon ', 12328588967520027471),     # the Friend List's online status pictures
     'banners1':    ('119/50', 'menu    ex1us   ', 7754109326632405187),    # the title screen's expansion banners
@@ -78,6 +79,7 @@ UNPACKED = {
     'banners2': 7337672970363632023,
     'banners3': 13944357198250544381,
     'msgicon': 16024007235621774411,
+    'warning': 6223902351122280028,
     'mesicon': 14440820144554387829,
 }
 FOURCC = {b'DXT1': (0x31545844, 8), b'DXT3': (0x33545844, 16)}
