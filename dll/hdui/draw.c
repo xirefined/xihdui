@@ -692,10 +692,10 @@ game:
         if (fabsf(u0 - 32) < 0.01f && fabsf(u1 - 64) < 0.01f && fabsf(v0 - 32) < 0.01f && fabsf(v1 - 64) < 0.01f && fabsf(q[1].x - q[0].x - 32) < 0.1f && fabsf(q[2].y - q[0].y - 32) < 0.1f) {
             g_sqb[g_nsqb++ & 15] = (spot_t){ q[0].x, q[0].y, g_frame };
         }
-        /* the coin beside "Current Gil" (as last drawn there): the Gil item's icon, in its place on the sheet's other picture, its
-         * edge soft (the game draws its coin unblended) */
+        /* the gil coin (beside "Current Gil", in the trade box beside its amount, ...): the Gil item's icon, in its place on the
+         * sheet's other picture, its edge soft (the game draws its coin unblended) */
         if (g_repl[g_bound_repl].extra && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && fabsf(u0 - 32) < 0.01f && fabsf(u1 - 48) < 0.01f &&
-            fabsf(v0 - 16) < 0.01f && fabsf(v1 - 32) < 0.01f && recent(g_gil_frame) && fabsf(q[0].y - g_gil_y) < 12 && q[0].x > g_gil_x + 40 && q[0].x < g_gil_x + 130) {
+            fabsf(v0 - 16) < 0.01f && fabsf(v1 - 32) < 0.01f) {
             blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
             HRESULT hr2 = draw_track(self, pt, count, data, stride);
             blend_put(self, was);
