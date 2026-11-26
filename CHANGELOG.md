@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.61 (2026-11-25)
+
+- The Square Enix ball: no dark bump beside it (the next icon's edge no longer bleeds in).
+
 ## 0.16.60 (2026-11-25)
 
 - The nameplates' blue sphere from PlayOnline now really used (0.16.59 built it but kept the game's).
