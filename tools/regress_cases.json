@@ -87,6 +87,7 @@
   {"name": "synth_hover", "capture": "synth_hover", "why": "0.16.31: the orange outline off a chosen square button's middle", "regions": {"buttons": [93.1, 41.0, 119.1, 84.7]}},
   {"name": "number_over_name", "capture": "number_over_name", "settings": ["scene=1"], "why": "Damage numbers: a name covered part of one after a small picture was drawn between them (made from a hit's capture, the number moved onto a name)", "regions": {"number": [457.7, 155.2, 557.6, 186.7]}},
   {"name": "title_banners_uncompressed", "capture": "title_banners_uncompressed", "why": "0.16.41: with the game's textures loaded uncompressed (xiperf) the expansion banners stayed the game's", "regions": {"banners": [525, 10, 645, 345]}},
-  {"name": "friend_status", "capture": "friend_status", "why": "0.16.52: the Friend List's online status: flat HD pictures, and Online, Away, Invisible centred under them in the font's spacing (they kept the game's left end)", "regions": {"status": [370.9, 27.6, 597.1, 68.9]}}
+  {"name": "friend_status", "capture": "friend_status", "why": "0.16.52: the Friend List's online status: flat HD pictures, and Online, Away, Invisible centred under them in the font's spacing (they kept the game's left end)", "regions": {"status": [370.9, 27.6, 597.1, 68.9]}},
+  {"name": "search_more", "capture": "search_more", "why": "0.16.62: the triangle before more... in the search results was the game's (only the one after Storage Options was HD)", "regions": {"more": [192.0, 32.9, 236.7, 47.3]}}
  ]
 }

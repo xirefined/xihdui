@@ -251,15 +251,27 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             if (g_hdart && g_lit_frame != ~0u && g_lit_frame + 1 == g_frame && fabsf(b->x - g_lit_x) < 0.1f && fabsf(b->y - g_lit_y) < 0.1f) { g_lit_due = 1; g_lit_z = q[0].z; }
         }
     }
-    /* the triangle after "Storage Options": with the words, where they are drawn (see layout_menu; the words are last frame's) */
+    /* the grey triangle of the word sheet (texels 243-253, 95-107): after "Storage Options", before "more..." in the search
+     * results, ...: drawn as its own picture (below). After "Storage Options" with the words, where they are drawn (see
+     * layout_menu; the words are last frame's) */
     vtx_t sotri[4]; int so_tri = 0;
-    if (g_canvas_pass && g_hdart && recent(g_so_frame) && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
+    if (g_canvas_pass && g_hdart && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) &&
+        g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].extra && g_repl[g_bound_repl].w == 256 && g_repl[g_bound_repl].h == 256) {
         const vtx_t *q = data;
         if (fabsf(fminf(q[0].u, q[1].u) * 256 - 243) < 0.1f && fabsf(fmaxf(q[0].u, q[1].u) * 256 - 253) < 0.1f && fabsf(q[0].v * 256 - 95) < 0.1f &&
-            fabsf(q[2].v * 256 - 107) < 0.1f && q[0].x > g_so_x - 4 && q[0].x < g_so_x + 12 && g_so_bl > q[0].y && g_so_bl < q[2].y + 4) {
-            memcpy(sotri, q, sizeof sotri);
-            for (int v = 0; v < 4; v++) { sotri[v].x += g_so_dx; sotri[v].y -= 1; }
-            data = sotri; so_tri = 1;
+            fabsf(q[2].v * 256 - 107) < 0.1f) {
+            /* (not a submenu's triangle on a menu button: the game draws those with a faint shadow first, 2 right and down; they keep
+             * their own look) */
+            static float shx, shy; static unsigned shf = ~0u;
+            int faint = (q[0].c >> 24) < 0x80, shadowed = shf == g_frame && fabsf(shx - q[0].x - 2) < 0.6f && fabsf(shy - q[0].y - 2) < 0.6f;
+            if (faint) { shx = q[0].x; shy = q[0].y; shf = g_frame; }
+            else if (!shadowed) { memcpy(sotri, q, sizeof sotri); so_tri = 1; }
+        }
+        if (so_tri) {
+            const vtx_t *q = sotri;
+            if (recent(g_so_frame) && q[0].x > g_so_x - 4 && q[0].x < g_so_x + 12 && g_so_bl > q[0].y && g_so_bl < q[2].y + 4)
+                for (int v = 0; v < 4; v++) { sotri[v].x += g_so_dx; sotri[v].y -= 1; }
+            data = sotri;
         }
     }
     /* a chat tab's number ("Window 1"), a picture on the titles' sheet: as far from its word's end as the game's */
@@ -635,7 +647,7 @@ game:
             return hr;
         }
     }
-    /* the triangle after "Storage Options" (moved above): its own picture, as a letter of the words (ui\tabtri.py: the second of two
+    /* that triangle (moved above, after "Storage Options"): its own picture, as a letter of the words (ui\tabtri.py: the second of two
      * cells of 16x16 texels, the game's 10x12 at 3, 2), drawn blended, its edge soft (the game draws its own unblended) */
     if (so_tri && g_bound_repl >= 0 && g_repl[g_bound_repl].extra) {
         vtx_t e[4]; memcpy(e, sotri, sizeof e);
