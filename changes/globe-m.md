@@ -1,1 +1,0 @@
-- The M globe (a nameplate icon) rendered in Blender: Natural Earth's land on a ball, a white M in the compass letters' font.

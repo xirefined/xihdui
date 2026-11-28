@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.70 (2026-11-28)
+
+- The M globe (a nameplate icon) rendered in Blender: Natural Earth's land on a ball, a white M in the compass letters' font.
+
 ## 0.16.69 (2026-11-28)
 
 - The Linkpearl item's icon in HD (in your item lists, and large beside its description), the same pearl as by names, in
