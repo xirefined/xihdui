@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.77 (2026-11-28)
+
+- The nameplates' red status ball drawn anew, flat, as the Friend List's other status icons.
+
 ## 0.16.76 (2026-11-28)
 
 - tools/crashmap.py: a crash report's xihdui addresses as functions and source lines. Each build also makes the DLL's twin with debugging information (dll/debug/); an older version's is built again from its commit.
