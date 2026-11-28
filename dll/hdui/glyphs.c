@@ -106,11 +106,25 @@ static spot_t g_sqb[16]; static unsigned g_nsqb;      /* the square buttons (OK,
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */
 #define SQ_PAD 2.5f
+#ifndef SLOT_CLOSE_SET
+#define SLOT_CLOSE_SET 2.5f
+#endif
+#define SLOT_CLOSE SLOT_CLOSE_SET               /* (an equipment slot's label: how much closer than the font sets them its letters are, in the game's texels) */
+#define SLOT_NUM 6.0f                     /* (the game's number after "Ear" and "Ring": its room, a space and the digit) */
+static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u;   /* the labels' one size: last frame's, this one's */
+typedef struct { unsigned frame; float game_r, base, dx, f; } slotnum_t;
+static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
+#ifndef SLOT_PAD_SET
+#define SLOT_PAD_SET 1.25f
+#endif
+#define SLOT_PAD SLOT_PAD_SET                   /* (an equipment slot's label: room left either side in its square) */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
 static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */
 #define USE_BLUE 0x407090
 #define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64
+#define NSLOT 32
+static spot_t g_slot[NSLOT]; static unsigned g_nslot;   /* the equipment screen's slot squares (32 by 32, a whole picture, faint): and the frame */
 static spot_t g_ibox[NIBOX]; static unsigned g_nibox;   /* the items' boxes in lists: and the frame */
 /* a list's selected row with an item's box: the box's left and top, the selection's colour and sheet, the frame */
 static unsigned g_lit_frame = ~0u; static float g_lit_x, g_lit_y, g_lit_z; static DWORD g_lit_c; static int g_lit_repl = -1, g_lit_due;
