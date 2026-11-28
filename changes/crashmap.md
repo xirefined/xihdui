@@ -1,0 +1,1 @@
+- tools/crashmap.py: a crash report's xihdui addresses as functions and source lines. Each build also makes the DLL's twin with debugging information (dll/debug/); an older version's is built again from its commit.
