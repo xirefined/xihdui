@@ -1,0 +1,1 @@
+- The nameplates' red status ball drawn anew, flat, as the Friend List's other status icons.
