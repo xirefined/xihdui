@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.65 (2026-11-28)
+
+- Aht Urhgan's flag in HD without any download, from a scan of the printed flag, in the Profile.
+
 ## 0.16.64 (2026-11-25)
 
 - The gil coin in the trade box (beside its amount) is the Gil item's icon too, as beside "Current Gil".
