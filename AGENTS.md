@@ -67,6 +67,10 @@ replayed picture's pixels). It lists each draw there: the game texture (named wh
 picture xihdui binds instead, the registry's pieces checked on that cell and their scores; and writes one sheet with the spot
 replayed as the game draws it, with `hdart=0` and with xihdui, beside each draw's game cell and HD cell.
 
+**Tuning a constant**: `python tools/sweep.py <capture|latest> --vary SLOT_CLOSE=1.5,2.5,3.5 --label Ammo` (or `--box`). The DLL
+is compiled once per value (any `#define` or `const` in `dll/`, several `--vary` for combinations), the capture replayed with each,
+and the same cut of every replay laid out on one labelled sheet, the source as it is first (`--game` adds the game's own).
+
 ## Art
 
 [docs/ASSET_RULES.md](docs/ASSET_RULES.md) in full. In short:

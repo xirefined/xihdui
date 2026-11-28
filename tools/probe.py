@@ -161,6 +161,13 @@ def hd_dir():
         if os.path.exists(os.path.join(d, 'hdui_textures.bin')): return d
     stop('no fonts\\out\\hdui_textures.bin: build first')
 
+def use_replayer():
+    """this copy's dll\\replay_cap.exe, or the main folder's where this copy has not built one"""
+    if not os.path.exists(os.path.join(regress.root, 'dll', 'replay_cap.exe')):
+        m = main_root()
+        if not os.path.exists(os.path.join(m, 'dll', 'replay_cap.exe')): stop('no dll\\replay_cap.exe: build first')
+        regress.root = m
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('capture')
@@ -249,6 +256,7 @@ def main():
         args, _ = regress.user_settings(os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui', 'xihdui.cfg'))
         args += a.set
         dll = os.path.abspath(a.dll) if a.dll else newest_dll()
+        use_replayer()
         m = 48
         box = (int(max(0, zone[0] - m)), int(max(0, zone[1] - m)), int(zone[2] + m), int(zone[3] + m))
         for tag, extra in (('game', ['active=0']), ('hdart 0', ['hdart=0']), ('xihdui', [])):

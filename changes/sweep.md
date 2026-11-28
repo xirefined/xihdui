@@ -1,0 +1,1 @@
+- tools/sweep.py: a tuning sheet: the DLL compiled with other values for a constant (or several), one capture replayed with each, the same cut of each side by side. tools/probe.py uses the main folder's replayer where a work copy has not built one.
