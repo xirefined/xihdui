@@ -312,7 +312,28 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 for (int m = i; m < j; m++) rel[m] += tr * (m - i);
             }
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
-            if (!tab && j - i > 1) {                              /* the font's spacing, evenly tightened (or loosened) to the game's width */
+            /* an equipment slot's label ("Ammo", "Ring 1"): where the game puts it, its letters never closer than the font sets them (the game's
+             * width made them overlap), the whole word smaller if it then runs past its square (the game's number after it, "1", stays its own) */
+            const spot_t *slot = NULL;
+            if (g_canvas_pass && !tab && !g_retitled)
+                for (int b = 0; b < NSLOT && !slot; b++) {
+                    const spot_t *S = &g_slot[b];
+                    if (recent(S->frame) && gl >= S->x - 1 && gl < S->x + 24 && base > S->y + 8 && base < S->y + 32) slot = S;
+                }
+            if (slot && j - i > 1) {
+                /* (tightened to the game's width only halfway: all the way, the letters' outlines ran into each other) */
+                float extra = ((gr - gl) - (ir - il)) / (j - i - 1);
+                if (extra < 0) extra *= SLOT_TIGHT;
+                for (int m = i; m < j; m++) rel[m] += extra * (m - i);
+                ir += extra * (j - 1 - i);
+                /* (its room: the game's width, or, where the game's word runs past its square ("Ammo"), to the square's edge; the game's
+                 * number after a word, "Ring 1", starts where the game ends the word) */
+                float edge = slot->x + 32 - SLOT_PAD, room = gr <= edge ? gr - gl : edge - gl;
+                float f = ir - il > room && room > 0 ? room / (ir - il) : 1;
+                for (int m = i; m < j; m++) { rel[m] = rel[i] + (rel[m] - rel[i]) * f; es[m] *= f; ey[m] *= f; }
+                il = rel[i] - G0->ox * k * es[i]; ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
+                gr = gl + (ir - il);
+} else if (!tab && j - i > 1) {                       /* the font's spacing, evenly tightened (or loosened) to the game's width */
                 float extra = g_retitled ? g_title_extra : ((gr - gl) - (ir - il)) / (j - i - 1);
                 for (int m = i; m < j; m++) rel[m] += extra * (m - i);
                 ir += extra * (j - 1 - i);

@@ -246,6 +246,10 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     /* an item's box in a list (16 by 16, a whole 32x32 picture): noted, for the count drawn on it */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
+        /* (an equipment slot's square, 32 by 32, a whole picture drawn faint: noted, for its label) */
+        if (fabsf(q[1].x - q[0].x - 32) < 0.1f && fabsf(q[2].y - q[0].y - 32) < 0.1f && fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f &&
+            fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 1) < 0.001f && (q[0].c >> 24) < 0x80)
+            g_slot[g_nslot++ % NSLOT] = (spot_t){ q[0].x, q[0].y, g_frame };
         if (fabsf(q[1].x - q[0].x - 16) < 0.1f && fabsf(q[2].y - q[0].y - 16) < 0.1f && fabsf(q[0].u) < 0.001f && fabsf(q[1].u - 1) < 0.001f && fabsf(q[0].v) < 0.001f && fabsf(q[2].v - 1) < 0.001f) {
             spot_t *b = &g_ibox[g_nibox++ % NIBOX]; *b = (spot_t){ q[0].x, q[0].y, g_frame };
             if (g_hdart && g_lit_frame != ~0u && g_lit_frame + 1 == g_frame && fabsf(b->x - g_lit_x) < 0.1f && fabsf(b->y - g_lit_y) < 0.1f) { g_lit_due = 1; g_lit_z = q[0].z; }

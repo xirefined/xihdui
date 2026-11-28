@@ -1,0 +1,1 @@
+- The equipment screen's slot labels (Ammo, Range, Hands, Ring 1, ...): letters no longer overlapping; a word the game ran past its square smaller, to fit it.
