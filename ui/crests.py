@@ -1,7 +1,7 @@
 """The nations' crests (the 32x32 flags beside "Nation" in the Profile, and wherever else the game shows them) at 4x,
 from flag pictures the player supplies (fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD", vgen.co/fuzzyren, is
 the set they are made for; credit the artist), else from xihdui's own in ui/art/crests (Bastok and Windurst drawn by
-crest_bastok.py and crest_windurst.py; Jeuno and San d'Oria from Square Enix's printed game manual). Each picture is found in the
+crest_bastok.py and crest_windurst.py; Jeuno and San d'Oria from Square Enix's printed game manual; Aht Urhgan from a scan of a print). Each picture is found in the
 folder by the nation's name in its file name; of a nation's files, the one with its flag's background and border (its
 corners opaque) is taken, as the game's crests have theirs. It is fitted whole to the crest's square and scaled down
 smoothly (premultiplied, so its edges carry no dark fringe).

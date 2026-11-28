@@ -186,10 +186,10 @@ PIECES = [
     P('copyright', "The title screen's copyright line", 'A', 'font', 'Arial Black (Monotype)', 'installed font', 'no', [('titlwin', (0, 10, 490, 198), 'place')]),
     P('logo', "The title screen's logo", 'A', 'provided', "the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM)", '', 'ui\\art\\logo.png',
       [('titlwin', (0, 304, 1024, 866), 'art')], decision='as is (2026-11-24)'),
-    P('crests', 'The nations\' crests (the Profile\'s flags): the player\'s flag pictures, else xihdui\'s own (Bastok, Windurst, Jeuno, San d\'Oria)', 'B', 'drawn',
+    P('crests', 'The nations\' crests (the Profile\'s flags): the player\'s flag pictures, else xihdui\'s own (Bastok, Windurst, Jeuno, San d\'Oria, Aht Urhgan)', 'B', 'drawn',
       'the player\'s own copy of fuzzyren\'s "FFXI - Vana\'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren) when there, fitted by ui\\crests.py; '
       'else Bastok\'s and Windurst\'s drawn in code after the game manual (ui\\crest_bastok.py, ui\\crest_windurst.py), Jeuno\'s and San d\'Oria\'s '
-      'from the printed game manual (Square Enix\'s); the other nations the game\'s own crest', 'MIT (xihdui\'s own; the designs Square Enix\'s); the manual\'s Square Enix\'s',
+      'from the printed game manual (Square Enix\'s), Aht Urhgan\'s from a scan of a print (Square Enix\'s); the other nations the game\'s own crest', 'MIT (xihdui\'s own; the designs Square Enix\'s); the manual\'s Square Enix\'s',
       'ui\\art\\crests', [(n, None, 'art') for n, _ in CRESTS],
       design='the official flags as printed: their borders and colours, where the game\'s are simplified'),
     P('nationcrests', 'The nations\' crests on the nameplate and small icon sheets (San d\'Oria, Bastok, Windurst)', 'B', 'drawn',
@@ -303,6 +303,7 @@ ART = [
     ART_('ui/art/crests/bastok.png', "drawn by ui\\crest_bastok.py after Bastok's flag in the game manual", "MIT (xihdui's own; the design Square Enix's)", ['crests', 'nationcrests']),
     ART_('ui/art/crests/windurst.png', "drawn by ui\\crest_windurst.py after Windurst's flag in the game manual", "MIT (xihdui's own; the design Square Enix's)", ['crests', 'nationcrests']),
     ART_('ui/art/crests/jeuno.png', "Jeuno's flag from the printed PS2 game manual (USA), straightened and cropped", "Square Enix's", ['crests']),
+    ART_('ui/art/crests/ahturhgan.png', "Aht Urhgan's flag, a scan of a print (from the Final Fantasy wiki; first source unknown), resized", "Square Enix's", ['crests']),
     ART_('ui/art/crests/sandoria.png', "San d'Oria's flag from the printed PS2 game manual (USA), straightened and cropped", "Square Enix's", ['crests', 'nationcrests']),
     ART_('ui/art/se_ball.png', "rendered in Blender by ui\\blender_orb.py (piece se): a glass ball, a grey ball in it, and Square Enix's E from its logo laid on it", "Square Enix's (its logo); the rest xihdui's own (MIT)", ['seball']),
     ART_('ui/art/logo.png', "the FINAL FANTASY XI logo from Square Enix's site, its background cut out (Affinity)", "Square Enix's", ['logo']),
