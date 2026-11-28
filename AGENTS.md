@@ -67,9 +67,14 @@ replayed picture's pixels). It lists each draw there: the game texture (named wh
 picture xihdui binds instead, the registry's pieces checked on that cell and their scores; and writes one sheet with the spot
 replayed as the game draws it, with `hdart=0` and with xihdui, beside each draw's game cell and HD cell.
 
-**Tuning a constant**: `python tools/sweep.py <capture|latest> --vary SLOT_CLOSE=1.5,2.5,3.5 --label Ammo` (or `--box`). The DLL
-is compiled once per value (any `#define` or `const` in `dll/`, several `--vary` for combinations), the capture replayed with each,
-and the same cut of every replay laid out on one labelled sheet, the source as it is first (`--game` adds the game's own).
+**Tuning a constant**: `python tools/sweep.py <capture|latest> --vary SLOT_CLOSE=1.5,2.5,3.5 --label Ammo` (or `--box`). The
+capture is replayed with each value (several `--vary` for combinations) and the same cut of every replay laid out on one labelled
+sheet, the source as it is first (`--game` adds the game's own). A look constant in `dll/hdui/tune.c` needs no build (the replayer
+takes `tune=NAME:value`); any other `#define` or `const` in `dll/` is compiled once per value.
+
+**In the game**, the look constants in `dll/hdui/tune.c` change without a build: `/xh tune` lists them, `/xh tune NAME value` sets
+one at once and keeps it in `tune.txt` in the addon folder (read whenever xihdui loads), `/xh tune reset` puts them all back. A
+value kept for good is written into `tune.c`, so the replay gate checks it; a constant tried often is moved into `tune.c`.
 
 **A crash**: `python tools/crashmap.py [report.txt | latest]` turns each `xihdui-<v>.dll+0x...` in a crash report into the function,
 source line (inlined callers too) and that version's code, from the build's twin with debugging information

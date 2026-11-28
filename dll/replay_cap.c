@@ -2,7 +2,7 @@
  * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
- * textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * tune=<NAME>:<value> (one of hdui\tune.c's look constants; again for another), textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * screen=<width> (the capture on a screen that wide, 16:9: the menus' layout as captured, as for a player there with the matching UI scale),
  * clock=<ms> (each frame that many ms after the last, whatever the PC's time: the Help line's scroll at the game's frame rate),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size, iconsize and dmgsize (numbers),
@@ -371,6 +371,12 @@ static int replay(int argc, char **argv) {
                 g_xr = b;
             }
             trowon(1);
+        }
+        int (*tune)(const char *, float) = (void *)GetProcAddress(m, "hdui_tune");
+        if (!strcmp(k, "tune")) {
+            char nm[64]; const char *c = strchr(v, ':');
+            if (tune && c && c - v < (int)sizeof nm) { memcpy(nm, v, c - v); nm[c - v] = 0; if (!tune(nm, (float)atof(c + 1))) printf("tune: no %s\n", nm); }
+            else printf("tune=%s: NAME:value, and a DLL with hdui_tune\n", v);
         }
         void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
         if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));

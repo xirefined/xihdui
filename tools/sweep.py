@@ -5,7 +5,8 @@ the same part of the screen from every replay side by side, labelled, so a value
                         [--zoom N] [--pad N] [--set key=value ...] [--game] [--out DIR] [--keep]
 
 NAME is a constant of the DLL's source (dll\\*.c, dll\\hdui\\*.c): a "#define NAME value" or a "const <type> NAME = value;",
-found once. Each value (or each combination, with several --vary; 24 at most) is compiled in a copy of the source
+found once; or one of the look constants in dll\\hdui\\tune.c, which need no build (each replay is given tune=NAME:value).
+Each value (or each combination, with several --vary; 24 at most) is compiled in a copy of the source
 (WSL's i686-w64-mingw32-gcc, as dll\\build.sh does, all at once), replayed with the player's settings (xihdui.cfg in the
 game's addon folder), and cut to the box (in the replayed picture's pixels, as tools\\newcase.py's --box; or around a run
 of text, as tools\\probe.py's --label). The source as it is comes first ("as is"); --game adds the game's own drawing.
@@ -48,6 +49,12 @@ def where(name, files):
     f, m = got[0]
     return f, (m.group(2) or m.group(4)).strip()
 
+def tunables(dlldir):
+    """the look constants hdui_tune sets (dll\\hdui\\tune.c): name -> value as made"""
+    p = os.path.join(dlldir, 'hdui', 'tune.c')
+    if not os.path.exists(p): return {}
+    return {m.group(1): m.group(2).strip() for m in re.finditer(r'^\s*X\((\w+),\s*([^,]+),', open(p, encoding='utf-8').read(), re.M)}
+
 def variant(src, dst, values):
     """a copy of the DLL's source with these values"""
     if os.path.exists(dst): shutil.rmtree(dst)
@@ -81,20 +88,27 @@ def main():
         b = rs[a.nth - 1][2]; box = (int(b[0] - a.pad), int(b[1] - a.pad), int(b[2] + a.pad), int(b[3] + a.pad))
     dlldir = os.path.join(root, 'dll')
     files = sources(dlldir)
-    axes = []
+    axes, tun = [], tunables(dlldir)
     for v in a.vary:
         if '=' not in v: stop('--vary NAME=a,b,c')
         name, vals = v.split('=', 1)
-        f, now = where(name.strip(), files)
-        axes.append((name.strip(), [x.strip() for x in vals.split(',') if x.strip()]))
-        print('%s = %s now (%s)' % (name.strip(), now, os.path.relpath(f, root)))
+        name = name.strip()
+        if name in tun: print('%s = %s now (dll\\hdui\\tune.c: no build, tune=)' % (name, tun[name]))
+        else:
+            f, now = where(name, files)
+            print('%s = %s now (%s)' % (name, now, os.path.relpath(f, root)))
+        axes.append((name, [x.strip() for x in vals.split(',') if x.strip()]))
     combos = list(itertools.product(*[[(n, x) for x in vs] for n, vs in axes]))
     if len(combos) > MOST: stop('%d combinations: %d at most' % (len(combos), MOST))
     out = os.path.abspath(a.out or os.path.join(root, 'fonts', 'out', 'sweep', os.path.basename(cap.rstrip('\\/'))))
     os.makedirs(out, exist_ok=True)
     for f in glob.glob(os.path.join(out, 'v*.dll')) + glob.glob(os.path.join(out, 'v*.log')): os.remove(f)
-    # the source as it is, then each combination: copies, compiled together in one WSL shell
-    jobs = [('as is', ())] + [(' '.join('%s=%s' % c for c in combo), combo) for combo in combos]
+    # the source as it is, then each combination's source (its look constants are the replayer's settings instead):
+    # copies, compiled together in one WSL shell
+    def src_of(combo): return tuple(c for c in combo if c[0] not in tun)
+    jobs = [('as is', ())]
+    for combo in combos:
+        if src_of(combo) not in [j[1] for j in jobs]: jobs.append((' '.join('%s=%s' % c for c in src_of(combo)), src_of(combo)))
     script = ['set -u']
     for i, (tag, combo) in enumerate(jobs):
         src = os.path.join(out, 'src%d' % i)
@@ -119,7 +133,9 @@ def main():
     hd = probe.hd_dir()
     probe.use_replayer()
     capf = os.path.join(cap, 'capture.txt')
-    runs = [(tag, os.path.join(out, 'v%d.dll' % i), []) for i, (tag, _) in enumerate(jobs)]
+    built = {j[1]: os.path.join(out, 'v%d.dll' % i) for i, j in enumerate(jobs)}
+    runs = [('as is', built[()], [])] + [(' '.join('%s=%s' % c for c in combo), built[src_of(combo)],
+                                          ['tune=%s:%s' % c for c in combo if c[0] in tun]) for combo in combos]
     if a.game: runs.insert(0, ('game', runs[0][1], ['active=0']))
     def one(k):
         tag, dll, extra = runs[k]

@@ -37,6 +37,8 @@ local update = require 'xiupdate';
 local report = require 'xireport';   -- (the suite's /xh report: what an issue needs, on the clipboard)
 
 ffi.cdef[[
+    int hdui_tune(const char* name, float v);
+    const char* hdui_tunes(void);
     int hdui_install(void* dev, const char* atlas, const char* glyphs);
     int hdui_uninstall(void);
     void hdui_config(int swap, int top, int mips, float nudge);
@@ -563,6 +565,68 @@ local function build_check()
     end
 end
 
+--[[
+* tune.txt: look constants tried without a build (dll\hdui\tune.c lists them), a "NAME value" a line, read when xihdui
+* loads; "/xh tune NAME value" sets one at once and keeps it there. A value kept for good goes into tune.c, so the
+* replay gate checks it and everyone gets it.
+--]]
+local tunepath = dir .. '\\tune.txt';
+local function tune_read()
+    local t, order = {}, {};
+    local f = io.open(tunepath, 'r');
+    if (f == nil) then return t, order; end
+    for line in f:lines() do
+        local n, v = line:match('^%s*([%w_]+)%s+([-%d.]+)%s*$');
+        if (n ~= nil and tonumber(v) ~= nil) then
+            n = n:upper();
+            if (t[n] == nil) then order[#order + 1] = n; end
+            t[n] = tonumber(v);
+        end
+    end
+    f:close();
+    return t, order;
+end
+local function tune_apply()   -- (every one back to its value as made, then the file's: none left from before a reload)
+    if (lib == nil or not pcall(function () return lib.hdui_tune; end)) then return 0, {}; end
+    lib.hdui_tune(nil, 0);
+    local t, order = tune_read();
+    local unknown = {};
+    for _, n in ipairs(order) do if (lib.hdui_tune(n, t[n]) == 0) then unknown[#unknown + 1] = n; end end
+    return #order - #unknown, unknown;
+end
+local function tune_command(name, value)
+    if (not pcall(function () return lib.hdui_tune; end)) then warn('This xihdui DLL has no tuning: restart the game to load the new one.'); return; end
+    if (name == nil or name:lower() == 'list') then
+        for line in ffi.string(lib.hdui_tunes()):gmatch('[^\n]+') do
+            local n, v, made = line:match('^(%S+) (%S+) (%S+)$');
+            say(('%s %s%s'):fmt(n, v, v ~= made and (' (made %s)'):fmt(made) or ''));
+        end
+        say('/xh tune NAME value tries one (kept in tune.txt); /xh tune reset puts them all back.');
+        return;
+    end
+    if (name:lower() == 'reset') then os.remove(tunepath); tune_apply(); say('Every look constant is back to its value as made (tune.txt removed).'); return; end
+    name = name:upper();
+    local v = tonumber(value or '');
+    if (v == nil) then
+        for line in ffi.string(lib.hdui_tunes()):gmatch('[^\n]+') do
+            local n, cur, made = line:match('^(%S+) (%S+) (%S+)$');
+            if (n == name) then say(('%s is %s (made %s).'):fmt(n, cur, made)); return; end
+        end
+        warn(('No look constant %s: /xh tune lists them.'):fmt(name)); return;
+    end
+    if (lib.hdui_tune(name, v) == 0) then warn(('No look constant %s: /xh tune lists them.'):fmt(name)); return; end
+    local t, order = tune_read();
+    if (t[name] == nil) then order[#order + 1] = name; end
+    t[name] = v;
+    local f = io.open(tunepath, 'w');
+    if (f ~= nil) then
+        f:write('# look constants tried (dll\\hdui\\tune.c): NAME value; /xh tune reset removes this file\n');
+        for _, n in ipairs(order) do f:write(('%s %s\n'):fmt(n, tostring(t[n]))); end
+        f:close();
+    end
+    say(('%s is %s now (kept in tune.txt).'):fmt(name, tostring(v)));
+end
+
 ashita.events.register('load', 'load_cb', function ()
     update.start('petreman/xihdui');
     step('load'); remove_old_dlls(); step('old DLLs removed');
@@ -584,7 +648,7 @@ ashita.events.register('load', 'load_cb', function ()
     local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
-        core.load(cfgpath); core.apply_all(lib);
+        core.load(cfgpath); core.apply_all(lib); tune_apply();
         say('xihdui was still running; its settings have been applied again.');
         return;
     end
@@ -632,6 +696,9 @@ ashita.events.register('load', 'load_cb', function ()
         if (n > 0) then say(('%d of the game\'s pictures were saved since the HD files were built, the chat log\'s letters among them perhaps: type /xh build to add them.'):fmt(n)); end
     end
     step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
+    local tuned, unknown = tune_apply();
+    if (tuned > 0) then say(('%d look constant%s from tune.txt (/xh tune lists them).'):fmt(tuned, tuned == 1 and '' or 's')); end
+    if (#unknown > 0) then warn(('tune.txt names %s, which this xihdui does not have.'):fmt(table.concat(unknown, ', '))); end
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
     say(('xihdui %s is on: names, damage numbers and menus in HD. Type /xh for the settings.'):fmt(addon.version));
 end);
@@ -697,6 +764,8 @@ local function run(args)
         for _, line in ipairs(core.summary()) do say(line); end
     elseif (cmd == 'help') then
         help();
+    elseif (cmd == 'tune') then                 -- (look constants tried without a build: tune.txt)
+        tune_command(args[3], args[4]);
     elseif (cmd == 'on' or cmd == 'off') then
         say((core.set(lib, 'active', cmd)));
         save();

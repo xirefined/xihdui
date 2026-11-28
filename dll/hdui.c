@@ -116,6 +116,7 @@ static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's
 
 /* The rest, by feature: pieces of this one file, in this order (each uses what is above it, and shares its statics), not
  * compiled on their own. */
+#include "hdui/tune.c"        /* look constants changed without a build (tune.txt, /xh tune) */
 #include "hdui/net.c"         /* the network window and panel */
 #include "hdui/textures.c"    /* the game's textures recognised, and the HD ones in their place; the time hdui takes */
 #include "hdui/capture.c"     /* captures: every call the game makes written down, for replay_cap.exe */

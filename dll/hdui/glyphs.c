@@ -71,10 +71,6 @@ static float pill_right(float x, float bl) {
  * window titles' letters; a word on a tab takes the labels' spacing, from where the game starts it (a title keeps the
  * game's width). The last such words (a tab's number, drawn as a picture, moves with its word's end): */
 #define NTAB 32
-#define TAB_CLOSE 0.8f
-#define TAB_LEAST 2.0f
-#define TAB_NUM 0.8f                        /* a tab's number: taken off that much less (the tab darkens to its right: it came out darker than its word) */
-#define TAB_OUTLINE 0.15f                   /* the titles' dark outline, on a tab: hardly there (whole, it was a haze round the letters: the words are taken off the tab) */
 static float g_tab[2][NTAB][3]; static int g_ntab[2]; static unsigned g_tab_frame[2] = { ~0u, ~0u };
 static struct { unsigned frame; float base, game_r, our_r; } g_tabword[NTAB]; static unsigned g_ntabword;
 static void note_tab(const vtx_t *q) {
@@ -105,19 +101,9 @@ typedef struct { float x, y; unsigned frame; } spot_t;
 static spot_t g_sqb[16]; static unsigned g_nsqb;      /* the square buttons (OK, Cancel, Take...): and the frame */
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */
-#define SQ_PAD 2.5f
-#ifndef SLOT_CLOSE_SET
-#define SLOT_CLOSE_SET 2.5f
-#endif
-#define SLOT_CLOSE SLOT_CLOSE_SET               /* (an equipment slot's label: how much closer than the font sets them its letters are, in the game's texels) */
-#define SLOT_NUM 6.0f                     /* (the game's number after "Ear" and "Ring": its room, a space and the digit) */
 static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u;   /* the labels' one size: last frame's, this one's */
 typedef struct { unsigned frame; float game_r, base, dx, f; } slotnum_t;
 static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
-#ifndef SLOT_PAD_SET
-#define SLOT_PAD_SET 1.25f
-#endif
-#define SLOT_PAD SLOT_PAD_SET                   /* (an equipment slot's label: room left either side in its square) */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
 static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */
 #define USE_BLUE 0x407090

@@ -79,8 +79,6 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_BANNER 112                    /* ... the title screen's expansion banners (the third sheet's extra picture: hdui's own two) */
 #define BARS_BANNER 10
 #define BANNER_BAR 69                      /* how far from the bottom the bottom line's bar starts, in the canvas's units (any size) */
-#define TITLEBTN_END 1.584f                /* a button's end piece's width on a 4:3 screen, in its heights */
-#define TITLEBTN_R 1.056f                  /* (and how much wider than tall an end's texels are there) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
@@ -94,8 +92,6 @@ static float g_rbtn[32][2]; static unsigned g_rbtn_frame[32], g_nrbtn;   /* roun
 #define KBALLS 128
 static float g_kball[KBALLS][2]; static unsigned g_kball_frame[KBALLS], g_nkball;   /* the software keyboard's keys: their middles */
 static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security token drawn: right, middle, top, bottom */
-#define RING_DOT 0.8f                      /* the "random" music's dots: their size, and the ring's, against the game's */
-#define RING_OPEN 1.15f
 typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
 static ring_dot_t g_rdots[32]; static unsigned g_nrdot;
 static unsigned g_ntrack;

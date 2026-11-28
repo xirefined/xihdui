@@ -272,7 +272,6 @@ static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap
  * (hdui_viewhint), the frame drawn; and while the key's run is drawn */
 #define VIEW_CP 0xF7C0
 #define VIEW_KEY_CP 0xF7C8
-#define VIEW_KEY_K 1.5f                   /* (the key's size: a hint's times this, as tall as the script's capitals) */
 static int16_t g_view_gl[2][4];
 static unsigned g_name_frame = ~0u;        /* the character creator's name screen seen ("Press the + Key") */
 static int recent(unsigned f) { return f != ~0u && g_frame - f <= 2; }
