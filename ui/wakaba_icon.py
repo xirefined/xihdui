@@ -8,12 +8,12 @@ import numpy as np
 from PIL import Image
 
 # the mark upright, in its own units (960 x 1500, the mark 880 wide): its outline's outside (the sides, the top edges at 45 degrees meeting
-# in the V, the bottom edges at 45 degrees meeting in the point); the two halves inside it (40 in at the sides and top, 81 below: the border
-# is thicker there); each half's strip, 20 wide, down the middle and out through the point
-OUTER = [(40, -85), (480, 355), (920, -85), (920, 1040), (480, 1480), (40, 1040)]
-YEL = [(80, 12), (480, 412), (480, 1365), (80, 965)]
+# in the V, the bottom edges at 45 degrees meeting in the point); the two halves inside it (40 in at the sides and top; below, thickening
+# from 40 at the sides to 60 at the point); each half's strip, 20 wide, down the middle through the border, ending flush with its outside
+OUTER = [(40, -85), (480, 355), (920, -85), (920, 1000), (480, 1440), (40, 1000)]
+YEL = [(80, 12), (480, 412), (480, 1355), (80, 983)]
 TEA = [(960 - x, y) for x, y in YEL]
-BOTH = [(80, 12), (480, 412), (880, 12), (880, 965), (480, 1365), (80, 965)]
+BOTH = [(80, 12), (480, 412), (880, 12), (880, 983), (480, 1355), (80, 983)]
 STRIP = 20
 ROUND_OUT, ROUND_IN = 80, 50                       # (the corners' rounding: the outline's, the halves')
 # the mark onto the cell (texels of its 32): a perspective, fitted to the game's outline, yellow and green
@@ -49,8 +49,9 @@ def mark(n=512):
     yl = np.where(xx < 480, np.where(top, rounded(sd_poly(YEL, xx, yy), ROUND_IN, Q), cov), 0)   #  rounded on its own only where they meet in the V)
     te = np.where(xx >= 480, np.where(top, rounded(sd_poly(TEA, xx, yy), ROUND_IN, Q), cov), 0)
     aa = lambda s: np.clip(.5 - s * Q, 0, 1)                                         # (the strips, after the rounding: narrower than it)
-    yl = np.minimum(np.maximum(yl, aa(np.maximum(np.maximum(480 - STRIP - xx, xx - 480), 1250 - yy))), ob)
-    te = np.minimum(np.maximum(te, aa(np.maximum(np.maximum(480 - xx, xx - 480 - STRIP), 1250 - yy))), ob)
+    tip = ob
+    yl = np.maximum(np.minimum(yl, ob), np.minimum(aa(np.maximum(np.maximum(480 - STRIP - xx, xx - 480), 1250 - yy)), tip))
+    te = np.maximum(np.minimum(te, ob), np.minimum(aa(np.maximum(np.maximum(480 - xx, xx - 480 - STRIP), 1250 - yy)), tip))
     up = Image.fromarray((np.dstack([ob, yl, te]) * 255).astype(np.uint8))
     S = n / 32; T = np.diag([Q, Q, 1]) @ np.linalg.inv(H) @ np.diag([1 / S, 1 / S, 1]); T /= T[2, 2]
     m = np.asarray(up.transform((n, n), Image.PERSPECTIVE, tuple(T.ravel()[:8]), Image.BICUBIC)).astype(float) / 255
