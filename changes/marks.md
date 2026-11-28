@@ -1,1 +1,0 @@
-- The nameplates' sakura petal, snowflake and moon drawn anew as clean flat shapes.

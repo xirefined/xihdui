@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.78 (2026-11-28)
+
+- The nameplates' sakura petal, snowflake and moon drawn anew as clean flat shapes.
+
 ## 0.16.77 (2026-11-28)
 
 - The nameplates' red status ball drawn anew, flat, as the Friend List's other status icons.
