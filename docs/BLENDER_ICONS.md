@@ -21,6 +21,7 @@ replacing.
 | "?" | `ui/art/question_cg.png` | `ui/blender_question.py`, from `ui/question_mark.py --shape` | `question_drawn.png` (lit by code), then `question_flat.png` |
 | "i" | `ui/art/info_cg.png` | `ui/blender_icons.py`, piece `info` | `info_flat.png` (`ui/info_icon.py`) |
 | green, red "!" | `ui/art/orb_green.png`, `orb_red.png` | `ui/blender_orb.py` | `orb_green_drawn.png`, `orb_red_drawn.png` (`ui/bang_orb.py`) |
+| M globe | `ui/art/globe_cg.png` | `ui/blender_icons.py`, piece `globe`, from `ui/globe_icon.py --shape` | the game's, enlarged |
 | two arrows | `ui/art/orb_arrows.png` | `ui/blender_orb.py`, piece `arrows` | the game's, enlarged |
 | Square Enix ball | `ui/art/se_ball.png` | `ui/blender_orb.py`, piece `se` | the game's, enlarged |
 
@@ -37,6 +38,7 @@ Where they lie (texels):
 | green "!" | 64,64 to 96,96 | 48,0 to 64,16 | 48,0 to 64,16 |
 | red "!" | 224,64 to 256,96 | 48,48 to 64,64 | 48,48 to 64,64 |
 | Square Enix ball | 192,96 to 224,128 | | |
+| M globe | 64,96 to 96,128 | | |
 | two arrows | 224,96 to 256,128 | 96,32 to 112,48 | 96,32 to 112,48 |
 
 ## What they have in common
@@ -83,6 +85,12 @@ A solid ball with an index of 1.45. Four things make it read as glass and not as
 Two workings to know: the lamps on the "!" are linked to it alone (in the glass they show as pale discs), and the ball is transparent to
 shadow rays, or no light would reach what is inside. The far wall reflects only partly (`echo`): all of it lays an upside-down copy of the
 "!" across the picture.
+
+## The M globe
+
+A painted ball as the "i": the land is Natural Earth's 1:110m map (public domain; `ui/art/ne_land.png`, made once by
+`ui/globe_icon.py --land` from its file), turned to face the viewer at `lon`, `lat`; the M is Monotype Corsiva's (the compass
+letters' font), raised toward the viewer and outlined as the "i" is. A white polar cap was tried and dropped: at 32 texels a blob.
 
 ## The two arrows
 
