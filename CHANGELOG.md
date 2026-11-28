@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.72 (2026-11-28)
+
+- The wakaba mark (the trial player's nameplate icon) drawn anew: the standard mark, flat, at the game's angle.
+
 ## 0.16.71 (2026-11-28)
 
 - The equipment screen's slot labels (Ammo, Range, Hands, Ring 1, ...): all one size and spacing, as close as their letters go without touching, each in the middle of its square (Ear 1 and Ring 1 with their numbers, as small as their words).

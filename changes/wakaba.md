@@ -1,1 +1,0 @@
-- The wakaba mark (the trial player's nameplate icon) drawn anew: the standard mark, flat, at the game's angle.
