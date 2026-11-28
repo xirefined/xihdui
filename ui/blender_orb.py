@@ -18,15 +18,18 @@ R = 15.7                                                          # the ball's r
 # inward), a thin edge, the sheen over what is inside (strength, width, middle, how sharply it ends)
 O = dict(size=512, samples=256, color='', scale=.68, turn=-24, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.96, rimdark=.12, echo=.4,
          top=.22, l0=.17, l1=.30, l2=.22, floorw=.2, see=.006, warm=.012, caustic=1.2, cr=.94, cw=.14, edgelow=1.2, fringe=1.2, pale=.10, fleck=1., shade=.3,
-         key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, sx=-.40, sy=.46, cut=.2)
+         key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, atrace='', acx=16., acy=16., flat=9., smooth=22, sx=-.40, sy=.46, cut=.2)
 # the Square Enix ball's own: reflecting strongly (rior) while bending little, so its gloss curves over the E; a stronger sheen; no warm or floor light in its glass (the grey ball inside gives its light), the E's height, a glass that bends less
 # (so the E, as large as the game's, keeps its straight sides), the grey ball's size and grey
 SE = dict(rior=2.0, front=1.6, warm=0., see=0., top=0., caustic=0., eh=1.3, ior=1.15, core=.95, grey='.28,.28,.29')
-O.update(rior=0., eh=1.3, core=.95, grey='.28,.28,.29'); given = set()
+O.update(ar=6.69, aw=3.69, ahw=6.41, ahl=6.69, ahead=51., aspan=87., agap=1.5, agreen='.51,.70,.16', aorange='.80,.48,.09', rior=0., eh=1.3, core=.95, grey='.28,.28,.29'); given = set()
 for s in a[2:]:
     k, v = s.split('=', 1); given.add(k); O[k] = v if isinstance(O[k], str) else float(v)
+# the two arrows' own: their shape (ar to agap), colours and size; flat faces with a rounded edge; the glass the "!" orbs'
+ARROWS = dict(ar=8.2, aw=3.8, ahw=5.4, ahl=6.6, ahead=80., aspan=135., agap=1.2, agreen='.30,.74,.04', aorange='.95,.42,.02', scale=.64, turn=0., flat=.07, smooth=8)
 if PIECE == 'se': O.update({k: v for k, v in SE.items() if k not in given})
-rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', red='0.72,0.004,0.003', se='0,0,0')[PIECE]).split(',')]
+if PIECE == 'arrows': O.update({k: v for k, v in ARROWS.items() if k not in given})
+rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', red='0.72,0.004,0.003', se='0,0,0', arrows='0,0,0')[PIECE]).split(',')]
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 sc = bpy.context.scene
 def mat(n):
@@ -104,30 +107,59 @@ if PIECE != 'se':
     G = 512; gs = 2 / G; X, Zz = np.meshgrid((np.arange(G) + .5) * gs - 1, (np.arange(G) + .5) * gs - 1)
     t = np.arange(-16, 16, .02); ty, tx = np.nonzero(inside(*np.meshgrid(t, t))); mid = (t[tx.min()] + t[tx.max()]) / 2, (t[ty.min()] + t[ty.max()]) / 2
     ins = inside(X * 15.6 / O['scale'] + mid[0], -Zz * 15.6 / O['scale'] + mid[1])
-    c_ = None
-    for lev in range(4, -1, -1):
-        k = 2 ** lev; I = ins.reshape(G // k, k, G // k, k).mean((1, 3)) > .5; c_ = np.zeros(I.shape) if c_ is None else np.repeat(np.repeat(c_, 2, 0), 2, 1)
-        for _ in range(400):
-            t = np.zeros_like(c_); t[1:-1, 1:-1] = c_[:-2, 1:-1] + c_[2:, 1:-1] + c_[1:-1, :-2] + c_[1:-1, 2:]; c_ = np.where(I, (t + (k * gs) ** 2) / 4, 0)
-    h = np.sqrt(2 * c_.clip(0)) * O['puff']; f = np.zeros((G + 1, G + 1))
-    for (i, j) in ((0, 0), (1, 0), (0, 1), (1, 1)): f[i:i + G, j:j + G] += h / 4
-    n_ = np.pad(ins, 1); vin = n_[:-1, :-1] & n_[1:, :-1] & n_[:-1, 1:] & n_[1:, 1:]; vany = n_[:-1, :-1] | n_[1:, :-1] | n_[:-1, 1:] | n_[1:, 1:]
-    V, fr, bk = [], {}, {}
-    for i, j in zip(*np.nonzero(vany)):
-        fr[i, j] = len(V); V.append((j * gs - 1, -f[i, j] if vin[i, j] else 0, i * gs - 1))
-        if vin[i, j]: bk[i, j] = len(V); V.append((j * gs - 1, f[i, j], i * gs - 1))
-        else: bk[i, j] = fr[i, j]
-    F = []
-    for i, j in zip(*np.nonzero(ins)):
-        q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; F += [[fr[c] for c in q], [bk[c] for c in q[::-1]]]
-    me = bpy.data.meshes.new('b'); me.from_pydata(V, [], F); me.update(); ob = bpy.data.objects.new('b', me); sc.collection.objects.link(ob); ob.rotation_euler = (0, 0, math.radians(O['turn']))
-    bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-    q = ob.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .006; q = ob.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 22
-    for nn in ('r', 's'): bpy.ops.object.modifier_apply(modifier=nn)
-    for p in ob.data.polygons: p.use_smooth = True
-    mk = bpy.data.materials.new('mark'); mk.use_nodes = True; p = next(x for x in mk.node_tree.nodes if x.bl_idname == 'ShaderNodeBsdfPrincipled')
-    p.inputs['Base Color'].default_value = (*rgb, 1); p.inputs['Roughness'].default_value = .30; p.inputs['Specular IOR Level'].default_value = .6
-    p.inputs['Emission Color'].default_value = (*rgb, 1); p.inputs['Emission Strength'].default_value = O['amb']; ob.data.materials.append(mk)
+    if PIECE == 'arrows':
+        # two arrows chasing round the middle, a half turn apart, fitted to the game's: each a band round one circle ending in a triangular
+        # head (wide, on a short stem); each tail cut along a line parallel to the other head's inner edge (tip to inner barb), agap away from it (texels of the
+        # 32-texel icon: the circle's radius, the band's width, the head's half width and length, where the head begins, degrees
+        # counter-clockwise from the right)
+        def head(a):
+            return O['ar'] * math.cos(a), -O['ar'] * math.sin(a), -math.sin(a), -math.cos(a), math.cos(a), -math.sin(a)
+        def arrows(dx, dy):
+            out = []
+            for k in (0, 1):
+                a, b = math.radians(O['ahead'] + 180 * k), math.radians(O['ahead'] + 180 * (1 - k))
+                ex, ey, tx, ty, nx, ny = head(a); u = (dx - ex) * tx + (dy - ey) * ty; v = (dx - ex) * nx + (dy - ey) * ny
+                hd = (u >= 0) & (u <= O['ahl']) & (np.abs(v) <= O['ahw'] * (1 - u / O['ahl']))
+                band = (np.abs(np.hypot(dx, dy) - O['ar']) < O['aw'] / 2) & (((a - np.arctan2(-dy, dx)) % (2 * math.pi)) <= math.radians(O['aspan']))   # (aspan degrees behind the head)
+                ox, oy, otx, oty, onx, ony = head(b); T = np.array([ox + O['ahl'] * otx, oy + O['ahl'] * oty]); d = np.array([ox - O['ahw'] * onx, oy - O['ahw'] * ony]) - T
+                d /= np.hypot(*d); nrm = np.array([-d[1], d[0]])
+                if (np.array([ox, oy]) - T) @ nrm > 0: nrm = -nrm
+                out.append((hd | band) & (((dx - T[0]) * nrm[0] + (dy - T[1]) * nrm[1]) >= O['agap']))   # (the head's inner barb too: the heads meet in the middle)
+            return out
+        if O['atrace']:                                                 # (traced: masks over the 32-texel cell, and the half turn's middle)
+            T_ = np.load(O['atrace']); n_ = T_.shape[1]; cx_, cy_ = O['acx'], O['acy']
+            ii = ((cy_ - Zz * 15.6 / O['scale']) * n_ / 32).astype(int).clip(0, n_ - 1); jj = ((cx_ + X * 15.6 / O['scale']) * n_ / 32).astype(int).clip(0, n_ - 1)
+            g_, o_ = T_[0][ii, jj], T_[1][ii, jj]
+        else: g_, o_ = arrows(X * 15.6 / O['scale'], -Zz * 15.6 / O['scale'])
+        marks = [(g_, [float(x) for x in O['agreen'].split(',')]), (o_, [float(x) for x in O['aorange'].split(',')])]
+    else: marks = [(ins, rgb)]
+    obs = []
+    for ins, rgb in marks:
+        c_ = None
+        for lev in range(4, -1, -1):
+            k = 2 ** lev; I = ins.reshape(G // k, k, G // k, k).mean((1, 3)) > .5; c_ = np.zeros(I.shape) if c_ is None else np.repeat(np.repeat(c_, 2, 0), 2, 1)
+            for _ in range(400):
+                t = np.zeros_like(c_); t[1:-1, 1:-1] = c_[:-2, 1:-1] + c_[2:, 1:-1] + c_[1:-1, :-2] + c_[1:-1, 2:]; c_ = np.where(I, (t + (k * gs) ** 2) / 4, 0)
+        h = np.minimum(np.sqrt(2 * c_.clip(0)) * O['puff'], O['flat']); f = np.zeros((G + 1, G + 1))   # (flat: a plateau, its edge rounded)
+        for (i, j) in ((0, 0), (1, 0), (0, 1), (1, 1)): f[i:i + G, j:j + G] += h / 4
+        n_ = np.pad(ins, 1); vin = n_[:-1, :-1] & n_[1:, :-1] & n_[:-1, 1:] & n_[1:, 1:]; vany = n_[:-1, :-1] | n_[1:, :-1] | n_[:-1, 1:] | n_[1:, 1:]
+        V, fr, bk = [], {}, {}
+        for i, j in zip(*np.nonzero(vany)):
+            fr[i, j] = len(V); V.append((j * gs - 1, -f[i, j] if vin[i, j] else 0, i * gs - 1))
+            if vin[i, j]: bk[i, j] = len(V); V.append((j * gs - 1, f[i, j], i * gs - 1))
+            else: bk[i, j] = fr[i, j]
+        F = []
+        for i, j in zip(*np.nonzero(ins)):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; F += [[fr[c] for c in q], [bk[c] for c in q[::-1]]]
+        me = bpy.data.meshes.new('b'); me.from_pydata(V, [], F); me.update(); ob = bpy.data.objects.new('b', me); sc.collection.objects.link(ob); ob.rotation_euler = (0, 0, math.radians(O['turn']))
+        bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+        q = ob.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .006; q = ob.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = int(O['smooth'])
+        for nn in ('r', 's'): bpy.ops.object.modifier_apply(modifier=nn)
+        for p in ob.data.polygons: p.use_smooth = True
+        mk = bpy.data.materials.new('mark'); mk.use_nodes = True; p = next(x for x in mk.node_tree.nodes if x.bl_idname == 'ShaderNodeBsdfPrincipled')
+        p.inputs['Base Color'].default_value = (*rgb, 1); p.inputs['Roughness'].default_value = .30; p.inputs['Specular IOR Level'].default_value = .6
+        p.inputs['Emission Color'].default_value = (*rgb, 1); p.inputs['Emission Strength'].default_value = O['amb']; ob.data.materials.append(mk)
+        obs.append(ob)
 else:
     # Square Enix's E (the logo's: its outline and colours as the logo's own SVG has them, black and #e20a16), a plain picture: laid on a
     # grey ball inside the glass, straight from the front, so it keeps its outline and its colours (no light on it); the ball lit as a
@@ -155,8 +187,8 @@ else:
     fr = nt.nodes.new('ShaderNodeMath'); fr.operation = 'LESS_THAN'; L_(se_.outputs['Y'], fr.inputs[0]); fr.inputs[1].default_value = 0     # (on the front half only)
     am = nt.nodes.new('ShaderNodeMath'); am.operation = 'MULTIPLY'; L_(t_.outputs['Alpha'], am.inputs[0]); L_(fr.outputs[0], am.inputs[1])
     em = nt.nodes.new('ShaderNodeEmission'); L_(t_.outputs['Color'], em.inputs['Color']); mx_ = nt.nodes.new('ShaderNodeMixShader')
-    L_(am.outputs[0], mx_.inputs[0]); L_(p.outputs[0], mx_.inputs[1]); L_(em.outputs[0], mx_.inputs[2]); L_(mx_.outputs[0], o_.inputs['Surface']); ob.data.materials.append(mk)
-only = bpy.data.collections.new('only'); only.objects.link(ob)     # (its lamps light it alone: in the glass they would show)
+    L_(am.outputs[0], mx_.inputs[0]); L_(p.outputs[0], mx_.inputs[1]); L_(em.outputs[0], mx_.inputs[2]); L_(mx_.outputs[0], o_.inputs['Surface']); ob.data.materials.append(mk); obs = [ob]
+only = bpy.data.collections.new('only'); [only.objects.link(o) for o in obs]     # (its lamps light it alone: in the glass they would show)
 def light(name, energy, size, loc, colour=(1, 1, 1)):
     l = bpy.data.lights.new(name, 'AREA'); l.energy = energy * 100; l.size = size; l.shape = 'DISK'; l.color = colour
     o = bpy.data.objects.new(name, l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (-mathutils.Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
