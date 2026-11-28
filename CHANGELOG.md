@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.80 (2026-11-28)
+
+- tools\remote.ps1 names the right version (0.16.79) when the open xihdui is too old for its own remote file.
+
 ## 0.16.79 (2026-11-28)
 
 - Each game takes remote commands from its own file (remote\<process id>.in), and says who it is beside it (retail or a private server, its character): with the retail game and a test server's both open, tools\remote.ps1 sends a command only to the one named (-Game retail, -Game private or a process id), and refuses when it is not clear which. -Games lists them.
