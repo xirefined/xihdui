@@ -1,3 +1,0 @@
-- The DLL is the same bytes whenever its source is (its image base fixed; the linker had picked one from the build's temporary folder), so a release can be checked against its source and the replay gate's remembered replays hold across builds.
-- dll\ keeps the newest 12 DLLs and their debugging twins; older ones are deleted after a build (any version is built again from its commit).
-- build_all.ps1 -Reload reloads xihdui in every open game (tools\remote.ps1 -Game all).

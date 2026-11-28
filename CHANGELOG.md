@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.83 (2026-11-28)
+
+- The DLL is the same bytes whenever its source is (its image base fixed; the linker had picked one from the build's temporary folder), so a release can be checked against its source and the replay gate's remembered replays hold across builds.
+- dll\ keeps the newest 12 DLLs and their debugging twins; older ones are deleted after a build (any version is built again from its commit).
+- build_all.ps1 -Reload reloads xihdui in every open game (tools\remote.ps1 -Game all).
+
 ## 0.16.82 (2026-11-28)
 
 - tools/capfile.py reads a capture once for every tool (probe, sweep, stretch, textures, crashmap and newcase use it), with the game folder, the newest DLL and the HD files; their output is unchanged.
