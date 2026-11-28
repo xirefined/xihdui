@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.87 (2026-11-28)
+
+- tools\remote.ps1 gives a game reloading xihdui a few seconds to come back before saying it is not open.
+
 ## 0.16.86 (2026-11-28)
 
 - work.py land refuses what a shell edit can leave in a change unseen: a carriage return or another control character in a line, a tab in a file that had none, line endings turned to CRLF, a C string cut at a line's end.
