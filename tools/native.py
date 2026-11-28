@@ -30,6 +30,17 @@ def trim(d, keep):
     es = sorted((os.path.join(d, n) for n in os.listdir(d)), key=os.path.getmtime)
     for p in es[:-keep]: shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
 
+KEEP = 12
+def prune(ver):
+    """dll/xihdui-*.dll and their twins in dll/debug: the newest KEEP kept (this one always), the rest deleted (any
+    version is built again from its commit: tools/crashmap.py does it for its twin)"""
+    got = sorted(glob.glob(os.path.join(dll, 'xihdui-*.dll')), key=os.path.getmtime)
+    for p in got[:-KEEP]:
+        if os.path.basename(p) == f'xihdui-{ver}.dll': continue
+        for q in (p, os.path.join(dll, 'debug', os.path.basename(p))):
+            try: os.remove(q)
+            except OSError: pass
+
 def compile_(ver):
     src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'hdui', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
     k = digest(*src, text=' '.join(os.path.relpath(s, dll) for s in src)); d = cache_dir('dll')
@@ -38,7 +49,7 @@ def compile_(ver):
     e = os.path.join(d, k) if d else None
     if e and os.path.isdir(e):
         for p, n in out: shutil.copyfile(os.path.join(e, n), p)
-        os.utime(e); print(f'the DLL and its tests: built before ({k[:8]})'); return 0
+        os.utime(e); print(f'the DLL and its tests: built before ({k[:8]})'); prune(ver); return 0
     w = subprocess.run(['wsl', '-e', 'wslpath', '-a', dll.replace('\\', '/')], capture_output=True, text=True).stdout.strip()
     r = subprocess.run(['wsl', '-e', 'bash', w + '/build.sh', ver], capture_output=True, text=True)
     print((r.stdout + r.stderr).strip())
@@ -49,6 +60,7 @@ def compile_(ver):
         try: os.rename(t, e)
         except OSError: shutil.rmtree(t, ignore_errors=True)
         trim(d, 24)
+    prune(ver)
     return 0
 
 def test(ver, work, game=None):

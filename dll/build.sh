@@ -9,11 +9,13 @@ pids=()
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT      # (the same bytes whenever the source is: no build time, no version in its own name)
 here="$(cd "$(dirname "$0")" && pwd)"
 v="${1:-0.0.0}"
-# (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels)
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -o "$tmp/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+# (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels. The image base is fixed: the
+# linker otherwise picks one from the output's path, the random $tmp, and the same source gave other bytes each build;
+# Windows still moves the DLL where that address is taken)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
 # (its twin with debugging information, the same code at the same offsets: debug\xihdui-<v>.dll, for tools\crashmap.py)
 mkdir -p "$tmp/debug" "$here/debug"
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -o "$tmp/debug/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/debug/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)

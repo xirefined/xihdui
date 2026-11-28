@@ -1,7 +1,8 @@
 # Runs xihdui commands in an open game through the addon's remote files, waits for them to be read, and prints what
 # they said. One command per argument: .\remote.ps1 'capture' 'menuspacing 2.75' 'reload' 'screenshot'
 # (only /xh commands, plus reload and screenshot; see the remote section of addon\xihdui.lua)
-#   -Game retail | private | <process id>   which game; without it, the one open (refused when several are)
+#   -Game retail | private | <process id> | all   which game (all: every one open); without it, the one open (refused
+#                                           when several are)
 #   -Games                                  the open games: process id, retail or private server, character
 param([Parameter(Position = 0, ValueFromRemainingArguments)] [string[]]$Commands, [Alias('Game')] [string]$Which = '', [switch]$Games)
 $TimeoutSec = 30
@@ -23,13 +24,18 @@ if ($Games) {
     return
 }
 if (-not $Commands) { 'no commands given'; exit 2 }
-$pick = if ($Which -match '^\d+$') { @($open | Where-Object { $_.pid -eq [int]$Which }) }
+$pick = if ($Which -eq 'all') { @($open) }
+        elseif ($Which -match '^\d+$') { @($open | Where-Object { $_.pid -eq [int]$Which }) }
         elseif ($Which) { @($open | Where-Object { $_.server -eq $Which }) }
         else { @($open) }
 if ($pick.Count -eq 0) {
     if ($open) { "no such game open ($Which); open: " + (($open | ForEach-Object { "$($_.pid) $($_.server)" }) -join ', ') }
     else { 'not read: is a game open with xihdui 0.16.79 or later loaded? (older ones read one remote.txt for every game)' }
     exit 1
+}
+if ($pick.Count -gt 1 -and $Which -eq 'all') {          # (each in turn: what each said)
+    foreach ($g in $pick) { "game $($g.pid) ($($g.server)):"; & $PSCommandPath -Game $g.pid @Commands }
+    return
 }
 if ($pick.Count -gt 1) {
     'several games are open: say which with -Game retail, -Game private or -Game <process id>:'

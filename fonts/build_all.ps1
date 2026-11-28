@@ -10,7 +10,7 @@
 #   .\build_all.ps1 -Cases a,b      while testing one thing: the replay gate runs only these cases (tools\regress_cases.json),
 #                                   and approved images are not taken; a full build (no -Cases) before committing
 #   .\build_all.ps1 -Free           also build with only the free fonts and gate that (a release does: tools\release.py)
-#   .\build_all.ps1 -Reload         after -Install, reload xihdui in the open game (tools\remote.ps1)
+#   .\build_all.ps1 -Reload         after -Install, reload xihdui in every open game (tools\remote.ps1 -Game all)
 # (XIHDUI_TIMES=1: how long each step of tools\build.py takes)
 # Inputs: the game's DAT files (read only), the textures the DLL saved from the game's memory (addons\xihdui\ref), the
 # fonts chosen. Outputs: out\ (fits, previews, ref\, ui\, the .bin files): local only, never committed (they are made
@@ -77,6 +77,6 @@ try {
         $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin, out\hdui_harvest.txt, out\hdui_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed xihdui $Version to $addon (/addon reload xihdui in game)"
-        if ($Reload) { & (Join-Path $root 'tools\remote.ps1') 'reload' }
+        if ($Reload) { & (Join-Path $root 'tools\remote.ps1') -Game all 'reload' }
     }
 } finally { (Get-Process -Id $PID).PriorityClass = $priority; Pop-Location }

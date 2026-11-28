@@ -19,7 +19,7 @@ sys.path.insert(0, here)
 root = os.path.dirname(here)
 import regress, capfile
 
-GCC = ('i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp '
+GCC = ('i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 '
        '-o {out} hdui.c canvas.c uiscale.c crashrec.c')
 MOST = 24
 
