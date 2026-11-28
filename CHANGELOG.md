@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.67 (2026-11-28)
+
+- The Return button's arrow (the delivery box) in HD: clean, in the game's cyan.
+
 ## 0.16.66 (2026-11-28)
 
 - The two arrows (a nameplate icon) drawn anew: two clean arrows in the "!" orbs' glass, rendered in Blender.
