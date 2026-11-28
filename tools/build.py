@@ -467,6 +467,9 @@ def run(a):
         except SystemExit: say('  no PlayOnline on this PC: the menus\' small blue icons stay the game\'s')
     if hasref('msgicon'):                                                # the Friend List's online status: flat, drawn anew
         mk([U('msgicon')], uip('flat_icons'), ref('msgicon'), U('msgicon')); pairs += [ref('msgicon'), U('msgicon')]
+    if hasref('itempearl'):                                              # the Linkpearl item's icon: the nameplate's pearl, moved to its place
+        mk([U('itempearl')], uip('item_linkpearl'), ref('itempearl'), U('itempearl'), ins=[os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')])
+        pairs += [ref('itempearl'), U('itempearl')]
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
         mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', 'icons128.py'), fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'se_ball.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'globe_cg.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         pairs += [ref('ustatshd'), U('ustatshd')]
