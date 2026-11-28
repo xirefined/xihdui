@@ -119,6 +119,18 @@ def gil_icon(d):
     out = b''.join(pal[i * 4:i * 4 + 3] + bytes([min(255, pal[i * 4 + 3] * 255 // 128)]) for y in range(31, -1, -1) for i in px[y * 32:y * 32 + 32])
     return out if len(out) == 4096 else None
 
+# items' icons xihdui puts its own in place of: ref name -> (item, the general items' DATs it is in, either language's)
+ITEM_DATS = ('176/101', '178/40')
+ITEM_REFS = {'itempearl': 515}                  # the Linkpearl (tinted by the game with its linkshell's colour)
+def item_icon(rec, item):
+    """the icon in item's record of a general items' DAT (items 0-4095, one 0xC00-byte record each, as gil_icon reads them),
+    exactly as the game puts it in memory (32x32 BGRA, rows top down, alpha 128 whole): what its hash is made from; None if
+    the record isn't that item's"""
+    r = bytes(((b >> 5) | (b << 3)) & 255 for b in rec[:0xC00])
+    if len(r) < 0xC00 or struct.unpack_from('<I', r)[0] != item or r[0x284] != 0x91 or struct.unpack_from('<iiHH', r, 0x284 + 21) != (32, 32, 1, 8): return None
+    k = 0x284 + 57; pal, px = r[k:k + 1024], r[k + 1024:k + 2048]
+    return b''.join(pal[i * 4:i * 4 + 4] for y in range(31, -1, -1) for i in px[y * 32:y * 32 + 32])
+
 def write_tex(path, w, h, fmt, level0):
     """a capture's .tex: 'HDTX', u32 width, height, format, pitch, rows, then the rows (a row of 4x4 blocks)"""
     bs = 8 if fmt == 0x31545844 else 16
@@ -161,6 +173,13 @@ def extract(game, ref, harvested=None):
     gil = gil_icon(open(p, 'rb').read(0xC00)) if os.path.exists(p) else None
     if gil: write_if_changed(os.path.join(ref, 'gilitem.tex'), b'HDTX' + struct.pack('<5I', 32, 32, 21, 128, 32) + gil); written.append('gilitem')
     else: missing.append('gilitem')
+    items = next((p for p in (os.path.join(rom, *x.split('/')) + '.DAT' for x in ITEM_DATS) if os.path.exists(p)), None)
+    for n, item in ITEM_REFS.items():
+        ic = None
+        if items:
+            with open(items, 'rb') as f: f.seek(item * 0xC00); ic = item_icon(f.read(0xC00), item)
+        if ic: write_if_changed(os.path.join(ref, n + '.tex'), b'HDTX' + struct.pack('<5I', 32, 32, 21, 128, 32) + ic); written.append(n)
+        else: missing.append(n)
     for n, (w, h, fmt, want) in HARVEST.items():
         src = os.path.join(harvested, n + '.tex') if harvested else None
         if src and os.path.exists(src) and tex_hash(src) == (w, h, fmt, want):
