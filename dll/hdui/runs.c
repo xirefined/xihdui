@@ -313,7 +313,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             }
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
             /* an equipment slot's label ("Ammo", "Ring 1"): all of them in one size and one spacing (the font's, its letters SLOT_CLOSE
-             * closer), as large as lets the longest fit its square, each in the middle of its square both ways; "Ear" and "Ring" with
+             * closer), as large as lets the longest fit its square, each in the middle of its square across (at the game's height); "Ear" and "Ring" with
              * the game's number after them, the two together in the middle (the number moved with it: the end of layout_menu) */
             const spot_t *slot = NULL;
             if (g_canvas_pass && !tab && !g_retitled && i == 0 && j == n)
@@ -332,12 +332,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 float f = fminf(g_slotf, need);
                 for (int m = i; m < j; m++) { rel[m] = rel[i] + (rel[m] - rel[i]) * f; es[m] *= f; ey[m] *= f; }
                 il = rel[i] - G0->ox * k * es[i]; ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
-                float unit = (ir - il) + (num ? SLOT_NUM : 0);
+                float unit = (ir - il) + (num ? SLOT_NUM * f : 0);
                 gl = slot->x + 16 - unit * 0.5f; gr = gl + (ir - il);
-                int hg = cap_glyph(G0->set);
-                float nb = hg >= 0 ? slot->y + 16 + (g_gl[hg].oy - g_gl[hg].is[3] * 0.5f) * k * ey[i] : base;
-                if (num) { slotnum_t *N = &g_slotnum[g_nslotnum++ & 7]; *N = (slotnum_t){ g_frame, game_r, base, gr + SLOT_NUM - 4.5f - game_r, nb - base }; }
-                base = nb;
+                if (num) { slotnum_t *N = &g_slotnum[g_nslotnum++ & 7]; *N = (slotnum_t){ g_frame, game_r, base, gr + (SLOT_NUM - 4.5f) * f - game_r, f }; }
 } else if (!tab && j - i > 1) {                       /* the font's spacing, evenly tightened (or loosened) to the game's width */
                 float extra = g_retitled ? g_title_extra : ((gr - gl) - (ir - il)) / (j - i - 1);
                 for (int m = i; m < j; m++) rel[m] += extra * (m - i);
@@ -550,7 +547,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         for (unsigned b = 1; b <= 8; b++) {
             const slotnum_t *N = &g_slotnum[(g_nslotnum - b) & 7];
             if ((N->frame == g_frame || N->frame + 1 == g_frame) && fabsf(g_run[0].v[0].x - N->game_r) < 1.5f && fabsf(re->bl - N->base) < 1.0f) {
-                px[0] += N->dx; base += N->dy; break;
+                px[0] += N->dx; es[0] *= N->f; ey[0] *= N->f; break;   /* (and as much smaller as its word) */
             }
         }
     return base;

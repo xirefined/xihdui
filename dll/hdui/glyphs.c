@@ -112,7 +112,7 @@ static int g_sq_run;                             /* the run being laid out is on
 #define SLOT_CLOSE SLOT_CLOSE_SET               /* (an equipment slot's label: how much closer than the font sets them its letters are, in the game's texels) */
 #define SLOT_NUM 6.0f                     /* (the game's number after "Ear" and "Ring": its room, a space and the digit) */
 static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u;   /* the labels' one size: last frame's, this one's */
-typedef struct { unsigned frame; float game_r, base, dx, dy; } slotnum_t;
+typedef struct { unsigned frame; float game_r, base, dx, f; } slotnum_t;
 static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
 #define SLOT_PAD 2.5f                   /* (an equipment slot's label: room left either side in its square) */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
