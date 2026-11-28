@@ -106,7 +106,14 @@ static spot_t g_sqb[16]; static unsigned g_nsqb;      /* the square buttons (OK,
 static float g_sqf = 1, g_sqf_now = 1; static unsigned g_sqf_frame = ~0u;   /* how much their labels are shrunk to fit: last frame's, this one's */
 static int g_sq_run;                             /* the run being laid out is one of those labels */
 #define SQ_PAD 2.5f
-#define SLOT_TIGHT 0.5f                 /* (and how much of the game's tightening it keeps) */
+#ifndef SLOT_CLOSE_SET
+#define SLOT_CLOSE_SET 2.5f
+#endif
+#define SLOT_CLOSE SLOT_CLOSE_SET               /* (an equipment slot's label: how much closer than the font sets them its letters are, in the game's texels) */
+#define SLOT_NUM 6.0f                     /* (the game's number after "Ear" and "Ring": its room, a space and the digit) */
+static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u;   /* the labels' one size: last frame's, this one's */
+typedef struct { unsigned frame; float game_r, base, dx, dy; } slotnum_t;
+static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
 #define SLOT_PAD 2.5f                   /* (an equipment slot's label: room left either side in its square) */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
 static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */

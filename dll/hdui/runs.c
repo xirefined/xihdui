@@ -312,27 +312,32 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 for (int m = i; m < j; m++) rel[m] += tr * (m - i);
             }
             float il = rel[i] - G0->ox * k * es[i], ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
-            /* an equipment slot's label ("Ammo", "Ring 1"): where the game puts it, its letters never closer than the font sets them (the game's
-             * width made them overlap), the whole word smaller if it then runs past its square (the game's number after it, "1", stays its own) */
+            /* an equipment slot's label ("Ammo", "Ring 1"): all of them in one size and one spacing (the font's, its letters SLOT_CLOSE
+             * closer), as large as lets the longest fit its square, each in the middle of its square both ways; "Ear" and "Ring" with
+             * the game's number after them, the two together in the middle (the number moved with it: the end of layout_menu) */
             const spot_t *slot = NULL;
-            if (g_canvas_pass && !tab && !g_retitled)
+            if (g_canvas_pass && !tab && !g_retitled && i == 0 && j == n)
                 for (int b = 0; b < NSLOT && !slot; b++) {
                     const spot_t *S = &g_slot[b];
                     if (recent(S->frame) && gl >= S->x - 1 && gl < S->x + 24 && base > S->y + 8 && base < S->y + 32) slot = S;
                 }
-            if (slot && j - i > 1) {
-                /* (tightened to the game's width only halfway: all the way, the letters' outlines ran into each other) */
-                float extra = ((gr - gl) - (ir - il)) / (j - i - 1);
-                if (extra < 0) extra *= SLOT_TIGHT;
-                for (int m = i; m < j; m++) rel[m] += extra * (m - i);
-                ir += extra * (j - 1 - i);
-                /* (its room: the game's width, or, where the game's word runs past its square ("Ammo"), to the square's edge; the game's
-                 * number after a word, "Ring 1", starts where the game ends the word) */
-                float edge = slot->x + 32 - SLOT_PAD, room = gr <= edge ? gr - gl : edge - gl;
-                float f = ir - il > room && room > 0 ? room / (ir - il) : 1;
+            if (slot) {
+                int num = run_says(n, "Ear") || run_says(n, "Ring");
+                float game_r = gr, close = SLOT_CLOSE * rsx;
+                for (int m = i; m < j; m++) rel[m] -= close * (m - i);
+                ir -= close * (j - 1 - i);
+                float w = ir - il, room = 32 - 2 * SLOT_PAD - (num ? SLOT_NUM : 0), need = w > room ? room / w : 1;
+                if (g_slotf_frame != g_frame) { g_slotf = g_slotf_frame + 1 == g_frame ? g_slotf_now : need; g_slotf_now = 1; g_slotf_frame = g_frame; }
+                if (need < g_slotf_now) g_slotf_now = need;
+                float f = fminf(g_slotf, need);
                 for (int m = i; m < j; m++) { rel[m] = rel[i] + (rel[m] - rel[i]) * f; es[m] *= f; ey[m] *= f; }
                 il = rel[i] - G0->ox * k * es[i]; ir = rel[j - 1] - G1->ox * k * es[j - 1] + G1->is[2] * k * es[j - 1];
-                gr = gl + (ir - il);
+                float unit = (ir - il) + (num ? SLOT_NUM : 0);
+                gl = slot->x + 16 - unit * 0.5f; gr = gl + (ir - il);
+                int hg = cap_glyph(G0->set);
+                float nb = hg >= 0 ? slot->y + 16 + (g_gl[hg].oy - g_gl[hg].is[3] * 0.5f) * k * ey[i] : base;
+                if (num) { slotnum_t *N = &g_slotnum[g_nslotnum++ & 7]; *N = (slotnum_t){ g_frame, game_r, base, gr + SLOT_NUM - 4.5f - game_r, nb - base }; }
+                base = nb;
 } else if (!tab && j - i > 1) {                       /* the font's spacing, evenly tightened (or loosened) to the game's width */
                 float extra = g_retitled ? g_title_extra : ((gr - gl) - (ir - il)) / (j - i - 1);
                 for (int m = i; m < j; m++) rel[m] += extra * (m - i);
@@ -540,5 +545,13 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float shift = R > L ? ((g_run[0].v[0].x + g_run[n - 1].v[1].x) - (L + R)) * 0.5f : 0;
         for (int i = 0; i < n; i++) px[i] += shift;
     }
+    /* the game's number after an equipment slot's word ("Ear" "1"): moved as its word was (see the label's layout) */
+    if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].cp < 128 && isdigit(g_gl[g_run[0].g].cp))
+        for (unsigned b = 1; b <= 8; b++) {
+            const slotnum_t *N = &g_slotnum[(g_nslotnum - b) & 7];
+            if ((N->frame == g_frame || N->frame + 1 == g_frame) && fabsf(g_run[0].v[0].x - N->game_r) < 1.5f && fabsf(re->bl - N->base) < 1.0f) {
+                px[0] += N->dx; base += N->dy; break;
+            }
+        }
     return base;
 }
