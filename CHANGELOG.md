@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.75 (2026-11-28)
+
+- tools/sweep.py: a tuning sheet: the DLL compiled with other values for a constant (or several), one capture replayed with each, the same cut of each side by side. tools/probe.py uses the main folder's replayer where a work copy has not built one.
+
 ## 0.16.74 (2026-11-28)
 
 - tools/probe.py: what is drawn at a spot of a capture (by label, point or box): the game texture and cell, the HD picture in its place, the pieces checked there and their scores, and the spot replayed three ways on one sheet. The build lists which picture stands for which texture (fonts/out/hdui_textures.txt).
