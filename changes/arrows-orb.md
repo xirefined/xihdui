@@ -1,1 +1,0 @@
-- The two arrows (a nameplate icon) drawn anew: two clean arrows in the "!" orbs' glass, rendered in Blender.

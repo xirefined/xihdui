@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.66 (2026-11-28)
+
+- The two arrows (a nameplate icon) drawn anew: two clean arrows in the "!" orbs' glass, rendered in Blender.
+
 ## 0.16.65 (2026-11-28)
 
 - Aht Urhgan's flag in HD without any download, from a scan of the printed flag, in the Profile.

@@ -259,8 +259,8 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
-| 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 87 | always |  |
-| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere and the linkpearl) (`nameplateicons`) | C | 91 | always |  |
+| 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 86 | always |  |
+| 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows and the linkpearl) (`nameplateicons`) | C | 90 | always |  |
 | 4 | Menu cursor (six frames; faithful and crystal styles) (`cursor`) | B | 62 | always | as is for now (2026-10-27): may be reworked later |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
@@ -287,9 +287,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 33, B 38, C 10, D 0, F 0.
+Pieces by tier: S 0, A 33, B 39, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-28, xihdui 0.16.65.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-28, xihdui 0.16.66.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -351,6 +351,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The Friend List's online status (Online, Away, Invisible) and its page | drawn | drawn flat by code (ui/flat_icons.py), their shapes and colours fitted to Square Enix's (from your install, not shipped) |  | code | 84 | on purpose: one ring and one face for the round three; made even and in the middle; **under the pass mark: for review** |
 | B | The yellow star (a nameplate icon, and the small icon sheet's) | drawn | a five-pointed star with straight sides, flat, gold shaded as the game's by a smooth gradient, a thin dark edge (ui/star_icon.py), fitted to Square Enix's (from your install, not shipped) |  | ui\art\star_flat.png, ui\art\star_small.png | 66 | on purpose: every point and side made even; the shading smooth where the game's is dithered, its contrast raised; **under the pass mark: for review** |
 | B | The Square Enix ball (a nameplate icon) | drawn | Square Enix's E, as its logo's SVG has it (outline and colours), a plain picture on a grey ball lit in Blender, inside a ball of glass (ui/blender_orb.py, piece se); after Square Enix's (from your install, not shipped) | Square Enix's (its logo) | ui\art\se_ball.png | 85 | on purpose: the E whole, straight and unshaded, where the game's is half lost in a reflection; **under the pass mark: for review** |
+| B | The two arrows in a ball (a nameplate icon, and the small icon sheet's) | drawn | two arrows chasing round a circle, each a third of a turn with a large head, its tail cut parallel to the other's head; flat-faced solids in the green and red "!" orbs' glass, modelled and rendered in Blender (ui/blender_orb.py, piece arrows); after Square Enix's (from your install, not shipped) |  | ui\art\orb_arrows.png | 68 | on purpose: drawn anew rather than traced: the game's arrows are a blur at 32 texels; their green and orange and their layout kept, the shape made clean; **under the pass mark: for review** |
 | B | Item badges (Aug, Rare, Ex, Tmp; and Alt) | drawn | Blender's own UV sphere (no one's art), its coat and lights set by ui\blender_ball.py, rendered by ui\render_badges.ps1; the game's letters drawn again; Square Enix's (from your install, not shipped) colours |  | ui\art\badges, ui\art\badge_ball.png | 79 | on purpose: the word printed on the ball under a soft clear coat, lit for a label (a band of light along the top, a glow low down, its middle even for the word), a faint marbling; the game ball's dark rim; decided: as is (2026-11-24) |
 | B | The character creator's slanted line (the name's box to the guide's name) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 90 | on purpose: anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in |
 | B | The map's player arrowhead (the point of the player's marker) | drawn | the game's shape and shading, Square Enix's (from your install, not shipped) |  | code | 32 | on purpose: opaque and the ball's red (the game's is a third opaque); decided: as is (2026-10-27): easier to see on the map |
@@ -367,12 +368,12 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
 | C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
-| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 91 |  |
+| C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 90 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
-| C | The rest of the icon sheets (the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 87 |  |
+| C | The rest of the icon sheets (the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | enlarged only: nothing drawn to judge |  |
 
 A piece with no score says how it is judged instead. "code": made by xihdui's code alone, nothing else needed.
@@ -400,6 +401,9 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The yellow star (a nameplate icon, and the small icon sheet's) | ustatshd@112,16,128,32 | 66.2 | shape 82.0%, alpha 48.6, colour 14.5 | every point and side made even; the shading smooth where the game's is dithered, its contrast raised |
 | The yellow star (a nameplate icon, and the small icon sheet's) | icons128@112,16,128,32 | 81.4 | shape 92.2%, alpha 29.4, colour 13.7 | every point and side made even; the shading smooth where the game's is dithered, its contrast raised |
 | The Square Enix ball (a nameplate icon) | ustatshd@192,96,224,128 | 84.6 | shape 98.0%, alpha 20.3, colour 33.0 | the E whole, straight and unshaded, where the game's is half lost in a reflection |
+| The two arrows in a ball (a nameplate icon, and the small icon sheet's) | ustatshd@224,96,256,128 | 73.1 | shape 93.3%, alpha 29.1, colour 51.7 | drawn anew rather than traced: the game's arrows are a blur at 32 texels; their green and orange and their layout kept, the shape made clean |
+| The two arrows in a ball (a nameplate icon, and the small icon sheet's) | ustatshd@96,32,112,48 | 71.5 | shape 88.5%, alpha 27.1, colour 41.2 | drawn anew rather than traced: the game's arrows are a blur at 32 texels; their green and orange and their layout kept, the shape made clean |
+| The two arrows in a ball (a nameplate icon, and the small icon sheet's) | icons128@96,32,112,48 | 67.9 | shape 85.4%, alpha 30.1, colour 39.8 | drawn anew rather than traced: the game's arrows are a blur at 32 texels; their green and orange and their layout kept, the shape made clean |
 
 <!-- end of tier table -->
 
