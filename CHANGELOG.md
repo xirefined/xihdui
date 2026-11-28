@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.82 (2026-11-28)
+
+- tools/capfile.py reads a capture once for every tool (probe, sweep, stretch, textures, crashmap and newcase use it), with the game folder, the newest DLL and the HD files; their output is unchanged.
+
 ## 0.16.81 (2026-11-28)
 
 - Look constants tried without a build: dll\hdui\tune.c holds thirteen (the labels' spacing on tabs, icons and equipment slots, the view hint's key, the title buttons' ends, the music ring's dots). /xh tune lists them, /xh tune NAME value sets one at once (kept in tune.txt in the addon folder, read when xihdui loads), /xh tune reset puts them back. The replayer takes tune=NAME:value, so tools/sweep.py tries them without compiling.
