@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.84 (2026-11-28)
+
+- tools/texture_table.py: which HD picture stands for which game texture, every pair in its packing order with what it is; the build's steps say which they made. hdui_textures.bin is unchanged. fonts/out/hdui_textures.txt now writes a pair with two marks (keep:tabs) whole.
+
 ## 0.16.83 (2026-11-28)
 
 - The DLL is the same bytes whenever its source is (its image base fixed; the linker had picked one from the build's temporary folder), so a release can be checked against its source and the replay gate's remembered replays hold across builds.
