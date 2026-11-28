@@ -97,7 +97,12 @@ letters' font), raised toward the viewer and outlined as the "i" is. A white pol
 The game's own model, not a model of our own: the chest NPC (file id 2260, `ROM/8/113.DAT`; the id from xi-model-viewer's NPC list)
 exported to `.glb` with xi-tools (github.com/vekien/xi-tools, GPL-3.0; `xi mesh export <the DAT> --all-parts --output <folder>`, which
 only reads the DAT), then `ui/blender_chest.py` renders it: turned and tilted as the game's icon (`az`, `el`, fitted to it by score), the
-icons' lamp up and left, its texture exactly as the game has it (no tint: it is greyer than the icon's brown, and that is kept).
+icons' lamp up and left, its texture exactly as the game has it.
+
+Its colour is not warmed to the icon's. The game's 32-texel icon is a warmer, brighter brown than its own model's texture, so
+tinting the texture toward it would raise the score; it was tried and turned down. The icon's brown came from however its picture
+was first rendered, not from the chest: the model's texture is the chest as the game draws it in the world, and the icon is meant
+to be that chest. So the texture is never tinted or edited (nor a patch of it painted out), and its lower score is accepted.
 
 ## The two arrows
 

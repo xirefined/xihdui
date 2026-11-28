@@ -171,7 +171,7 @@ PIECES = [
       "the game's own chest model and texture (ROM/8/113.DAT), rendered in Blender at the game's icon's angle, lit as the other icons (ui/blender_chest.py); the texture as it is",
       "Square Enix's (the model and texture)", 'ui\\art\\chest_cg.png',
       [('ustatshd', (128, 32, 160, 64), 'art'), ('ustatshd', (0, 48, 16, 64), 'art'), ('icons128', (0, 48, 16, 64), 'art')],
-      design="the game's model rendered large where its icon is a blurred render; the texture's colours left as they are (greyer than the icon's brown)"),
+      design="the game's model rendered large where its icon is a blurred render; the texture's colours left as they are, greyer than the icon's brown: warming them would score higher, but the icon is meant to be the chest as the game draws it", decision='accepted at 77.2 (2026-11-28): the texture never tinted'),
     P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the chest and the linkpearl)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact; from a human-made picture'),

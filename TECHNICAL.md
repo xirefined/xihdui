@@ -51,7 +51,9 @@ stored in its zip, so after an update every step is made again once.
    `small_font.py`), each font fitted to them (`fit_glyphs.py`, the slow step), then the HD sheet
    (`build_hd_sheet.py`) and the glyph atlas (`make_glyph_atlas.py`, sets 0-7).
 4. **The pictures**: each drawn by its script in `ui\` (buttons, cursor, bars, windows, compass, ...) from its game
-   texture, then packed (`tools\build_textures.py`).
+   texture, then packed (`tools\build_textures.py`). Which picture stands for which texture, with its mark and in
+   the packing order, is one table, `tools\texture_table.py`; a build step says which of its pairs it made. A new
+   picture is a row there and a step in `tools\build.py`; `fonts\out\hdui_textures.txt` lists what a build packed.
 5. **Install**: the .bin files, `hdui_harvest.txt` and `hdui_build.txt` (the version and the fonts used) copied into
    the addon folder. With `--from-game` (`/xh build`) it writes `hdui_build_done.txt`, which the addon waits for
    before reloading.
