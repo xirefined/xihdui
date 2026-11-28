@@ -10,24 +10,35 @@ $game = 'C:\Games\FFXI'                                 # (or local.ps1's, besid
 if (Test-Path (Join-Path $PSScriptRoot '..\local.ps1')) { . (Join-Path $PSScriptRoot '..\local.ps1') }
 $dir = "$game\ashita\addons\xihdui\remote"
 # (each game's own record, remote\<pid>.txt; one left by a game that has closed is passed over)
-$open = @()
-foreach ($f in @(Get-ChildItem "$dir\*.txt" -ErrorAction SilentlyContinue)) {
-    $id = 0; if (-not [int]::TryParse($f.BaseName, [ref]$id)) { continue }
-    if (-not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { continue }
-    $r = @{ pid = $id }
-    foreach ($l in Get-Content $f.FullName) { if ($l -match '^(\w+) ?(.*)$') { $r[$Matches[1]] = $Matches[2] } }
-    $open += [pscustomobject]$r
+function Get-Open {
+    $got = @()
+    foreach ($f in @(Get-ChildItem "$dir\*.txt" -ErrorAction SilentlyContinue)) {
+        $id = 0; if (-not [int]::TryParse($f.BaseName, [ref]$id)) { continue }
+        if (-not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { continue }
+        $r = @{ pid = $id }
+        foreach ($l in Get-Content $f.FullName -ErrorAction SilentlyContinue) { if ($l -match '^(\w+) ?(.*)$') { $r[$Matches[1]] = $Matches[2] } }
+        $got += [pscustomobject]$r
+    }
+    return ,$got
 }
+function Get-Pick($open) {
+    if ($Which -eq 'all') { return ,@($open) }
+    if ($Which -match '^\d+$') { return ,@($open | Where-Object { $_.pid -eq [int]$Which }) }
+    if ($Which) { return ,@($open | Where-Object { $_.server -eq $Which }) }
+    return ,@($open)
+}
+$open = Get-Open
 if ($Games) {
     if (-not $open) { 'no game open with xihdui loaded' }
     foreach ($g in $open) { '{0}  {1}  {2}  xihdui {3}' -f $g.pid, $g.server, $(if ($g.name) { $g.name } else { '(not in game)' }), $g.version }
     return
 }
 if (-not $Commands) { 'no commands given'; exit 2 }
-$pick = if ($Which -eq 'all') { @($open) }
-        elseif ($Which -match '^\d+$') { @($open | Where-Object { $_.pid -eq [int]$Which }) }
-        elseif ($Which) { @($open | Where-Object { $_.server -eq $Which }) }
-        else { @($open) }
+$pick = Get-Pick $open
+# (a game reloading xihdui takes its record away and writes it again a moment later: a few seconds for it)
+# (only when that game is running: no game recorded at all, the process asked for, or pol.exe for retail)
+$running = (-not $open) -or ($Which -match '^\d+$' -and (Get-Process -Id ([int]$Which) -ErrorAction SilentlyContinue)) -or ($Which -eq 'retail' -and (Get-Process pol -ErrorAction SilentlyContinue))
+for ($i = 0; $running -and $i -lt 16 -and $pick.Count -eq 0; $i++) { Start-Sleep -Milliseconds 500; $open = Get-Open; $pick = Get-Pick $open }
 if ($pick.Count -eq 0) {
     if ($open) { "no such game open ($Which); open: " + (($open | ForEach-Object { "$($_.pid) $($_.server)" }) -join ', ') }
     else { 'not read: is a game open with xihdui 0.16.79 or later loaded? (older ones read one remote.txt for every game)' }
