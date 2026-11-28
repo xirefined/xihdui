@@ -219,10 +219,52 @@ def change_files():
     for f in fs:
         s = rd(f)
         if not s.lstrip().startswith('- '): die(f'changes\\{os.path.basename(f)}: the changelog\'s lines, each starting "- "')
-        ctl = [c for c in s if ord(c) < 32 and c not in '\r\n\t']
+        ctl = [c for c in s.replace('\r\n', '\n') if ord(c) < 32 and c not in '\n\t']   # (a lone carriage return too)
         if ctl: die(f'changes\\{os.path.basename(f)} holds a control character (a path whose backslash was eaten?)')
         if any(l.startswith(('<<<<<<<', '>>>>>>>', '## ')) for l in s.splitlines()): die(f'changes\\{os.path.basename(f)}: only the lines, no heading')
     return fs
+
+TEXT = ('.py', '.lua', '.c', '.h', '.ps1', '.sh', '.cmd', '.md', '.json', '.txt', '.cfg', '.html', '.css', '.js')
+
+def blob(rev, f):
+    """a file's bytes at a commit (None where it is not there)"""
+    r = subprocess.run(['git', '-C', root, 'show', f'{rev}:{f}'], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+def c_string_cut(line):
+    r"""a C line whose string does not end on it ("...%s" then a line break: a \n written out by a shell)"""
+    t = re.sub(r"'(\\.|[^'\\])'", "''", line)            # (character literals: '"', '\'')
+    t = re.sub(r'\\.', '', t)                             # (escapes in strings: \", \\)
+    t = re.sub(r'/\*.*?\*/', '', t)                       # (a comment on the line)
+    t = t.split('//', 1)[0] if t.count('"') % 2 == 0 or '//' not in t.split('"', 1)[0] else t
+    return t.count('"') % 2 == 1 and not line.rstrip().endswith('\\')
+
+def hygiene(changed):
+    r"""what an edit by a shell can leave in a file without anyone seeing it: a carriage return or another control
+    character inside a line (a backslash eaten: tools\remote.ps1 became "tools" + CR + "emote.ps1"), a tab in a file
+    that had none (a \t written out), the file's line endings turned to CRLF in the repository, a C string cut at a
+    line's end (a \n written out). Only what this change adds is looked at."""
+    bad = []
+    for f in changed:
+        if not f.lower().endswith(TEXT): continue
+        new, old = blob('HEAD', f), blob('main', f)
+        if new is None: continue
+        if b'\r\n' in new and (old is None or b'\r\n' not in old): bad.append(f'{f}: its line endings are CRLF in the repository now')
+        old_tabs = old is not None and b'\t' in old
+        d = subprocess.run(['git', '-C', root, 'diff', '--unified=0', '--no-color', 'main...HEAD', '--', f], capture_output=True).stdout.decode('utf-8', 'replace')
+        cont = False
+        for l in d.split('\n'):
+            if not l.startswith('+') or l.startswith('+++'): continue
+            l = l[1:]
+            if l.endswith('\r'): l = l[:-1]
+            ctl = sorted({'%02x' % ord(c) for c in l if ord(c) < 32 and c != '\t'})
+            if ctl: bad.append(f'{f}: a control character ({", ".join(ctl)}) in "{l[:60]}"'); continue
+            if '\t' in l and not old_tabs and not f.endswith(('.json', '.txt')): bad.append(f'{f}: a tab in "{l.strip()[:60]}" (the file has none)')
+            if f.endswith(('.c', '.h')):
+                cut = c_string_cut(l)
+                if cut and not cont: bad.append(f'{f}: a string cut at the line\'s end: "{l.strip()[:60]}"')
+                cont = cut and not cont
+    if bad: die('this change holds what a shell edit leaves behind:\n  ' + '\n  '.join(bad[:20]))
 
 def settle(base, a):
     """until the main folder has no changes not committed, for half a minute"""
@@ -276,6 +318,7 @@ def landing(a, b, base):
         if git('diff', 'main...HEAD', '--', 'addon/xihdui.lua') and re.search(r'^[+-]addon\.version', git('diff', 'main...HEAD', '--', 'addon/xihdui.lua'), re.M):
             die('addon.version is set as it lands: put main\'s back')
         fs = change_files()
+        hygiene(changed)
         if not fs and not a.no_notes: die('no changes\\*.md: say what changes for a player (or --no-notes)')
         if fs and a.no_notes: die('--no-notes, but there is a changes\\ file')
         code = [f for f in changed if f.startswith(('addon/', 'dll/', 'fonts/', 'ui/', 'tools/')) and not f.endswith('.md') and f not in ('tools/work.py',)]

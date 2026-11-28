@@ -1,0 +1,1 @@
+- work.py land refuses what a shell edit can leave in a change unseen: a carriage return or another control character in a line, a tab in a file that had none, line endings turned to CRLF, a C string cut at a line's end.
