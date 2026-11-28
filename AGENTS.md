@@ -71,6 +71,10 @@ replayed as the game draws it, with `hdart=0` and with xihdui, beside each draw'
 is compiled once per value (any `#define` or `const` in `dll/`, several `--vary` for combinations), the capture replayed with each,
 and the same cut of every replay laid out on one labelled sheet, the source as it is first (`--game` adds the game's own).
 
+**A crash**: `python tools/crashmap.py [report.txt | latest]` turns each `xihdui-<v>.dll+0x...` in a crash report into the function,
+source line (inlined callers too) and that version's code, from the build's twin with debugging information
+(`dll/debug/xihdui-<v>.dll`); a version without one is built again from its commit.
+
 ## Art
 
 [docs/ASSET_RULES.md](docs/ASSET_RULES.md) in full. In short:

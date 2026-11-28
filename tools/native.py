@@ -33,7 +33,8 @@ def trim(d, keep):
 def compile_(ver):
     src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'hdui', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
     k = digest(*src, text=' '.join(os.path.relpath(s, dll) for s in src)); d = cache_dir('dll')
-    out = [(os.path.join(dll, f'xihdui-{ver}.dll'), 'xihdui.dll')] + [(os.path.join(dll, e), e) for e in EXES]
+    out = [(os.path.join(dll, f'xihdui-{ver}.dll'), 'xihdui.dll')] + [(os.path.join(dll, 'debug', f'xihdui-{ver}.dll'), 'xihdui.debug.dll')] + [(os.path.join(dll, e), e) for e in EXES]
+    os.makedirs(os.path.join(dll, 'debug'), exist_ok=True)   # (the DLL's twin with debugging information: tools\crashmap.py)
     e = os.path.join(d, k) if d else None
     if e and os.path.isdir(e):
         for p, n in out: shutil.copyfile(os.path.join(e, n), p)

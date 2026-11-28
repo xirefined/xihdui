@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.76 (2026-11-28)
+
+- tools/crashmap.py: a crash report's xihdui addresses as functions and source lines. Each build also makes the DLL's twin with debugging information (dll/debug/); an older version's is built again from its commit.
+
 ## 0.16.75 (2026-11-28)
 
 - tools/sweep.py: a tuning sheet: the DLL compiled with other values for a constant (or several), one capture replayed with each, the same cut of each side by side. tools/probe.py uses the main folder's replayer where a work copy has not built one.
