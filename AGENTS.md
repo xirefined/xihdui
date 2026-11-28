@@ -63,6 +63,9 @@ every texture xihdui replaces: the game's beside the HD picture, what it is, its
 their scores (`tools/catalogue.py`; `python tools/catalogue.py` prints it). `--accept` and `--accept-new` are used only after that approval. A bug fix adds a case, made before the fix from the
 report's capture: `python tools/newcase.py <zip|folder|latest> --name <case> --why "..."`. Captures and approved pictures hold game
 content and chat: never commit, upload or describe what people say in them.
+What the gate covers: `python tools/coverage.py` lists the registry's pieces no case draws inside a region it compares, and
+cases whose regions show no replaced picture; `--captures <stamps>` says which captures show the uncovered pieces, with
+the `newcase.py` command for each (the test server's `tools\tour.ps1` takes such captures, one in every menu).
 
 **Reading a capture**: `tools/capfile.py` reads `capture.txt` (each draw: its render target, texture, vertices, box, UV) and
 `text.txt` (the runs) once for every tool, and finds the game folder, the main folder, the newest DLL and the HD files; a new
