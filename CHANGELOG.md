@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.69 (2026-11-28)
+
+- The Linkpearl item's icon in HD (in your item lists, and large beside its description), the same pearl as by names, in
+  your linkshell's colour.
+
 ## 0.16.68 (2026-11-28)
 
 - A crash fixed: after `/addon reload xihdui` the game could crash (a texture the game gave no memory for when read).
