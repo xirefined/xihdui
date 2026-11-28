@@ -1,1 +1,0 @@
-- tools/coverage.py: which of the registry's pieces the replay gate covers (drawn inside a region a case compares), which cases' regions show no replaced picture, and which captures show the uncovered ones, with the newcase command for each.

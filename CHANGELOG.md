@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.89 (2026-11-28)
+
+- tools/coverage.py: which of the registry's pieces the replay gate covers (drawn inside a region a case compares), which cases' regions show no replaced picture, and which captures show the uncovered ones, with the newcase command for each.
+
 ## 0.16.88 (2026-11-28)
 
 - The review page has a second view, the Catalogue: every texture xihdui replaces, the game's beside the HD picture, with what it is and the pieces checked on it with their scores, filtered by a word. python tools/review.py --portal opens the page even when nothing waits to be decided.
