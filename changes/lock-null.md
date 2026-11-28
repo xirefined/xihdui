@@ -1,0 +1,1 @@
+- A crash fixed: after `/addon reload xihdui` the game could crash (a texture the game gave no memory for when read).

@@ -10,6 +10,7 @@ static int is_font(IDirect3DBaseTexture8 *b) {
     g_stats_checked++;
     D3DLOCKED_RECT lr;
     if (FAILED(IDirect3DTexture8_LockRect(t, 0, &lr, NULL, D3DLOCK_READONLY))) return 0;
+    if (!lr.pBits) { IDirect3DTexture8_UnlockRect(t, 0); return 0; }   /* (locked, but no memory given: see tex_hash) */
     int ok = 1;
     if (d.Format == D3DFMT_DXT3) {
         for (int by = 0; by < 64 && ok; by++)
@@ -133,6 +134,8 @@ static uint64_t tex_hash(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d) {
     if (!level0_rows(d, &rb, &rows)) return 0;
     D3DLOCKED_RECT lr;
     if (FAILED(IDirect3DTexture8_LockRect(t, 0, &lr, NULL, D3DLOCK_READONLY))) return 0;
+    /* (a lock that worked but gave no memory: seen in the game after a reload, xihdui read through null) */
+    if (!lr.pBits || lr.Pitch < (INT)rb) { IDirect3DTexture8_UnlockRect(t, 0); return 0; }
     uint64_t h = 1469598103934665603ULL;
     for (uint32_t y = 0; y < rows; y++) {
         const uint8_t *p = (const uint8_t *)lr.pBits + y * lr.Pitch;
