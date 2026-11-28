@@ -8,14 +8,15 @@ import numpy as np
 from PIL import Image
 
 # the mark upright, in its own units (960 x 1500, the mark 880 wide): its outline's outside (the sides, the top edges at 45 degrees meeting
-# in the V, the bottom edges at 45 degrees meeting in the point); the two halves inside it (40 in at the sides and top; below, thickening
+# in the V, the bottom edges at 45 degrees meeting in the point; its top a little taller than the standard's, so its rounded points reach
+# as far as the game's); the two halves inside it (40 in at the sides, about 57 at the top and in the V; below, thickening
 # from 40 at the sides to 60 at the point); each half's strip, 20 wide, down the middle through the border, ending flush with its outside
-OUTER = [(40, -85), (480, 355), (920, -85), (920, 1000), (480, 1440), (40, 1000)]
-YEL = [(80, 12), (480, 412), (480, 1355), (80, 983)]
+OUTER = [(40, -145), (480, 295), (920, -145), (920, 1000), (480, 1440), (40, 1000)]
+YEL = [(80, -20), (480, 380), (480, 1355), (80, 983)]
 TEA = [(960 - x, y) for x, y in YEL]
-BOTH = [(80, 12), (480, 412), (880, 12), (880, 983), (480, 1355), (80, 983)]
+BOTH = [(80, -20), (480, 380), (880, -20), (880, 983), (480, 1355), (80, 983)]
 STRIP = 20
-ROUND_OUT, ROUND_IN = 80, 50                       # (the corners' rounding: the outline's, the halves')
+ROUND_OUT, ROUND_IN = 110, 70                       # (the corners' rounding: the outline's, the halves')
 # the mark onto the cell (texels of its 32): a perspective, fitted to the game's outline, yellow and green
 H = np.array([[0.015908, -0.016505, 17.422486], [0.015863, 0.016579, -1.662811], [-4.7e-05, 3e-06, 1.]])
 # each half's colour: at the cell's top left corner, and its change per texel right and down (fitted to the game's, its contrast raised
