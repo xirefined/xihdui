@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.74 (2026-11-28)
+
+- tools/probe.py: what is drawn at a spot of a capture (by label, point or box): the game texture and cell, the HD picture in its place, the pieces checked there and their scores, and the spot replayed three ways on one sheet. The build lists which picture stands for which texture (fonts/out/hdui_textures.txt).
+
 ## 0.16.73 (2026-11-28)
 
 - Maintainer tools: `work.py land` stops unless it commits as main's commits do (`--as-me` to commit as yourself).
