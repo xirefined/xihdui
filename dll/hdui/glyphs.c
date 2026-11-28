@@ -114,7 +114,10 @@ static int g_sq_run;                             /* the run being laid out is on
 static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u;   /* the labels' one size: last frame's, this one's */
 typedef struct { unsigned frame; float game_r, base, dx, f; } slotnum_t;
 static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
-#define SLOT_PAD 2.5f                   /* (an equipment slot's label: room left either side in its square) */
+#ifndef SLOT_PAD_SET
+#define SLOT_PAD_SET 1.25f
+#endif
+#define SLOT_PAD SLOT_PAD_SET                   /* (an equipment slot's label: room left either side in its square) */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
 static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */
 #define USE_BLUE 0x407090
