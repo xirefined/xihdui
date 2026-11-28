@@ -1,1 +1,0 @@
-- The nameplates' chest rendered anew from the game's own chest model, at the game's icon's angle.

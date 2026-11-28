@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.85 (2026-11-28)
+
+- The nameplates' chest rendered anew from the game's own chest model, at the game's icon's angle.
+
 ## 0.16.84 (2026-11-28)
 
 - tools/texture_table.py: which HD picture stands for which game texture, every pair in its packing order with what it is; the build's steps say which they made. hdui_textures.bin is unchanged. fonts/out/hdui_textures.txt now writes a pair with two marks (keep:tabs) whole.
