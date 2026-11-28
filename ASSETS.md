@@ -286,9 +286,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 33, B 38, C 10, D 0, F 0.
+Pieces by tier: S 0, A 33, B 39, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-28, xihdui 0.16.65.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-28.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -344,6 +344,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
+| B | The cyan arrow of the Return button (the delivery box) | drawn | a polygon in code (ui/hud.py): a stem turning into a bar with an arrowhead, of even width, in the game's cyan; fitted to Square Enix's (from your install, not shipped) |  | code | 52 | on purpose: its width even and its edges clean where the game's is lumpy; **under the pass mark: for review** |
 | B | The linkpearl (a nameplate icon, tinted by the game with the linkshell's colour) | drawn | a ball and a matching pair of claws modelled in code, in nacre made of Blender's own noise (no one's art), lit and rendered by ui\blender_pearl.py; its light and colours after Square Enix's (from your install, not shipped) |  | ui\art\linkpearl.png | 80 | on purpose: a true ball where the game's is cut flat below; one matching pair of hooks, turned away, with an open gap between them; the nacre's colours in slow clouds, the game's dither left out; its shade deeper, for the game doubles the linkshell's colour; decided: accepted at 79.8 (2026-11-25) |
 | B | The blue "i" (a nameplate icon) | drawn | a ball with a bar and a dot raised on it (Blender's own icosphere, sculpted, coloured and lit by ui/blender_icons.py; a flat picture by ui/info_icon.py kept beside it), their sizes fitted to Square Enix's (from your install, not shipped) |  | ui\art\info_cg.png, ui\art\info_flat.png | 87 | on purpose: made even and in the middle (the game's dot and bar are a little off it) |
 | B | The three blue dots (a nameplate icon, and the small icon sheet's) | drawn | drawn flat by code (ui/flat_icons.py: Away of the Friend List's online status), its shapes and colours fitted to Square Enix's (from your install, not shipped) |  | ui\art\dots_flat.png | 80 | on purpose: one picture everywhere the icon is used; **under the pass mark: for review** |
@@ -392,6 +393,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The nameplates' blue sphere (and the small icon sheet's) | ustatshd@0,0,16,16 | 81.5 | shape 90.9%, alpha 20.2, colour 17.4 | its lines as PlayOnline draws them; the game's colours |
 | The nameplates' blue sphere (and the small icon sheet's) | icons128@0,0,16,16 | 75.4 | shape 86.5%, alpha 26.1, colour 18.5 | its lines as PlayOnline draws them; the game's colours |
 | The warning triangle (the game's messages) | warning | 82.5 | shape 95.7%, alpha 13.2, colour 39.5 | a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness |
+| The cyan arrow of the Return button (the delivery box) | bars@19,18,32,29 | 52.1 | shape 75.8%, alpha 55.5, colour 39.4 | its width even and its edges clean where the game's is lumpy |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | icons128@32,0,48,16 | 80.0 | shape 89.4%, alpha 20.2, colour 17.7 | one picture everywhere the icon is used |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,0,32,32 | 84.5 | shape 93.9%, alpha 18.4, colour 19.2 | one ring and one face for the round three; made even and in the middle |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,32,32,64 | 84.8 | shape 93.9%, alpha 18.4, colour 18.0 | one ring and one face for the round three; made even and in the middle |

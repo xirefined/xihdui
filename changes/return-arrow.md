@@ -1,0 +1,1 @@
+- The Return button's arrow (the delivery box) in HD: clean, in the game's cyan.
