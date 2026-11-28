@@ -597,6 +597,10 @@ def run(a):
         if m and os.path.exists(m.group(2) + '_u.tex'): more += [(m.group(1) or '') + m.group(2) + '_u.tex', pairs[i + 1]]
     pairs += more
     pair_files = [re.sub(r'^[a-z0-9]+:', '', x) for x in pairs]   # (each with its mark: "keep:", "text4:"...)
+    with open(w('hdui_textures.txt'), 'w', encoding='utf-8') as f:   # (which picture stands for which texture: tools\probe.py reads it)
+        for i in range(0, len(pairs), 2):
+            m = re.match(r'^(?:([a-z0-9]+):)?(.+)$', pairs[i])
+            f.write('%s\t%s\t%s\n' % (m.group(1) or '', os.path.abspath(os.path.join(fontsdir, m.group(2))), os.path.abspath(os.path.join(fontsdir, pairs[i + 1]))))
     tex_in = pair_files + [os.path.join(here, 'build_textures.py'), os.path.join(here, 'textures.py')]
     packing = None                                         # (at once with the art check, below)
     if pairs and not fresh([w('hdui_textures.bin')], tex_in):
