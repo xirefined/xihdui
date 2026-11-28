@@ -1,0 +1,1 @@
+- tools\remote.ps1 names the right version (0.16.79) when the open xihdui is too old for its own remote file.

@@ -28,7 +28,7 @@ $pick = if ($Which -match '^\d+$') { @($open | Where-Object { $_.pid -eq [int]$W
         else { @($open) }
 if ($pick.Count -eq 0) {
     if ($open) { "no such game open ($Which); open: " + (($open | ForEach-Object { "$($_.pid) $($_.server)" }) -join ', ') }
-    else { 'not read: is a game open with xihdui 0.16.77 or later loaded? (older ones read one remote.txt for every game)' }
+    else { 'not read: is a game open with xihdui 0.16.79 or later loaded? (older ones read one remote.txt for every game)' }
     exit 1
 }
 if ($pick.Count -gt 1) {
