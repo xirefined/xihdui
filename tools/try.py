@@ -79,17 +79,36 @@ def replay(work, cap, tex, dst):
     if not shots: sys.exit('the replay made no picture')
     return np.asarray(Image.open(shots[-1]).convert('RGB'))
 
+def open_games(addon):
+    """the process ids of the games with xihdui loaded (each says so in remote\\<pid>.txt; one closed since is passed over)"""
+    import ctypes
+    k, got = ctypes.windll.kernel32, []
+    for p in glob.glob(os.path.join(addon, 'remote', '*.txt')):
+        n = os.path.basename(p)[:-4]
+        if not n.isdigit(): continue
+        h = k.OpenProcess(0x1000, False, int(n))   # (PROCESS_QUERY_LIMITED_INFORMATION)
+        if not h: continue
+        code = ctypes.c_ulong()
+        alive = k.GetExitCodeProcess(h, ctypes.byref(code)) and code.value == 259   # (STILL_ACTIVE)
+        k.CloseHandle(h)
+        if alive: got.append(int(n))
+    return got
+
 def reload_game(addon):
-    """xihdui reloaded in the open game, by the addon's own remote file; False when nothing read it"""
-    f = os.path.join(addon, 'remote.txt')
-    if not os.path.isdir(addon) or os.path.exists(f): return False
-    with open(f, 'w') as o: print('reload', file=o)
-    for _ in range(12):
-        time.sleep(.25)
-        if not os.path.exists(f): return True
-    try: os.remove(f)                              # (not left for a game started later)
-    except FileNotFoundError: return True
-    return False
+    """xihdui reloaded in every open game (the try is installed for all of them), by each one's own remote file; False
+    when none read it"""
+    read = False
+    for pid in open_games(addon):
+        f = os.path.join(addon, 'remote', '%d.in' % pid)
+        if os.path.exists(f): continue
+        with open(f, 'w') as o: print('reload', file=o)
+        for _ in range(12):
+            time.sleep(.25)
+            if not os.path.exists(f): read = True; break
+        else:
+            try: os.remove(f)                      # (not left for a game started later)
+            except FileNotFoundError: read = True
+    return read
 
 def watch(a):
     """the same try again whenever a script in ui, a picture in ui/art or yours is saved; Ctrl+C ends it"""

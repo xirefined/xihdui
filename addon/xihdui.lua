@@ -760,21 +760,52 @@ ashita.events.register('command', 'command_cb', function (e)
 end);
 
 --[[
-* remote: for working on xihdui with the game open. A line written to remote.txt in this folder is run as a /xh
-* command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up a new build), "screenshot" takes a
-* screenshot, "xitest" loads the test server's driver addon (which refuses to run anywhere else). Nothing else is
-* accepted. What each command says goes to remote.log. The file is checked twice a
-* second and deleted once read.
+* remote: for working on xihdui with the game open. Each game says who it is in remote\<process id>.txt (its process,
+* "retail" or "private" by the program it runs in, its character), and reads only remote\<process id>.in: so with
+* the retail game and a test server's both open, a command reaches the one it was meant for (tools\remote.ps1 picks
+* it). A line there is run as a /xh command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up
+* a new build), "screenshot" takes a screenshot, "xitest" loads the test server's driver addon (which refuses to run
+* anywhere else). Nothing else is accepted. What each command says goes to remote\<process id>.log. The file is
+* checked twice a second and deleted once read.
 --]]
+for _, d in ipairs({
+    'uint32_t GetCurrentProcessId(void);',
+    'uint32_t GetModuleFileNameA(void* mod, char* out, uint32_t n);',
+}) do pcall(ffi.cdef, d); end
 local remote_tick = 0;
+local remote_dir = dir .. '\\remote';
+local me = { pid = ffi.C.GetCurrentProcessId() };
+do
+    local buf = ffi.new('char[260]');
+    local exe = ffi.C.GetModuleFileNameA(nil, buf, 260) > 0 and ffi.string(buf):match('([^\\/]+)$') or '?';
+    me.exe = exe;
+    me.server = exe:lower() == 'pol.exe' and 'retail' or 'private';   -- (the retail game runs in PlayOnline's pol.exe)
+end
+local function remote_file(ext) return ('%s\\%d.%s'):fmt(remote_dir, me.pid, ext); end
+local function remote_announce()
+    local ok, name = pcall(function () return AshitaCore:GetMemoryManager():GetParty():GetMemberName(0); end);
+    name = ok and name or '';
+    if (me.told == name) then return; end
+    if (not ashita.fs.exists(remote_dir)) then ashita.fs.create_directory(remote_dir); end
+    local f = io.open(remote_file('txt'), 'w');
+    if (f == nil) then return; end
+    f:write(('pid %d\nserver %s\nexe %s\nname %s\nversion %s\n'):fmt(me.pid, me.server, me.exe, name, addon.version));
+    f:close();
+    me.told = name;
+end
+ashita.events.register('unload', 'remote_unload_cb', function ()   -- (unloaded: no longer there to take commands)
+    os.remove(remote_file('txt'));
+end);
 local function remote()
-    local f = io.open(dir .. '\\remote.txt', 'r');
+    remote_announce();
+    local inbox = remote_file('in');
+    local f = io.open(inbox, 'r');
     if (f == nil) then return; end
     local lines = {};
     for line in f:lines() do lines[#lines + 1] = line; end
     f:close();
-    os.remove(dir .. '\\remote.txt');
-    local out = io.open(dir .. '\\remote.log', 'a');
+    os.remove(inbox);
+    local out = io.open(remote_file('log'), 'a');
     for _, line in ipairs(lines) do
         local cmd = line:gsub('^%s*/x?i?hdui%s*', ''):gsub('^%s*/xh%s*', ''):gsub('%s+$', '');
         if (cmd ~= '') then
