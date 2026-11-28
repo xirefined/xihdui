@@ -1,0 +1,1 @@
+- tools/texture_table.py: which HD picture stands for which game texture, every pair in its packing order with what it is; the build's steps say which they made. hdui_textures.bin is unchanged. fonts/out/hdui_textures.txt now writes a pair with two marks (keep:tabs) whole.
