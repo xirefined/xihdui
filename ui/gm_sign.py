@@ -106,8 +106,8 @@ if __name__ == '__main__':
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], o)
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the yellow star (star_icon.py's pictures: the small cell's a little taller, as the game's)
-    # the Square Enix ball and the two arrows (blender_orb.py's pictures; the arrows' small cell too), the M globe (blender_icons.py's)
-    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png'), (96, 224, 32, 'orb_arrows.png'), (32, 96, 16, 'orb_arrows.png'), (96, 64, 32, 'globe_cg.png')):
+    # the Square Enix ball and the two arrows (blender_orb.py's pictures; the arrows' small cell too), the M globe (blender_icons.py's), the wakaba mark (wakaba_icon.py's)
+    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png'), (96, 224, 32, 'orb_arrows.png'), (32, 96, 16, 'orb_arrows.png'), (96, 64, 32, 'globe_cg.png'), (64, 160, 32, 'wakaba.png')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (o,))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the blue sphere (PlayOnline's, made by the build: ui\\pol_icons.py --sphere), when there is one
