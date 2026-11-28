@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 
 N = 512; S = N / 32
 YY, XX = (np.mgrid[0:N, 0:N] + .5) / S                               # (texels of the 32-texel cell)
-LINE = dict(petal=.7, snow=.7, moon=.9)                               # the outlines' widths (texels)
+LINE = dict(petal=.7, snow=.7, moon=.7)                               # the outlines' widths (texels)
 
 # each: its fill (the mean, its value at the cell's top left, its change per texel right and down; contrast raised by 20%) and its outline
 PETAL = dict(mean=(252.8, 200.7, 187.9), at0=(251.59, 200.16, 186.78), dx=(-0.161, -0.17, -0.188), dy=(0.224, 0.194, 0.247), ink=(90, 66, 54))
