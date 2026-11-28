@@ -92,6 +92,13 @@ A painted ball as the "i": the land is Natural Earth's 1:110m map (public domain
 `ui/globe_icon.py --land` from its file), turned to face the viewer at `lon`, `lat`; the M is Monotype Corsiva's (the compass
 letters' font), raised toward the viewer and outlined as the "i" is. A white polar cap was tried and dropped: at 32 texels a blob.
 
+## The chest
+
+The game's own model, not a model of our own: the chest NPC (file id 2260, `ROM/8/113.DAT`; the id from xi-model-viewer's NPC list)
+exported to `.glb` with xi-tools (github.com/vekien/xi-tools, GPL-3.0; `xi mesh export <the DAT> --all-parts --output <folder>`, which
+only reads the DAT), then `ui/blender_chest.py` renders it: turned and tilted as the game's icon (`az`, `el`, fitted to it by score), the
+icons' lamp up and left, its texture exactly as the game has it (no tint: it is greyer than the icon's brown, and that is kept).
+
 ## The two arrows
 
 In the "!" orbs' glass, unchanged: only what is inside differs. Each arrow is a band round one circle (`ar`, `aw`) ending in a straight

@@ -75,6 +75,8 @@ if __name__ == '__main__':
         if o is not None: hd[0:16 * K, 0:16 * K] = o
     o, _ = icon(os.path.join(here, 'art'), 16 * K, p[32:48, 96:112], ('orb_arrows.png',))   # (the two arrows, as the nameplate's)
     if o is not None: hd[32 * K:48 * K, 96 * K:112 * K] = o
+    o, _ = icon(os.path.join(here, 'art'), 16 * K, p[48:64, 0:16], ('chest_cg.png',))   # (the chest, as the nameplate's)
+    if o is not None: hd[48 * K:64 * K, 0:16 * K] = o
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)
