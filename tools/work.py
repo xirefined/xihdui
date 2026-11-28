@@ -10,9 +10,12 @@ files, and nothing waits on someone else's unfinished work.
         --quick                       without the build and the replay gate (docs only: refused if code or art changed)
         --dry-run                     everything but moving main
         --wait 60                     up to an hour for the main folder to be free, starting again if main moves on
+        --as-me                       commit as this shell's own git identity, even where main's commits have another
   python tools/work.py done <name>    the copy and its branch removed (only once its work is on main)
 A change says what it does in a file of its own, changes\\<anything>.md: the changelog's lines, as they will read.
-The main folder is never edited: it only takes what lands, and a landing stops if someone has."""
+The main folder is never edited: it only takes what lands, and a landing stops if someone has.
+A landing (a dry run too: it merges) commits only as the author and committer main's newest commit has, unless --as-me: a
+shell that forgot to set its identity (GIT_AUTHOR_* and GIT_COMMITTER_*) never commits as someone else."""
 import argparse, datetime, glob, hashlib, json, os, re, shutil, stat, subprocess, sys, time
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -231,8 +234,23 @@ def settle(base, a):
         time.sleep(5)
 
 until = 0
+def ident(kind):
+    """'name <email>' git would commit with now (AUTHOR or COMMITTER)"""
+    return re.sub(r'>.*$', '>', git('var', f'GIT_{kind}_IDENT'))
+
+def same_as_main(a):
+    """stops unless this shell commits as main's newest commit does (author and committer), or --as-me"""
+    if a.as_me: return
+    want = git('log', '-1', '--format=%an <%ae>|%cn <%ce>', 'main').split('|')
+    have = [ident('AUTHOR'), ident('COMMITTER')]
+    for k, w, h in zip(('author', 'committer'), want, have):
+        if w != h: die(f"this shell would commit as {k} {h}, and main's commits are {w}: "
+                       'set GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL, '
+                       'GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL to it first (or land with --as-me to commit as yourself)')
+
 def land(a):
     global until
+    same_as_main(a)
     until = time.time() + 60 * a.wait
     b = git('rev-parse', '--abbrev-ref', 'HEAD'); base = main_folder()
     if b in ('main', 'HEAD') or same(root, base): die('land from a copy (python tools/work.py new <name>), not the main folder')
@@ -300,6 +318,7 @@ def main():
     ap.add_argument('--wait', type=int, default=0, help='minutes to wait for the main folder, and try again if main moves on'); ap.add_argument('--still', type=int, default=30, help=argparse.SUPPRESS)
     ap.add_argument('--changelog', action='store_true', help='this change rewrites CHANGELOG.md itself')
     ap.add_argument('--trailer', help='a last line for the landing commit'); ap.add_argument('--force', action='store_true')
+    ap.add_argument('--as-me', action='store_true', help="commit as this shell's own git identity, whoever main's commits are by")
     a = ap.parse_args()
     {'new': new, 'list': list_, 'land': land, 'done': done}[a.do](a)
 
