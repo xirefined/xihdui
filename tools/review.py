@@ -3,6 +3,8 @@ It opens in your browser and is served from this PC alone, until "Done" is press
 
   python tools/review.py              what the replay gate and the art check found (after fonts\\build_all.ps1)
   python tools/review.py --list       the same as text, and what has been decided
+  python tools/review.py --portal     the page even when nothing waits, with its Catalogue: every texture replaced
+                                      (tools\\catalogue.py)
 
 Approve records what was shown: a gate region's picture as its approved image, an art check's score in
 tools\\asset_scores.json. Reject records nothing but the answer and what you typed: kept in
@@ -273,12 +275,26 @@ stage.addEventListener('pointerup',()=>{if(drag&&!wipe){rng.value=+rng.value<50?
 Z.addEventListener('keydown',ev=>{if(ev.key==' '){ev.preventDefault();rng.value=+rng.value<50?100:0;draw()}else if('123'.includes(ev.key))pick(+ev.key-1)});
 count();"""
 
+def nav(token, on):
+    """the page's two views"""
+    return (f'<nav><a{" class=on" if on == "changes" else ""} href="/{token}/">Changes</a>'
+            f'<a{" class=on" if on == "catalogue" else ""} href="/{token}/catalogue">Catalogue</a></nav>')
+
+def catalogue_page(token):
+    import catalogue
+    js = ("const T=document.body.dataset.t;document.getElementById('done').addEventListener('click',async()=>{"
+          "await fetch('/'+T+'/done',{method:'POST',body:'{}'});document.body.textContent='Done. You can close this page.'});")
+    body = catalogue.page(token, nav(token, 'catalogue')).replace('</header>', '<button id=done>Done</button></header>', 1)
+    return (f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>xihdui: replaced textures</title>'
+            f'<style>{CSS}{catalogue.CSS}</style><body data-t="{token}">{body}<script>{js}</script>').encode()
+
 def page(xs, token):
     ds, e = decided(), html.escape
     groups = {}
     for i, x in enumerate(xs): groups.setdefault(x['group'], []).append((i, x))
-    h = [f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>xihdui: changed pictures</title><style>{CSS}</style>'
-         f'<body data-t="{token}"><header><h1>Changed pictures</h1><span id=n></span><button id=all>Approve everything waiting</button><button id=done>Done</button></header><main>']
+    import catalogue
+    h = [f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>xihdui: changed pictures</title><style>{CSS}{catalogue.CSS}</style>'
+         f'<body data-t="{token}"><header><h1>Changed pictures</h1>{nav(token, "changes")}<span id=n></span><button id=all>Approve everything waiting</button><button id=done>Done</button></header><main>']
     if not xs: h.append('<p>Nothing to decide: the last build changed no picture and no score.</p>')
     for g, its in groups.items():
         can = [x for _, x in its if x['kind'] != 'text']
@@ -295,7 +311,7 @@ def page(xs, token):
     h.append(f'</main>{DIALOG}<script>{JS}</script>')
     return ''.join(h).encode()
 
-def serve(xs, port=0, browser=True):
+def serve(xs, port=0, browser=True, start=''):
     token = secrets.token_urlsafe(12); lock = threading.Lock()
     class H(BaseHTTPRequestHandler):
         def log_message(s, *a): pass
@@ -309,6 +325,13 @@ def serve(xs, port=0, browser=True):
             m = re.fullmatch(r'/pic/(\d+)/(\d+)', p)
             if m and int(m[1]) < len(xs) and int(m[2]) < len(xs[int(m[1])]['pics']): return s.reply(xs[int(m[1])]['pics'][int(m[2])][1], 'image/png')
             if p in ('', '/'): return s.reply(page(xs, token), 'text/html; charset=utf-8')
+            if p == '/catalogue': return s.reply(catalogue_page(token), 'text/html; charset=utf-8')
+            m = re.fullmatch(r'/cat/(game|hd)/(\d+)(/full)?', p)
+            if m:
+                import catalogue
+                rs = catalogue.rows()
+                got = catalogue.png(m[1], rs[int(m[2])], bool(m[3])) if int(m[2]) < len(rs) else None
+                return s.reply(got[0], 'image/png') if got else s.reply(b'', 'text/plain', 404)
             s.reply(b'', 'text/plain', 404)
         def do_POST(s):
             if not s.mine(): return s.reply(b'', 'text/plain', 404)
@@ -321,7 +344,7 @@ def serve(xs, port=0, browser=True):
                 s.reply(b'{}')
             except Exception as x: s.reply(str(x).encode(), 'text/plain', 400)
     srv = ThreadingHTTPServer(('127.0.0.1', port), H)
-    url = f'http://127.0.0.1:{srv.server_address[1]}/{token}/'
+    url = f'http://127.0.0.1:{srv.server_address[1]}/{token}/{start}'
     print(f'review: {len(xs)} to look at: {url}', flush=True)
     if browser:
         import webbrowser
@@ -331,9 +354,10 @@ def serve(xs, port=0, browser=True):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--list', action='store_true'); ap.add_argument('--no-browser', action='store_true'); ap.add_argument('--port', type=int, default=0)
+    ap.add_argument('--portal', action='store_true', help='the page even when nothing waits (its Catalogue first, then)')
     a = ap.parse_args()
     xs = items()
-    if not a.list and xs: serve(xs, a.port, not a.no_browser)
+    if not a.list and (xs or a.portal): serve(xs, a.port, not a.no_browser, '' if xs else 'catalogue')
     print(*(lines(xs) or ['review: nothing to decide']), sep='\n')
     ds = decided()
     no = [x for x in xs if (answer_of(x, ds) or {}).get('answer') == 'reject']; wait = [x for x in xs if not answer_of(x, ds) and x['kind'] != 'text']

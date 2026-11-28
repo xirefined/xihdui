@@ -58,7 +58,9 @@ GitHub runs the Lua tests, the DLL build and the audit, and refuses game files, 
 pictures. Each case also runs on 1440p and 1080p screens and, for a release (`build_all.ps1 -Free`), with only the free fonts; the
 words read must be the same in all. Differences are in `fonts/out/regress/report` (approved | new | difference). The maintainer
 approves or rejects them on one page (`python tools/review.py`); an assistant presses nothing there and acts on what `--list`
-says. `--accept` and `--accept-new` are used only after that approval. A bug fix adds a case, made before the fix from the
+says. The page's other view, the Catalogue (`python tools/review.py --portal` opens the page even when nothing waits), shows
+every texture xihdui replaces: the game's beside the HD picture, what it is, its mark, and the pieces checked on it with
+their scores (`tools/catalogue.py`; `python tools/catalogue.py` prints it). `--accept` and `--accept-new` are used only after that approval. A bug fix adds a case, made before the fix from the
 report's capture: `python tools/newcase.py <zip|folder|latest> --name <case> --why "..."`. Captures and approved pictures hold game
 content and chat: never commit, upload or describe what people say in them.
 

@@ -1,0 +1,1 @@
+- The review page has a second view, the Catalogue: every texture xihdui replaces, the game's beside the HD picture, with what it is and the pieces checked on it with their scores, filtered by a word. python tools/review.py --portal opens the page even when nothing waits to be decided.
