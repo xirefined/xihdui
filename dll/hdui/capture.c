@@ -45,6 +45,7 @@ static int save_tex(IDirect3DTexture8 *tx, const char *path) {
     if (FAILED(IDirect3DTexture8_GetLevelDesc(tx, 0, &d)) || d.Pool == D3DPOOL_DEFAULT || d.Width > 4096 || d.Height > 4096) return -1;
     D3DLOCKED_RECT lr;
     if (FAILED(IDirect3DTexture8_LockRect(tx, 0, &lr, NULL, D3DLOCK_READONLY))) return -1;
+    if (!lr.pBits) { IDirect3DTexture8_UnlockRect(tx, 0); return -1; }   /* (locked, but no memory given: see tex_hash) */
     int dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT2 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT4 || d.Format == D3DFMT_DXT5;
     uint32_t rows = dxt ? (d.Height + 3) / 4 : d.Height, hdr[5] = { d.Width, d.Height, (uint32_t)d.Format, (uint32_t)lr.Pitch, rows };
     FILE *f = fopen(path, "wb");

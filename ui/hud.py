@@ -483,6 +483,26 @@ def bars(p, sh):
         sh.clear(0, 17, 9, 31)
         # (as the game's: added onto what is behind, so black round it is nothing; opaque a texel round it, as there)
         sh.put(np.dstack([g * c[..., None], np.clip(grow(c, 0.9, S), 0, 1)]), 0, 17)
+    # the cyan return arrow of the Return button (the delivery box: texels 19-32, rows 18-29; drawn in 19-32, 17-30): one stroke of
+    # even width, down from the top and round a rounded corner to the left, ending in an arrowhead centred on it, in the game's
+    # cyan; drawn as the "!" (added onto what is behind, opaque a texel round it)
+    W, SX, TOP, BY, R = 3.6, 28.3, 19.0, 24.4, 1.1           # its width; the stem's middle, its top; the bar's middle; the corner's radius (to the middle)
+    TIP, BASE, HALF = 19.3, 24.0, 3.6                          # the head: its tip, its back, half its height
+    X, Y = grid(S * 4, 19, 17, 13, 13)
+    cx, cy = SX - R, BY - R                                      # (the corner's centre)
+    stem = np.where((Y >= TOP) & (Y < cy), np.abs(X - SX), np.inf)
+    bar = np.where((X <= cx) & (X >= BASE - 0.5), np.abs(Y - BY), np.inf)
+    arc = np.where((X > cx) & (Y > cy), np.abs(np.hypot(X - cx, Y - cy) - R), np.inf)
+    d = np.minimum(np.minimum(stem, bar), arc) - W / 2           # (the stroke, as a distance: inside it is below 0)
+    # the head: a triangle, its tip on the bar's middle
+    t = np.clip((X - TIP) / (BASE - TIP), 0, None); head = np.maximum(np.abs(Y - BY) - HALF * t, X - BASE) * (BASE - TIP) / np.hypot(BASE - TIP, HALF)
+    head = np.maximum(head, TIP - X)
+    d = np.minimum(d, head)
+    c = np.clip(0.5 - d * S * 4, 0, 1)
+    c = c.reshape(13 * S, 4, 13 * S, 4).mean((1, 3))
+    cyan = a[18:29, 19:32, :3].reshape(-1, 3); cyan = cyan[cyan.sum(1).argmax()]
+    sh.clear(19, 17, 32, 30)
+    sh.put(np.dstack([cyan * c[..., None], np.clip(grow(c, 0.9, S), 0, 1)]), 19, 17)
     # the red underline under a chosen setting (texels 9-19, rows 22-25; drawn added onto what is behind, in three
     # pieces: a left end from 9, the middle stretched from 10-18, a right end to 19): a smooth red line two texels
     # tall with a soft glow, the game's red, fading in at its left end and out at its right; the compression's specks
