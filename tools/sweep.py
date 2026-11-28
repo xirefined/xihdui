@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 root = os.path.dirname(here)
-import regress, newcase, probe
+import regress, capfile
 
 GCC = ('i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp '
        '-o {out} hdui.c canvas.c uiscale.c crashrec.c')
@@ -77,12 +77,11 @@ def main():
     ap.add_argument('--set', action='append', default=[]); ap.add_argument('--game', action='store_true')
     ap.add_argument('--out'); ap.add_argument('--keep', action='store_true')
     a = ap.parse_args()
-    cap = probe.capture_dir(a.capture)
+    cap = capfile.capture_dir(a.capture)
     if a.box: box = tuple(int(float(v)) for v in a.box.split(','))
     else:
-        ds, bbw = probe.draws(cap)
-        canvas = next((d['rt'] for d in ds if d['rt'] and d['rt'][0] != bbw), None)
-        rs = probe.runs(cap, a.label, bbw, canvas)
+        ds, bbw = capfile.draws(cap)
+        rs = capfile.runs(cap, a.label, bbw, capfile.canvas(ds, bbw))
         if not rs: stop('no run of text says %r' % a.label)
         if not 1 <= a.nth <= len(rs): stop('--nth %d: %d runs say it' % (a.nth, len(rs)))
         b = rs[a.nth - 1][2]; box = (int(b[0] - a.pad), int(b[1] - a.pad), int(b[2] + a.pad), int(b[3] + a.pad))
@@ -128,10 +127,10 @@ def main():
         for i in range(len(jobs)): shutil.rmtree(os.path.join(out, 'src%d' % i), ignore_errors=True)
         os.remove(sh)
     # each replayed, cut to the box
-    args, _ = regress.user_settings(os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui', 'xihdui.cfg'))
+    args, _ = regress.user_settings(os.path.join(capfile.game(), 'ashita', 'addons', 'xihdui', 'xihdui.cfg'))
     args += a.set
-    hd = probe.hd_dir()
-    probe.use_replayer()
+    hd = capfile.hd_dir()
+    capfile.use_replayer()
     capf = os.path.join(cap, 'capture.txt')
     built = {j[1]: os.path.join(out, 'v%d.dll' % i) for i, j in enumerate(jobs)}
     runs = [('as is', built[()], [])] + [(' '.join('%s=%s' % c for c in combo), built[src_of(combo)],

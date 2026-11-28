@@ -1,0 +1,1 @@
+- tools/capfile.py reads a capture once for every tool (probe, sweep, stretch, textures, crashmap and newcase use it), with the game folder, the newest DLL and the HD files; their output is unchanged.

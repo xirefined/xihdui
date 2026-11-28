@@ -17,28 +17,11 @@ from PIL import Image, ImageDraw
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 root = os.path.dirname(here)
-import regress, newcase, textures
+import regress, textures
+from capfile import game, main_root, capture_dir, draws, runs, canvas, newest_dll, hd_dir, use_replayer
 from build_textures import FOURCC, BPP
 
 def stop(s): sys.exit('probe: ' + s)
-
-def main_root():
-    """the main folder (this one, or the one a work copy was made from)"""
-    try:
-        import work
-        return work.main_folder()
-    except Exception:
-        return root
-
-def capture_dir(a):
-    caps = os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui', 'captures')
-    if a == 'latest':
-        got = sorted(glob.glob(os.path.join(caps, '*', 'capture.txt')), key=os.path.getmtime)
-        if not got: stop('no captures in ' + caps)
-        return os.path.dirname(got[-1])
-    for d in (a, os.path.join(caps, a)):
-        if os.path.exists(os.path.join(d, 'capture.txt')): return d
-    stop('no capture.txt in %s (give a capture folder, its stamp, or latest)' % a)
 
 def level0(path):
     """a saved texture's (width, height, format) and level 0's bytes without the pitch's padding"""
@@ -69,43 +52,6 @@ def name_of(texpath, by, memo={}):
             if level0(p)[1] == data: hit = n; break
     memo[texpath] = hit
     return hit
-
-def draws(cap):
-    """every textured screen-space quad (XYZRHW, 28-byte vertices) in the capture: its box in back-buffer pixels, the
-    texture, its size, the UV box in texels, the render target, the line"""
-    bbw, rt, tex, out = None, None, None, []
-    for n, line in enumerate(open(os.path.join(cap, 'capture.txt'))):
-        f = line.split()
-        if not f: continue
-        if f[0] == '#':
-            m = re.match(r'# hdui capture, back buffer (\d+) wide', line)
-            if m: bbw = int(m.group(1))
-        elif f[0] == 'G': rt = (int(f[1]), int(f[2]))
-        elif f[0] == 'T' and f[1] == '0': tex = (f[2].lower(), int(f[3]), int(f[4]), int(f[5]))
-        elif f[0] == 'U' and tex and tex[0] != '00000000' and len(f) > 6 and int(f[3]) == 28 and int(f[4]) & 0xE == 4:
-            nv = int(f[5])
-            if len(f) < 6 + nv * 7: continue
-            v = np.array([int(x, 16) for x in f[6:6 + nv * 7]], np.uint32).view(np.float32).reshape(nv, 7)
-            s = (bbw or rt[0]) / rt[0] if rt else 1.0
-            x, y = v[:, 0] * s, v[:, 1] * s
-            u, w = v[:, 5] * tex[1], v[:, 6] * tex[2]
-            out.append(dict(box=(x.min(), y.min(), x.max(), y.max()), tex=tex, uv=(u.min(), w.min(), u.max(), w.max()),
-                            rt=rt, line=n + 1, colour=int(f[6 + 4], 16)))
-    return out, bbw or 2560
-
-def runs(cap, label, bbw, canvas):
-    """text.txt's runs saying `label`: their boxes in back-buffer pixels (menu runs are on the menu canvas)"""
-    got = []
-    p = os.path.join(cap, 'text.txt')
-    if not os.path.exists(p): return got
-    for line in open(p, encoding='utf-8', errors='replace'):
-        m = re.match(r'\S+\s+(\w+)\s+x\s+(\S+)\s+y\s+(\S+)\s+baseline\s+(\S+)\s+set\s+(\d+)\s+"(.*)"\s*$', line)
-        if not m or label.lower() not in m.group(6).lower(): continue
-        s = bbw / canvas[0] if m.group(1) == 'menu' and canvas else 1.0
-        x, y = float(m.group(2)), float(m.group(3))
-        b = float(m.group(4)) if m.group(4) != 'na' else y + 10
-        got.append((m.group(6), m.group(1), (x * s, y * s, (x + 6.5 * len(m.group(6))) * s, (b + 3) * s)))
-    return got
 
 def manifest(hd):
     """ref name -> [(mark, HD picture)] from the build's list"""
@@ -149,25 +95,6 @@ def crop_tex(png_or_rgba, uv, tw, th, size=160):
             if (xx // 8 + yy // 8) % 2: bg.paste((90, 90, 90, 255), (xx, yy, xx + 8, yy + 8))
     return Image.alpha_composite(bg, c.convert('RGBA'))
 
-def newest_dll():
-    for r in (root, main_root()):
-        got = sorted(glob.glob(os.path.join(r, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
-        if got: return got[-1]
-    stop('no built DLL (dll\\xihdui-*.dll): build first')
-
-def hd_dir():
-    for r in (root, main_root()):
-        d = os.path.join(r, 'fonts', 'out')
-        if os.path.exists(os.path.join(d, 'hdui_textures.bin')): return d
-    stop('no fonts\\out\\hdui_textures.bin: build first')
-
-def use_replayer():
-    """this copy's dll\\replay_cap.exe, or the main folder's where this copy has not built one"""
-    if not os.path.exists(os.path.join(regress.root, 'dll', 'replay_cap.exe')):
-        m = main_root()
-        if not os.path.exists(os.path.join(m, 'dll', 'replay_cap.exe')): stop('no dll\\replay_cap.exe: build first')
-        regress.root = m
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('capture')
@@ -183,19 +110,20 @@ def main():
     a = ap.parse_args()
     cap = capture_dir(a.capture)
     ds, bbw = draws(cap)
-    canvas = next((d['rt'] for d in ds if d['rt'] and d['rt'][0] != bbw), None)
+    canv = canvas(ds, bbw)
     if a.at:
         x, y = map(float, a.at.split(',')); area = (x, y, x, y); title = 'at %g,%g' % (x, y)
     elif a.box:
         area = tuple(map(float, a.box.split(','))); title = 'box %g,%g,%g,%g' % area
     else:
-        rs = runs(cap, a.label, bbw, canvas)
+        rs = runs(cap, a.label, bbw, canv)
         if not rs: stop('no run of text says %r in %s' % (a.label, os.path.join(cap, 'text.txt')))
         for t, kind, b in rs: print('run %r (%s) at %.0f,%.0f-%.0f,%.0f' % (t, kind, *b))
         if not 1 <= a.nth <= len(rs): stop('--nth %d: %d runs say it' % (a.nth, len(rs)))
         area = rs[a.nth - 1][2]; title = 'label %r' % rs[a.nth - 1][0]
     p = 0 if a.at or a.box else a.pad
     zone = (area[0] - p, area[1] - p, area[2] + p, area[3] + p)
+    ds = [d for d in ds if d['box'] is not None and d['tex'][0] != '00000000']
     hit = [d for d in ds if d['box'][0] <= zone[2] and d['box'][2] >= zone[0] and d['box'][1] <= zone[3] and d['box'][3] >= zone[1]]
     # (the same quad drawn every frame of a capture: once, the last; then the nearest first)
     seen = {}
@@ -253,7 +181,7 @@ def main():
     # the spot replayed three ways
     shots = []
     if not a.no_replay:
-        args, _ = regress.user_settings(os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui', 'xihdui.cfg'))
+        args, _ = regress.user_settings(os.path.join(game(), 'ashita', 'addons', 'xihdui', 'xihdui.cfg'))
         args += a.set
         dll = os.path.abspath(a.dll) if a.dll else newest_dll()
         use_replayer()

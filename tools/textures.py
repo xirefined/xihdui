@@ -49,22 +49,14 @@ if __name__ == '__main__':
     cap, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     # how the capture uses each texture: count of screen-space draws, and the first quad's size and UV rectangle
-    uses, cur = {}, {}
-    capf = os.path.join(cap, 'capture.txt')
-    if os.path.exists(capf):
-        for line in open(capf):
-            if line.startswith('T 0 '):
-                f = line.split(); cur[0] = f[2].lower()
-            elif line.startswith('U ') and 0 in cur:
-                f = line.split()
-                stride, fvf = int(f[3]), int(f[4])
-                if fvf & 0x00E == 0x004 and len(f) > 6 + 6:
-                    w = [int(x, 16) for x in f[6:6 + stride // 4 * 4]]
-                    fl = np.array(w, np.uint32).view(np.float32)
-                    u = uses.setdefault(cur[0], [0, None]); u[0] += 1
-                    if u[1] is None and stride == 28:
-                        q = fl.reshape(-1, 7)
-                        u[1] = (q[0, 0], q[0, 1], q[-1, 0] - q[0, 0], q[-1, 1] - q[0, 1], q[0, 5], q[0, 6], q[-1, 5], q[-1, 6])
+    uses = {}
+    if os.path.exists(os.path.join(cap, 'capture.txt')):
+        import capfile
+        for d in capfile.draws(cap)[0]:
+            u = uses.setdefault(d['tex'][0], [0, None]); u[0] += 1
+            if u[1] is None and d['v'] is not None:
+                q = d['v'][:4]
+                u[1] = (q[0, 0], q[0, 1], q[-1, 0] - q[0, 0], q[-1, 1] - q[0, 1], q[0, 5], q[0, 6], q[-1, 5], q[-1, 6])
     tiles = []
     for fn in sorted(os.listdir(os.path.join(cap, 'tex'))):
         if not fn.endswith('.tex'): continue

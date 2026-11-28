@@ -62,6 +62,10 @@ says. `--accept` and `--accept-new` are used only after that approval. A bug fix
 report's capture: `python tools/newcase.py <zip|folder|latest> --name <case> --why "..."`. Captures and approved pictures hold game
 content and chat: never commit, upload or describe what people say in them.
 
+**Reading a capture**: `tools/capfile.py` reads `capture.txt` (each draw: its render target, texture, vertices, box, UV) and
+`text.txt` (the runs) once for every tool, and finds the game folder, the main folder, the newest DLL and the HD files; a new
+tool uses it rather than parsing again.
+
 **What is drawn at a spot** of a capture: `python tools/probe.py <capture|latest> --label Ammo` (or `--at x,y`, `--box ...`, in the
 replayed picture's pixels). It lists each draw there: the game texture (named when it is one of `fonts/out/ref`), its cell, the HD
 picture xihdui binds instead, the registry's pieces checked on that cell and their scores; and writes one sheet with the spot

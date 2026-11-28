@@ -15,6 +15,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 root = os.path.dirname(here)
 import regress
+from capfile import game
 
 MOST = 2 << 30                                    # (a zip from someone else: what it may unpack to, and how many files)
 FILES = 20000
@@ -50,13 +51,6 @@ def folder(p, dst):
             w = wanted(os.path.relpath(os.path.join(d, f), p))
             if w:
                 t = os.path.join(dst, *w.split('/')); os.makedirs(os.path.dirname(t), exist_ok=True); shutil.copy2(os.path.join(d, f), t)
-
-def game():
-    g, p = r'C:\Games\FFXI', os.path.join(root, 'local.ps1')
-    if os.path.exists(p):
-        m = re.search(r"\$game\s*=\s*['\"]([^'\"]+)", open(p, encoding='utf-8-sig').read())
-        if m: g = m.group(1)
-    return g
 
 def main():
     ap = argparse.ArgumentParser(usage=__doc__.split('\n\n')[1])

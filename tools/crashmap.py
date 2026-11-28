@@ -11,19 +11,12 @@ import glob, os, re, shutil, struct, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 root = os.path.dirname(here)
-import newcase
+from capfile import game, main_root
 
 FLAGS = '-O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp'
 SRC = ('hdui.c', 'canvas.c', 'uiscale.c', 'crashrec.c')
 
 def stop(s): sys.exit('crashmap: ' + s)
-
-def main_root():
-    try:
-        import work
-        return work.main_folder()
-    except Exception:
-        return root
 
 def wsl_path(p):
     p = os.path.abspath(p)
@@ -78,7 +71,7 @@ def twin(v):
     return dst, c
 
 def released(v):
-    for d in (os.path.join(main_root(), 'dll'), os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui')):
+    for d in (os.path.join(main_root(), 'dll'), os.path.join(game(), 'ashita', 'addons', 'xihdui')):
         p = os.path.join(d, 'xihdui-%s.dll' % v)
         if os.path.exists(p): return p
 
@@ -103,7 +96,7 @@ def source_line(path, line, commit, memo={}):
 
 def report(a):
     if a in (None, 'latest'):
-        got = sorted(glob.glob(os.path.join(newcase.game(), 'ashita', 'addons', 'xihdui', 'crashes', '*.txt')), key=os.path.getmtime)
+        got = sorted(glob.glob(os.path.join(game(), 'ashita', 'addons', 'xihdui', 'crashes', '*.txt')), key=os.path.getmtime)
         if not got: stop('no crash reports in the game\'s addons\\xihdui\\crashes')
         return got[-1]
     if not os.path.exists(a): stop('no such file: ' + a)
