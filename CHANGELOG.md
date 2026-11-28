@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.73 (2026-11-28)
+
+- Maintainer tools: `work.py land` stops unless it commits as main's commits do (`--as-me` to commit as yourself).
+
 ## 0.16.72 (2026-11-28)
 
 - The wakaba mark (the trial player's nameplate icon) drawn anew: the standard mark, flat, at the game's angle.
