@@ -311,7 +311,7 @@ ART = [
     ART_('ui/art/playonline.png', 'a larger copy of Square Enix\'s PlayOnline logo, its trademark sign left out', 'Square Enix\'s', ['playonline']),
     ART_('ui/art/exclaim.png', "made by ui\exclaim.py from Times New Roman Bold's exclamation mark", "MIT (xihdui's own; the letter's shape is Monotype's)", ['exclaim']),
     ART_('ui/art/question_*', "Times New Roman's question mark as rounded solids, rendered by ui\\blender_question.py; the ones used without it by ui\\question_mark.py", "MIT (xihdui's own; the letter's shape is Monotype's)", ['question']),
-    ART_('ui/art/wakaba.png', 'drawn by ui\\wakaba_icon.py: the beginner's mark as shapes', "MIT (xihdui's own)", ['wakaba']),
+    ART_('ui/art/wakaba.png', "drawn by ui\\wakaba_icon.py: the beginner's mark as shapes", "MIT (xihdui's own)", ['wakaba']),
     ART_('ui/art/globe_cg.png', "rendered in Blender by ui\\blender_icons.py (piece globe) from ui\\art\\ne_land.png and Monotype Corsiva's M", "MIT (xihdui's own; the M's shape is Monotype's)", ['globem']),
     ART_('ui/art/ne_land.png', "Natural Earth's 1:110m land (naturalearthdata.com), as a mask, by ui\\globe_icon.py --land", 'public domain', ['globem']),
     ART_('ui/art/orb_arrows.png', "two arrows in a glass ball, modelled and rendered in Blender by ui\\blender_orb.py (piece arrows)", "MIT (xihdui's own)", ['arrowsorb']),
