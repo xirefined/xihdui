@@ -26,7 +26,7 @@ O.update(ar=6.69, aw=3.69, ahw=6.41, ahl=6.69, ahead=51., aspan=87., agap=1.5, a
 for s in a[2:]:
     k, v = s.split('=', 1); given.add(k); O[k] = v if isinstance(O[k], str) else float(v)
 # the two arrows' own: their shape (ar to agap), colours and size; flat faces with a rounded edge; the glass the "!" orbs'
-ARROWS = dict(ar=8.2, aw=3.8, ahw=5.4, ahl=6.6, ahead=80., aspan=135., agap=1.2, agreen='.30,.74,.04', aorange='.95,.42,.02', scale=.64, turn=0., flat=.07, smooth=8)
+ARROWS = dict(ar=7.6, aw=4., ahw=7.4, ahl=11., ahead=45., aspan=180., agap=1.5, agreen='.30,.74,.04', aorange='.95,.42,.02', scale=.6, turn=0., flat=.07, smooth=8)   # (aspan 180: every tail ends at the cut, parallel to the other head)
 if PIECE == 'se': O.update({k: v for k, v in SE.items() if k not in given})
 if PIECE == 'arrows': O.update({k: v for k, v in ARROWS.items() if k not in given})
 rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', red='0.72,0.004,0.003', se='0,0,0', arrows='0,0,0')[PIECE]).split(',')]

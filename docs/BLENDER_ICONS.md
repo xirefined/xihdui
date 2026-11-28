@@ -95,6 +95,10 @@ Drawn anew, not traced: the game's arrows at 32 texels are a blur, and fitting t
 read as two hooks. The proportions came from a common two-arrow sync icon instead; the game's layout (heads up left and down right)
 and its green and orange are kept.
 
+What is asked of it, all at once: the "!" orbs' glass; the arrows close (gap 1.5 texels); every tail ending at the cut, parallel to
+the other head's inner edge (so `aspan` stays 180: a stem that runs out first ends square); short stems, which come only from big heads;
+the orange arrow pointing down and to the right (45 degrees, `ahead` 45); centred and round. Measure each before showing it.
+
 ## The Square Enix ball
 
 The logo's E is used as it is, never redrawn or modelled: its outline (three rectangles) and its red bar, in the logo's own units and
