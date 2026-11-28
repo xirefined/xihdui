@@ -1,0 +1,1 @@
+- tools/coverage.py --captures takes a capture tour's list, and suggests the fewest cases that cover the most (named after the tour's scenes).

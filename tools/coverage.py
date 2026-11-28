@@ -4,7 +4,8 @@ whether a gate case's capture draws that cell on screen inside one of the region
 makes a case of each (tools\\newcase.py; its picture then waits for approval on tools\\review.py's page, as any).
 
   python tools/coverage.py                      what the gate covers, and what it does not
-  python tools/coverage.py --captures <dir|stamp> ...   where the uncovered pieces are seen (a capture tour's, say)
+  python tools/coverage.py --captures <dir|stamp|tour list.txt> ...   where the uncovered pieces are seen (a capture
+                                                tour's: lsb\\tools\\tour.ps1), the fewest captures for the most
 
 Writes fonts\\out\\coverage.json too (for the review page). A draw counts when something of it is on screen (vertex
 alpha above 0); a region "whole" (None) is the whole screen."""
@@ -83,26 +84,42 @@ def main():
     for pid, piece, label, sheet, cell in missing: print('  not covered: %-28s %s' % (label, piece))
     found = {}
     if a.captures:
-        caps = [capfile.capture_dir(x) for x in a.captures]
+        # (a tour's list, out\tour\<stamp>.txt: "scene stamp" a line; the cases are named after the scenes)
+        named, caps = {}, []
+        for x in a.captures:
+            if x.lower().endswith('.txt') and os.path.isfile(x):
+                for l in open(x, encoding='utf-8-sig'):
+                    f = l.split()
+                    if len(f) == 2: d = capfile.capture_dir(f[1]); caps.append(d); named[d] = f[0]
+            else: caps.append(capfile.capture_dir(x))
         print('\nwhere the uncovered pieces are seen:')
         drawn = {c: seen(c) for c in caps}
+        can = {}                                    # capture -> {label: (piece, box)} of the uncovered it shows
         for pid, piece, label, sheet, cell in missing:
             for c in caps:
                 hit = covers(drawn[c], sheet, cell)
                 if not hit: continue
-                x0 = min(h[2][0] for h in hit); y0 = min(h[2][1] for h in hit); x1 = max(h[2][2] for h in hit); y1 = max(h[2][3] for h in hit)
                 m = 12
-                box = (max(0, int(x0 - m)), max(0, int(y0 - m)), int(x1 + m), int(y1 + m))
-                found.setdefault(c, []).append((label, piece, box))
+                box = (max(0, int(min(h[2][0] for h in hit) - m)), max(0, int(min(h[2][1] for h in hit) - m)),
+                       int(max(h[2][2] for h in hit) + m), int(max(h[2][3] for h in hit) + m))
+                can.setdefault(c, {})[label] = (piece, box)
+        # (the fewest captures for the most: the one adding most first, each piece in one case only)
+        left = {lab for d in can.values() for lab in d}
+        while left:
+            c = max(can, key=lambda c: len(left & set(can[c])))
+            add = sorted(left & set(can[c]))
+            if not add: break
+            found[c] = [(lab, can[c][lab][0], can[c][lab][1]) for lab in add]
+            left -= set(add)
         for c, got in found.items():
-            # (one case a capture: its box round all the pieces it adds)
             box = (min(g[2][0] for g in got), min(g[2][1] for g in got), max(g[2][2] for g in got), max(g[2][3] for g in got))
-            name = 'tour_' + os.path.basename(c.rstrip('\\/'))
-            print('  %s: %s' % (os.path.basename(c.rstrip('\\/')), ', '.join(g[0] for g in got)))
+            stamp = os.path.basename(c.rstrip('\\/'))
+            name = 'tour_' + named.get(c, stamp)
+            print('  %s%s: %s' % (stamp, ' (%s)' % named[c] if c in named else '', ', '.join(g[0] for g in got)))
             print('    python tools/newcase.py "%s" --name %s --why "%s" --box %d,%d,%d,%d' % (
                 c, name, 'covers ' + ', '.join(sorted({g[1] for g in got}))[:180].replace('"', "'"), *box))
-        left = [m for m in missing if not any(m[2] == g[0] for got in found.values() for g in got)]
-        if left: print('  seen in none of them: ' + ', '.join(m[2] for m in left))
+        none = [m for m in missing if not any(m[2] == g[0] for got in found.values() for g in got)]
+        if none: print('  seen in none of them (%d): ' % len(none) + ', '.join(m[2] for m in none))
     out = os.path.join(root, 'fonts', 'out', 'coverage.json')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     json.dump(dict(covered=covered, missing=[m[2] for m in missing],
