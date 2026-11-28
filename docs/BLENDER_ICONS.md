@@ -21,6 +21,7 @@ replacing.
 | "?" | `ui/art/question_cg.png` | `ui/blender_question.py`, from `ui/question_mark.py --shape` | `question_drawn.png` (lit by code), then `question_flat.png` |
 | "i" | `ui/art/info_cg.png` | `ui/blender_icons.py`, piece `info` | `info_flat.png` (`ui/info_icon.py`) |
 | green, red "!" | `ui/art/orb_green.png`, `orb_red.png` | `ui/blender_orb.py` | `orb_green_drawn.png`, `orb_red_drawn.png` (`ui/bang_orb.py`) |
+| two arrows | `ui/art/orb_arrows.png` | `ui/blender_orb.py`, piece `arrows` | the game's, enlarged |
 | Square Enix ball | `ui/art/se_ball.png` | `ui/blender_orb.py`, piece `se` | the game's, enlarged |
 
 `ui/gm_sign.py` puts them on the nameplate sheet (`ustatshd`) and `ui/icons128.py` on the small icon sheet, each through
@@ -36,6 +37,7 @@ Where they lie (texels):
 | green "!" | 64,64 to 96,96 | 48,0 to 64,16 | 48,0 to 64,16 |
 | red "!" | 224,64 to 256,96 | 48,48 to 64,64 | 48,48 to 64,64 |
 | Square Enix ball | 192,96 to 224,128 | | |
+| two arrows | 224,96 to 256,128 | 96,32 to 112,48 | 96,32 to 112,48 |
 
 ## What they have in common
 
@@ -81,6 +83,21 @@ A solid ball with an index of 1.45. Four things make it read as glass and not as
 Two workings to know: the lamps on the "!" are linked to it alone (in the glass they show as pale discs), and the ball is transparent to
 shadow rays, or no light would reach what is inside. The far wall reflects only partly (`echo`): all of it lays an upside-down copy of the
 "!" across the picture.
+
+## The two arrows
+
+In the "!" orbs' glass, unchanged: only what is inside differs. Each arrow is a band round one circle (`ar`, `aw`) ending in a straight
+triangular head (`ahw` half its base, `ahl` its length, its base at `ahead` degrees), `aspan` degrees long; the other is the same turned
+half a turn. Each tail is cut along a line parallel to the other head's inner edge (tip to inner barb), `agap` from it. Their faces are
+flat with a rounded edge (`flat`, `smooth`), not inflated as the "!" is: inflated, an arrow is a tube.
+
+Drawn anew, not traced: the game's arrows at 32 texels are a blur, and fitting this shape to their pixels gave short stubby stems that
+read as two hooks. The proportions came from a common two-arrow sync icon instead; the game's layout (heads up left and down right)
+and its green and orange are kept.
+
+What is asked of it, all at once: the "!" orbs' glass; the arrows close (gap 1.5 texels); every tail ending at the cut, parallel to
+the other head's inner edge (so `aspan` stays 180: a stem that runs out first ends square); short stems, which come only from big heads;
+the orange arrow pointing down and to the right (45 degrees, `ahead` 45); centred and round. Measure each before showing it.
 
 ## The Square Enix ball
 

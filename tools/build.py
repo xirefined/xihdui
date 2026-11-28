@@ -459,7 +459,7 @@ def run(a):
             mk([U('warning')], uip('pol_icons'), '--warning', ref('warning'), a.game, U('warning')); pairs += [ref('warning'), U('warning')]
         except SystemExit: say('  no PlayOnline help pictures on this PC: the warning triangle stays the game\'s')
     if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')))   # (its balls: hud's sphere; the GM sign)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')))   # (its balls: hud's sphere; the GM sign)
         pairs += [ref('icons128'), U('icons128')]
     if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
         try:
