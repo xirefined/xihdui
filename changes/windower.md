@@ -3,3 +3,4 @@
 - A Windower 4 build of xihdui is under way: its entry and side (windower\xihdui), and the DLL as Windower's Lua module (xihdui-<version>-windower.dll). Not released yet.
 - Nameplate icons (the "?" and the rest) are drawn as wide as their picture for the height the game gives them. Without Ashita's Nameplate plugin (on Windower) the game stretched them to 16:9; on Ashita nothing changes.
 - Reloading xihdui while the game is drawing (as Windower runs a reload) no longer crashes: a hook it has given back passes calls on instead of calling nothing.
+- xihdui's own textures are never left bound as a frame ends: what saves the device's state behind its hooks (Windower) no longer keeps one that is later freed (a crash a few frames after loading or reloading on Windower).

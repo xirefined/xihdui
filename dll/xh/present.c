@@ -97,7 +97,15 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     /* textures found not to be the sheet: forget them now and then, as their addresses get reused (only while the
      * sheet is not found: once it is, it is held and its address cannot be reused) */
     if ((g_frame & 1023) == 0 && !g_font) neg_clear();
-    return ORIG(Present_t, V_PRESENT)(self, a, b, w, r);
+    /* Present passed on with the game's own texture on stage 0, ours bound again after it: what is below may save the
+     * device's state behind our hooks (Windower does, in its Present, and applies it again later), and DXVK's d3d8
+     * state blocks keep plain pointers: one of ours saved there and released before it is applied (a reload, which
+     * Windower runs from inside its Present) left a freed texture bound, and DXVK crashed a few frames later */
+    int ours = g_bound0 != g_tex0;
+    if (ours) { ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0); g_bound0 = g_tex0; g_swapped = 0; }
+    HRESULT hr = ORIG(Present_t, V_PRESENT)(self, a, b, w, r);
+    if (ours && g_active && !g_soft && !g_gone && g_dev && g_tex0 && g_bound0 == g_tex0) bind0(self);
+    return hr;
 }
 
 void xh_before_reset(void) {

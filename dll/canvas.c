@@ -795,7 +795,12 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
         if (g_log && --g_log_frames <= 0) { fclose(g_log); g_log = NULL; }
         else LOG("---- f%u Present\n", g_frame);
     }
-    return ORIG(Present_t, Present, self, a, b, w, r);
+    /* (passed on with the game's textures where the shadow stands in, the shadow bound again after: a save of the
+     * device's state below our hooks never holds it; see xh/present.c's hk_Present) */
+    int n = g_active ? unswap_all(self) : 0;
+    HRESULT hr = ORIG(Present_t, Present, self, a, b, w, r);
+    if (n && g_active && g_shadow_tex) reswap(self, n);
+    return hr;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
