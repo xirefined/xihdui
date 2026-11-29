@@ -35,6 +35,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <tlhelp32.h>
+#include "xi_find.h"         /* the suite's code finder (shared: tools/suite.py) */
 
 #define EXPORT __declspec(dllexport)
 
@@ -133,6 +134,7 @@ static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's
 #include "xh/draw.c"        /* the game's draws, as they come (hk_DPUP and the other device hooks) */
 #include "xh/gamecode.c"    /* the Window Effect, and finding the game's code */
 #include "xh/present.c"     /* the shared state other addons read; Present */
+#include "xi_chain.c"        /* the suite's hook chain (shared: tools/suite.py) */
 #include "xh/chain.c"       /* the hook chain: first, last, spliced out */
 #include "xh/install.c"     /* loading the files, installing, other copies of the DLL */
 #include "xh/settings.c"    /* what the addon calls */

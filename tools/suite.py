@@ -8,6 +8,8 @@ are all in.
   python tools/suite.py sync       copies xihdui's files over the others' that differ, and writes the snippet in place of
                                    each README's load block (its own line endings kept): not over a file with changes not
                                    committed, nor into a README without the markers (said)
+The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
+its source folder, DLL_DIR, by sync where one lacks it).
 A repo that isn't there is said and skipped."""
 import os, subprocess, sys
 
@@ -17,6 +19,9 @@ SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua'
 # the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
 MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
+# the DLLs' shared code (docs/PROTOCOL.md): only for the repos that build a DLL, made in its source folder
+DLL_SHARED = ('xi_chain.c', 'xi_find.h')
+DLL_DIR = {'ximap': 'dll', 'xirange': 'dll', 'xiperf': 'src', 'xiwide': 'src', 'xikeys': 'dll'}
 SNIPPET = 'suite-load-snippet.md'
 
 def git(d, *a, raw=False):
@@ -48,14 +53,15 @@ def main():
     for r in OTHERS:
         d = os.path.join(top, r)
         if not os.path.isdir(os.path.join(d, '.git')): print(f'{r}: not here'); continue
-        for n in SHARED:
+        for n in SHARED + (DLL_SHARED if r in DLL_DIR else ()):
             ours, theirs = where(root, n), where(d, n)
+            made = MADE.get(n) or (DLL_DIR[r] + '/' + n if n in DLL_SHARED else None)
             if not theirs:
                 bad += 1
-                if do == 'sync' and n in MADE:            # (made where every repo keeps it: commit it there)
-                    p = os.path.join(d, MADE[n]); os.makedirs(os.path.dirname(p), exist_ok=True)
+                if do == 'sync' and made:                 # (made where every repo keeps it: commit it there)
+                    p = os.path.join(d, made); os.makedirs(os.path.dirname(p), exist_ok=True)
                     if not os.path.exists(p): open(p, 'wb').write(open(os.path.join(root, ours), 'rb').read())
-                    print(f'{r}: {MADE[n]} made (add it to its tests and commit it there)')
+                    print(f'{r}: {made} made (' + ('include it in its DLL' if n in DLL_SHARED else 'add it to its tests') + ' and commit it there)')
                 else: print(f'{r}: no {n}')
                 continue
             mine = text(open(os.path.join(root, ours), 'rb').read())

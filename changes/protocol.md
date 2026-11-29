@@ -1,0 +1,2 @@
+- `docs/PROTOCOL.md`: how the suite's mods work together, written down: the hook chain, the shared state block, the HD files ximap reads, the screen-shape and target-distance exports, and which versions work together.
+- The suite's shared DLL code in two files, `dll/xi_chain.c` (the hook chain) and `dll/xi_find.h` (finding the game's code and its Direct3D device), xihdui's the master copy, kept the same in the other DLLs by `tools/suite.py`. xihdui uses them itself; its code finder no longer has a limit on a pattern's length.
