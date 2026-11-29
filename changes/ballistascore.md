@@ -1,0 +1,1 @@
+- The Ballista scoreboard: the score's dash in the numbers' font, centred between them; the right team crest as far from the score as the left one; the Petra count on its stone's middle.

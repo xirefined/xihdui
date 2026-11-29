@@ -46,6 +46,37 @@ static int edge_of(int gi) {
 /* the numbers on the menus as drawn: where the game starts and ends each, its first and last digit and their places */
 typedef struct { unsigned frame; float gl, gr, gy; struct { int e; float x, y, sx, sy; } d[2]; } numrun_t;
 static numrun_t g_num[16]; static unsigned g_nnum;
+/* The Ballista scoreboard (top left in a match): a team crest, the score ("0 -0"), the other team's crest; under them a
+ * Petra and its count ("x 0"). The game draws the crests at fixed places and the count low beside its stone; hdui puts
+ * the right crest as far past the score's ink as the left crest ends before it (so the gap stays even whatever the
+ * letters' spacing), and the count on the stone's middle. The pieces as drawn this frame (left crest, score, Petra) */
+static struct { unsigned frame; float r, y0, y1; } g_crest_l;               /* the left crest: its right edge */
+static struct { unsigned frame; float l, r, y0, y1; } g_score;              /* the score's ink: first digit's left, last's right */
+static struct { unsigned frame; float x1, y0, y1; } g_petra;                /* the Petra's quad */
+/* a canvas quad of the nameplate sheet's crest cells (texels 160-224, 32-64) or the small icon sheet's Petra (64-80, 32-48),
+ * by the game's texture (its size) and the cell its UVs take: noted, and the right crest moved; 1 if q was changed */
+static int ballista_piece(vtx_t *q) {
+    if (!g_canvas_pass || !g_tex0 || (g_font && g_tex0 == g_font) || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;
+    D3DSURFACE_DESC td;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td))) return 0;
+    float u0 = fminf(q[0].u, q[1].u) * td.Width, v0 = fminf(q[0].v, q[2].v) * td.Height;
+    float u1 = fmaxf(q[0].u, q[1].u) * td.Width, v1 = fmaxf(q[0].v, q[2].v) * td.Height;
+    if (td.Width == 128 && td.Height == 64 && fabsf(u0 - 64) < 0.5f && fabsf(v0 - 32) < 0.5f && fabsf(u1 - 80) < 0.5f && fabsf(v1 - 48) < 0.5f) {
+        g_petra.frame = g_frame; g_petra.x1 = q[1].x; g_petra.y0 = q[0].y; g_petra.y1 = q[2].y;
+        return 0;
+    }
+    if (td.Width != 256 || td.Height != 256 || fabsf(v0 - 32) > 0.5f || fabsf(v1 - 64) > 0.5f || fabsf(u1 - u0 - 32) > 0.5f ||
+        (fabsf(u0 - 160) > 0.5f && fabsf(u0 - 192) > 0.5f)) return 0;
+    if (g_score.frame != g_frame || q[2].y < g_score.y0 || q[0].y > g_score.y1) {   /* (before the score: the left one) */
+        g_crest_l.frame = g_frame; g_crest_l.r = q[1].x; g_crest_l.y0 = q[0].y; g_crest_l.y1 = q[2].y;
+        return 0;
+    }
+    if (g_crest_l.frame != g_frame || q[0].x < g_score.r - 4) return 0;
+    float dx = g_score.r + (g_score.l - g_crest_l.r) - q[0].x;
+    if (fabsf(dx) < 0.01f) return 0;
+    for (int i = 0; i < 4; i++) q[i].x += dx;
+    return 1;
+}
 /* how near a digit's ink comes to the slash's middle line (x0, y0)-(x1, y1): side 1 its right edge, 0 its left */
 static float slash_gap(const numrun_t *N, int di, int side, float x0, float y0, float x1, float y1) {
     float best = 1e9f, L2 = (x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0);
@@ -474,6 +505,29 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 N->d[e].sx = k * es[i]; N->d[e].sy = G->fs[3] * k * ey[i] / EDGES;
             }
         }
+        /* the Ballista score ("0 -0"): where its ink starts and ends, for the right crest (ballista_piece) */
+        if (g_canvas_pass) {
+            int dash = -1, d0 = -1, d1 = -1;
+            for (int i = 0; i < n; i++) {
+                if (gd[i] >= 0 && g_gl[gd[i]].cp == '-' && g_gl[gd[i]].set == 0 && run_digit(run_beside(i, n, -1), n) && run_digit(run_beside(i, n, 1), n)) dash = i;
+                if (run_digit(i, n)) { if (d0 < 0) d0 = i; d1 = i; }
+            }
+            if (dash >= 0) {
+                const glyph_t *A = &g_gl[gd[d0]], *B = &g_gl[gd[d1]];
+                g_score.frame = g_frame; g_score.y0 = g_run[0].v[0].y; g_score.y1 = g_run[0].v[2].y;
+                g_score.l = px[d0] - A->ox * k * es[d0];
+                g_score.r = px[d1] - B->ox * k * es[d1] + B->is[2] * k * es[d1];
+            }
+        }
+        /* the Petra's count beside its stone ("x 0", under the score): on the stone's middle (the game sets it low) */
+        if (g_canvas_pass && g_petra.frame == g_frame && n >= 2 && g_run[0].g >= 0 && g_gl[g_run[0].g].kind == K_CELL && g_gl[g_run[0].g].cp == 'x' &&
+            g_run[0].v[0].x >= g_petra.x1 - 2 && g_run[0].v[0].x <= g_petra.x1 + 12 && g_run[0].v[2].y > g_petra.y0 && g_run[0].v[0].y < g_petra.y1) {
+            int j = run_beside(0, n, 1);
+            if (run_digit(j, n) && gd[j] >= 0) {
+                const glyph_t *D = &g_gl[gd[j]];
+                base += (g_petra.y0 + g_petra.y1) * 0.5f - (base - (D->oy - D->is[3] * 0.5f) * k * ey[j]);
+            }
+        }
         /* A faint pass of menu text (31: a third) is the shadow under a button label: drawn soft (several faint copies
          * around it), as it was when the whole menu was drawn small and stretched, so the label sits in its button.
          * Text a little less faint (40-5f) is text of its own, shown faint: the equipment menu's empty slots ("Head",
@@ -507,6 +561,15 @@ static void flush_impl(IDirect3DDevice8 *d) {
                         if (j >= 0) {
                             const glyph_t *D = &g_gl[gd[j]];
                             y0 += (D->is[3] * 0.5f - D->oy) * k * ey[j] - (g->is[3] * 0.5f - g->oy) * k * ey[i];
+                        }
+                    }
+                    if (g_canvas_pass && g->cp == '-' && g->set == 0) {   /* a dash between digits ("0 -0"): on their middle, halfway between their ink */
+                        int a = run_beside(i, n, -1), b = run_beside(i, n, 1);
+                        if (run_digit(a, n) && run_digit(b, n) && gd[a] >= 0 && gd[b] >= 0) {
+                            const glyph_t *A = &g_gl[gd[a]], *B = &g_gl[gd[b]];
+                            float ar = px[a] - A->ox * k * es[a] + A->is[2] * k * es[a], bl = px[b] - B->ox * k * es[b];
+                            x0 = (ar + bl) * 0.5f - g->is[2] * k * es[i] * 0.5f + sx0;
+                            y0 += (A->is[3] * 0.5f - A->oy) * k * ey[a] - (g->is[3] * 0.5f - g->oy) * k * ey[i];
                         }
                     }
                     if (g_canvas_pass && g->kind == K_SMALL && g->set < 8 && g_flat_desc[g->set] > 0) {

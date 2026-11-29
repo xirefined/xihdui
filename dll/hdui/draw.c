@@ -460,6 +460,15 @@ game:
         const vtx_t *lq = g_big_q ? g_big_q : q;
         if (g_help_scroll && help_letter(self, lq)) return D3D_OK;   /* (the network window shown or hidden) */
         if (g_help_scroll && bar_letter(self, lq)) return D3D_OK;    /* (the title screens' bottom line) */
+        {   /* the Ballista scoreboard's crests and Petra: noted; the right crest moved to the score's end */
+            vtx_t w[4]; memcpy(w, q, sizeof w);
+            if (ballista_piece(w)) {
+                struct saved s2 = before_draw(self);
+                HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, w, stride);
+                after_draw(self, s2);
+                return hr2;
+            }
+        }
         if (!g_net_window) {
             if (in_nbox(q, 4) || net_arrow_piece(q)) return D3D_OK;   /* (its arrows: also when its box is not drawn) */
             vtx_t w[4]; memcpy(w, q, sizeof w);

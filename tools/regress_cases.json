@@ -92,6 +92,7 @@
   {"name": "trade_gil", "capture": "trade_gil", "why": "0.16.63: the gil coin in the trade box (beside its amount) was the game's, enlarged; only the one beside Current Gil was the Gil item's icon", "regions": {"coin": [99.9, 28.9, 142.0, 50.0]}},
   {"name": "delivery_return", "capture": "delivery_return", "why": "0.16.65: the Return button's arrow (the delivery box) was the game's, enlarged and lumpy", "regions": {"buttons": [89.4, 123.6, 136.8, 152.6]}},
   {"name": "tour_map", "capture": "tour_map", "why": "the map's marker balls and the player's arrowhead (map0), and the Square Enix ball over a GM's name, from a capture tour (the test server)", "regions": {"marker": [499.7, 157.8, 568.1, 215.7], "nameplate": [278.8, 144.9, 302.5, 168.3]}},
-  {"name": "tour_equipment", "capture": "tour_equipment", "why": "the days' balls beside the clock (the equipment menu's), from a capture tour (the test server)", "regions": {"days": [86.8, 136.5, 158.9, 158.9]}}
+  {"name": "tour_equipment", "capture": "tour_equipment", "why": "the days' balls beside the clock (the equipment menu's), from a capture tour (the test server)", "regions": {"days": [86.8, 136.5, 158.9, 158.9]}},
+  {"name": "ballista_score", "capture": "ballista_score", "why": "the Ballista scoreboard: the dash in the score in the small font (darker outline) off-centre between the numbers, the right crest further from the score than the left, and the Petra count low beside its stone", "regions": {"score": [15.8, 27.6, 71.0, 57.9]}}
  ]
 }

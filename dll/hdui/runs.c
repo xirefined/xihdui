@@ -70,6 +70,20 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
 static int game_symbol(const glyph_t *g) {
     return g->kind == K_SMALL && SMALL_SHAPES_GAME(g->set) && (g->cp == '+' || g->cp == '-' || g->cp == '/');
 }
+/* glyph i of the run, a digit of the names' font (its cells) */
+static int run_digit(int i, int n) {
+    return i >= 0 && i < n && g_run[i].g >= 0 && g_gl[g_run[i].g].kind == K_CELL && g_gl[g_run[i].g].cp < 128 && isdigit(g_gl[g_run[i].g].cp);
+}
+/* the glyph nearest i, before it (step -1) or after it (+1), that is not a space: its index, or -1 */
+static int run_beside(int i, int n, int step) {
+    for (int j = i + step; j >= 0 && j < n; j += step) if (g_run[j].g >= 0 && g_gl[g_run[j].g].kind != K_SPACE) return j;
+    return -1;
+}
+/* a small-font dash between two digits of the names' font ("0 -0", the Ballista score) */
+static int score_dash(int i, int n) {
+    const elem_t *e = &g_run[i];
+    return e->g >= 0 && g_gl[e->g].kind == K_SMALL && g_gl[e->g].cp == '-' && run_digit(run_beside(i, n, -1), n) && run_digit(run_beside(i, n, 1), n);
+}
 /* the screen x of a small-font glyph's ink box left edge (its pen), from its quad */
 static float ink_left(const elem_t *e) {
     int r[4]; rect_of(e->v, r);
@@ -162,6 +176,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         int r[4]; rect_of(q, r);
         float sx = (q[1].x - q[0].x) / r[2], sy = (q[2].y - q[0].y) / r[3];
         int dg = e->g, si = named ? stand_in(g) : -1;
+        /* (a dash between two of the names' digits, the Ballista score's: the names' font's dash, outlined as the digits
+         * are, where the small font's, darker, stood out; centred between them when drawn, see flush_impl) */
+        if (named && si < 0 && g_cp0['-'] >= 0 && score_dash(i, n)) si = g_cp0['-'];
         if (si >= 0) dg = si;
         for (int c = 0; c < g_ncomp; c++)               /* (a keyboard letter with its accent: the precomposed one) */
             if (fabsf(g_comp[c].x - q[0].x) < 0.01f && fabsf(g_comp[c].y - q[0].y) < 0.01f) dg = g_comp[c].gi;
