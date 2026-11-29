@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.5 (2026-11-29)
+
+- The menu cursor's crystal style redrawn: a cut glass gem on the game's own outline (narrower than before, its corners fitted to the game's six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail; each facet takes the game's colour frame by frame, so it animates as the game's does, with the light of the same gem modelled and rendered in Blender (`ui/blender_cursor.py`, its picture `ui/art/cursor_light.png` shipped ready-made).
+
 ## 0.17.4 (2026-11-29)
 
 - README: the suite's load lines say xiwide runs on Windower too.
