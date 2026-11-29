@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.96 (2026-11-29)
+
+- The small nameplate icons drawn as the large ones: the red status ball, the wakaba mark, the GM sign, the M globe and the linkpearl use their HD pictures; the rest (the bazaar sack, the shields, ...) their large cell made small, on both icon sheets.
+
 ## 0.16.95 (2026-11-29)
 
 - The tan, silver and gold flags (nameplate icons) drawn anew as cloth in the wind: smooth curves, an even gap from round-ended poles, shaded along their folds.

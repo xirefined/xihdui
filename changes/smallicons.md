@@ -1,1 +1,0 @@
-- The small nameplate icons drawn as the large ones: the red status ball, the wakaba mark, the GM sign, the M globe and the linkpearl use their HD pictures; the rest (the bazaar sack, the shields, ...) their large cell made small, on both icon sheets.
