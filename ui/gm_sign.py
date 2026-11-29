@@ -125,6 +125,8 @@ if __name__ == '__main__':
     if gm2 is not None: hd[32 * K:48 * K, 16 * K:32 * K] = gm2
     from icons128 import FROM_LARGE, from_large             # (the small cells of icons not drawn anew: their large cell made small)
     for x, y, lx, ly in FROM_LARGE: hd[y * K:(y + 16) * K, x * K:(x + 16) * K] = from_large(p[ly:ly + 32, lx:lx + 32], p[y:y + 16, x:x + 16], 16 * K)
+    import ball_icons                                         # (the plain balls: the pale stone ball, the white ball and bead, the red-triangle ball)
+    ball_icons.cells(hd, p, K, ((128, 64, 32, 'pale'), (64, 32, 16, 'pale'), (0, 32, 16, 'white'), (64, 48, 16, 'white'), (32, 48, 16, 'triangle')), p[96:128, 96:128])
     import crests                                            # (the nations' crests: the player's flags, else xihdui's own)
     crests.cells(hd, p, ((128, 0, 32, 'sandoria'), (160, 0, 32, 'bastok'), (192, 0, 32, 'windurst'),
                          (64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[3] if len(sys.argv) > 3 else None)

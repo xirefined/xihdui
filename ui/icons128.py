@@ -30,7 +30,7 @@ def enlarged(p, k=K):
 # detail of the game's own small one; (small x, small y, large x, large y) on the nameplate sheet, the small icon sheet having the same
 # small cells
 FROM_LARGE = ((48, 16, 32, 96), (64, 16, 160, 32), (80, 16, 192, 32), (32, 16, 32, 64), (112, 0, 64, 128), (32, 32, 128, 96),
-              (48, 32, 160, 96), (64, 32, 128, 64))
+              (48, 32, 160, 96))
 
 def from_large(large, small, px):
     """a large cell of the game's (rgba) enlarged to px pixels square, as see-through as the small cell it stands for"""
@@ -105,6 +105,9 @@ if __name__ == '__main__':
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)
+    import ball_icons                                         # (the white bead and the red-triangle ball, as the nameplate's)
+    gmc = L[96:128, 96:128] if os.path.exists(us) else p[32:48, 16:32]   # (the red: the nameplate sheet's large GM sign's, as the nameplate's ball)
+    ball_icons.cells(hd, p, K, ((64, 48, 16, 'white'), (32, 48, 16, 'triangle')), gmc)
     import crests                                            # (the nations' small crests, as the nameplate's)
     crests.cells(hd, p, ((64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[4] if len(sys.argv) > 4 else None)
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
