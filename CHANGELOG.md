@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.99 (2026-11-29)
+
+- The Ballista scoreboard's right crest also follows a long score that runs past where the game puts the crest ("100 -99").
+
 ## 0.16.98 (2026-11-29)
 
 - The Ballista scoreboard: the score's dash in the numbers' font, centred between them; the right team crest as far from the score as the left one; the Petra count on its stone's middle.
