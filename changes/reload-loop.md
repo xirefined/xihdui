@@ -1,0 +1,1 @@
+- Reloading xihdui several times in a row with ximap loaded no longer freezes the game: a hook of xihdui's left in the game's chain by an unload is used where it is, never placed again under ximap's (it was told to call itself).

@@ -825,6 +825,7 @@ static void set_hooks(void) {
  * instance a pointer stands for cannot be told. */
 int hdui_splice_out(void **vtbl, int slot, void *mine, void *my_next);
 void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next);
+int hdui_chain_has(void **vtbl, int slot, void *mine);
 int canvas_chain(void *fn, void **next, void *relink) {
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || g_hook[i] != fn || g_top[i] != 1) continue;
@@ -880,6 +881,9 @@ EXPORT int hdui_canvas_install(void *dev) {
         if (g_hook[i] && g_vtbl[i] != g_hook[i] && g_top[i] >= MAXI) return -3;   /* installed and cut out too often */
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || g_vtbl[i] == g_hook[i]) continue;   /* our pass-through is on top already: it becomes active */
+        /* (still in the chain below another hook, left there by an unload: it becomes active where it is. Placed again
+         * under a hook that is to be first, it was told to call itself) */
+        if (g_top[i] && hdui_chain_has(g_vtbl, i, g_hook[i])) continue;
         g_top[i]++;
         hdui_chain_place(g_vtbl, i, g_hook[i], &g_stack[i][g_top[i] - 1]);   /* (under a hook that is to be first: hdui.c) */
     }

@@ -55,7 +55,10 @@ __declspec(dllexport) int xi_chain_next(void *hook, void **next) {
     if (hook == (void *)p_Present) { *next = p_present; return 1; }
     return 0;
 }
+static int p_relinks = -1;                         /* (how many more relinks it allows; -1: every one) */
 __declspec(dllexport) int xi_chain_relink(void *hook, void *next) {
+    if (p_relinks == 0) return 0;
+    if (p_relinks > 0) p_relinks--;
     if (hook == (void *)p_SetTexture) { p_settex = next; return 1; }
     if (hook == (void *)p_Present) { p_present = next; return 1; }
     return 0;
@@ -65,6 +68,8 @@ static int p_first;
 __declspec(dllexport) int xi_chain_first(void *hook) { return p_first && (hook == (void *)p_SetTexture || hook == (void *)p_Present); }
 static void pdummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; p_settex = d_vt[61]; p_present = d_vt[15]; d_put(61, p_SetTexture); d_put(15, p_Present); }
 static void pdummy_uninstall(void) { d_put(61, p_settex); d_put(15, p_present); }
+static IDirect3DDevice8 *t_dev;                     /* (a frame presented on a thread of its own: a hang is seen, not waited out) */
+static DWORD WINAPI present_thread(LPVOID u) { (void)u; IDirect3DDevice8_Present(t_dev, NULL, NULL, NULL, NULL); return 0; }
 
 /* a copy of a file with bytes changed at an offset, or cut short */
 static int write_variant(const char *src, const char *dst, long at, const void *bytes, size_t n, long cut) {
@@ -751,6 +756,30 @@ int main(int argc, char **argv) {
         p_first = 0; pdummy_uninstall();            /* (it goes: the slots its, hdui's hooks put back as it was told) */
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
         CHECK(vt[61] != setTex && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "that hook gone: hdui on top, working");
+        hd = bound(dev);
+    }
+    /* unloaded under a hook that is to be first, which then would not let the canvas's hook out of its chain (it stays
+     * there, passing calls through); loaded again: the canvas's hook works where it is, and nothing calls itself (it
+     * was placed again under that hook and told to call itself: the game hung on its next frame) */
+    {
+        CHECK(uninstall() == 0, "uninstall before the left-in-chain test");
+        pdummy_install(dev); p_first = 1;
+        CHECK(install(dev, argv[2], argv[3]) == 0, "installed under a hook that is to be first");
+        p_relinks = 2;                               /* (hdui's own two hooks let out; the canvas's Present hook kept in) */
+        uninstall();
+        CHECK(p_present != present, "the canvas's Present hook left in the chain under it");
+        p_relinks = -1;
+        CHECK(install(dev, argv[2], argv[3]) == 0, "installed again");
+        t_dev = dev;
+        HANDLE th = CreateThread(NULL, 0, present_thread, NULL, 0, NULL);
+        int done = WaitForSingleObject(th, 3000) == WAIT_OBJECT_0;
+        CHECK(done, "a frame presented, no hook calling itself");
+        if (!done) { printf("hung: stopping here\n"); fflush(stdout); ExitProcess(2); }
+        CloseHandle(th);
+        CHECK(uninstall() == 0 && p_present == present && p_settex == setTex, "and it leaves cleanly from there");
+        p_first = 0; pdummy_uninstall();
+        CHECK(install(dev, argv[2], argv[3]) == 0, "installed on top again");
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
         hd = bound(dev);
     }
 
