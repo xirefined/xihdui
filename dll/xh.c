@@ -136,5 +136,6 @@ static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's
 #include "xh/chain.c"       /* the hook chain: first, last, spliced out */
 #include "xh/install.c"     /* loading the files, installing, other copies of the DLL */
 #include "xh/settings.c"    /* what the addon calls */
+#include "xh/host.c"        /* the Windows calls the addon makes (Windower's Lua has no ffi) */
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID p) { (void)h; (void)r; (void)p; return TRUE; }

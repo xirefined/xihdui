@@ -3,5 +3,5 @@
 cd "$(dirname "$0")"
 fail=0
 for f in ../addon/*.lua; do luajit -e "assert(loadfile([[$f]]))" || fail=1; done
-for t in test_core test_ui test_xireport; do luajit $t.lua || fail=1; done
+for t in test_core test_ui test_app test_xireport; do luajit $t.lua || fail=1; done
 exit $fail

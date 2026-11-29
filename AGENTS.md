@@ -10,7 +10,7 @@ changed.** The HD files are built on each player's PC from their own game and fo
 
 | Folder | Contents |
 |---|---|
-| `addon/` | Lua (LuaJIT): settings (`xh_core.lua`), window (`xh_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are the same files in all the suite's addons: after changing one here, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every README, `check` says which differ |
+| `addon/` | Lua: what xihdui does, on any loader (`xh_app.lua`, plain Lua 5.1: no ffi, no Ashita), settings (`xh_core.lua`, plain too), Ashita's side (`xh_host_ashita.lua`: the DLL through ffi, chat, the boot file), window (`xh_ui.lua`, imgui), Ashita's entry and events (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are the same files in all the suite's addons: after changing one here, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every README, `check` says which differ |
 | `dll/` | C: `xh.c` (text and textures; its pieces in `dll/xh/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, replay gate, landing and release; `dev.py` is the contributor's entry point |
@@ -18,7 +18,7 @@ changed.** The HD files are built on each player's PC from their own game and fo
 | `docs/`, `research/` | rules and findings; read before repeating an investigation |
 
 Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`xh_*`), the shared state (`Local\xh_state_<pid>`,
-`xh_state_t`), the HD files (`xh_*.bin`), the source folder `dll/xh/` and the addon's `xh_core.lua` and `xh_ui.lua`.
+`xh_state_t`), the HD files (`xh_*.bin`), the source folder `dll/xh/` and the addon's `xh_*.lua`.
 
 ## Two kinds of checkout
 

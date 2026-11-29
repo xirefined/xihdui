@@ -1,0 +1,2 @@
+- The addon is split for a Windower build to come: what xihdui does is in xh_app.lua (plain Lua, the same on any loader), Ashita's side in xh_host_ashita.lua. Nothing changes in game.
+- The DLL can make the few Windows calls the addon needs (this process, the registry, the window's size, the build's window), for a loader whose Lua cannot make them itself.
