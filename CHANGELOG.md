@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3 (2026-11-29)
+
+- tests/lua51_check.lua, the suite's one Lua 5.1 check (Windower files in plain Lua 5.1, nothing of Ashita's), run by the tests and kept the same in every addon by tools/suite.py, which also makes the shared tests a repo lacks.
+
 ## 0.17.2 (2026-11-29)
 
 - xh_shapes(what): 1 while xihdui itself gives "title" (the title screen's pictures) or "glyphs" (text in its letters' own proportions) its true shape, for xiwide to leave that to it.
