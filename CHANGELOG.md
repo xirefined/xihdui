@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.2 (2026-11-29)
+
+- xh_shapes(what): 1 while xihdui itself gives "title" (the title screen's pictures) or "glyphs" (text in its letters' own proportions) its true shape, for xiwide to leave that to it.
+- The suite's shared files and the README load block include xiwide; tools/suite.py sync also writes the README load block from the suite's snippet.
+
 ## 0.17.1 (2026-11-29)
 
 - An icon beside a name is kept inside its own cell of the HD picture: drawn between pixels, its edge no longer picks up the icon beside it on the sheet (the nameplate's "?" had a thin dark line from the Windurst crest). Only see-through edges move in, by as far as smoothing reaches at the size drawn; the picture keeps its size and place. /xh tune ICON_EDGE 0 draws them as before.
