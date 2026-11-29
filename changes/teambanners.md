@@ -1,1 +1,0 @@
-- The red and blue banners (nameplate team marks, both sizes, and the small icon sheet's) drawn anew: flat, the emblem's outline as smooth curves, the game's colours.

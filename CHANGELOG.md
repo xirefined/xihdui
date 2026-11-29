@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.93 (2026-11-29)
+
+- The red and blue banners (nameplate team marks, both sizes, and the small icon sheet's) drawn anew: flat, the emblem's outline as smooth curves, the game's colours.
+
 ## 0.16.92 (2026-11-29)
 
 - Reloading xihdui several times in a row with ximap loaded no longer freezes the game: a hook of xihdui's left in the game's chain by an unload is used where it is, never placed again under ximap's (it was told to call itself).
