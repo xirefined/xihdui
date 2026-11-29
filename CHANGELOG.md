@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.94 (2026-11-29)
+
+- The warning triangle's round corners are whole: they reached the edge of the part of its texture the game draws, and were cut flat there. The triangle sits a little in from that edge, and its corners keep their curve.
+
 ## 0.16.93 (2026-11-29)
 
 - The red and blue banners (nameplate team marks, both sizes, and the small icon sheet's) drawn anew: flat, the emblem's outline as smooth curves, the game's colours.
