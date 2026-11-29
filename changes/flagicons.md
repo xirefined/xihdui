@@ -1,0 +1,1 @@
+- The tan, silver and gold flags (nameplate icons) drawn anew as cloth in the wind: smooth curves, an even gap from round-ended poles, shaded along their folds.
