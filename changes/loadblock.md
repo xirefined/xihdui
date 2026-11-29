@@ -1,1 +1,0 @@
-- README: the suite's load lines say xiwide runs on Windower too.
