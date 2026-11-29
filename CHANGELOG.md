@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.97 (2026-11-29)
+
+- The plain balls (nameplate icons, and the small icon sheet's) in HD: the pale stone ball, the white ball and bead, and the white ball with the GM sign's red triangle, as soft shaded balls.
+
 ## 0.16.96 (2026-11-29)
 
 - The small nameplate icons drawn as the large ones: the red status ball, the wakaba mark, the GM sign, the M globe and the linkpearl use their HD pictures; the rest (the bazaar sack, the shields, ...) their large cell made small, on both icon sheets.

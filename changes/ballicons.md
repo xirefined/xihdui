@@ -1,1 +1,0 @@
-- The plain balls (nameplate icons, and the small icon sheet's) in HD: the pale stone ball, the white ball and bead, and the white ball with the GM sign's red triangle, as soft shaded balls.
