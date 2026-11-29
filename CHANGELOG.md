@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.95 (2026-11-29)
+
+- The tan, silver and gold flags (nameplate icons) drawn anew as cloth in the wind: smooth curves, an even gap from round-ended poles, shaded along their folds.
+
 ## 0.16.94 (2026-11-29)
 
 - The warning triangle's round corners are whole: they reached the edge of the part of its texture the game draws, and were cut flat there. The triangle sits a little in from that edge, and its corners keep their curve.
