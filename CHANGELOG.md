@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.98 (2026-11-29)
+
+- The Ballista scoreboard: the score's dash in the numbers' font, centred between them; the right team crest as far from the score as the left one; the Petra count on its stone's middle.
+
 ## 0.16.97 (2026-11-29)
 
 - The plain balls (nameplate icons, and the small icon sheet's) in HD: the pale stone ball, the white ball and bead, and the white ball with the GM sign's red triangle, as soft shaded balls.
