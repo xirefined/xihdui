@@ -1,4 +1,0 @@
-- One name throughout: the command is /xh (or /xihdui), and the internal prefix is xh_: the DLL's exports (xh_*), the shared state (Local\xh_state_<pid>, xh_state_t), the HD files (xh_textures.bin, xh_glyphs.bin, xh_sheet*), the source folder dll/xh and the addon's xh_core.lua and xh_ui.lua. Addons that call xihdui (ximap, xirange, xiperf) need their versions made for these names.
-- The replayer's option for the game's own drawing is noxihdui=1, and it reads ximap's exports by their xm_ names only.
-- Captures begin "# xihdui capture"; the shared captures were given that first line.
-- tools/work.py's check for what a shell edit leaves behind follows a renamed file to its old path, so only its own new lines are looked at.
