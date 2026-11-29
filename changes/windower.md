@@ -4,3 +4,5 @@
 - Nameplate icons (the "?" and the rest) are drawn as wide as their picture for the height the game gives them. Without Ashita's Nameplate plugin (on Windower) the game stretched them to 16:9; on Ashita nothing changes.
 - Reloading xihdui while the game is drawing (as Windower runs a reload) no longer crashes: a hook it has given back passes calls on instead of calling nothing.
 - xihdui's own textures are never left bound as a frame ends: what saves the device's state behind its hooks (Windower) no longer keeps one that is later freed (a crash a few frames after loading or reloading on Windower).
+- On Windower, every call xihdui's Lua makes into its DLL is made on the game's render thread (Windower runs addons' Lua on a thread of its own): xihdui's textures made from that thread broke DXVK's list of mapped textures, and the game crashed a few frames after xihdui loaded, about every second time.
+- Research commands: /xh canvaslog [frames] (up to 600), /xh canvas on | off (the 4x menu canvas, until reloaded); a chain.log file in the addon folder traces each install and uninstall.
