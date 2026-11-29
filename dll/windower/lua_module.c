@@ -138,7 +138,8 @@ static int buf_str(lua_State *L) {
 }
 
 /* --- the caller: each call made on the game's render thread (xh_render_call, xh/host.c: Windower runs this Lua on a
- * thread of its own); if the game draws no frame for 3 s (it is closing), made here, as before, from then on */
+ * thread of its own); if the game draws no frame within 300 ms, made here: then nothing is drawing (Windower holds the
+ * game while it loads or unloads an addon; the game closing) */
 typedef uint32_t W;
 typedef W(__cdecl *wfn_t)(W, W, W, W, W, W, W, W, W, W);
 typedef float(__cdecl *ffn_t)(W, W, W, W, W, W, W, W, W, W);
@@ -148,10 +149,8 @@ static void ncall_run(void *p) {
     if (c->ret == 'f') c->f = ((ffn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
     else c->r = ((wfn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
 }
-static int g_direct;                      /* (the game stopped drawing: calls made here) */
 static void ncall(ncall_t *c) {
-    if (!g_direct && !xh_render_call(game_device(), ncall_run, c, 3000)) g_direct = 1;
-    if (g_direct) ncall_run(c);
+    if (!xh_render_call(game_device(), ncall_run, c, 300)) ncall_run(c);
 }
 /* upvalues: 1 the function's address (light userdata), 2 its signature */
 static int nat_call(lua_State *L) {
