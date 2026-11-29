@@ -1,3 +1,0 @@
-- The remote control (for working on xihdui with the game open) runs only where the addon's remote folder exists: a player's install has none, and tools/remote.ps1 makes it.
-- xihdui's own name in what players see (the Help line's setting, an error message); old /hdui commands in comments now /xh, fastdxt now xiperf; /hdui listed in the README as the old name.
-- The README's load instructions are the suite's shared block, and tools/suite.py check names any of the six READMEs whose block differs or is missing.

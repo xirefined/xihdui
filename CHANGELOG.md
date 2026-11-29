@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.101 (2026-11-29)
+
+- The remote control (for working on xihdui with the game open) runs only where the addon's remote folder exists: a player's install has none, and tools/remote.ps1 makes it.
+- xihdui's own name in what players see (the Help line's setting, an error message); old /hdui commands in comments now /xh, fastdxt now xiperf; /hdui listed in the README as the old name.
+- The README's load instructions are the suite's shared block, and tools/suite.py check names any of the six READMEs whose block differs or is missing.
+
 ## 0.16.100 (2026-11-29)
 
 - The "Downloading data..." marks dim at the game's own pace again (30 steps a second, a 0.67 s cycle); they had been twice that.
