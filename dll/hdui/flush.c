@@ -71,7 +71,8 @@ static int ballista_piece(vtx_t *q) {
         g_crest_l.frame = g_frame; g_crest_l.r = q[1].x; g_crest_l.y0 = q[0].y; g_crest_l.y1 = q[2].y;
         return 0;
     }
-    if (g_crest_l.frame != g_frame || q[0].x < g_score.r - 4) return 0;
+    /* (after the score, on its line: the right one, wherever the game put it; a long score runs over its place) */
+    if (g_crest_l.frame != g_frame || q[0].x <= g_crest_l.r) return 0;
     float dx = g_score.r + (g_score.l - g_crest_l.r) - q[0].x;
     if (fabsf(dx) < 0.01f) return 0;
     for (int i = 0; i < 4; i++) q[i].x += dx;

@@ -1,0 +1,1 @@
+- The Ballista scoreboard's right crest also follows a long score that runs past where the game puts the crest ("100 -99").
