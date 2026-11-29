@@ -190,6 +190,16 @@ EXPORT void *xh_preview(const char *text, int W, int H) {
 }
 /* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
 EXPORT void xh_shape(int on) { g_true_shape = on ? 1 : 0; }
+/* what xihdui itself gives its true shape this session, for an addon that would otherwise (xiwide asks before it does
+ * its own, so the two never both do one): "title", the title screen's pictures (title_shape: on, with HD art, on a screen
+ * that is not 4:3); "glyphs", text in its letters' own proportions (the shape setting). 1 while xihdui does it, else 0
+ * (an unknown name too). Cheap: a few comparisons, no draw consulted */
+EXPORT int xh_shapes(const char *what) {
+    if (!what || !g_active) return 0;
+    if (!strcmp(what, "title")) return g_hdart && fabsf(title_stretch(xh_screen_aspect()) - 1) >= 0.01f;
+    if (!strcmp(what, "glyphs")) return g_true_shape;
+    return 0;
+}
 /* the Job Mastery stars over names: shown (1, the game's) or not drawn (0) */
 EXPORT void xh_banners(int on) { g_banners = on ? 1 : 0; }
 EXPORT void xh_stars(int on) { g_stars = on ? 1 : 0; }

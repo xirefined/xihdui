@@ -1,0 +1,2 @@
+- xh_shapes(what): 1 while xihdui itself gives "title" (the title screen's pictures) or "glyphs" (text in its letters' own proportions) its true shape, for xiwide to leave that to it.
+- The suite's shared files and the README load block include xiwide; tools/suite.py sync also writes the README load block from the suite's snippet.

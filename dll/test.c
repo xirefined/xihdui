@@ -513,6 +513,14 @@ int main(int argc, char **argv) {
                 trowon(1); int on1 = dist_on(); trowon(0); int on0 = dist_on();
                 CHECK(on1 == 1 && on0 == 0, "xh_distance_on: %d with the row on, %d with it off", on1, on0);
             } else CHECK(0, "xh_distance_on exported");
+            /* what xihdui gives its true shape (xiwide asks before doing its own): the letters by the shape setting; an
+             * unknown name never */
+            int (*shapes)(const char *) = (void *)GetProcAddress(m, "xh_shapes");
+            void (*shape)(int) = (void *)GetProcAddress(m, "xh_shape");
+            if (shapes && shape) {
+                shape(1); int g1 = shapes("glyphs"); shape(0); int g0 = shapes("glyphs");
+                CHECK(g1 == 1 && g0 == 0 && shapes("nothing") == 0 && shapes(NULL) == 0, "xh_shapes: glyphs %d with the true shape, %d without; unknown 0", g1, g0);
+            } else CHECK(0, "xh_shapes exported");
             CHECK(ttext && ttext("12.34", 0xff50e050, 50, -2, 0.85f) == ~0u && GetProcAddress(m, "xh_targetside") != NULL,
                   "xh_targettext, xh_targetside kept for xirange 0.1 (never drawn)");
             if (trowon && trow) {
