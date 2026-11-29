@@ -196,6 +196,11 @@ EXPORT int xh_crashtest(void) { return cr_write(NULL, "test"); }
  * goes wrong): at each install and uninstall, every slot xihdui hooks, the vtable's entry, the next in its chain, and
  * the module each is in, appended and flushed at once (a crash right after must not lose it) */
 static char g_chainlog[MAX_PATH];
+static void chain_log_line(const char *line) {
+    if (!g_chainlog[0]) return;
+    FILE *f = fopen(g_chainlog, "a");
+    if (f) { fputs(line, f); fclose(f); }
+}
 static void chain_log(const char *what) {
     if (!g_chainlog[0] || !g_vtbl) return;
     FILE *f = fopen(g_chainlog, "a");
@@ -203,8 +208,8 @@ static void chain_log(const char *what) {
     HMODULE self = NULL; char me[MAX_PATH] = "?";
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)chain_log, &self);
     if (self) GetModuleFileNameA(self, me, sizeof me);
-    fprintf(f, "%s by %s: frame %u, soft %d, device %p, vtable %p (now %p)\n", what, strrchr(me, '\\') ? strrchr(me, '\\') + 1 : me,
-            g_frame, g_soft, (void *)g_dev, (void *)g_vtbl, g_dev ? (void *)*(void ***)g_dev : NULL);
+    fprintf(f, "%s by %s: frame %u, soft %d, device %p, vtable %p (now %p), thread %lu\n", what, strrchr(me, '\\') ? strrchr(me, '\\') + 1 : me,
+            g_frame, g_soft, (void *)g_dev, (void *)g_vtbl, g_dev ? (void *)*(void ***)g_dev : NULL, (unsigned long)GetCurrentThreadId());
     for (int i = 0; i < V_COUNT; i++) {
         if (!g_hookfn[i]) continue;
         void *ps[3] = { g_vtbl[i], g_hookfn[i], g_orig[i] };

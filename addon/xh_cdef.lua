@@ -48,6 +48,7 @@ cdef.text = [[
     int xh_log(const char* path, int frames);
     void xh_stats(double* out);
     int xh_canvas_log(const char* path, int frames);
+    void xh_canvas(int on);
     void xh_canvas_stats(double* out);
     int xh_uiscale(int w, int h);
     void xh_uiscale_info(double* out);

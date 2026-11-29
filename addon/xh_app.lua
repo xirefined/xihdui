@@ -533,9 +533,13 @@ local function run(args)
         local p = dir .. '\\fontdump.txt';
         local n = lib.xh_fontdump(p);
         if (n >= 0) then say(('%d glyph shapes written to %s.'):format(n, p)); else warn('Could not write fontdump.txt.'); end
-    elseif (cmd == 'canvaslog') then
+    elseif (cmd == 'canvaslog') then            -- (two frames, or as many as asked: up to 600)
         local p = dir .. '\\canvas.log';
-        if (lib.xh_canvas_log(p, 2) == 0) then say(('Recording the menu canvas for two frames to %s.'):format(p)); else warn('Could not open canvas.log.'); end
+        local n = math.max(1, math.min(600, math.floor(tonumber(value or '') or 2)));
+        if (lib.xh_canvas_log(p, n) == 0) then say(('Recording the menu canvas for %d frames to %s.'):format(n, p)); else warn('Could not open canvas.log.'); end
+    elseif (cmd == 'canvas' and (value == 'on' or value == 'off')) then   -- (research: the 4x menu canvas off, until reloaded)
+        lib.xh_canvas(value == 'on' and 1 or 0);
+        say(('The menu canvas is %s until xihdui is reloaded.'):format(value));
     elseif (core.by_key[cmd] ~= nil) then
         if (value == nil) then
             local s = core.by_key[cmd];

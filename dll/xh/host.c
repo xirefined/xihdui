@@ -62,3 +62,56 @@ EXPORT int xh_spawned(void) {
 }
 /* let go of it, ended or not (its window may stay open after it says it is done) */
 EXPORT void xh_spawn_release(void) { if (g_spawned) { CloseHandle(g_spawned); g_spawned = NULL; } }
+/* --- a call run on the game's render thread. Windower runs its addons' Lua on a thread of its own, and the game's
+ * device is not made for two threads: xihdui's textures made and filled from Windower's thread left DXVK's list of
+ * mapped textures broken, and the game crashed a few frames later (D3D9DeviceEx::UnmapTextures). Windower's module
+ * (dll/windower/lua_module.c) hands every call here: it is run at the next Present, on the thread that draws, and the
+ * caller waits for it. Before xihdui's own hooks are in (its install), a hook of Present of its own runs it. */
+typedef struct { void (*run)(void *); void *ctx; volatile LONG state; } rjob_t;   /* state: 0 waiting, 1 running, 2 done, 3 taken back */
+static rjob_t *volatile g_rjob;
+static volatile DWORD g_render_tid, g_present_at;
+static void run_job(void) {
+    g_render_tid = GetCurrentThreadId(); g_present_at = GetTickCount();
+    rjob_t *j = (rjob_t *)InterlockedExchangePointer((PVOID volatile *)&g_rjob, NULL);
+    if (!j || InterlockedCompareExchange(&j->state, 1, 0) != 0) return;
+    j->run(j->ctx);
+    InterlockedExchange(&j->state, 2);
+}
+static void **g_boot_vtbl; static void *g_boot_orig;
+static HRESULT __stdcall boot_present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    run_job();
+    return ((Present_t)g_boot_orig)(self, a, b, w, r);
+}
+static void boot_put(void *fn) {
+    DWORD old;
+    VirtualProtect(&g_boot_vtbl[V_PRESENT], sizeof(void *), PAGE_EXECUTE_READWRITE, &old);
+    g_boot_vtbl[V_PRESENT] = fn;
+    VirtualProtect(&g_boot_vtbl[V_PRESENT], sizeof(void *), old, &old);
+}
+/* 1 if run (on the render thread), 0 if the game drew no frame in timeout_ms (then not run at all) */
+EXPORT int xh_render_call(void *dev, void (*run)(void *), void *ctx, int timeout_ms) {
+    if (GetCurrentThreadId() == g_render_tid) { run(ctx); return 1; }
+    rjob_t j = { run, ctx, 0 };
+    int boot = 0;
+    /* (our hook of Present not running lately: one of its own, on top, for this call; left as a pass-through if
+     * another was put over it meanwhile, as xihdui's install does) */
+    if (dev && (!g_present_at || GetTickCount() - g_present_at > 250)) {
+        void **vt = *(void ***)dev;
+        if (vt[V_PRESENT] != (void *)boot_present) {
+            if (!g_boot_vtbl || g_boot_vtbl != vt || vt[V_PRESENT] != (void *)boot_present) { g_boot_vtbl = vt; g_boot_orig = vt[V_PRESENT]; }
+            boot_put((void *)boot_present); boot = 1;
+        }
+    }
+    InterlockedExchangePointer((PVOID volatile *)&g_rjob, &j);
+    DWORD t0 = GetTickCount();
+    while (j.state != 2) {
+        if (GetTickCount() - t0 > (DWORD)timeout_ms && InterlockedCompareExchange(&j.state, 3, 0) == 0) {
+            InterlockedCompareExchangePointer((PVOID volatile *)&g_rjob, NULL, &j);
+            if (boot && g_boot_vtbl[V_PRESENT] == (void *)boot_present) boot_put(g_boot_orig);
+            return 0;
+        }
+        Sleep(1);
+    }
+    if (boot && g_boot_vtbl[V_PRESENT] == (void *)boot_present) boot_put(g_boot_orig);
+    return 1;
+}

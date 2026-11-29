@@ -137,10 +137,22 @@ static int buf_str(lua_State *L) {
     return 1;
 }
 
-/* --- the caller */
+/* --- the caller: each call made on the game's render thread (xh_render_call, xh/host.c: Windower runs this Lua on a
+ * thread of its own); if the game draws no frame for 3 s (it is closing), made here, as before, from then on */
 typedef uint32_t W;
 typedef W(__cdecl *wfn_t)(W, W, W, W, W, W, W, W, W, W);
 typedef float(__cdecl *ffn_t)(W, W, W, W, W, W, W, W, W, W);
+typedef struct { void *fn; char ret; W a[10]; W r; float f; } ncall_t;
+static void ncall_run(void *p) {
+    ncall_t *c = p;
+    if (c->ret == 'f') c->f = ((ffn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
+    else c->r = ((wfn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
+}
+static int g_direct;                      /* (the game stopped drawing: calls made here) */
+static void ncall(ncall_t *c) {
+    if (!g_direct && !xh_render_call(game_device(), ncall_run, c, 3000)) g_direct = 1;
+    if (g_direct) ncall_run(c);
+}
 /* upvalues: 1 the function's address (light userdata), 2 its signature */
 static int nat_call(lua_State *L) {
     void *fn = lua_touserdata(L, lua_upvalueindex(1));
@@ -159,8 +171,11 @@ static int nat_call(lua_State *L) {
         default: return luaL_error(L, "bind: argument kind %c", *s);
         }
     }
-    if (sig[0] == 'f') { lua_pushnumber(L, ((ffn_t)fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9])); return 1; }
-    W r = ((wfn_t)fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
+    ncall_t c = { fn, sig[0], { 0 }, 0, 0 };
+    memcpy(c.a, a, sizeof c.a);
+    ncall(&c);
+    if (sig[0] == 'f') { lua_pushnumber(L, c.f); return 1; }
+    W r = c.r;
     if (sig[0] == 'v') return 0;
     if (sig[0] == 's') { if (r) lua_pushstring(L, (const char *)(uintptr_t)r); else lua_pushnil(L); return 1; }
     lua_pushnumber(L, sig[0] == 'u' ? (lua_Number)r : (lua_Number)(int32_t)r);

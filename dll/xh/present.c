@@ -62,8 +62,12 @@ EXPORT int xh_code_image(void *img, int on) {
     return g_wfx_on;
 }
 
+static void chain_log_line(const char *line);
+static void run_job(void);
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    run_job();                                   /* (a call from Windower's thread, run here: xh/host.c) */
     cr_note(CR_PRESENT, NULL, g_frame, 0);
+    { static int told; if (!told) { told = 1; char l[64]; snprintf(l, sizeof l, "first Present: thread %lu\n", (unsigned long)GetCurrentThreadId()); chain_log_line(l); } }
     /* (off, frames still counted: nothing noted "this frame" before xihdui was turned off looks current when it is
      * turned on again) */
     if (!g_active || g_soft || g_gone) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
