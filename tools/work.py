@@ -245,13 +245,21 @@ def hygiene(changed):
     that had none (a \t written out), the file's line endings turned to CRLF in the repository, a C string cut at a
     line's end (a \n written out). Only what this change adds is looked at."""
     bad = []
+    # (a file this change renamed or moved: compared with what it was on main, so only its own new lines are looked at)
+    was = {}
+    for l in git('diff', '-M', '--name-status', 'main...HEAD').splitlines():
+        p = l.split('\t')
+        if len(p) == 3 and p[0].startswith('R'): was[p[2]] = p[1]
+    base = git('merge-base', 'main', 'HEAD')
     for f in changed:
         if not f.lower().endswith(TEXT): continue
-        new, old = blob('HEAD', f), blob('main', f)
+        o = was.get(f, f)
+        new, old = blob('HEAD', f), blob('main', o)
         if new is None: continue
         if b'\r\n' in new and (old is None or b'\r\n' not in old): bad.append(f'{f}: its line endings are CRLF in the repository now')
         old_tabs = old is not None and b'\t' in old
-        d = subprocess.run(['git', '-C', root, 'diff', '--unified=0', '--no-color', 'main...HEAD', '--', f], capture_output=True).stdout.decode('utf-8', 'replace')
+        what = [f'{base}:{o}', f'HEAD:{f}'] if o != f else ['main...HEAD', '--', f]
+        d = subprocess.run(['git', '-C', root, 'diff', '--unified=0', '--no-color'] + what, capture_output=True).stdout.decode('utf-8', 'replace')
         cont = False
         for l in d.split('\n'):
             if not l.startswith('+') or l.startswith('+++'): continue
