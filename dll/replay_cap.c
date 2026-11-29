@@ -306,11 +306,14 @@ static int replay(int argc, char **argv) {
         char *opt = strchr(spec + 2, ':');           /* (past a drive's "F:") */
         if (opt) *opt++ = 0;
         HMODULE xm = LoadLibraryA(spec);
-        int (*xinst)(void *) = xm ? (void *)GetProcAddress(xm, "mmn_install") : NULL;
-        void (*xcfg)(int, float, float, const char *) = xm ? (void *)GetProcAddress(xm, "mmn_config") : NULL;
-        void (*xrep)(int, int) = xm ? (void *)GetProcAddress(xm, "mmn_replace") : NULL;
-        void (*xtc)(float, float) = xm ? (void *)GetProcAddress(xm, "mmn_test_compass") : NULL;
-        void (*xzo)(int) = xm ? (void *)GetProcAddress(xm, "mmn_zoning") : NULL;
+        /* ximap's exports are xm_* from 0.30.8, mmn_* before it: either DLL replays */
+#define XM_PROC(n) (!xm ? NULL : GetProcAddress(xm, "xm_" n) ? (void *)GetProcAddress(xm, "xm_" n) : (void *)GetProcAddress(xm, "mmn_" n))
+        int (*xinst)(void *) = XM_PROC("install");
+        void (*xcfg)(int, float, float, const char *) = XM_PROC("config");
+        void (*xrep)(int, int) = XM_PROC("replace");
+        void (*xtc)(float, float) = XM_PROC("test_compass");
+        void (*xzo)(int) = XM_PROC("zoning");
+#undef XM_PROC
         if (!xinst || xinst(dev) != 0) { printf("ximap did not install\n"); return 2; }
         if (xcfg) xcfg(1, 8, 1, "Map");
         for (char *o = opt; o && *o; ) {

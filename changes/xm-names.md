@@ -1,0 +1,1 @@
+- The replayer finds ximap's exports by their new xm_ names (ximap 0.30.8 and later), and still by the old mmn_ ones.
