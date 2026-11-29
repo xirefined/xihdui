@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.100 (2026-11-29)
+
+- The "Downloading data..." marks dim at the game's own pace again (30 steps a second, a 0.67 s cycle); they had been twice that.
+
 ## 0.16.99 (2026-11-29)
 
 - The Ballista scoreboard's right crest also follows a long score that runs past where the game puts the crest ("100 -99").

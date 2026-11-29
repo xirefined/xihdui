@@ -1,1 +1,0 @@
-- The "Downloading data..." marks dim at the game's own pace again (30 steps a second, a 0.67 s cycle); they had been twice that.
