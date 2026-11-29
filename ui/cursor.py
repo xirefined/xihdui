@@ -4,8 +4,8 @@ faces (above and below the ridge from its notch to its tip) and the tail's four,
 gradient that best fits the game's own pixels on that facet (so the glint moves as it did), a dark edge around, at
 the game's opacity.
 Variants: faithful (as above); polished (a specular streak along the upper face and a bright rim on its top edge);
-soft (the facets' joins softened); crystal (light along its ridges and upper edges, shade on the lower ones, a glint
-at the tip).
+soft (the facets' joins softened); crystal (a cut glass gem on the game's outline, its facets the game's colours frame
+by frame, with the light of the gem modelled in 3D: see gem below).
 usage: cursor.py <cursor.tex> <out.png> [variant] [comparison.png]"""
 import os, sys
 import numpy as np
@@ -60,7 +60,7 @@ def seg_dist(X, Y, a, b):
 def edge_dist(X, Y, pts):
     return np.min([seg_dist(X, Y, pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))], 0)
 
-def fit(p, cell, pts):
+def fit(p, cell, pts, quad=None):
     """the least-squares colour plane (rgb = a + b x + c y) of the game's pixels well inside the facet"""
     cx, cy = cell
     S = 16
@@ -73,12 +73,12 @@ def fit(p, cell, pts):
     if len(xs) < 3:
         ok = (cov > 0.5) & (a[..., 3] > 30); ys, xs = np.nonzero(ok)
     col = a[ys, xs, :3] / 255
-    return np.linalg.lstsq(terms(xs + 0.5, ys + 0.5, len(xs)), col, rcond=None)[0]   # rows: the terms' coefficients
+    return np.linalg.lstsq(terms(xs + 0.5, ys + 0.5, len(xs), quad), col, rcond=None)[0]   # rows: the terms' coefficients
 
-def terms(x, y, n=None):
+def terms(x, y, n=None, quad=None):
     """the colour surface's terms at x, y: a plane, or (QUAD, with pixels enough) a curved surface"""
     x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
-    if QUAD and (n is None or n >= 10):
+    if (QUAD if quad is None else quad) and (n is None or n >= 10):
         return np.stack([np.ones_like(x), x, y, x * x * 0.05, x * y * 0.05, y * y * 0.05], -1)
     return np.stack([np.ones_like(x), x, y], -1)
 
@@ -94,6 +94,8 @@ def edge_colour(p, cell):
     return a[m][:, :3].mean(0) / 255 if m.any() else np.array([0.2, 0.12, 0.06])
 
 def frame(p, cell, variant, S):
+    if variant == 'crystal':
+        return gem(p, cell, S)
     W, H = 32, 21
     X, Y = grid(S, 0, 0, W, H)
     out = np.maximum(poly(S, 0, 0, W, H, HEAD), poly(S, 0, 0, W, H, TAIL))
@@ -140,9 +142,6 @@ def frame(p, cell, variant, S):
         rgb = rgb + (streak * 0.35 + rim * 0.25)[..., None]
     A0 = p[cell[1]:cell[1] + 21, cell[0]:cell[0] + 32, 3].max() / 255.0   # the game's opacity
     A = sil * A0
-    if variant == 'crystal':
-        rgb, A = crystal(p, cell, rgb, sil, body, X, Y, S)
-        return np.dstack([rgb, A]).astype(np.float32)
     rgb = rgb.clip(0, 1)
     ec = edge_colour(p, cell) * 0.7
     col = rgb * body[..., None] + ec * (1 - body[..., None])
@@ -160,43 +159,109 @@ def alpha_fit(p, cell, pts):
     coef, *_ = np.linalg.lstsq(M, a[ys, xs], rcond=None)
     return coef
 
-def crystal(p, cell, rgb, sil, body, X, Y, S):
-    """The cursor as a cut crystal (the author's picture of it), in the game's own colours: each facet a flat face in
-    the colour fitted to the game's pixels on it (so the light moves from frame to frame as the game's does), the
-    faces' contrast a little stronger, lit from within along its ridge, crisp light along the ridges, its edges
-    catching the light on the upper left and shaded on the lower right, a glint at the tip (every highlight a lighter
-    shade of the colour under it, every shadow a darker one); as see-through as the game's cursor, facet by facet (its
-    opacity fitted as its colours are), a little more where light is caught."""
+# The crystal style: a cut gem on the game's own outline (its corners fitted to the game's six frames, the solid body
+# grown 0.7 texel to where its dark edge ends): the head's two faces either side of the ridge from its notch to its tip,
+# the tail's four (the + on top). Each facet a plane in the colour fitted to the game's pixels on it, frame by frame
+# (so the light moves as the game's does), the planes a little apart; the ridge and the + a thin sharp light line; one
+# small glint; glass (its edges catching more light, less see-through there than in its middle, light coming out along
+# the far edge of the dark facets); a thin even border in the game's edge colour. Over that, 60%: the gem modelled in
+# 3D (ui/blender_cursor.py, its rendering ui/art/cursor_light.png: one frame per game frame, the light turned to match
+# it), its light in the game's colours.
+GEM_FIT = dict(TIP=(30.9, 9.97), WT=(10.95, 1.5), NOTCH=(16.2, 10.1), WB=(10.95, 18.43),
+               TAIL=[(0.98, 9.97), (4.8, 5.92), (12.97, 10.1), (4.92, 14.03)])
+GEM_GROW = 0.7
+GEM_CON, GEM_LINE, GEM_BORDER, GEM_GLINT, GEM_MIX = 1.3, 0.45, 0.3, 0.6, 0.6
+LIGHT = os.path.join(here, 'art', 'cursor_light.png')
+
+def grown(pts, g):
+    """the outline moved g texels outward (each corner along its mitre)"""
+    pts = [np.array(q, float) for q in pts]; n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)); s = -1 if area > 0 else 1
+    out = []
+    for i in range(n):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
+        def nrm(a, b): d = (b - a) / np.linalg.norm(b - a); return np.array([-d[1], d[0]]) * s
+        n1, n2 = nrm(p0, p1), nrm(p1, p2); out.append(tuple(p1 + (n1 + n2) * (g / max(0.25, 1 + n1 @ n2))))
+    return out
+
+def gem_shape():
+    """the head (top barb, tip, bottom barb, notch), the tail, its middle, the facets and the raised edges"""
+    f = GEM_FIT
+    tip, wt, notch, wb = grown([f['TIP'], f['WT'], f['NOTCH'], f['WB']], GEM_GROW); tail = grown(f['TAIL'], GEM_GROW)
+    tc = ((tail[0][0] + tail[2][0]) / 2, (tail[1][1] + tail[3][1]) / 2)
+    head = [wt, tip, wb, notch]
+    facets = [[wt, tip, notch], [notch, tip, wb]] + [[tail[i], tail[(i + 1) % 4], tc] for i in range(4)]
+    ridges = [(notch, tip)] + [(tc, t) for t in tail]
+    return head, tail, tc, facets, ridges
+
+def game_ramp(p):
+    """the game's cursor colours, darkest to lightest (its solid pixels' colours at nine steps of brightness)"""
+    g = p.astype(np.float32) / 255
+    px = g[g[..., 3] > g[..., 3].max() * .7][:, :3]; lum = px.mean(1)
+    qs = np.linspace(0, 1, 9); rl = np.array([np.quantile(lum, q) for q in qs])
+    rc = np.array([px[np.abs(lum - np.quantile(lum, q)) < .03].mean(0) for q in qs])
+    def ramp(L):
+        o = np.stack([np.interp(L, rl, rc[:, i]) for i in range(3)], -1)
+        hi = np.clip((L - rl[-1]) / .15, 0, 1)[..., None]; lo = np.clip((rl[0] - L) / .2, 0, 1)[..., None]
+        return o * (1 - hi) * (1 - lo) + (rc[-1] + (1 - rc[-1]) * .7) * hi + rc[0] * .6 * lo
+    return ramp
+
+def gem_planes(p, cell, S, glass):
+    """the facets, lines, glint, (glass,) border and opacity; the colour, the opacity, the border's cover"""
     W, H = 32, 21
-    def lighter(c, k): return c + (1 - c) * k
-    lum = rgb.mean(-1)
-    inside = sil > 0.5
-    mean = lum[inside].mean() if inside.any() else 0.5
-    col = rgb * (1 + (lum - mean)[..., None] * 0.35)              # the faces apart
-    hr = seg_dist(X, Y, NOTCH, TIP)                             # the head's ridge, and the tail's two crossing
-    tr = np.minimum(seg_dist(X, Y, TAIL[0], TAIL[2]), seg_dist(X, Y, TAIL[1], TAIL[3]))
-    core = np.exp(-0.5 * (hr / 2.6) ** 2) * sil                 # lit from within, along the ridge
-    col = lighter(col, core[..., None] * 0.2)
-    line = (np.exp(-0.5 * (hr / 0.22) ** 2) + 0.45 * np.exp(-0.5 * (tr / 0.2) ** 2)).clip(0, 1) * sil   # the ridges: crisp light
-    col = lighter(col, line[..., None] * 0.4)
-    head, tail = poly(S, 0, 0, W, H, HEAD), poly(S, 0, 0, W, H, TAIL)
-    din = np.minimum(np.where(head > 0.5, edge_dist(X, Y, HEAD), 9), np.where(tail > 0.5, edge_dist(X, Y, TAIL), 9))
-    rim = np.exp(-0.5 * ((din - 0.45) / 0.25) ** 2) * sil
-    upper = (Y < 9.6).astype(np.float32)[..., None]              # (the edges above the middle face the light)
-    col = lighter(col, rim[..., None] * upper * 0.35) * (1 - rim[..., None] * (1 - upper) * 0.3)
-    glint = np.exp(-0.5 * (((X - (TIP[0] - 3.0)) / 1.8) ** 2 + ((Y - (TIP[1] - 0.6)) / 0.6) ** 2)) * head
-    col = lighter(col, glint[..., None] * 0.55)
-    edge = np.clip(1 - body, 0, 1) * sil                        # the outline: the game's edge colour
-    col = col * (1 - edge[..., None]) + edge_colour(p, cell) * 0.7 * edge[..., None]
-    # opacity: the game's, facet by facet, a little more where light is caught
-    A = np.zeros_like(sil); cover = np.zeros_like(sil)
-    for pts in facets():
-        m = poly(S, 0, 0, W, H, pts)
-        c = alpha_fit(p, cell, pts)
-        A += np.clip(c[0] + c[1] * X + c[2] * Y, 0.05, 1) * m; cover += m
-    A = A / np.maximum(cover, 1e-6)
-    A = np.clip(A * (1 + 0.6 * line + 0.5 * rim + 0.6 * glint) + 0.12 * edge, 0, 1) * sil
-    return col.clip(0, 1), A
+    head, tail, tc, facets, ridges = gem_shape()
+    X, Y = grid(S, 0, 0, W, H)
+    hm, tm = poly(S, 0, 0, W, H, head), poly(S, 0, 0, W, H, tail); sil = np.maximum(hm, tm)
+    rgb = np.zeros((H * S, W * S, 3), np.float32); cov = np.zeros(sil.shape, np.float32); cs = []
+    for pts in facets:
+        m = poly(S, 0, 0, W, H, pts); c = surface(fit(p, cell, pts, quad=False), X, Y)
+        rgb += c * m[..., None]; cov += m; cs.append(c[m > .5].mean(0) if (m > .5).any() else np.zeros(3))
+    rgb /= np.maximum(cov, 1e-6)[..., None]
+    mean = np.mean(cs, 0)
+    rgb = mean + (rgb - mean) * GEM_CON                         # the planes a little apart
+    d = np.min([seg_dist(X, Y, a, b) for a, b in ridges], 0)    # the ridge and the +: a thin sharp light line
+    line = np.clip((.16 - d) * S + .5, 0, 1) * sil
+    rgb = rgb + (1 - rgb) * (line * GEM_LINE)[..., None]
+    lum = np.where(hm > .5, rgb.mean(-1), -9); iy, ix = np.unravel_index(np.argmax(lum), lum.shape)
+    gx, gy = (ix + .5) / S, (iy + .5) / S                       # one small glint, where the head is brightest
+    gl = np.exp(-.5 * (((X - gx) / .9) ** 2 + ((Y - gy) / .35) ** 2)) * hm
+    rgb = rgb + (1 - rgb) * (gl * GEM_GLINT)[..., None]
+    din = np.minimum(np.where(hm > .5, edge_dist(X, Y, head), 9), np.where(tm > .5, edge_dist(X, Y, tail), 9))
+    fres = np.zeros_like(sil)
+    if glass:
+        fres = np.exp(-np.maximum(din - GEM_BORDER, 0) / .9) * sil
+        dark = np.clip((mean.mean() - rgb.mean(-1)) * 6, 0, 1)
+        glow = np.exp(-np.maximum(din - GEM_BORDER, 0) / 1.4) * dark * sil
+        rgb = rgb + (1 - rgb) * (fres * .22 + glow * .35)[..., None]
+    bd = np.clip((GEM_BORDER - din) * S + .5, 0, 1) * sil       # a thin even border, the game's edge colour
+    rgb = rgb * (1 - bd[..., None]) + edge_colour(p, cell) * .7 * bd[..., None]
+    A = np.zeros_like(sil); cv = np.zeros_like(sil)
+    for pts in facets:
+        m = poly(S, 0, 0, W, H, pts); c = alpha_fit(p, cell, pts)
+        A += np.clip(c[0] + c[1] * X + c[2] * Y, .05, 1) * m; cv += m
+    A = A / np.maximum(cv, 1e-6)
+    if glass: A = A * (1 - .25 * (1 - fres))                   # (see-through in the middle)
+    A = np.clip(A * (1 + .4 * gl + .5 * glass * fres) + .1 * bd, 0, 1) * sil
+    q = lambda a: np.round(np.clip(a, 0, 1) * 255) / 255        # (each as an 8-bit picture, as the drafts were)
+    return q(rgb), q(A), bd, sil, [poly(S, 0, 0, W, H, f) > .9 for f in facets]
+
+def gem(p, cell, S):
+    W, H = 32, 21
+    b, _, _, sil, fm = gem_planes(p, cell, S, False)
+    g, A, bd, _, _ = gem_planes(p, cell, S, True)
+    # the 3D gem's light for this frame (a grey rendering), its spread scaled to the planes' on this frame
+    strip = Image.open(LIGHT).convert('RGBA')
+    fw = strip.width // len(CELLS)
+    r = strip.crop((fw * CELLS.index(cell), 0, fw * (CELLS.index(cell) + 1), strip.height))
+    if r.size != (W * S, H * S): r = r.resize((W * S, H * S), Image.LANCZOS)
+    rl = np.asarray(r, np.float32)[..., :3].mean(-1) / 255
+    bl = b.mean(-1); inside = sil > .5
+    k = bl[inside].std() / max(rl[inside].std(), 1e-3)
+    col = game_ramp(p)(bl[inside].mean() + k * (rl - rl[inside].mean()))
+    col = (col * GEM_MIX + b * (1 - GEM_MIX) + (g - b)).clip(0, 1)
+    body = ((1 - bd) * sil)[..., None]                          # (inside the border)
+    out = g * (1 - body) + col * body
+    return np.dstack([out, A]).astype(np.float32)
 
 def build(p, variant):
     sh = Sheet(p, K)
