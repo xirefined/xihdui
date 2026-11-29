@@ -341,6 +341,8 @@ def landing(a, b, base):
                 if tuple(map(int, ver.split('.'))) <= (mj, mi, pt): die(f'{ver} is not after {mj}.{mi}.{pt}')
                 notes(ver, title)
                 p = os.path.join(root, 'addon', 'xihdui.lua'); wr(p, re.sub(r"(addon\.version\s*=\s*')[\d.]+'", rf"\g<1>{ver}'", rd(p)))
+                p = os.path.join(root, 'windower', 'xihdui', 'xihdui.lua')   # (Windower's entry: the same version)
+                if os.path.exists(p): wr(p, re.sub(r"(_addon\.version\s*=\s*')[\d.]+'", rf"\g<1>{ver}'", rd(p)))
             sj = os.path.join(root, OUT, 'assetcheck', 'scores.json')
             if os.path.exists(sj): run(sys.executable, '-I', os.path.join(here, 'asset_table.py'), os.path.join(root, 'ASSETS.md'), sj, '.'.join(version(root)))
             run(sys.executable, '-I', os.path.join(here, 'assetaudit.py'))

@@ -1,0 +1,104 @@
+--[[
+* xihdui on Windower 4: what xh_app.lua asks of the loader (host.make). Windower's Lua is plain Lua 5.1 with no ffi:
+* the DLL is its Lua module (xihdui-<version>-windower.dll, dll/windower/lua_module.c), every export bound from its
+* declaration (xh_cdef.lua), and the Windows calls the addon makes are the DLL's (dll/xh/host.c). Windower has no
+* settings window here: every setting is a command (//xh <setting> <value>), kept in xihdui.cfg as on Ashita. The UI
+* scale for the next start is Windower's own setting; xihdui changes it while the game runs.
+--]]
+
+local bit = require 'bit';
+local cdef = require 'xh_cdef';
+
+local host = {};
+local N, lib = nil, nil;                       -- (the DLL's module; the exports bound)
+
+-- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none)
+local function load_module(path)
+    local open, why = package.loadlib(path, 'luaopen_xihdui');
+    if (open == nil) then return nil, why; end
+    N = open();
+    local sigs = cdef.signatures();
+    lib = setmetatable({}, { __index = function (t, name)
+        local sig = sigs[name];
+        local f = sig and N.bind(name, sig) or nil;
+        if (f ~= nil) then rawset(t, name, f); end
+        return f;
+    end });
+    return lib;
+end
+
+-- what xh_app.lua asks of Windower: addon is _addon (name, version)
+function host.make(addon)
+    local dir = windower.addon_path:gsub('[\\/]+$', '');
+    local H = { version = addon.version, dir = dir, cmd = '//xh', reload_words = '//lua reload xihdui', dll_suffix = '-windower' };
+    function H.say(msg) windower.add_to_chat(207, 'xihdui: ' .. msg); end
+    function H.warn(msg) windower.add_to_chat(167, 'xihdui: ' .. msg); end
+    H.caution = H.warn;
+    function H.reload() windower.send_command('lua reload xihdui'); end
+    function H.screenshot() return false; end   -- (Windower's own screenshot command crashed the game here: none taken)
+    function H.load_driver() windower.send_command('lua load xitestw'); end
+    -- (the update check and the report: the suite's files are Ashita's; on Windower none yet, and a report.txt of its own)
+    H.update = { start = function () end, step = function () end, command = function () return false; end };
+    H.report = {
+        note = function () end,
+        run = function (t)
+            local f = io.open(dir .. '\\report.txt', 'w');
+            if (f == nil) then return 'Could not write report.txt.'; end
+            f:write(('%s %s (Windower)\n'):format(t.name, t.version));
+            for _, l in ipairs(t.lines or {}) do f:write(l, '\n'); end
+            f:close();
+            return 'What a bug report needs is in Windower\\addons\\xihdui\\report.txt (no names in it). Attach it to the issue.';
+        end,
+    };
+    function H.load_dll(path) return load_module(path); end
+    function H.device() return N and N.device() or nil; end
+    function H.doubles(n) return N.buf('d', n); end
+    function H.str(x)                          -- (a C string comes back as a string; a char buffer read to its 0)
+        if (type(x) == 'string') then return x; end
+        if (x == nil) then return ''; end
+        return N.str(x);
+    end
+    function H.files(d) return windower.get_dir(d); end
+    function H.dir_exists(d) return windower.dir_exists(d); end
+    function H.window_size()
+        if (lib == nil) then return 0, 0; end
+        local b = N.buf('d', 2);
+        if (lib.xh_window_size(b) ~= 1) then return 0, 0; end
+        return b[0], b[1];
+    end
+    function H.reg_sz(sub, name)
+        if (lib == nil) then return nil; end
+        local b = N.buf('c', 512);
+        if (lib.xh_reg_sz(sub, name, b, 512) ~= 1) then return nil; end
+        return N.str(b);
+    end
+    function H.spawn(line, d) return lib ~= nil and lib.xh_spawn(line, d) == 1; end
+    function H.spawned() return lib ~= nil and lib.xh_spawned() or -1; end
+    function H.spawn_release() if (lib ~= nil) then lib.xh_spawn_release(); end end
+    function H.pid() return lib ~= nil and lib.xh_pid() or nil; end
+    function H.exe_name()
+        if (lib == nil) then return nil; end
+        local b = N.buf('c', 260);
+        return lib.xh_exe_name(b, 260) > 0 and N.str(b) or nil;
+    end
+    -- the game's entities (for the names hidden): yourself, and every one Windower has (players: spawn type bit 0x01)
+    function H.self_index() local p = windower.ffxi.get_player(); return p and p.index or nil; end
+    function H.self_name() local p = windower.ffxi.get_player(); return p and p.name or ''; end
+    function H.each_entity(f)
+        for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+            if (m.name ~= nil and m.name ~= '') then f(m.index, m.name, bit.band(m.spawn_type or 0, 0x01) ~= 0); end
+        end
+    end
+    -- the UI scale for the next start: Windower's own setting (its launcher's), not written here
+    H.scale = {
+        where = 'Windower\'s own settings (set it in its launcher)',
+        where_short = 'Windower\'s own settings (its launcher)',
+        not_found = 'On Windower the UI scale the game starts with is Windower\'s own setting: set it in its launcher. xihdui changed it until the game is closed.',
+        file = function () return nil; end,
+        width = function () return 0; end,
+        write = function () return 'not kept'; end,
+    };
+    return H;
+end
+
+return host;

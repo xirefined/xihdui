@@ -60,7 +60,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 
 | In the release zip | Licence |
 |---|---|
-| The addon (`xihdui.lua`, `xh_app.lua`, `xh_host_ashita.lua`, `xh_core.lua`, `xh_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
+| The addon (`xihdui.lua`, `xh_app.lua`, `xh_host_ashita.lua`, `xh_cdef.lua`, `xh_core.lua`, `xh_ui.lua`, Windower's `windower/xihdui/*.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
 | The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
 | Python for Windows (`python\`: python.org's embeddable package; only its path file, `python312._pth`, changed), so a player installs nothing | PSF License (`python\LICENSE.txt`) |
 | numpy and Pillow (`python\Lib\site-packages`: their PyPI wheels unpacked, checked against PyPI's sha256, tests and numpy.testing left out, licence files kept) | BSD 3-Clause (numpy); MIT-CMU (Pillow) |

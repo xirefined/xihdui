@@ -56,13 +56,13 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 -- (the folder's xihdui-*.dll but this one; where the folder cannot be listed, every version up to this one's minor,
--- 0.0.0 to 0.<minor>.199)
+-- 0.0.0 to 0.<minor>.199. The loader's own: Windower's are xihdui-<version>-windower.dll, H.dll_suffix)
 local function remove_old_dlls()
     local files = H.files(dir);
     if (type(files) == 'table' and #files > 0) then
         for _, f in ipairs(files) do
             local name = f:match('[^\\/]+$') or f;
-            if (name:lower():match('^xihdui%-[%d%.]+%.dll$') and name ~= dllname) then os.remove(dir .. '\\' .. name); end
+            if (name:lower():match('^xihdui%-[%d%.]+' .. (H.dll_suffix or '') .. '%.dll$') and name ~= dllname) then os.remove(dir .. '\\' .. name); end
         end
         return;
     end
@@ -71,7 +71,7 @@ local function remove_old_dlls()
     for mi = 0, minor do
         for pa = 0, 199 do
             local v = ('%d.%d.%d'):format(major, mi, pa);
-            if (v ~= H.version) then os.remove(('%s\\xihdui-%s.dll'):format(dir, v)); end
+            if (v ~= H.version) then os.remove(('%s\\xihdui-%s%s.dll'):format(dir, v, H.dll_suffix or '')); end
         end
     end
 end
@@ -474,7 +474,11 @@ local function run(args)
     if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
-        H.settings_window();
+        if (H.settings_window ~= nil) then H.settings_window();
+        else                                    -- (a loader with no settings window: every setting is a command)
+            for _, line in ipairs(core.summary()) do say(line); end
+            say(('Change one with %s <setting> <value>; %s help lists them.'):format(H.cmd, H.cmd));
+        end
     elseif (cmd == 'uiscale') then   -- (the General page's slider, from chat)
         local st = uiscale_state();
         if (value == nil) then
@@ -561,6 +565,14 @@ function app.command(args) run(args); end
 local remote_tick = 0;
 local remote_dir;
 local me = {};
+-- this process: its id, its program, and so the server (the retail game runs in PlayOnline's pol.exe); false until known
+local function who()
+    me.pid = H.pid();
+    if (me.pid == nil) then return false; end
+    me.exe = H.exe_name() or '?';
+    me.server = me.exe:lower() == 'pol.exe' and 'retail' or 'private';
+    return true;
+end
 local function remote_file(ext) return ('%s\\%d.%s'):format(remote_dir, me.pid, ext); end
 local function remote_announce()
     local ok, name = pcall(H.self_name);
@@ -574,6 +586,7 @@ local function remote_announce()
 end
 local function remote()
     if (not H.dir_exists(remote_dir)) then me.told = nil; return; end   -- (no remote\ folder: off)
+    if (me.pid == nil and not who()) then return; end   -- (Windower's: from the DLL, once loaded)
     remote_announce();
     local inbox = remote_file('in');
     local f = io.open(inbox, 'r');
@@ -591,8 +604,7 @@ local function remote()
                 H.reload();
                 sink[1] = 'reloading xihdui';
             elseif (cmd == 'screenshot') then
-                H.screenshot();
-                sink[1] = 'screenshot taken';
+                sink[1] = H.screenshot() == false and 'no screenshot: not on this loader' or 'screenshot taken';
             elseif (cmd == 'xitest') then            -- (the test server's driver addon, xitest: it runs only
                 H.load_driver();                     -- on the test server's client)
                 sink[1] = 'loading xitest';
@@ -644,12 +656,10 @@ function app.init(host)
     dir = H.dir;
     core.dir = dir;
     cfgpath = dir .. '\\xihdui.cfg';
-    dllname = ('xihdui-%s.dll'):format(H.version);
+    dllname = ('xihdui-%s%s.dll'):format(H.version, H.dll_suffix or '');
     tunepath = dir .. '\\tune.txt';
     remote_dir = dir .. '\\remote';
-    me.pid = H.pid();
-    me.exe = H.exe_name() or '?';
-    me.server = me.exe:lower() == 'pol.exe' and 'retail' or 'private';   -- (the retail game runs in PlayOnline's pol.exe)
+    who();                                     -- (not yet known where only the DLL can say: remote() asks again)
     H.remote_gone = function () if (me.pid ~= nil) then os.remove(remote_file('txt')); end end;   -- (unloaded: no longer there to take commands)
     bootlog = io.open(dir .. '\\boot.log', 'w');
 end

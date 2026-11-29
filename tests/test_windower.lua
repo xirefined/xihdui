@@ -1,0 +1,132 @@
+-- xihdui's Windower entry (windower/xihdui/xihdui.lua) on stand-ins for Windower's API and for the DLL's Lua module: it
+-- loads with no ffi, binds every export from its declaration, installs on the game's device, takes its commands, hides
+-- names from Windower's mob array, and says who it is in the remote files with the DLL's process id. The game itself is
+-- not here (in game: by hand). Run with tests\run.ps1 (LuaJIT in WSL).
+package.path = '../windower/xihdui/?.lua;../addon/?.lua;' .. package.path
+local t = require 'testlib'
+local real_require = require
+require = function (n) if (n == 'ffi') then error('no ffi on Windower') end return real_require(n) end
+
+local sep = package.config:sub(1, 1)
+local function path(p) return (p:gsub('\\', sep)) end
+local real_open, real_remove = io.open, os.remove
+io.open = function (p, m) return real_open(path(p), m) end
+os.remove = function (p) return real_remove(path(p)) end
+local root = (os.getenv('TEMP') or '/tmp') .. '\\xh_wtest'
+local function mkdir(d) os.execute((sep == '\\' and 'mkdir "%s" 2>nul' or 'mkdir -p "%s"'):format(path(d))) end
+local function rmtree(d) os.execute((sep == '\\' and 'rmdir /s /q "%s" 2>nul' or 'rm -rf "%s"'):format(path(d))) end
+local function write(p, s) local f = io.open(p, 'w'); f:write(s or ''); f:close() end
+local function read(p) local f = io.open(p, 'r'); if (f == nil) then return nil end local s = f:read('*a'); f:close(); return s end
+rmtree(root); mkdir(root); mkdir(root .. '\\remote'); write(root .. '\\remote\\.here', '')
+write(root .. '\\xh_sheet.bin', 'x'); write(root .. '\\xh_glyphs.bin', 'x')
+
+-- Windower's API, stood in
+local events, chat, sent = {}, {}, {}
+local mobs = { [1] = { index = 1, name = 'Tester', spawn_type = 13 }, [700] = { index = 700, name = 'Pal', spawn_type = 1 },
+               [777] = { index = 777, name = 'Leech', spawn_type = 16 } }
+windower = {
+    addon_path = root .. '\\',
+    register_event = function (name, f) events[name] = f end,
+    add_to_chat = function (_, m) chat[#chat + 1] = m end,
+    send_command = function (c) sent[#sent + 1] = c end,
+    get_dir = function () return {} end,
+    dir_exists = function (d) return read(d .. '\\.here') ~= nil end,
+    ffxi = {
+        get_player = function () return { index = 1, name = 'Tester' } end,
+        get_mob_array = function () return mobs end,
+    },
+}
+
+-- the DLL's module, stood in: bind gives a function for any export (0 unless answered below), buffers from 0
+local calls, bound = {}, {}
+local answers = {
+    xh_install = function (dev) return dev == 'device' and 0 or -9 end,
+    xh_pid = function () return 31337 end,
+    xh_exe_name = function (b) local s = 'pol.exe'; for i = 1, #s do b[i - 1] = s:byte(i) end return #s end,
+    xh_tunes = function () return 'MENU_K 1 1\n' end,
+    xh_window_size = function (b) b[0], b[1] = 2560, 1440; return 1 end,
+    xh_canvas_stats = function (c) c[2], c[3], c[4] = 1, 1280, 720 end,
+}
+local function buf(kind, n) local b = { kind = kind }; for i = 0, n - 1 do b[i] = 0 end return b end
+local module = {
+    bind = function (name, sig)
+        assert(type(sig) == 'string' and sig:match('^[vifus][ifsbp]*$'), name .. ': ' .. tostring(sig))
+        bound[name] = sig
+        return function (...) calls[#calls + 1] = { name, ... }; local f = answers[name]; if (f) then return f(...) end if (sig:sub(1, 1) ~= 'v') then return 0 end end
+    end,
+    buf = buf,
+    str = function (b) local s = {}; for i = 0, 1023 do if (b[i] == nil or b[i] == 0) then break end s[#s + 1] = string.char(b[i]) end return table.concat(s) end,
+    device = function () return 'device' end,
+}
+local loaded_from
+package.loadlib = function (p, f)
+    if (f == 'luaopen_xihdui' and p:match('xihdui%-[%d.]+%-windower%.dll$')) then loaded_from = p; return function () return module end end
+    return nil, 'not found'
+end
+local function called(name) for i = #calls, 1, -1 do if (calls[i][1] == name) then return calls[i] end end end
+
+_addon = {}
+dofile('../windower/xihdui/xihdui.lua')
+local function frames(n) for _ = 1, n do events.prerender() end end
+local function cmd(...) chat = {}; events['addon command'](...); return chat[#chat] or '' end
+
+t.case('Windower\'s events registered', function ()
+    for _, e in ipairs({ 'load', 'unload', 'prerender', 'keyboard', 'addon command' }) do t.ok(events[e] ~= nil, e) end
+    t.same(_addon.commands, { 'xihdui', 'xh' })
+end)
+
+t.case('loaded: the DLL as Windower\'s module, installed on the game\'s device', function ()
+    write(root .. '\\xihdui-' .. _addon.version .. '-windower.dll', 'x')
+    events.load()
+    t.ok(loaded_from ~= nil and loaded_from:find('xihdui-' .. _addon.version .. '-windower.dll', 1, true) ~= nil, tostring(loaded_from))
+    t.ok(called('xh_install') ~= nil, 'installed')
+    t.ok((chat[#chat] or ''):find('is on', 1, true) ~= nil and chat[#chat]:find('//xh', 1, true) ~= nil, chat[#chat])
+    t.eq(bound.xh_reg_sz, 'issbi', 'a buffer out (the pad\'s binding read)')
+end)
+
+t.case('commands: //xh lists the settings (no window), a setting kept, status, tune', function ()
+    t.ok(cmd():find('//xh <setting> <value>', 1, true) ~= nil, 'a bare //xh: the settings and how to change one')
+    cmd('wordspace', 'off')
+    t.ok((read(root .. '\\xihdui.cfg') or ''):find('wordspace=off', 1, true) ~= nil, 'kept in xihdui.cfg')
+    chat = {}; events['addon command']('status')
+    t.ok(table.concat(chat, ' '):find('UI scale 2.00', 1, true) ~= nil, 'the scale from the DLL\'s window size')
+    t.eq(cmd('tune'):find('//xh tune NAME value', 1, true) ~= nil, true)
+    t.eq(bound.xh_tunes, 's', 'a C string result')
+    cmd('wordspace', 'on')
+end)
+
+t.case('names hidden: the players from Windower\'s mob array, not yourself', function ()
+    cmd('namemode', 'hidepc')
+    calls = {}
+    frames(30)
+    local c = called('xh_hidenames')
+    t.eq(c and c[3], 'Pal')
+    cmd('namemode', 'all')
+end)
+
+t.case('remote: the DLL\'s process id and program', function ()
+    frames(30)
+    local who = read(root .. '\\remote\\31337.txt') or ''
+    t.ok(who:find('pid 31337', 1, true) and who:find('server retail', 1, true) and who:find('exe pol.exe', 1, true), who)
+    write(root .. '\\remote\\31337.in', 'screenshot\nreload\n')
+    sent = {}
+    frames(30)
+    local log = read(root .. '\\remote\\31337.log') or ''
+    t.ok(log:find('no screenshot', 1, true) ~= nil, 'no screenshot taken on Windower: ' .. log)
+    t.eq(sent[1], 'lua reload xihdui')
+end)
+
+t.case('unloaded: uninstalled, the remote file gone', function ()
+    calls = {}
+    events.unload()
+    t.ok(called('xh_uninstall') ~= nil)
+    t.eq(read(root .. '\\remote\\31337.txt'), nil)
+end)
+
+t.case('Windower\'s entry is the same version as Ashita\'s', function ()
+    local a = read('../addon/xihdui.lua') or ''
+    t.eq(a:match("addon%.version%s*=%s*'([^']+)'"), _addon.version)
+end)
+
+rmtree(root)
+t.done()

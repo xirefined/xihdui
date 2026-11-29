@@ -11,56 +11,10 @@ local bit   = require 'bit';
 
 local host = {};
 
+ffi.cdef(require('xh_cdef').text);   -- (the DLL's exports: xh_cdef.lua, Windower's too)
 ffi.cdef[[
-    int xh_tune(const char* name, float v);
-    const char* xh_tunes(void);
-    int xh_install(void* dev, const char* atlas, const char* glyphs);
-    int xh_uninstall(void);
-    void xh_config(int swap, int top, int mips, float nudge);
-    void xh_style(int set, int sqex, float tracking, float size);
-    void xh_active(int on);
-    void xh_glyphs(int natural);
-    void xh_net(float size, int show);
-    int xh_textures(const char* path);
-    void xh_iconsize(float size);
-    void xh_netarrows(int show);
-    void xh_netfade(int on);
-    void xh_wordspace(int on);
-    void xh_cursorstyle(int style);
-    void xh_targetrowon(int on);
-    void xh_netdist(int on);
-    void xh_shape(int on);
-    void xh_banners(int on);
-    void xh_stars(int on);
-    void xh_hidenames(int all, const char* list);
-    void* xh_preview(const char* text, int w, int h);
-    int xh_helptext(const char* path);
-    int xh_bigfont(const char* path);
-    void xh_winspeed(float k);
-    int xh_old_copies(void);
-    int xh_older_refused(void);
-    const char* xh_older_path(void);
-    void xh_macronames(int on);
-    int xh_helplog(const char* path);
-    void xh_helpscroll(int revamped);
-    void xh_prompt(int place, int style, int keycap);
-    void xh_viewhint(int on, int pad);
     typedef void* HKEY;
     long __stdcall RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
-    void xh_netwindow(int on);
-    void xh_nettitle(const char *s);
-    void xh_perf(double* out);
-    void xh_pills(int under);
-    int xh_log(const char* path, int frames);
-    void xh_stats(double* out);
-    int xh_canvas_log(const char* path, int frames);
-    void xh_canvas_stats(double* out);
-    int xh_uiscale(int w, int h);
-    void xh_uiscale_info(double* out);
-    int xh_capture(const char* path, int frames);
-    int xh_fontdump(const char* path);
-    int xh_harvest(const char* path, const char* dir);
-    int xh_harvested(void);
     typedef struct { long left, top, right, bottom; } XH_RECT;
     int __stdcall GetClientRect(void* hwnd, XH_RECT* r);
 ]]
