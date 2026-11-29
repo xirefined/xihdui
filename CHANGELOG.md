@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.92 (2026-11-29)
+
+- Reloading xihdui several times in a row with ximap loaded no longer freezes the game: a hook of xihdui's left in the game's chain by an unload is used where it is, never placed again under ximap's (it was told to call itself).
+
 ## 0.16.91 (2026-11-28)
 
 - Two replay gate cases from a capture tour of the test server's menus: the map's marker balls, the player's arrowhead and the Square Enix ball over a GM's name (tour_map), and the equipment menu's coloured balls (tour_equipment). tools/coverage.py reads the gate's regions at their own scale (it had read them at the screen's width, and reported a case's region as off its subject when it was not).

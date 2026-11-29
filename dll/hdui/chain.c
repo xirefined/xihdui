@@ -17,9 +17,26 @@
 typedef int (*chain_next_t)(void *, void **);
 typedef int (*chain_relink_t)(void *, void *);
 typedef int (*chain_first_t)(void *);
+/* 1 while mine is somewhere in slot's chain: on top, or under hooks that say what they call (a reloaded copy is the
+ * same DLL, pinned, so a hook it left as a pass-through below another is its own hook function) */
+int hdui_chain_has(void **vtbl, int slot, void *mine) {
+    void *cur = vtbl[slot];
+    for (int step = 0; step < 32 && cur; step++) {
+        if (cur == mine) return 1;
+        HMODULE m = NULL;
+        if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)cur, &m) || !m) return 0;
+        chain_next_t nf = (chain_next_t)(void *)GetProcAddress(m, "xi_chain_next");
+        void *nx = NULL;
+        if (!nf || !nf(cur, &nx) || !nx) return 0;
+        cur = nx;
+    }
+    return 0;
+}
 /* mine into slot: at the top of the vtable, or under those that are to be first; *my_next: what it calls (set before
- * anything calls mine) */
+ * anything calls mine). Not where mine is in the chain already: nothing is changed, *my_next left as it is (placed
+ * again under a hook that is to be first, mine was told to call itself, and the game hung) */
 void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next) {
+    if (hdui_chain_has(vtbl, slot, mine)) return;
     void *cur = vtbl[slot], *over = NULL; chain_relink_t over_relink = NULL;
     for (int step = 0; step < 32 && cur; step++) {
         HMODULE m = NULL;
