@@ -257,8 +257,8 @@ static const vtx_t *sel_box(const vtx_t *q) {
 
 /* "Downloading data…"'s four marks (the title sheet's texels 73-113, rows 1-16, drawn mirrored, widest first): the
  * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
- * so at TrueFPS's 120 a second they ran twice as fast as at the game's 60. Dimmed here by the clock instead: the same
- * twenty-step cycle at 60 steps a second. */
+ * so at TrueFPS's 120 a second they ran four times as fast as at the game's own 30 (its frame-rate divisor of 2).
+ * Dimmed here by the clock instead: the same twenty-step cycle at the game's 30 steps a second (0.67 s). */
 static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
 EXPORT void hdui_paced(int on) { g_paced = on ? 1 : 0; }
 static const vtx_t *dl_marks(const vtx_t *q) {
@@ -273,7 +273,7 @@ static const vtx_t *dl_marks(const vtx_t *q) {
     D3DSURFACE_DESC td;
     if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
         td.Width != 256 || td.Height != 256) return q;
-    int step = (int)((int64_t)(now_ms() * 60 / 1000) % 20);
+    int step = (int)((int64_t)(now_ms() * 30 / 1000) % 20);
     DWORD rgb = step / 4 == mark ? 0x616161 : 0x808080;
     memcpy(paced, q, sizeof paced);
     for (int i = 0; i < 4; i++) paced[i].c = (paced[i].c & 0xff000000) | rgb;
