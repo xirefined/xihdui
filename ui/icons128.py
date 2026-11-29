@@ -26,6 +26,19 @@ def enlarged(p, k=K):
     rgb = big[..., :3] / np.maximum(al[..., None] / 255, 1e-3)
     return np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8)
 
+# the small cells (16 texels) whose icon is not drawn anew: the nameplate sheet's large one (32 texels) made small, which has twice the
+# detail of the game's own small one; (small x, small y, large x, large y) on the nameplate sheet, the small icon sheet having the same
+# small cells
+FROM_LARGE = ((48, 16, 32, 96), (64, 16, 160, 32), (80, 16, 192, 32), (32, 16, 32, 64), (112, 0, 64, 128), (32, 32, 128, 96),
+              (48, 32, 160, 96), (64, 32, 128, 64))
+
+def from_large(large, small, px):
+    """a large cell of the game's (rgba) enlarged to px pixels square, as see-through as the small cell it stands for"""
+    e = enlarged(large, px // large.shape[0]).astype(np.float32)
+    ga, la = small[..., 3].astype(np.float32), large[..., 3].astype(np.float32)
+    e[..., 3] *= float(ga[ga > 100].mean()) / float(la[la > 100].mean())
+    return e.clip(0, 255).round().astype(np.uint8)
+
 def note(p, font):
     x0, y0, w, h = NOTE
     c = p[y0:y0 + h, x0:x0 + w].astype(np.float32)
@@ -80,6 +93,15 @@ if __name__ == '__main__':
     for x, c in ((96, 'red'), (112, 'blue')):              # (the red and blue banners, as the nameplate's small ones)
         o, _ = icon(os.path.join(here, 'art'), 16 * K, p[48:64, x:x + 16], (f'banner_{c}.png',))
         if o is not None: hd[48 * K:64 * K, x * K:(x + 16) * K] = o
+    for x, y, n in ((16, 0, 'offline_flat.png'), (16, 48, 'wakaba.png'), (80, 32, 'globe_cg.png'), (0, 16, 'linkpearl.png')):
+        o, _ = icon(os.path.join(here, 'art'), 16 * K, p[y:y + 16, x:x + 16], (n,))   # (the red status ball, the wakaba mark, the M globe, the linkpearl: as the nameplate's)
+        if o is not None: hd[y * K:(y + 16) * K, x * K:(x + 16) * K] = o
+    us = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ustatshd.tex')   # (the nameplate sheet beside this one: its large cells)
+    if os.path.exists(us):
+        L, _ = load(us)
+        for x, y, lx, ly in FROM_LARGE:
+            if (x, y) in BALLS: continue                    # (the tan ball: the conquest map's, drawn below)
+            hd[y * K:(y + 16) * K, x * K:(x + 16) * K] = from_large(L[ly:ly + 32, lx:lx + 32], p[y:y + 16, x:x + 16], 16 * K)
     for bx, by in BALLS:
         b = sphere_ball(p[by:by + 16, bx:bx + 16].astype(np.float32) / 255, K, 16)
         hd[by * K:(by + 16) * K, bx * K:(bx + 16) * K] = (b * 255 + 0.5).clip(0, 255).astype(np.uint8)

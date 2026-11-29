@@ -107,7 +107,7 @@ if __name__ == '__main__':
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the yellow star (star_icon.py's pictures: the small cell's a little taller, as the game's)
     # the Square Enix ball and the two arrows (blender_orb.py's pictures; the arrows' small cell too), the M globe (blender_icons.py's), the wakaba mark (wakaba_icon.py's), the red status ball (offline_icon.py's), the petal, snowflake and moon (marks_icon.py's), the red and blue banners (banner_marks.py's, both sizes), the three flags (flag_icons.py's), the chest (blender_chest.py's, both sizes)
-    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png'), (96, 224, 32, 'orb_arrows.png'), (32, 96, 16, 'orb_arrows.png'), (96, 64, 32, 'globe_cg.png'), (64, 160, 32, 'wakaba.png'), (96, 0, 32, 'offline_flat.png'), (128, 96, 32, 'mark_petal.png'), (128, 128, 32, 'mark_snow.png'), (128, 160, 32, 'mark_moon.png'), (128, 0, 32, 'banner_red.png'), (128, 32, 32, 'banner_blue.png'), (48, 96, 16, 'banner_red.png'), (48, 112, 16, 'banner_blue.png'), (128, 192, 32, 'flag_tan.png'), (128, 224, 32, 'flag_silver.png'), (160, 0, 32, 'flag_gold.png'), (32, 128, 32, 'chest_cg.png'), (48, 0, 16, 'chest_cg.png')):
+    for y, x, n, o in ((64, 192, 32, 'star_flat.png'), (16, 112, 16, 'star_small.png'), (96, 192, 32, 'se_ball.png'), (96, 224, 32, 'orb_arrows.png'), (32, 96, 16, 'orb_arrows.png'), (96, 64, 32, 'globe_cg.png'), (64, 160, 32, 'wakaba.png'), (96, 0, 32, 'offline_flat.png'), (128, 96, 32, 'mark_petal.png'), (128, 128, 32, 'mark_snow.png'), (128, 160, 32, 'mark_moon.png'), (128, 0, 32, 'banner_red.png'), (128, 32, 32, 'banner_blue.png'), (48, 96, 16, 'banner_red.png'), (48, 112, 16, 'banner_blue.png'), (128, 192, 32, 'flag_tan.png'), (128, 224, 32, 'flag_silver.png'), (160, 0, 32, 'flag_gold.png'), (0, 16, 16, 'offline_flat.png'), (48, 16, 16, 'wakaba.png'), (32, 80, 16, 'globe_cg.png'), (32, 128, 32, 'chest_cg.png'), (48, 0, 16, 'chest_cg.png')):
         a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), n * K, p[y:y + n, x:x + n], (o,))
         if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
     # the blue sphere (PlayOnline's, made by the build: ui\\pol_icons.py --sphere), when there is one
@@ -116,9 +116,15 @@ if __name__ == '__main__':
         for y, x, n in ((32, 224, 32), (0, 0, 16)):
             a, _ = icon(pa, n * K, p[y:y + n, x:x + n], ('sphere.png',))
             if a is not None: hd[y * K:(y + n) * K, x * K:(x + n) * K] = a
-    # the linkpearl (blender_pearl.py's picture): the large one (the small one is another drawing, and stays the game's)
+    # the linkpearl (blender_pearl.py's picture), both sizes
     a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 32 * K, p[64:96, 0:32], ('linkpearl.png',))
     if a is not None: hd[64 * K:96 * K, 0:32 * K] = a
+    a, _ = icon(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art'), 16 * K, p[16:32, 0:16], ('linkpearl.png',))
+    if a is not None: hd[16 * K:32 * K, 0:16 * K] = a
+    gm2 = sign(p[32:48, 16:32], 16 * K)                     # (the GM sign's small cell, as the small icon sheet's)
+    if gm2 is not None: hd[32 * K:48 * K, 16 * K:32 * K] = gm2
+    from icons128 import FROM_LARGE, from_large             # (the small cells of icons not drawn anew: their large cell made small)
+    for x, y, lx, ly in FROM_LARGE: hd[y * K:(y + 16) * K, x * K:(x + 16) * K] = from_large(p[ly:ly + 32, lx:lx + 32], p[y:y + 16, x:x + 16], 16 * K)
     import crests                                            # (the nations' crests: the player's flags, else xihdui's own)
     crests.cells(hd, p, ((128, 0, 32, 'sandoria'), (160, 0, 32, 'bastok'), (192, 0, 32, 'windurst'),
                          (64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[3] if len(sys.argv) > 3 else None)
