@@ -87,12 +87,12 @@ static void draw_quad(IDirect3DDevice8 *d, float x0, float y0, float x1, float y
  * strip of the cell is see-through moves in by as far as smoothing reaches at the size it is drawn: half a texel of
  * the coarser mip level it reads (the mips are 2x2 averages, so a cell's edge stays its own at every level). The quad
  * moves in with it, so the picture keeps its size and place; a side painted up to its edge is left as it was. */
-#define EDGE_SEEN 64
-typedef struct { IDirect3DTexture8 *t; int x0, y0, x1, y1; int clear[4]; } edge_t;   /* clear: see-through texels in from the left, right, top, bottom */
-static edge_t g_edges[EDGE_SEEN];
-static unsigned g_nedge;                    /* (forgotten when the HD pictures are loaded again: free_repl) */
+#define CELL_SEEN 64
+typedef struct { IDirect3DTexture8 *t; int x0, y0, x1, y1; int clear[4]; } cell_edge_t;   /* clear: see-through texels in from the left, right, top, bottom */
+static cell_edge_t g_cell_edges[CELL_SEEN];
+static unsigned g_ncell_edge;                    /* (forgotten when the HD pictures are loaded again: free_repl) */
 /* how many see-through texels lie in from each side of a cell of an A8R8G8B8 picture's level 0 (0s if unreadable) */
-static void edge_measure(IDirect3DTexture8 *t, edge_t *e) {
+static void cell_measure(IDirect3DTexture8 *t, cell_edge_t *e) {
     memset(e->clear, 0, sizeof e->clear);
     D3DSURFACE_DESC dd;
     if (FAILED(IDirect3DTexture8_GetLevelDesc(t, 0, &dd)) || dd.Format != D3DFMT_A8R8G8B8) return;
@@ -119,14 +119,14 @@ static void edge_measure(IDirect3DTexture8 *t, edge_t *e) {
     #undef ALPHA
     IDirect3DTexture8_UnlockRect(t, 0);
 }
-static const edge_t *edge_of(IDirect3DTexture8 *t, int x0, int y0, int x1, int y1) {
-    for (unsigned i = 0; i < g_nedge && i < EDGE_SEEN; i++) {
-        edge_t *e = &g_edges[i];
+static const cell_edge_t *cell_edges(IDirect3DTexture8 *t, int x0, int y0, int x1, int y1) {
+    for (unsigned i = 0; i < g_ncell_edge && i < CELL_SEEN; i++) {
+        cell_edge_t *e = &g_cell_edges[i];
         if (e->t == t && e->x0 == x0 && e->y0 == y0 && e->x1 == x1 && e->y1 == y1) return e;
     }
-    edge_t *e = &g_edges[g_nedge++ % EDGE_SEEN];
+    cell_edge_t *e = &g_cell_edges[g_ncell_edge++ % CELL_SEEN];
     e->t = t; e->x0 = x0; e->y0 = y0; e->x1 = x1; e->y1 = y1;
-    edge_measure(t, e);
+    cell_measure(t, e);
     return e;
 }
 /* q's corners moved in where its cell's edges are see-through (o: the four corners, as q's: top left, top right, bottom
@@ -140,7 +140,7 @@ static int icon_inset(IDirect3DTexture8 *hd, const vtx_t *q, float dx, vtx_t *o)
     if (!(x1 - x0 > 1 && y1 - y0 > 1 && u1 > u0 && v1 > v0)) return 0;        /* (an upright quad, its picture the right way round) */
     /* the cell in the HD picture's texels (the game's cells are whole texels of its own, so whole ones here) */
     int cx0 = (int)floorf(u0 * W + 0.5f), cx1 = (int)floorf(u1 * W + 0.5f), cy0 = (int)floorf(v0 * H + 0.5f), cy1 = (int)floorf(v1 * H + 0.5f);
-    const edge_t *e = edge_of(hd, cx0, cy0, cx1, cy1);
+    const cell_edge_t *e = cell_edges(hd, cx0, cy0, cx1, cy1);
     if (!e->clear[0] && !e->clear[1] && !e->clear[2] && !e->clear[3]) return 0;
     /* how far smoothing reaches, in texels: half a texel of the coarser level of the two it blends (0.5 when it magnifies) */
     float rx = (u1 - u0) * W / (x1 - x0), ry = (v1 - v0) * H / (y1 - y0), r = fmaxf(rx, ry);

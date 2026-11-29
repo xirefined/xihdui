@@ -120,7 +120,7 @@ static void free_repl(void) {
         g_repl[i].hd = g_repl[i].faded = g_repl[i].extra = NULL;
     }
     g_nrepl = 0; g_bound_repl = g_text_set = -1;
-    g_nedge = 0;                             /* (the cells' see-through edges were the old pictures') */
+    g_ncell_edge = 0;                             /* (the cells' see-through edges were the old pictures') */
 }
 static void release_textures(void) {
     rcache_release();
