@@ -359,6 +359,8 @@ ART = [
     ART_('ui/art/orb_*.png', "a glass ball with the menus' \"!\" (ui/art/exclaim.png) in it: modelled and rendered in Blender by ui\\blender_orb.py; the drawn ones, used without those, by ui\\bang_orb.py", "MIT (xihdui's own; the letter's shape is Monotype's)", ['bangorbs']),
     ART_('ui/art/linkpearl.png', "a ball and claws modelled, coated and rendered in Blender by ui\\blender_pearl.py (nothing of anyone else's), its edge by ui\\linkpearl.py",
          "MIT (xihdui's own)", ['linkpearl', 'itempearl']),
+    ART_('ui/art/cursor_light.png', "the menu cursor's gem modelled and rendered in Blender by ui\\blender_cursor.py (nothing of anyone else's): its light, one frame per game frame, in grey; ui\\cursor.py colours it",
+         "MIT (xihdui's own)", ['cursor']),
     ART_('ui/art/info_*.png', "Blender's own icosphere, sculpted and rendered by ui\\blender_icons.py; the flat one, used without it, by ui\\info_icon.py", "MIT (xihdui's own)", ['infoicon']),
     ART_('ui/art/banners.png', "each expansion's key art and logo; the Rise of the Zilart logo a redrawn copy from LaunchBox", "Square Enix's", ['banners']),
     ART_('ui/art/dots_flat.png', "drawn flat by ui\\flat_icons.py", "MIT (xihdui's own)", ['dotsicon']),
