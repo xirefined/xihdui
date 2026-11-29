@@ -13,7 +13,9 @@ import os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua')
+SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua')
+# the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
+MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 SNIPPET = 'suite-load-snippet.md'
 
@@ -48,7 +50,14 @@ def main():
         if not os.path.isdir(os.path.join(d, '.git')): print(f'{r}: not here'); continue
         for n in SHARED:
             ours, theirs = where(root, n), where(d, n)
-            if not theirs: print(f'{r}: no {n}'); bad += 1; continue
+            if not theirs:
+                bad += 1
+                if do == 'sync' and n in MADE:            # (made where every repo keeps it: commit it there)
+                    p = os.path.join(d, MADE[n]); os.makedirs(os.path.dirname(p), exist_ok=True)
+                    if not os.path.exists(p): open(p, 'wb').write(open(os.path.join(root, ours), 'rb').read())
+                    print(f'{r}: {MADE[n]} made (add it to its tests and commit it there)')
+                else: print(f'{r}: no {n}')
+                continue
             mine = text(open(os.path.join(root, ours), 'rb').read())
             if text(git(d, 'show', 'main:' + theirs, raw=True)) == mine: continue
             bad += 1
