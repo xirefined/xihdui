@@ -59,7 +59,7 @@ local function check_helpscroll(v)
     v = tostring(v):lower();
     if (v == 'revamped' or v == 'hdui' or v == 'smooth' or v == 'on') then return 'revamped'; end
     if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
-    return nil, 'revamped (hdui\'s own smooth scroll) or classic (the game\'s)';
+    return nil, 'revamped (xihdui\'s own smooth scroll) or classic (the game\'s)';
 end
 -- how fast the game's Window Effect (windows growing open, shrinking closed) runs: 1 the game's, 0.5 to 4, in tenths
 core.WINSPEED_MIN, core.WINSPEED_MAX = 0.5, 4;
@@ -219,7 +219,7 @@ core.settings = {
       words = function (v) return v == 'on' and 'shown on the title screen, under the game\'s' or 'not shown, as in the game'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
       apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
-      words = function (v) return v == 'revamped' and 'hdui\'s own, smooth' or 'the game\'s'; end },
+      words = function (v) return v == 'revamped' and 'xihdui\'s own, smooth' or 'the game\'s'; end },
     -- Button hints: the button shown for a menu hint's "+" ("+ : Sort")
     { key = 'prompts', group = 'Button hints', label = 'Hint button', default = 'auto', check = check_prompts,
       apply = function (lib, v) core.apply_prompt(lib); end,
@@ -412,7 +412,7 @@ core.install_errors = {
     [-4] = 'the HD font sheet could not be created on the graphics card',
     [-5] = 'the HD font sheet could not be filled in',
     [-6] = 'hdui_sheet.bin is incomplete (rebuild it)',
-    [-8] = 'another addon has cut hdui out of the game\'s graphics too many times; restart the game',
+    [-8] = 'another addon has cut xihdui out of the game\'s graphics too many times; restart the game',
     [-12] = 'the glyph atlas (hdui_glyphs.bin) is missing from the addon folder',
     [-13] = 'hdui_glyphs.bin is from another version of xihdui (run build.cmd again)',
     [-14] = 'the glyph atlas could not be created on the graphics card',

@@ -204,7 +204,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         tpx[i] = g_sqex[st] || G->set == SET_TITLE ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
          * letters only look apart. A capital after a small letter starts a word: give it a space (unless turned
-         * off: /hdui wordspace off) */
+         * off: /xh wordspace off) */
         if (g_wordspace && small[i] && i && small[i - 1] && !gap[i] && G->cp < 128 && isupper(G->cp) && g_gl[gd[i - 1]].cp < 128 && islower(g_gl[gd[i - 1]].cp))
             gap[i] = 0.3f * (g->ch - 2) * sx;
         /* a letter straight before a digit in the names' font ("S183" in the network window: the game's S cell has

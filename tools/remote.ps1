@@ -9,6 +9,9 @@ $TimeoutSec = 30
 $game = 'C:\Games\FFXI'                                 # (or local.ps1's, beside the README: never committed)
 if (Test-Path (Join-Path $PSScriptRoot '..\local.ps1')) { . (Join-Path $PSScriptRoot '..\local.ps1') }
 $dir = "$game\ashita\addons\xihdui\remote"
+# (the addon reads and writes there only when the folder exists: a player's install has none. Made here, a game
+# records itself within half a second, and the wait below gives it that)
+if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
 # (each game's own record, remote\<pid>.txt; one left by a game that has closed is passed over)
 function Get-Open {
     $got = @()

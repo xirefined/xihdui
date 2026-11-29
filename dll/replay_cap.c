@@ -1,4 +1,4 @@
-/* replay_cap: makes every call of a captured game frame (/hdui capture) again, in order, through hdui, on a 4K
+/* replay_cap: makes every call of a captured game frame (/xh capture) again, in order, through hdui, on a 4K
  * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
  *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
@@ -9,7 +9,7 @@
  * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
  * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
  * by run, as text.txt beside a capture).
- * A capture of several frames (/hdui capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
+ * A capture of several frames (/xh capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
  * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
  * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second

@@ -44,7 +44,7 @@ stored in its zip, so after an update every step is made again once.
    (ROM\119\51.DAT, 119\50, 0\13, 0\14), byte for byte as the game hands them to the graphics card (DXT1/DXT3), and
    written as a capture saves them (`ref\<name>.tex`); each hash is checked against the one xihdui was made with (a
    different one, after a game update, is still used and listed). A few exist only in the game's memory (the big
-   font's sheet, the windows' pieces in A1R5G5B5, fastdxt's uncompressed copies): the build writes their sizes and
+   font's sheet, the windows' pieces in A1R5G5B5, xiperf's uncompressed copies): the build writes their sizes and
    hashes to `hdui_harvest.txt`, the DLL (`hdui_harvest`) saves each the first time the game binds it into the addon's
    `ref\`, and the next build copies those in.
 3. **The letters**: the game's glyph cells measured from 51.DAT (`fonts\measure.py`, `dmg_glyphs.py`,
@@ -81,7 +81,8 @@ itself, xihdui leaves it alone and windows open at the game's speed until a new 
 - `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
 - `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
 - `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`), the texture packer, the Help line
-  index, capture and asset checks, the release script and its tests, the remote control script
+  index, capture and asset checks, the release script and its tests, the remote control script (`remote.ps1`: the
+  addon reads its commands only where its `remote\` folder exists, which the script makes; a player's install has none)
 - `captures/` recorded screens that can be shared: the game's calls only (`tools/sharecap.py`)
 - `tests/` the addon's tests (LuaJIT) and the in-game checklist
 - `docs/` how assets are made and judged; `research/` notes from investigations

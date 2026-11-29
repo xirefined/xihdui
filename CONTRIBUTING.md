@@ -105,6 +105,10 @@ then the newest main.
 **A screen that isn't in the set:** record your own (`/xh capture`) and compare with
 `python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
+A few things are the same in all six addons of the suite: `addon/xiupdate.lua`, `addon/xireport.lua` (and its test) and the
+README's load block (between `<!-- xirefined:load` and `<!-- /xirefined:load -->`). Change them here; `python tools/suite.py check`
+names any addon whose copy differs.
+
 A change should say what it fixes or improves, and follow the style of the code around it. AI-written code is accepted if it is
 stated and has been run. AI-generated or AI-upscaled **art** is not accepted.
 

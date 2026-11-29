@@ -69,6 +69,8 @@ the version number; nothing is downloaded). `/xh update off` turns the check off
 | `/xh report` | Copies a bug report to the clipboard |
 | `/xh capture` | Records a frame, for a bug report |
 
+`/xihdui` works as well as `/xh`, and so does `/hdui`, its old name.
+
 Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Troubleshooting
@@ -105,9 +107,23 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 - Menus bigger or smaller, as you play: drag the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's
   saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
   is kept beside it, ending `.xihdui-bak`).
-- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them all,
-  in this order, `/addon load xihdui` right after `/load addons` (so the title screen never flickers), then the rest:
-  `/addon load xihdui`, `/addon load imguiscale`, `/addon load xiperf`, `/addon load xirange`, `/addon load ximap`, `/addon load xikeys`
+<!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them
+  all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons` (so the
+  title screen never flickers):
+
+  ```
+  /addon load xihdui
+  /addon load imguiscale
+  /addon load xiperf
+  /addon load xirange
+  /addon load ximap
+  /addon load xikeys
+  ```
+
+  On Windower, add `lua load xiperf`, `lua load xirange`, `lua load ximap` and `lua load xikeys` to
+  `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
+<!-- /xirefined:load -->
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
 
 ## Contributing

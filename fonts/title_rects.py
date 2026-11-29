@@ -1,4 +1,4 @@
-"""The rectangles the game really draws each window title letter from, collected from captures (/hdui capture). The
+"""The rectangles the game really draws each window title letter from, collected from captures (/xh capture). The
 game's rectangles are often tighter than a letter's ink and vary from window to window, so a redrawn letter must sit
 inside the part every one of them shows: their intersection, per letter.
 usage: title_rects.py <title_font.json> <out.json> <capture.txt> [<capture.txt> ...]"""

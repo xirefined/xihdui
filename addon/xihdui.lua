@@ -829,7 +829,8 @@ ashita.events.register('command', 'command_cb', function (e)
 end);
 
 --[[
-* remote: for working on xihdui with the game open. Each game says who it is in remote\<process id>.txt (its process,
+* remote: for working on xihdui with the game open, only where the addon's remote\ folder already exists (a player's
+* install has none, so nothing is read or written there; tools\remote.ps1 makes it). Each game says who it is in remote\<process id>.txt (its process,
 * "retail" or "private" by the program it runs in, its character), and reads only remote\<process id>.in: so with
 * the retail game and a test server's both open, a command reaches the one it was meant for (tools\remote.ps1 picks
 * it). A line there is run as a /xh command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up
@@ -855,7 +856,6 @@ local function remote_announce()
     local ok, name = pcall(function () return AshitaCore:GetMemoryManager():GetParty():GetMemberName(0); end);
     name = ok and name or '';
     if (me.told == name) then return; end
-    if (not ashita.fs.exists(remote_dir)) then ashita.fs.create_directory(remote_dir); end
     local f = io.open(remote_file('txt'), 'w');
     if (f == nil) then return; end
     f:write(('pid %d\nserver %s\nexe %s\nname %s\nversion %s\n'):fmt(me.pid, me.server, me.exe, name, addon.version));
@@ -866,6 +866,7 @@ ashita.events.register('unload', 'remote_unload_cb', function ()   -- (unloaded:
     os.remove(remote_file('txt'));
 end);
 local function remote()
+    if (not ashita.fs.exists(remote_dir)) then me.told = nil; return; end   -- (no remote\ folder: off)
     remote_announce();
     local inbox = remote_file('in');
     local f = io.open(inbox, 'r');
@@ -885,7 +886,7 @@ local function remote()
             elseif (cmd == 'screenshot') then
                 AshitaCore:GetChatManager():QueueCommand(-1, '/screenshot');
                 sink[1] = 'screenshot taken';
-            elseif (cmd == 'xitest') then            -- (the test server's driver, F:\Projects\FFXI\lsb\xitest: it runs only
+            elseif (cmd == 'xitest') then            -- (the test server's driver addon, xitest: it runs only
                 AshitaCore:GetChatManager():QueueCommand(-1, '/addon load xitest');   -- on the test server's client)
                 sink[1] = 'loading xitest';
             else
