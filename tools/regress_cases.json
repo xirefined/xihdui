@@ -90,6 +90,8 @@
   {"name": "friend_status", "capture": "friend_status", "why": "0.16.52: the Friend List's online status: flat HD pictures, and Online, Away, Invisible centred under them in the font's spacing (they kept the game's left end)", "regions": {"status": [370.9, 27.6, 597.1, 68.9]}},
   {"name": "search_more", "capture": "search_more", "why": "0.16.62: the triangle before more... in the search results was the game's (only the one after Storage Options was HD)", "regions": {"more": [192.0, 32.9, 236.7, 47.3]}},
   {"name": "trade_gil", "capture": "trade_gil", "why": "0.16.63: the gil coin in the trade box (beside its amount) was the game's, enlarged; only the one beside Current Gil was the Gil item's icon", "regions": {"coin": [99.9, 28.9, 142.0, 50.0]}},
-  {"name": "delivery_return", "capture": "delivery_return", "why": "0.16.65: the Return button's arrow (the delivery box) was the game's, enlarged and lumpy", "regions": {"buttons": [89.4, 123.6, 136.8, 152.6]}}
+  {"name": "delivery_return", "capture": "delivery_return", "why": "0.16.65: the Return button's arrow (the delivery box) was the game's, enlarged and lumpy", "regions": {"buttons": [89.4, 123.6, 136.8, 152.6]}},
+  {"name": "tour_map", "capture": "tour_map", "why": "the map's marker balls and the player's arrowhead (map0), and the Square Enix ball over a GM's name, from a capture tour (the test server)", "regions": {"marker": [499.7, 157.8, 568.1, 215.7], "nameplate": [278.8, 144.9, 302.5, 168.3]}},
+  {"name": "tour_equipment", "capture": "tour_equipment", "why": "the days' balls beside the clock (the equipment menu's), from a capture tour (the test server)", "regions": {"days": [86.8, 136.5, 158.9, 158.9]}}
  ]
 }

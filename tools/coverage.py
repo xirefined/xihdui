@@ -16,7 +16,7 @@ sys.path.insert(0, here)
 root = os.path.dirname(here)
 import capfile, probe
 
-CANVAS_W = 1010                                   # (the regions' units: the menu canvas, 1010 across)
+import regress                                    # (the regions' units: a replay's pixels over regress.K, at the capture's own size)
 
 def pieces():
     """every registry check: (piece id, what, check label, sheet, cell or None)"""
@@ -37,7 +37,7 @@ def seen(cap, regions=None):
     given (canvas units; None in it: the whole screen)"""
     by = _names.setdefault('by', probe.ref_names(os.path.join(capfile.main_root(), 'fonts', 'out', 'ref')))
     ds, bbw = capfile.draws(cap)
-    k = CANVAS_W / bbw
+    k = 1 / regress.K
     got = []
     for d in ds:
         if d['box'] is None or not (d['colour'] >> 24) or d['tex'][0] == '00000000': continue
