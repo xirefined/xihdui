@@ -1,5 +1,5 @@
-/* which letter a quad is; kerning; the buttons and tabs text is placed by (a piece of hdui.c, included by it) */
-/* The big font's letters as the HD sheet draws them (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing:
+/* which letter a quad is; kerning; the buttons and tabs text is placed by (a piece of xh.c, included by it) */
+/* The big font's letters as the HD sheet draws them (xh_bigfont.bin, fonts\bigfont_hd.py), for its own spacing:
  * each cell's pen origin (texels from the cell's left; NAN: not the font's letter) and advance, and its kerning
  * pairs (sorted by cell, then next cell). */
 #define BIGCELLS 8192
@@ -105,7 +105,7 @@ static float g_slotf = 1, g_slotf_now = 1; static unsigned g_slotf_frame = ~0u; 
 typedef struct { unsigned frame; float game_r, base, dx, f; } slotnum_t;
 static slotnum_t g_slotnum[8]; static unsigned g_nslotnum;   /* where a label's number goes: moved as its word was */
 static int g_game_ver;                           /* the game's version, off the title screen (30261102): 0 not seen */
-static int g_banners = 1;                        /* the banners hdui adds there (hdui_banners) */
+static int g_banners = 1;                        /* the banners xihdui adds there (xh_banners) */
 #define USE_BLUE 0x407090
 #define USE_BLUE_HD 0x365f7a                 /* 0.85 of it */
 #define NIBOX 64

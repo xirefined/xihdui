@@ -13,8 +13,8 @@ out = os.path.join(root, 'fonts', 'out')
 THUMB = 192                                       # (each picture on the page at most this tall or wide; a click shows it whole)
 
 def made():
-    """(mark, texture) -> HD picture path, as the last build packed them (fonts\\out\\hdui_textures.txt)"""
-    p = os.path.join(out, 'hdui_textures.txt')
+    """(mark, texture) -> HD picture path, as the last build packed them (fonts\\out\\xh_textures.txt)"""
+    p = os.path.join(out, 'xh_textures.txt')
     got = {}
     if not os.path.exists(p): return got
     for l in open(p, encoding='utf-8'):

@@ -1,5 +1,5 @@
-/* fminf, fmaxf and lroundf inline. The C runtime's are calls (hdui makes them for every quad: a few percent of its
- * time); these give the same results, NaN included (hdui uses NaN for "not known yet", so no -ffast-math). */
+/* fminf, fmaxf and lroundf inline. The C runtime's are calls (xihdui makes them for every quad: a few percent of its
+ * time); these give the same results, NaN included (xihdui uses NaN for "not known yet", so no -ffast-math). */
 #ifndef HDMATH_H
 #define HDMATH_H
 #include <math.h>

@@ -1,4 +1,4 @@
-/* a run of letters laid out: names in the scene, text on the menus (a piece of hdui.c, included by it) */
+/* a run of letters laid out: names in the scene, text on the menus (a piece of xh.c, included by it) */
 /* The names the settings hide (Names shown: the addon sends the names of the players or NPCs to hide, or all), by
  * their text: a hash set of up to NHIDE / 2 names (a longer list: the rest shown) */
 #define NHIDE 4096
@@ -12,9 +12,9 @@ static int name_hidden(const char *s) {
     return 0;
 }
 
-/* An icon beside a name, its size: the name's (hdui_style) times its own (1: the game's beside the game's name) */
+/* An icon beside a name, its size: the name's (xh_style) times its own (1: the game's beside the game's name) */
 static float g_icon_size = 1.0f;
-EXPORT void hdui_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
+EXPORT void xh_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
 
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
  * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
@@ -488,7 +488,7 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 float R = start + rel[j - 1] + (G1->is[2] - G1->ox) * k * es[j - 1];
                 if (R > gi) start -= R - gi;
             }
-            /* an item's count on its box in a list: the game's two digits are as wide as the box; hdui's, closer, were kept to
+            /* an item's count on its box in a list: the game's two digits are as wide as the box; xihdui's, closer, were kept to
              * their right end and stood out of it. On the box's middle (one digit: where the game has it, inside the box) */
             if (g_canvas_pass && i == 0 && j == n && n <= 2 && gd[i] >= 0 && gd[j - 1] >= 0 && g_gl[gd[i]].cp >= '0' && g_gl[gd[i]].cp <= '9') {
                 const vtx_t *q = g_run[i].v;

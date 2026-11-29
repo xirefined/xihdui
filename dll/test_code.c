@@ -1,4 +1,4 @@
-/* hdui's finding of the game's code (ffx_find in hdui.c), on an unpacked FFXiMain.dll image mapped and relocated as
+/* xihdui's finding of the game's code (ffx_find in xh.c), on an unpacked FFXiMain.dll image mapped and relocated as
  * the game loads it: the Window Effect's two places and N found and switched on and off, the font table found; then
  * the same with the game's code moved up 0x35 bytes (as a game update adding code before it would: the calls within
  * it still meet, the data stays put), and refused when a byte of what it looks for differs or it is there twice.
@@ -52,18 +52,18 @@ static int diffs_only_at(const uint8_t *a, const uint8_t *b, size_t len, const u
 }
 
 static HMODULE g_dll;
-/* a call at p into hdui's DLL */
-static int calls_hdui(const uint8_t *p) {
+/* a call at p into xihdui's DLL */
+static int calls_xh(const uint8_t *p) {
     if (p[0] != 0xE8) return 0;
     const uint8_t *to = p + 5 + *(const int32_t *)(p + 1);
     HMODULE h = NULL;
     return GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)to, &h) && h == g_dll;
 }
 
-/* the font table as hdui_fontdump found it (its file's first line), or 0 */
+/* the font table as xh_fontdump found it (its file's first line), or 0 */
 static uintptr_t font_table(int (*dump)(const char *)) {
     char tmp[MAX_PATH], path[MAX_PATH], line[256]; void *img = NULL, *t = NULL;
-    GetTempPathA(MAX_PATH, tmp); snprintf(path, sizeof path, "%shdui-test-fonts.txt", tmp);
+    GetTempPathA(MAX_PATH, tmp); snprintf(path, sizeof path, "%sxihdui-test-fonts.txt", tmp);
     if (dump(path) < 0) return 0;
     FILE *f = fopen(path, "r");
     if (!f) return 0;
@@ -86,9 +86,9 @@ int main(int argc, char **argv) {
     fclose(f);
     printf("image at 0x%08lx (%d relocations applied)\n", want, relocate(base));
     g_dll = LoadLibraryA(argv[1]);
-    int (*code)(void *, int) = g_dll ? (void *)GetProcAddress(g_dll, "hdui_code_image") : NULL;
-    int (*dump)(const char *) = g_dll ? (void *)GetProcAddress(g_dll, "hdui_fontdump") : NULL;
-    if (!code || !dump) { printf("FAIL  cannot load %s or its hdui_code_image / hdui_fontdump\n", argv[1]); return 1; }
+    int (*code)(void *, int) = g_dll ? (void *)GetProcAddress(g_dll, "xh_code_image") : NULL;
+    int (*dump)(const char *) = g_dll ? (void *)GetProcAddress(g_dll, "xh_fontdump") : NULL;
+    if (!code || !dump) { printf("FAIL  cannot load %s or its xh_code_image / xh_fontdump\n", argv[1]); return 1; }
 
     /* 2026-10-05's places: N's store (its address at +10), the opening and closing time calls, the font getter */
     const uint32_t NSTORE = 0x199542, OPEN = 0x11966c, CLOSE = 0x1177a2, FONTGET = 0x1c8c30, FONTS = 0x662e50;
@@ -100,10 +100,10 @@ int main(int argc, char **argv) {
     CHECK(*(uint32_t *)(base + NSTORE + 10) - (uintptr_t)base < (uint32_t)n, "the image is the 2026-10-05 build's (N's store where it was)");
 
     #define SITES(d) (const uint32_t[]){ OPEN + (d), 5, CLOSE + (d), 5, 0 }
-    CHECK(code(base, 1) == 1 && calls_hdui(base + OPEN) && calls_hdui(base + CLOSE) && diffs_only_at(text, before, textLen, SITES(0)),
-          "Window Effect: hdui's at both places (0x%x, 0x%x), nothing else changed", OPEN, CLOSE);
+    CHECK(code(base, 1) == 1 && calls_xh(base + OPEN) && calls_xh(base + CLOSE) && diffs_only_at(text, before, textLen, SITES(0)),
+          "Window Effect: xihdui's at both places (0x%x, 0x%x), nothing else changed", OPEN, CLOSE);
     CHECK(code(base, 0) == 0 && !memcmp(text, before, textLen), "Window Effect off: the game's code exactly as it was");
-    int (*scale)(void) = (void *)GetProcAddress(g_dll, "hdui_uiscale_sites");
+    int (*scale)(void) = (void *)GetProcAddress(g_dll, "xh_uiscale_sites");
     CHECK(scale && scale() == 7, "UI scale: its seven places found, each once (%d)", scale ? scale() : -1);
     uintptr_t ft = font_table(dump);
     CHECK(ft == want_fonts, "font table found through its getter (0x%x): %p", FONTGET, (void *)ft);
@@ -113,7 +113,7 @@ int main(int argc, char **argv) {
     memset(text, 0xCC, D);
     uint8_t *moved = malloc(textLen);
     memcpy(moved, text, textLen);
-    CHECK(code(base, 1) == 1 && calls_hdui(base + OPEN + D) && calls_hdui(base + CLOSE + D) && diffs_only_at(text, moved, textLen, SITES(D)),
+    CHECK(code(base, 1) == 1 && calls_xh(base + OPEN + D) && calls_xh(base + CLOSE + D) && diffs_only_at(text, moved, textLen, SITES(D)),
           "moved code: the Window Effect goes in at its new place");
     CHECK(code(base, 0) == 0 && !memcmp(text, moved, textLen), "moved code: and comes out exactly");
     CHECK(font_table(dump) == want_fonts, "moved code: the font table found (the data stays put)");

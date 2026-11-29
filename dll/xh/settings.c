@@ -1,14 +1,14 @@
-/* what the addon calls (a piece of hdui.c, included by it) */
-EXPORT void hdui_active(int on) {
+/* what the addon calls (a piece of xh.c, included by it) */
+EXPORT void xh_active(int on) {
     if (!on && g_dev && refuse_older(__builtin_return_address(0))) return;
     on = on ? 1 : 0;
     if (on == g_active) return;
     if (!on) {
-        if (g_dev && (g_nrun || g_have_cand) && !g_in_flush) { g_why = "hdui turned off"; sync(g_dev); }
+        if (g_dev && (g_nrun || g_have_cand) && !g_in_flush) { g_why = "xihdui turned off"; sync(g_dev); }
         g_ndg = g_ndv = 0;                         /* (deferred damage numbers: not drawn) */
         if (g_dev && g_tex0 && g_bound0 != g_tex0) ORIG(SetTex_t, V_SETTEX)(g_dev, 0, g_tex0);
         g_bound0 = g_tex0; g_swapped = 0; g_text_set = -1; g_bound_repl = -1;
-        hdui_canvas_enable(0);
+        xh_canvas_enable(0);
         wfx_apply(0);
         g_active = 0;
         g_tt_frame = ~0u;                          /* (the distance: not drawn, for xirange) */
@@ -24,12 +24,12 @@ EXPORT void hdui_active(int on) {
             if (t) IDirect3DBaseTexture8_Release(t);
         }
         g_active = 1;
-        hdui_canvas_enable(g_canvas_on);
+        xh_canvas_enable(g_canvas_on);
         wfx_apply(1);
     }
 }
-/* hdui's art (1), or none of it (0): see g_hdart */
-EXPORT void hdui_hdart(int on) {
+/* xihdui's art (1), or none of it (0): see g_hdart */
+EXPORT void xh_hdart(int on) {
     on = on ? 1 : 0;
     if (on == g_hdart) return;
     if (g_dev && g_active && !g_soft) {
@@ -41,7 +41,7 @@ EXPORT void hdui_hdart(int on) {
 
 /* swap: use the HD sheet; top: 0 normal depth test, 1 nudge names `nudge` world units toward the camera, 2 always
  * on top; mips: trilinear filtering of the HD sheet. -1 (or a negative nudge) = unchanged */
-EXPORT void hdui_config(int swap, int top, int mips, float nudge) {
+EXPORT void xh_config(int swap, int top, int mips, float nudge) {
     if (swap >= 0) g_on_swap = swap;
     if (top >= 0) g_on_top = top;
     if (mips >= 0) g_on_mips = mips;
@@ -50,7 +50,7 @@ EXPORT void hdui_config(int swap, int top, int mips, float nudge) {
 
 /* relayout on/off; sqex: 1 Square Enix's spacing, 0 the font's; tracking: extra space after each glyph in sheet
  * texels for the font's spacing. Negative (tracking <= -100) = unchanged. Names (set 0). */
-EXPORT void hdui_layout(int on, int sqex, float tracking) {
+EXPORT void xh_layout(int on, int sqex, float tracking) {
     if (on >= 0) g_on_layout = on;
     if (sqex >= 0) g_sqex[0] = sqex;
     if (tracking > -100) g_tracking[0] = tracking;
@@ -58,7 +58,7 @@ EXPORT void hdui_layout(int on, int sqex, float tracking) {
 
 /* one glyph set's style (0 names, 1 damage numbers): sqex 1/0 (negative = unchanged), tracking (<= -100 =
  * unchanged), size (<= 0 = unchanged) */
-EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
+EXPORT void xh_style(int set, int sqex, float tracking, float size) {
     if (set < 0 || set >= NSETS) return;
     if (sqex >= 0) g_sqex[set] = sqex;
     if (tracking > -100) g_tracking[set] = tracking;
@@ -67,28 +67,28 @@ EXPORT void hdui_style(int set, int sqex, float tracking, float size) {
 
 /* the small menu font: 0 Square Enix's glyph shapes in HD (the tall +), 1 the font's own (and punctuation beside
  * nameplate digits in the nameplate font) */
-EXPORT void hdui_glyphs(int natural) { g_natural = natural ? 1 : 0; }
+EXPORT void xh_glyphs(int natural) { g_natural = natural ? 1 : 0; }
 
 /* menu art on the 4x canvas: 1 smooth (the game's look), 0 as the game filters it (every texel shows) */
-EXPORT void hdui_smooth(int on) { g_smooth_art = on ? 1 : 0; }
+EXPORT void xh_smooth(int on) { g_smooth_art = on ? 1 : 0; }
 
 /* buttons: 1 the shadow under the whole pill (even), 0 the game's (offset, the pill's top shows lighter through it) */
-EXPORT void hdui_pills(int under) { g_pill_under = under ? 1 : 0; }
+EXPORT void xh_pills(int under) { g_pill_under = under ? 1 : 0; }
 
-/* out[4], per frame, averaged: ms of hdui's text relayout and drawing (its glyph lookups included), glyphs looked up,
+/* out[4], per frame, averaged: ms of xihdui's text relayout and drawing (its glyph lookups included), glyphs looked up,
  * textures matched, and ms of the whole frame */
-EXPORT void hdui_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; out[2] = g_p_repl; out[3] = g_p_frame; }
+EXPORT void xh_perf(double *out) { out[0] = g_p_layout; out[1] = g_p_lookup; out[2] = g_p_repl; out[3] = g_p_frame; }
 
 /* the network panel's numbers (top right): size (1 the game's; <= 0 unchanged), show (0 hidden; < 0 unchanged) */
-EXPORT void hdui_net(float size, int show) { if (size > 0.1f && size <= 3) g_net_size = size; if (show >= 0) g_net_show = show; }
+EXPORT void xh_net(float size, int show) { if (size > 0.1f && size <= 3) g_net_size = size; if (show >= 0) g_net_show = show; }
 /* the network panel's green arrows: 1 shown, 0 hidden (the numbers are then centred alone) */
-EXPORT void hdui_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
-EXPORT void hdui_netfade(int on) { g_net_fade = on ? 1 : 0; }
+EXPORT void xh_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
+EXPORT void xh_netfade(int on) { g_net_fade = on ? 1 : 0; }
 /* a space before a capital straight after a small letter in a label ("MasterLevels", "PortBastok"): 1 on */
-EXPORT void hdui_wordspace(int on) { g_wordspace = on ? 1 : 0; }
+EXPORT void xh_wordspace(int on) { g_wordspace = on ? 1 : 0; }
 /* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
-EXPORT void hdui_cursorstyle(int style) { g_cursor_style = style == 1; }
-/* A damage number drawn for the settings window's preview (hdui_preview): laid out as one in the scene is (the size,
+EXPORT void xh_cursorstyle(int style) { g_cursor_style = style == 1; }
+/* A damage number drawn for the settings window's preview (xh_preview): laid out as one in the scene is (the size,
  * spacing and shape settings), then drawn here, in memory, from the atlas, as the game's two passes are drawn: its glow
  * added (the game's 0x..962626, SRCALPHA onto ONE) and the number over it (0x..c08080, SRCALPHA over), each colour the
  * atlas's times the vertex's (MODULATE) and its alpha four times theirs (MODULATE4X), texels under the game's alpha
@@ -123,7 +123,7 @@ static void prev_draw(float *img, int W, int H, const uint8_t *at, int ap, float
             }
         }
 }
-EXPORT void *hdui_preview(const char *text, int W, int H) {
+EXPORT void *xh_preview(const char *text, int W, int H) {
     if (!g_dev || !g_atlas || !text || W < 8 || H < 8 || W > 2048 || H > 512) return NULL;
     uint32_t key = name_hash(text) ^ (uint32_t)(W * 7919 + H) ^ (uint32_t)(g_size[1] * 1000) * 31 ^ (uint32_t)(g_tracking[1] * 1000) * 131 ^
                    (uint32_t)(g_sqex[1] * 7 + g_true_shape * 13) ^ g_bb_w;
@@ -189,12 +189,12 @@ EXPORT void *hdui_preview(const char *text, int W, int H) {
     return g_prev;
 }
 /* names and damage numbers: 1 their letters' own proportions, 0 the game's (a little narrow) */
-EXPORT void hdui_shape(int on) { g_true_shape = on ? 1 : 0; }
+EXPORT void xh_shape(int on) { g_true_shape = on ? 1 : 0; }
 /* the Job Mastery stars over names: shown (1, the game's) or not drawn (0) */
-EXPORT void hdui_banners(int on) { g_banners = on ? 1 : 0; }
-EXPORT void hdui_stars(int on) { g_stars = on ? 1 : 0; }
+EXPORT void xh_banners(int on) { g_banners = on ? 1 : 0; }
+EXPORT void xh_stars(int on) { g_stars = on ? 1 : 0; }
 /* the names in the scene to hide: all (1), or those in list (one per line; 0 and an empty list: none) */
-EXPORT void hdui_hidenames(int all, const char *list) {
+EXPORT void xh_hidenames(int all, const char *list) {
     memset(g_hide, 0, sizeof g_hide); g_hide_n = 0; g_hide_all = all ? 1 : 0;
     for (const char *p = list; p && *p && g_hide_n < NHIDE / 2; ) {
         const char *e = strchr(p, '\n'); size_t len = e ? (size_t)(e - p) : strlen(p);
@@ -208,50 +208,50 @@ EXPORT void hdui_hidenames(int all, const char *list) {
         p = e + 1;
     }
 }
-EXPORT void hdui_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
+EXPORT void xh_helpscroll(int revamped) { g_help_scroll = revamped ? 1 : 0; }
 /* the button drawn for a menu hint's "+": its place on the pad (0 bottom, 1 right, 2 left, 3 top), -1 the keyboard's;
  * style 0 Xbox, 1 PlayStation, 2 Switch; keycap: the keyboard's as a Numpad + keycap, else the game's "+" */
-EXPORT void hdui_prompt(int place, int style, int keycap) {
+EXPORT void xh_prompt(int place, int style, int keycap) {
     g_prompt = place >= 0 && place < 4 ? place : -1; g_prompt_style = style >= 0 && style < 3 ? style : 0;
     g_prompt_key = keycap ? 1 : 0;
 }
 /* the character creator's Change View hint: on; the controller's button (1) or the keyboard's key (0) */
-EXPORT void hdui_viewhint(int on, int pad) { g_view_on = on ? 1 : 0; g_view_pad = pad ? 1 : 0; }
+EXPORT void xh_viewhint(int on, int pad) { g_view_on = on ? 1 : 0; g_view_pad = pad ? 1 : 0; }
 /* the network window: shown (1), or hidden with the Help window widened into its place (0) */
-EXPORT void hdui_netwindow(int on) {
+EXPORT void xh_netwindow(int on) {
     if ((on ? 1 : 0) != g_net_window) g_hline_q = now_ticks();   /* (the Help window's width changes: its line starts again) */
     g_net_window = on ? 1 : 0;
 }
 /* its title: any text (up to 31 characters: letters, digits, punctuation, spaces), or "" for the game's "Network" */
-EXPORT void hdui_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
+EXPORT void xh_nettitle(const char *s) { snprintf(g_net_title, sizeof g_net_title, "%s", s ? s : ""); }
 
 /* "Distance in the Target window" (the distance row, see g_trow_on): on or off */
-EXPORT void hdui_targetrowon(int on) { g_trow_on = on != 0; }
+EXPORT void xh_targetrowon(int on) { g_trow_on = on != 0; }
 
 /* "Replace with distance" in the network window (see g_net_dist): on or off */
-EXPORT void hdui_netdist(int on) { g_net_dist = on != 0; }
+EXPORT void xh_netdist(int on) { g_net_dist = on != 0; }
 
 /* 1 while xihdui shows xirange's distance (installed, on, with the Target window's row or the Network window's
  * Distance on): xirange then draws none of its own, whether or not a window that shows it is on screen; 0 else */
-EXPORT int hdui_distance_on(void) { return g_dev && g_active && !g_soft && (g_trow_on || (g_net_dist && g_net_window)); }
+EXPORT int xh_distance_on(void) { return g_dev && g_active && !g_soft && (g_trow_on || (g_net_dist && g_net_window)); }
 
 /* frames since the distance was last drawn, in its row or the network window (0 or 1: drawn; more: not, so
  * xirange draws its own) */
-EXPORT unsigned hdui_targetrow(void) { return g_tt_frame == ~0u ? ~0u : g_frame - g_tt_frame; }
+EXPORT unsigned xh_targetrow(void) { return g_tt_frame == ~0u ? ~0u : g_frame - g_tt_frame; }
 
 /* retired (xirange 0.1's text in the title row, now the distance row): kept so an older xirange still loads; never
  * drawn, so it draws its own */
-EXPORT unsigned hdui_targettext(const char *s, unsigned argb, float dx, float dy, float size) {
+EXPORT unsigned xh_targettext(const char *s, unsigned argb, float dx, float dy, float size) {
     (void)s; (void)argb; (void)dx; (void)dy; (void)size; return ~0u;
 }
-EXPORT void hdui_targetside(int side) { (void)side; }
+EXPORT void xh_targetside(int side) { (void)side; }
 
 /* names scaled by `size` around their baseline (1 = the game's size) */
-EXPORT void hdui_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }
+EXPORT void xh_size(float size) { if (size > 0.1f && size < 10) g_size[0] = size; }
 
 /* record every call the game makes for the next `frames` frames, from the next Present (replay_cap.exe makes
- * them again through hdui) */
-EXPORT int hdui_capture(const char *path, int frames) {
+ * them again through xihdui) */
+EXPORT int xh_capture(const char *path, int frames) {
     if (g_cap_next) fclose(g_cap_next);
     snprintf(g_cap_dir, sizeof g_cap_dir, "%s", path);           /* textures go to <capture's folder>\tex */
     char *slash = strrchr(g_cap_dir, '\\');
@@ -270,19 +270,19 @@ EXPORT int hdui_capture(const char *path, int frames) {
         if ((g_textf = fopen(t, "w")) != NULL) g_textf_cap = 1;
     }
     g_cap_frames = frames > 0 ? frames : 1;
-    if (g_cap_next) fprintf(g_cap_next, "# hdui capture, back buffer %u wide\n", g_bb_w);
+    if (g_cap_next) fprintf(g_cap_next, "# xihdui capture, back buffer %u wide\n", g_bb_w);
     return g_cap_next ? 0 : -1;
 }
 
 /* what the Help line does (new lines, completion, its position each time it moves) to a file, until called with NULL */
-EXPORT int hdui_helplog(const char *path) {
+EXPORT int xh_helplog(const char *path) {
     if (g_hlog) { fclose(g_hlog); g_hlog = NULL; }
     if (path && path[0]) g_hlog = fopen(path, "w");
     return path && path[0] && !g_hlog ? -1 : 0;
 }
 
-/* the game's help lines and the big font's advances (hdui_help.bin, tools\help_index.py): returns how many lines */
-EXPORT int hdui_helptext(const char *path) {
+/* the game's help lines and the big font's advances (xh_help.bin, tools\help_index.py): returns how many lines */
+EXPORT int xh_helptext(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
@@ -309,9 +309,9 @@ EXPORT int hdui_helptext(const char *path) {
     return g_nhline;
 }
 
-/* the big font's letters' metrics (hdui_bigfont.bin, fonts\bigfont_hd.py), for its own spacing: returns the kerning
+/* the big font's letters' metrics (xh_bigfont.bin, fonts\bigfont_hd.py), for its own spacing: returns the kerning
  * pairs read, or a negative error (then the game's spacing, whatever the setting) */
-EXPORT int hdui_bigfont(const char *path) {
+EXPORT int xh_bigfont(const char *path) {
     free(g_bfo); free(g_bfa); free(g_bfl); free(g_bfk); g_bfo = g_bfa = g_bfl = NULL; g_bfk = NULL; g_nbfk = 0;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
@@ -329,7 +329,7 @@ EXPORT int hdui_bigfont(const char *path) {
     return (int)np;
 }
 
-/* the text hdui reads, run by run, to a file (see g_textf), until called again with NULL */
+/* the text xihdui reads, run by run, to a file (see g_textf), until called again with NULL */
 /* (research, for the game's own text layout) the game's fonts as they are in memory, to a file: FFXiMain keeps 18
  * font pointers in a table (2026-10-05: at 0x10662e50; its getter, found by its bytes, at 0x101c8c30); a font's first word points to its shapes, one per
  * character from 0x20 (140, two-byte specials in 95 and 96); a shape's box is four shorts at +0x20 (x0 x1 y0 y1)
@@ -337,7 +337,7 @@ EXPORT int hdui_bigfont(const char *path) {
  * its first part's bytes from +0x40 to +0xd0. Read with ReadProcessMemory, so a wrong guess fails, not crashes.
  * Returns the shapes written, or -1. Changes nothing. */
 static int rd(uintptr_t at, void *out, size_t n) { SIZE_T got = 0; return at && ReadProcessMemory(GetCurrentProcess(), (LPCVOID)at, out, n, &got) && got == n; }
-EXPORT int hdui_fontdump(const char *path) {
+EXPORT int xh_fontdump(const char *path) {
     /* (the table through its getter: "mov eax, [esp+4]; test eax, eax; jl; cmp eax, 18; jge; mov eax, [eax*4+table];
      * ret; xor eax, eax; ret") */
     const uint8_t *get = ffx_find("8B 44 24 04 85 C0 7C 0D 83 F8 12 7D 08 8B 04 85 ?? ?? ?? ?? C3 33 C0 C3");
@@ -372,17 +372,17 @@ EXPORT int hdui_fontdump(const char *path) {
     fclose(f);
     return n;
 }
-EXPORT int hdui_textlog(const char *path) {
+EXPORT int xh_textlog(const char *path) {
     if (g_textf) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; }
     if (path && path[0]) g_textf = fopen(path, "w");
     return path && path[0] && !g_textf ? -1 : 0;
 }
 
 /* for replay_cap.exe: a draw it does not make again (from a vertex buffer, or untransformed) still ends a run */
-EXPORT void hdui_debug_other(void) { if (g_dev) FLUSH(g_dev); }
+EXPORT void xh_debug_other(void) { if (g_dev) FLUSH(g_dev); }
 
 /* log every draw that uses the sheet for the next `frames` frames */
-EXPORT int hdui_log(const char *path, int frames) {
+EXPORT int xh_log(const char *path, int frames) {
     if (g_log) fclose(g_log);
     snprintf(g_log_path, sizeof g_log_path, "%s", path);
     g_log = fopen(g_log_path, "w");
@@ -392,7 +392,7 @@ EXPORT int hdui_log(const char *path, int frames) {
 
 /* out[11]: sheet found, swaps, draws with the HD sheet, textures checked, rejected, render target full, back buffer
  * width, frames, draws nudged, names laid out, glyphs laid out */
-EXPORT void hdui_stats(double *out) {
+EXPORT void xh_stats(double *out) {
     out[0] = g_font != NULL; out[1] = g_stats_swaps; out[2] = g_stats_draws; out[3] = g_stats_checked;
     out[4] = g_stats_rejected; out[5] = g_rt_full; out[6] = g_bb_w; out[7] = g_frame; out[8] = g_stats_nudged;
     out[9] = g_stats_runs; out[10] = g_stats_glyphs;

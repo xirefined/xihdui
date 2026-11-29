@@ -1,4 +1,4 @@
-"""hdui_help.bin: the game's menu help lines and the big font's advances, for hdui to draw a Help line whole from its
+"""xh_help.bin: the game's menu help lines and the big font's advances, for xihdui to draw a Help line whole from its
 first frame (the network window hidden: the line drawn across the widened window). Built from your own install, never
 committed: the help lines are in ROM\\165\\75.DAT, each byte inverted (XOR 0xFF), each line a null-terminated string;
 the advances from bigfont_advances.py (measured from captures), with the font sheet's ink for any not measured (its

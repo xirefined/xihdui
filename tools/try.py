@@ -71,8 +71,8 @@ def replay(work, cap, tex, dst):
     if os.path.isdir(cap): cap = os.path.join(cap, 'capture.txt')
     if not os.path.exists(cap): sys.exit(f'no capture in {cap}')
     for f in glob.glob(dst[:-4] + '*.bmp'): os.remove(f)
-    big = os.path.join(work, 'hdui_bigfont.bin')
-    subprocess.run([exe, dlls[-1], os.path.join(work, 'hdui_sheet.bin'), os.path.join(work, 'hdui_glyphs.bin'), os.path.abspath(cap), dst,
+    big = os.path.join(work, 'xh_bigfont.bin')
+    subprocess.run([exe, dlls[-1], os.path.join(work, 'xh_sheet.bin'), os.path.join(work, 'xh_glyphs.bin'), os.path.abspath(cap), dst,
                     dst[:-4] + '.log', 'textures=' + tex] + (['bigfont=' + big] if os.path.exists(big) else []), cwd=os.path.join(root, 'dll'),
                    capture_output=True, timeout=180)
     shots = sorted(glob.glob(dst[:-4] + '*.bmp'))
@@ -157,7 +157,7 @@ def main():
         if len(pl) > 1 and not nth: sys.exit(f"{name} has {len(pl)} pictures: say which, " + ', '.join(f'{name}.{i} ({t} {r or "whole"})' for i, (t, h, r) in enumerate(pl, 1)))
     hds = sorted({c[3] if len(c) > 3 else c[0] for c in p['check']})
     before = {label(c): score(work, c) for c in p['check']}
-    tex, keep = os.path.join(work, 'hdui_textures.bin'), os.path.join(work, 'try')
+    tex, keep = os.path.join(work, 'xh_textures.bin'), os.path.join(work, 'try')
     os.makedirs(keep, exist_ok=True)
     saved = [(f, os.path.join(keep, os.path.basename(f) + '.before')) for f in [tex] + [os.path.join(work, 'ui', h + '.png') for h in hds + (['wordtool'] if 'icons256' in hds else [])] if os.path.exists(f)]
     for f, b in saved: shutil.copy2(f, b)
@@ -184,7 +184,7 @@ def main():
                 print('    ' + f)
                 if not a.no_open and hasattr(os, 'startfile'): os.startfile(f)
         if a.capture:
-            x = replay(work, a.capture, os.path.join(keep, 'hdui_textures.bin.before'), os.path.join(keep, 'before.bmp'))
+            x = replay(work, a.capture, os.path.join(keep, 'xh_textures.bin.before'), os.path.join(keep, 'before.bmp'))
             y = replay(work, a.capture, tex, os.path.join(keep, 'now.bmp'))
             ys, xs = np.nonzero(np.abs(x.astype(int) - y.astype(int)).max(-1) > 8)
             if not len(xs): print('  the capture looks the same before and now (the piece is not on it, or nothing changed)')
@@ -194,7 +194,7 @@ def main():
                 Image.fromarray(np.concatenate([x[bx], gap, y[bx]], 1)).save(f); print('  on the screen, before | now:', f)
                 if not a.no_open and hasattr(os, 'startfile'): os.startfile(f)
         if a.install:
-            shutil.copyfile(tex, os.path.join(addon, 'hdui_textures.bin'))
+            shutil.copyfile(tex, os.path.join(addon, 'xh_textures.bin'))
             print('  installed' + (', and xihdui reloaded in the game' if reload_game(addon) else ': /addon reload xihdui') + " (build.cmd --force puts the project's own back)")
     finally:
         if a.mine:                                  # (a try with your picture leaves the build as it was)

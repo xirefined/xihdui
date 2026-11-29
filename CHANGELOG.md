@@ -2,12 +2,12 @@
 
 ## 0.16.102 (2026-11-29)
 
-- The replayer finds ximap's exports by their new xm_ names (ximap 0.30.8 and later), and still by the old mmn_ ones.
+- The replayer finds ximap's exports by their xm_ names (ximap 0.30.8 and later).
 
 ## 0.16.101 (2026-11-29)
 
 - The remote control (for working on xihdui with the game open) runs only where the addon's remote folder exists: a player's install has none, and tools/remote.ps1 makes it.
-- xihdui's own name in what players see (the Help line's setting, an error message); old /hdui commands in comments now /xh, fastdxt now xiperf; /hdui listed in the README as the old name.
+- xihdui's own name in what players see (the Help line's setting, an error message).
 - The README's load instructions are the suite's shared block, and tools/suite.py check names any of the six READMEs whose block differs or is missing.
 
 ## 0.16.100 (2026-11-29)
@@ -76,7 +76,7 @@
 
 ## 0.16.84 (2026-11-28)
 
-- tools/texture_table.py: which HD picture stands for which game texture, every pair in its packing order with what it is; the build's steps say which they made. hdui_textures.bin is unchanged. fonts/out/hdui_textures.txt now writes a pair with two marks (keep:tabs) whole.
+- tools/texture_table.py: which HD picture stands for which game texture, every pair in its packing order with what it is; the build's steps say which they made. xh_textures.bin is unchanged. fonts/out/xh_textures.txt now writes a pair with two marks (keep:tabs) whole.
 
 ## 0.16.83 (2026-11-28)
 
@@ -90,7 +90,7 @@
 
 ## 0.16.81 (2026-11-28)
 
-- Look constants tried without a build: dll\hdui\tune.c holds thirteen (the labels' spacing on tabs, icons and equipment slots, the view hint's key, the title buttons' ends, the music ring's dots). /xh tune lists them, /xh tune NAME value sets one at once (kept in tune.txt in the addon folder, read when xihdui loads), /xh tune reset puts them back. The replayer takes tune=NAME:value, so tools/sweep.py tries them without compiling.
+- Look constants tried without a build: dll\xh\tune.c holds thirteen (the labels' spacing on tabs, icons and equipment slots, the view hint's key, the title buttons' ends, the music ring's dots). /xh tune lists them, /xh tune NAME value sets one at once (kept in tune.txt in the addon folder, read when xihdui loads), /xh tune reset puts them back. The replayer takes tune=NAME:value, so tools/sweep.py tries them without compiling.
 
 ## 0.16.80 (2026-11-28)
 
@@ -118,7 +118,7 @@
 
 ## 0.16.74 (2026-11-28)
 
-- tools/probe.py: what is drawn at a spot of a capture (by label, point or box): the game texture and cell, the HD picture in its place, the pieces checked there and their scores, and the spot replayed three ways on one sheet. The build lists which picture stands for which texture (fonts/out/hdui_textures.txt).
+- tools/probe.py: what is drawn at a spot of a capture (by label, point or box): the game texture and cell, the HD picture in its place, the pieces checked there and their scores, and the spot replayed three ways on one sheet. The build lists which picture stands for which texture (fonts/out/xh_textures.txt).
 
 ## 0.16.73 (2026-11-28)
 

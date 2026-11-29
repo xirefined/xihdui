@@ -1,11 +1,11 @@
 /* xihdui - the crash recorder.
  *
- * What hdui did just before a crash, for finding one that leaves nothing else behind (a texture used after it was
- * freed, inside DXVK's d3d8.dll): a ring of the last CR_N events (textures bound, by the game and by hdui; textures
- * hdui released and their count after; state blocks begun, ended, captured, created and applied; render targets,
+ * What xihdui did just before a crash, for finding one that leaves nothing else behind (a texture used after it was
+ * freed, inside DXVK's d3d8.dll): a ring of the last CR_N events (textures bound, by the game and by xihdui; textures
+ * xihdui released and their count after; state blocks begun, ended, captured, created and applied; render targets,
  * presents and resets), each a few stores. When the game raises an access violation in d3d8.dll, d3d9.dll or an
- * hdui DLL, a vectored handler writes, once, <dir>\crashes\<time>.dmp (a minidump: the threads, their stacks and the
- * memory they point at) and <time>.txt (where it happened, the registers, hdui's own textures and the ring, oldest
+ * xihdui DLL, a vectored handler writes, once, <dir>\crashes\<time>.dmp (a minidump: the threads, their stacks and the
+ * memory they point at) and <time>.txt (where it happened, the registers, xihdui's own textures and the ring, oldest
  * first), and lets the exception go on as it would have (the game crashes as before). Nothing is written otherwise.
  */
 #include <windows.h>
@@ -23,12 +23,12 @@ static char g_cr_dir[MAX_PATH];
 static void *g_cr_handler;
 static volatile LONG g_cr_written;
 static uint32_t g_cr_frame;
-static cr_state_fn g_cr_state;               /* hdui's own textures, for the report */
+static cr_state_fn g_cr_state;               /* xihdui's own textures, for the report */
 
 void cr_note(int kind, const void *a, uint32_t b, uint32_t c) {
     if (kind == CR_PRESENT) g_cr_frame++;
     /* (a plain increment: the device's calls all come from the game's one render thread, and a locked one cost a tenth
-     * of hdui's time in a frame; at worst an event is overwritten) */
+     * of xihdui's time in a frame; at worst an event is overwritten) */
     uint32_t i = ++g_crn;
     if (i == 0) g_cr_wrapped = 1;
     cr_event_t *e = &g_cr[i % CR_N];
@@ -36,9 +36,9 @@ void cr_note(int kind, const void *a, uint32_t b, uint32_t c) {
 }
 
 static const char *cr_kind(uint32_t k) {
-    static const char *n[] = { "?", "game SetTexture", "hdui binds", "hdui releases", "BeginStateBlock", "EndStateBlock",
+    static const char *n[] = { "?", "game SetTexture", "xihdui binds", "xihdui releases", "BeginStateBlock", "EndStateBlock",
                                "CaptureStateBlock", "CreateStateBlock", "ApplyStateBlock", "SetRenderTarget", "Present", "Reset",
-                               "DeleteStateBlock", "hdui holds" };
+                               "DeleteStateBlock", "xihdui holds" };
     return k < sizeof n / sizeof n[0] ? n[k] : "?";
 }
 
@@ -113,7 +113,7 @@ int cr_write(EXCEPTION_POINTERS *ep, const char *why) {
             }
             fputc('\n', t);
         }
-        if (g_cr_state) { char s[2048] = ""; g_cr_state(s, sizeof s); fprintf(t, "hdui: %s\n", s); }
+        if (g_cr_state) { char s[2048] = ""; g_cr_state(s, sizeof s); fprintf(t, "xihdui: %s\n", s); }
         /* (counted unsigned: a long session passes 2^31 events, and the count wraps, which must not empty the list) */
         uint32_t n = g_crn, have = g_cr_wrapped || n >= CR_N ? CR_N : n;
         fprintf(t, "the last %u events, oldest first (frame, what, texture or token, stage or count):\n", (unsigned)have);
@@ -131,8 +131,8 @@ static LONG CALLBACK cr_handler(EXCEPTION_POINTERS *ep) {
     if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
     char mod[MAX_PATH]; uintptr_t off;
     cr_where(ep->ExceptionRecord->ExceptionAddress, mod, sizeof mod, &off);
-    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "hdui", 4) && _strnicmp(mod, "xihdui", 6))
-        return EXCEPTION_CONTINUE_SEARCH;         /* (xihdui-<v>.dll since 0.13; hdui-<v>.dll before) */
+    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "xihdui", 6))
+        return EXCEPTION_CONTINUE_SEARCH;         /* (xihdui-<v>.dll) */
     if (InterlockedExchange(&g_cr_written, 1)) return EXCEPTION_CONTINUE_SEARCH;
     cr_write(ep, "access violation");
     return EXCEPTION_CONTINUE_SEARCH;

@@ -14,9 +14,9 @@
 *   /xh build              builds the HD files again (build.cmd, with the fonts chosen last time), then reloads
 *
 * Files in this folder: xihdui-<version>.dll (versioned: a running game keeps an old one loaded, switched off),
-* hdui_core.lua (settings), hdui_ui.lua (window), build.cmd and builder\ (the build). Made on this PC by build.cmd
-* (never shipped: they come from the game's files and your fonts): hdui_sheet.bin and hdui_glyphs.bin (needed),
-* hdui_textures.bin, hdui_bigfont.bin, hdui_help.bin, hdui_harvest.txt, hdui_build.txt; ref\ (the game's textures
+* xh_core.lua (settings), xh_ui.lua (window), build.cmd and builder\ (the build). Made on this PC by build.cmd
+* (never shipped: they come from the game's files and your fonts): xh_sheet.bin and xh_glyphs.bin (needed),
+* xh_textures.bin, xh_bigfont.bin, xh_help.bin, xh_harvest.txt, xh_build.txt; ref\ (the game's textures
 * xihdui saves from its memory for the next build) and build\ (the build's work).
 --]]
 
@@ -31,61 +31,61 @@ local chat  = require 'chat';
 local ffi   = require 'ffi';
 local bit   = require 'bit';
 local imgui = require 'imgui';
-local core  = require 'hdui_core';
-local ui    = require 'hdui_ui';
+local core  = require 'xh_core';
+local ui    = require 'xh_ui';
 local update = require 'xiupdate';
 local report = require 'xireport';   -- (the suite's /xh report: what an issue needs, on the clipboard)
 
 ffi.cdef[[
-    int hdui_tune(const char* name, float v);
-    const char* hdui_tunes(void);
-    int hdui_install(void* dev, const char* atlas, const char* glyphs);
-    int hdui_uninstall(void);
-    void hdui_config(int swap, int top, int mips, float nudge);
-    void hdui_style(int set, int sqex, float tracking, float size);
-    void hdui_active(int on);
-    void hdui_glyphs(int natural);
-    void hdui_net(float size, int show);
-    int hdui_textures(const char* path);
-    void hdui_iconsize(float size);
-    void hdui_netarrows(int show);
-    void hdui_netfade(int on);
-    void hdui_wordspace(int on);
-    void hdui_cursorstyle(int style);
-    void hdui_targetrowon(int on);
-    void hdui_netdist(int on);
-    void hdui_shape(int on);
-    void hdui_banners(int on);
-    void hdui_stars(int on);
-    void hdui_hidenames(int all, const char* list);
-    void* hdui_preview(const char* text, int w, int h);
-    int hdui_helptext(const char* path);
-    int hdui_bigfont(const char* path);
-    void hdui_winspeed(float k);
-    int hdui_old_copies(void);
-    int hdui_older_refused(void);
-    const char* hdui_older_path(void);
-    void hdui_macronames(int on);
-    int hdui_helplog(const char* path);
-    void hdui_helpscroll(int revamped);
-    void hdui_prompt(int place, int style, int keycap);
-    void hdui_viewhint(int on, int pad);
+    int xh_tune(const char* name, float v);
+    const char* xh_tunes(void);
+    int xh_install(void* dev, const char* atlas, const char* glyphs);
+    int xh_uninstall(void);
+    void xh_config(int swap, int top, int mips, float nudge);
+    void xh_style(int set, int sqex, float tracking, float size);
+    void xh_active(int on);
+    void xh_glyphs(int natural);
+    void xh_net(float size, int show);
+    int xh_textures(const char* path);
+    void xh_iconsize(float size);
+    void xh_netarrows(int show);
+    void xh_netfade(int on);
+    void xh_wordspace(int on);
+    void xh_cursorstyle(int style);
+    void xh_targetrowon(int on);
+    void xh_netdist(int on);
+    void xh_shape(int on);
+    void xh_banners(int on);
+    void xh_stars(int on);
+    void xh_hidenames(int all, const char* list);
+    void* xh_preview(const char* text, int w, int h);
+    int xh_helptext(const char* path);
+    int xh_bigfont(const char* path);
+    void xh_winspeed(float k);
+    int xh_old_copies(void);
+    int xh_older_refused(void);
+    const char* xh_older_path(void);
+    void xh_macronames(int on);
+    int xh_helplog(const char* path);
+    void xh_helpscroll(int revamped);
+    void xh_prompt(int place, int style, int keycap);
+    void xh_viewhint(int on, int pad);
     typedef void* HKEY;
     long __stdcall RegGetValueA(HKEY hkey, const char* subkey, const char* value, unsigned long flags, unsigned long* type, void* data, unsigned long* size);
-    void hdui_netwindow(int on);
-    void hdui_nettitle(const char *s);
-    void hdui_perf(double* out);
-    void hdui_pills(int under);
-    int hdui_log(const char* path, int frames);
-    void hdui_stats(double* out);
-    int hdui_canvas_log(const char* path, int frames);
-    void hdui_canvas_stats(double* out);
-    int hdui_uiscale(int w, int h);
-    void hdui_uiscale_info(double* out);
-    int hdui_capture(const char* path, int frames);
-    int hdui_fontdump(const char* path);
-    int hdui_harvest(const char* path, const char* dir);
-    int hdui_harvested(void);
+    void xh_netwindow(int on);
+    void xh_nettitle(const char *s);
+    void xh_perf(double* out);
+    void xh_pills(int under);
+    int xh_log(const char* path, int frames);
+    void xh_stats(double* out);
+    int xh_canvas_log(const char* path, int frames);
+    void xh_canvas_stats(double* out);
+    int xh_uiscale(int w, int h);
+    void xh_uiscale_info(double* out);
+    int xh_capture(const char* path, int frames);
+    int xh_fontdump(const char* path);
+    int xh_harvest(const char* path, const char* dir);
+    int xh_harvested(void);
     typedef struct { long left, top, right, bottom; } XH_RECT;
     int __stdcall GetClientRect(void* hwnd, XH_RECT* r);
 ]]
@@ -281,11 +281,11 @@ local next_menu_w = nil;                      -- (the boot file's menu width, on
 -- now: the scale the game runs at; next: the one its boot file will start it with; file: that file (nil if not found)
 local function uiscale_state()
     if (lib == nil) then return nil; end
-    local c = ffi.new('double[24]'); lib.hdui_canvas_stats(c);
+    local c = ffi.new('double[24]'); lib.xh_canvas_stats(c);
     local w, h = window_size();
     if (c[2] ~= 1 or c[3] <= 0 or w <= 0) then return nil; end
     local st = { w = w, h = h, mw = c[3], mh = c[4], now = w / c[3], file = boot_file() };
-    local u = ffi.new('double[8]'); lib.hdui_uiscale_info(u);
+    local u = ffi.new('double[8]'); lib.xh_uiscale_info(u);
     st.live = u[0] == 1;                       -- (it can change as the game runs: the game's code found, its menus up)
     if (st.live and u[1] > 0) then st.mw, st.mh, st.now = u[1], u[2], w / u[1]; end   -- (the game's own, at once)
     if (u[3] > 0) then st.start = w / u[3]; end   -- (what the game started at, once changed)
@@ -307,7 +307,7 @@ local function uiscale_live(scale)
     local st = uiscale_state();
     if (st == nil or not st.live) then return false; end
     scale = math.max(st.lo, math.min(st.hi, scale));
-    return lib.hdui_uiscale(math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5)) == 1;
+    return lib.xh_uiscale(math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5)) == 1;
 end
 
 -- writes the menu resolution for a scale into the boot file, those two lines only (the rest as it was), after a copy of
@@ -363,7 +363,7 @@ end
 
 local function uiscale()
     if (lib == nil) then return { 'Shown once xihdui is running.' }; end
-    local c = ffi.new('double[24]'); lib.hdui_canvas_stats(c);
+    local c = ffi.new('double[24]'); lib.xh_canvas_stats(c);
     if (c[2] ~= 1 or c[3] <= 0) then return { 'Shown once the game has drawn its menus.' }; end
     local w, h = window_size();
     if (w <= 0) then
@@ -394,8 +394,8 @@ local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imgu
 local function status()
     if (lib == nil) then return { 'xihdui is not running.' }; end
     local s, c = ffi.new('double[11]'), ffi.new('double[24]');
-    lib.hdui_stats(s);
-    lib.hdui_canvas_stats(c);
+    lib.xh_stats(s);
+    lib.xh_canvas_stats(c);
     local lines = {};
     if (s[0] == 1) then
         lines[#lines + 1] = ('The game\'s font sheet is drawn in HD; %d names and numbers laid out so far.'):fmt(s[9]);
@@ -455,7 +455,7 @@ local function update_names()
     local mode = core.values.namemode;
     if (mode == 'all' or mode == 'none') then return; end
     local ok, list = pcall(hidden_names);
-    if (ok and list ~= core.names_sent) then core.names_sent = list; lib.hdui_hidenames(0, list); end
+    if (ok and list ~= core.names_sent) then core.names_sent = list; lib.xh_hidenames(0, list); end
 end
 
 local function help()
@@ -473,9 +473,9 @@ end
 
 local function exists(p) local f = io.open(p, 'rb'); if (f == nil) then return false; end f:close(); return true; end
 
--- the version that built the HD files (hdui_build.txt's first line, written by the build), or nil
+-- the version that built the HD files (xh_build.txt's first line, written by the build), or nil
 local function built_version()
-    local f = io.open(dir .. '\\hdui_build.txt', 'r');
+    local f = io.open(dir .. '\\xh_build.txt', 'r');
     if (f == nil) then return nil; end
     local v = (f:read('*l') or ''):match('^version%s+(%S+)');
     f:close();
@@ -489,15 +489,15 @@ local function report_lines()
         local ok, got = pcall(part);
         for _, l in ipairs(ok and got or { '? ' .. tostring(got) }) do lines[#lines + 1] = l; end
     end
-    local f = io.open(dir .. '\\hdui_build.txt', 'r');
-    if (f == nil) then lines[#lines + 1] = 'HD files: not built (hdui_build.txt missing)'; return lines; end
+    local f = io.open(dir .. '\\xh_build.txt', 'r');
+    if (f == nil) then lines[#lines + 1] = 'HD files: not built (xh_build.txt missing)'; return lines; end
     for l in f:lines() do lines[#lines + 1] = 'build: ' .. l:gsub('%a:[\\/].*[\\/]', ''); end
     f:close();
     return lines;
 end
 
 -- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
--- it ends it writes hdui_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
+-- it ends it writes xh_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
 local building = false;
 local older_told = 0;                      -- times an older copy was switched off, told of
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
@@ -522,7 +522,7 @@ end
 local function start_build()
     if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
     if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
-    os.remove(dir .. '\\hdui_build_done.txt');
+    os.remove(dir .. '\\xh_build_done.txt');
     local ok, started = pcall(run_build);
     if (not ok or not started) then warn('The build could not be started from here: run build.cmd in the addon folder, then /addon reload xihdui.'); return; end
     building = true;
@@ -530,7 +530,7 @@ local function start_build()
 end
 local function build_check()
     if (building) then
-        local f = io.open(dir .. '\\hdui_build_done.txt', 'r');
+        local f = io.open(dir .. '\\xh_build_done.txt', 'r');
         if (f == nil) then
             -- (its window closed before it was done: not running any more)
             if (build_process ~= nil and ffi.C.WaitForSingleObject(build_process, 0) == 0) then
@@ -542,7 +542,7 @@ local function build_check()
         if (build_process ~= nil) then ffi.C.CloseHandle(build_process); build_process = nil; end
         local r = f:read('*l') or '';
         f:close();
-        os.remove(dir .. '\\hdui_build_done.txt');
+        os.remove(dir .. '\\xh_build_done.txt');
         building = false;
         if (r == 'ok') then
             say('The build is done: reloading xihdui.');
@@ -550,23 +550,23 @@ local function build_check()
         else warn(('The build stopped: %s (its window says more).'):fmt(r)); end
     end
     if (lib ~= nil and harvest_wait > 0) then
-        local n = lib.hdui_harvested();
+        local n = lib.xh_harvested();
         if (n > harvest_told) then
             harvest_told = n;
             say(('xihdui saved %d of the game\'s textures it can only get while the game runs; /xh build makes their HD versions.'):fmt(n));
         end
     end
-    -- an older copy loaded beside this one (a trial of an earlier version, or the old hdui addon) tried to turn it off:
+    -- an older copy loaded beside this one (a trial of an earlier version) tried to turn it off:
     -- it was turned off instead
-    local refused = lib ~= nil and tonumber(lib.hdui_older_refused()) or 0;
+    local refused = lib ~= nil and tonumber(lib.xh_older_refused()) or 0;
     if (refused > older_told) then
         older_told = refused;
-        warn(core.other_copy(ffi.string(lib.hdui_older_path()), addon.name, addon.version));
+        warn(core.other_copy(ffi.string(lib.xh_older_path()), addon.name, addon.version));
     end
 end
 
 --[[
-* tune.txt: look constants tried without a build (dll\hdui\tune.c lists them), a "NAME value" a line, read when xihdui
+* tune.txt: look constants tried without a build (dll\xh\tune.c lists them), a "NAME value" a line, read when xihdui
 * loads; "/xh tune NAME value" sets one at once and keeps it there. A value kept for good goes into tune.c, so the
 * replay gate checks it and everyone gets it.
 --]]
@@ -587,17 +587,17 @@ local function tune_read()
     return t, order;
 end
 local function tune_apply()   -- (every one back to its value as made, then the file's: none left from before a reload)
-    if (lib == nil or not pcall(function () return lib.hdui_tune; end)) then return 0, {}; end
-    lib.hdui_tune(nil, 0);
+    if (lib == nil or not pcall(function () return lib.xh_tune; end)) then return 0, {}; end
+    lib.xh_tune(nil, 0);
     local t, order = tune_read();
     local unknown = {};
-    for _, n in ipairs(order) do if (lib.hdui_tune(n, t[n]) == 0) then unknown[#unknown + 1] = n; end end
+    for _, n in ipairs(order) do if (lib.xh_tune(n, t[n]) == 0) then unknown[#unknown + 1] = n; end end
     return #order - #unknown, unknown;
 end
 local function tune_command(name, value)
-    if (not pcall(function () return lib.hdui_tune; end)) then warn('This xihdui DLL has no tuning: restart the game to load the new one.'); return; end
+    if (not pcall(function () return lib.xh_tune; end)) then warn('This xihdui DLL has no tuning: restart the game to load the new one.'); return; end
     if (name == nil or name:lower() == 'list') then
-        for line in ffi.string(lib.hdui_tunes()):gmatch('[^\n]+') do
+        for line in ffi.string(lib.xh_tunes()):gmatch('[^\n]+') do
             local n, v, made = line:match('^(%S+) (%S+) (%S+)$');
             say(('%s %s%s'):fmt(n, v, v ~= made and (' (made %s)'):fmt(made) or ''));
         end
@@ -608,19 +608,19 @@ local function tune_command(name, value)
     name = name:upper();
     local v = tonumber(value or '');
     if (v == nil) then
-        for line in ffi.string(lib.hdui_tunes()):gmatch('[^\n]+') do
+        for line in ffi.string(lib.xh_tunes()):gmatch('[^\n]+') do
             local n, cur, made = line:match('^(%S+) (%S+) (%S+)$');
             if (n == name) then say(('%s is %s (made %s).'):fmt(n, cur, made)); return; end
         end
         warn(('No look constant %s: /xh tune lists them.'):fmt(name)); return;
     end
-    if (lib.hdui_tune(name, v) == 0) then warn(('No look constant %s: /xh tune lists them.'):fmt(name)); return; end
+    if (lib.xh_tune(name, v) == 0) then warn(('No look constant %s: /xh tune lists them.'):fmt(name)); return; end
     local t, order = tune_read();
     if (t[name] == nil) then order[#order + 1] = name; end
     t[name] = v;
     local f = io.open(tunepath, 'w');
     if (f ~= nil) then
-        f:write('# look constants tried (dll\\hdui\\tune.c): NAME value; /xh tune reset removes this file\n');
+        f:write('# look constants tried (dll\\xh\\tune.c): NAME value; /xh tune reset removes this file\n');
         for _, n in ipairs(order) do f:write(('%s %s\n'):fmt(n, tostring(t[n]))); end
         f:close();
     end
@@ -641,11 +641,11 @@ ashita.events.register('load', 'load_cb', function ()
     end
     step('DLL loaded; installing');
     -- the HD files are made on this PC (build.cmd): without them xihdui changes nothing
-    if (not exists(dir .. '\\hdui_sheet.bin') or not exists(dir .. '\\hdui_glyphs.bin')) then
+    if (not exists(dir .. '\\xh_sheet.bin') or not exists(dir .. '\\xh_glyphs.bin')) then
         warn('xihdui\'s HD files are not built yet, so the game is drawn as it is. Run build.cmd in the addon folder (or type /xh build), then /addon reload xihdui. See the README.');
         return;
     end
-    local r = l.hdui_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\hdui_sheet.bin', dir .. '\\hdui_glyphs.bin');
+    local r = l.xh_install(ffi.cast('void*', AshitaCore:GetDirect3DDevice()), dir .. '\\xh_sheet.bin', dir .. '\\xh_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
         core.load(cfgpath); core.apply_all(lib); tune_apply();
@@ -660,34 +660,34 @@ ashita.events.register('load', 'load_cb', function ()
     lib = l;
     -- (older xihdui copies still loaded from a reload are switched off by the install; only ones from before 0.11.0
     -- cannot be)
-    if (lib.hdui_old_copies() > 0) then warn('An xihdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
-    -- HD replacements for window parts, buttons and title letters (optional: hdui_textures.bin)
-    local tf = io.open(dir .. '\\hdui_textures.bin', 'rb');
+    if (lib.xh_old_copies() > 0) then warn('An xihdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
+    -- HD replacements for window parts, buttons and title letters (optional: xh_textures.bin)
+    local tf = io.open(dir .. '\\xh_textures.bin', 'rb');
     if (tf ~= nil) then
         tf:close();
-        if (lib.hdui_textures(dir .. '\\hdui_textures.bin') < 0) then warn('hdui_textures.bin could not be read (rebuild it): the game\'s own pictures are used.'); end
+        if (lib.xh_textures(dir .. '\\xh_textures.bin') < 0) then warn('xh_textures.bin could not be read (rebuild it): the game\'s own pictures are used.'); end
     end
-    -- the game's help lines (optional: hdui_help.bin), for the Help line drawn whole when the network window is hidden
-    local hf = io.open(dir .. '\\hdui_help.bin', 'rb');
+    -- the game's help lines (optional: xh_help.bin), for the Help line drawn whole when the network window is hidden
+    local hf = io.open(dir .. '\\xh_help.bin', 'rb');
     if (hf ~= nil) then
         hf:close();
-        if (lib.hdui_helptext(dir .. '\\hdui_help.bin') < 0) then warn('hdui_help.bin could not be read (rebuild it): the Help line is the game\'s.'); end
+        if (lib.xh_helptext(dir .. '\\xh_help.bin') < 0) then warn('xh_help.bin could not be read (rebuild it): the Help line is the game\'s.'); end
     end
-    -- the big font's letters (optional: hdui_bigfont.bin), for its own spacing (the chat log, the Help line)
-    local bf = io.open(dir .. '\\hdui_bigfont.bin', 'rb');
+    -- the big font's letters (optional: xh_bigfont.bin), for its own spacing (the chat log, the Help line)
+    local bf = io.open(dir .. '\\xh_bigfont.bin', 'rb');
     if (bf ~= nil) then
         bf:close();
-        if (lib.hdui_bigfont(dir .. '\\hdui_bigfont.bin') < 0) then warn('hdui_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
+        if (lib.xh_bigfont(dir .. '\\xh_bigfont.bin') < 0) then warn('xh_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
     end
-    -- the game's textures to save for the next build (those only in its memory: hdui_harvest.txt, from the build)
-    if (exists(dir .. '\\hdui_harvest.txt')) then harvest_wait = lib.hdui_harvest(dir .. '\\hdui_harvest.txt', dir .. '\\ref'); end
+    -- the game's textures to save for the next build (those only in its memory: xh_harvest.txt, from the build)
+    if (exists(dir .. '\\xh_harvest.txt')) then harvest_wait = lib.xh_harvest(dir .. '\\xh_harvest.txt', dir .. '\\ref'); end
     -- files built by another version: still read, but its HD files may be out of step
     local built = built_version();
     if (built ~= nil and built ~= addon.version) then
         warn(('The HD files were built by xihdui %s: type /xh build (or run build.cmd) to build them for %s.'):fmt(built, addon.version));
     end
-    -- what the build could not do and said so (a font not on this PC: "tell ..." lines in hdui_build.txt)
-    local bt = io.open(dir .. '\\hdui_build.txt', 'r');
+    -- what the build could not do and said so (a font not on this PC: "tell ..." lines in xh_build.txt)
+    local bt = io.open(dir .. '\\xh_build.txt', 'r');
     if (bt ~= nil) then
         local lines = {};
         for l in bt:lines() do lines[#lines + 1] = l; local t = l:match('^tell%s+(.+)$'); if (t ~= nil) then warn(t); end end
@@ -706,7 +706,7 @@ end);
 ashita.events.register('unload', 'unload_cb', function ()
     if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     if (lib == nil) then return; end
-    if (lib.hdui_uninstall() == 1) then
+    if (lib.xh_uninstall() == 1) then
         -- another addon hooked the game's graphics after xihdui: unhooking would cut it out, so xihdui stays in place,
         -- doing nothing, until it is loaded again
         say('xihdui is off. Another addon hooked the game\'s graphics after it, so xihdui stays in place doing nothing; loading it again turns it back on.');
@@ -780,30 +780,30 @@ local function run(args)
         say('Back to xihdui\'s defaults.');
     elseif (cmd == 'log') then
         local p = dir .. '\\frames.log';
-        if (lib.hdui_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
+        if (lib.xh_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):fmt(p)); else warn('Could not open frames.log.'); end
     elseif (cmd == 'perf') then
-        local o = ffi.new('double[4]'); lib.hdui_perf(o);
+        local o = ffi.new('double[4]'); lib.xh_perf(o);
         say(('xihdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):fmt(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
     elseif (cmd == 'capture') then
         local p = ('%s\\captures\\%s\\capture.txt'):fmt(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
         local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation
-        if (lib.hdui_capture(p, n) == 0) then
+        if (lib.xh_capture(p, n) == 0) then
             say(('Recording everything the game draws in the next %s to %s (and the text it reads to text.txt beside it).'):fmt(n == 1 and 'frame' or n .. ' frames', p));
             capture_wait = { dir = p:match('^(.*)\\'), frames = n + 30 };   -- (its size said once it is written)
         else warn(('Could not open %s.'):fmt(p)); end
     elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /xh helplog off
-        if (value == 'off') then lib.hdui_helplog(nil); say('Help line log stopped.');
+        if (value == 'off') then lib.xh_helplog(nil); say('Help line log stopped.');
         else
             local p = dir .. '\\helplog.txt';
-            if (lib.hdui_helplog(p) == 0) then say(('Logging what the Help line does to %s (/xh helplog off to stop).'):fmt(p)); else warn('Could not open helplog.txt.'); end
+            if (lib.xh_helplog(p) == 0) then say(('Logging what the Help line does to %s (/xh helplog off to stop).'):fmt(p)); else warn('Could not open helplog.txt.'); end
         end
     elseif (cmd == 'fontdump') then             -- (research) the game's fonts as they are in memory, to fontdump.txt
         local p = dir .. '\\fontdump.txt';
-        local n = lib.hdui_fontdump(p);
+        local n = lib.xh_fontdump(p);
         if (n >= 0) then say(('%d glyph shapes written to %s.'):fmt(n, p)); else warn('Could not write fontdump.txt.'); end
     elseif (cmd == 'canvaslog') then
         local p = dir .. '\\canvas.log';
-        if (lib.hdui_canvas_log(p, 2) == 0) then say(('Recording the menu canvas for two frames to %s.'):fmt(p)); else warn('Could not open canvas.log.'); end
+        if (lib.xh_canvas_log(p, 2) == 0) then say(('Recording the menu canvas for two frames to %s.'):fmt(p)); else warn('Could not open canvas.log.'); end
     elseif (core.by_key[cmd] ~= nil) then
         if (value == nil) then
             local s = core.by_key[cmd];
@@ -823,7 +823,7 @@ ashita.events.register('command', 'command_cb', function (e)
     local args = e.command:args();
     if (#args == 0) then return; end
     local c = args[1]:lower();
-    if (c ~= '/xihdui' and c ~= '/xh' and c ~= '/hdui') then return; end   -- (/hdui: its name before 0.13)
+    if (c ~= '/xihdui' and c ~= '/xh') then return; end
     e.blocked = true;
     run(args);
 end);
@@ -877,7 +877,7 @@ local function remote()
     os.remove(inbox);
     local out = io.open(remote_file('log'), 'a');
     for _, line in ipairs(lines) do
-        local cmd = line:gsub('^%s*/x?i?hdui%s*', ''):gsub('^%s*/xh%s*', ''):gsub('%s+$', '');
+        local cmd = line:gsub('^%s*/xihdui%s*', ''):gsub('^%s*/xh%s*', ''):gsub('%s+$', '');
         if (cmd ~= '') then
             sink = {};
             if (cmd == 'reload') then
@@ -905,7 +905,7 @@ end
 local ui_env = { core = core, save = save, status = status, uiscale = uiscale, uiscale_state = uiscale_state, uiscale_live = uiscale_live, uiscale_save = uiscale_save, imgui_state = imgui_state, imgui_set = imgui_set, version = addon.version };   -- made once, not every frame
 ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn by the DLL only when something changed)
     if (lib == nil) then return nil; end
-    local p = lib.hdui_preview(text, w, h);
+    local p = lib.xh_preview(text, w, h);
     if (p == nil) then return nil; end
     return tonumber(ffi.cast('uint32_t', p));
 end   -- made once, not every frame

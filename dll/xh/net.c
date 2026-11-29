@@ -1,4 +1,4 @@
-/* the network window and panel (a piece of hdui.c, included by it) */
+/* the network window and panel (a piece of xh.c, included by it) */
 /* The network panel (top right of the menu canvas): its numbers (S, R, the %) and the green arrows beside them are
  * scaled about the middle of the two together, and put in the middle of the window below its title line, so they
  * shrink together and stay centred; hidden, both go. All from this frame's window (the game draws its background
@@ -52,7 +52,7 @@ static unsigned g_nbox_age;                      /* frames since the window's ba
  * window grows a row to hold it, upward (what sits below it, "Locked" and the window under it, stays put): what the
  * game draws in it above the HP bar goes up a row, its background, wedges and side pieces reach up a row further. */
 #define TROW_H 12                                /* the row: a little more than the game's menu line (10: the party window's HP, MP, TP) */
-static int g_trow_on;                            /* the setting (hdui_targetrowon) */
+static int g_trow_on;                            /* the setting (xh_targetrowon) */
 static char g_tt_text[48]; static DWORD g_tt_c = 0xffffffff;   /* this frame's text ("": none) and colour */
 static unsigned g_tt_frame = ~0u;                /* the frame the row was last drawn in */
 /* the window (its background: left, top, right, bottom, as the game draws it) as the title "Target" was last seen
@@ -82,14 +82,14 @@ static void net_frame(void) {                    /* at Present: this frame's ext
 static UINT g_bb_w;                        /* back buffer width */
 static int g_on_swap = 1, g_on_top = 1, g_on_mips = 1;   /* top: 0 normal depth test, 1 nudge by g_nudge, 2 always on top
                                                           * (1, as the addon's default "2": a replay with no settings is the addon's) */
-/* g_active 0: hdui does nothing (every hook straight through to the game's device, the canvas off): the game as if
- * hdui were not loaded. g_hdart 0: none of hdui's art (no replacement textures, no HD letters: the game's own text,
+/* g_active 0: xihdui does nothing (every hook straight through to the game's device, the canvas off): the game as if
+ * xihdui were not loaded. g_hdart 0: none of xihdui's art (no replacement textures, no HD letters: the game's own text,
  * where the game puts it, its big font untouched); what is not art stays (the menu canvas, the Help line's scroll,
  * the network window's options and numbers, the hint buttons) */
 static int g_active = 1, g_hdart = 1;
 static int g_soft;                          /* uninstalled while another hook sat on top of ours (an addon reload with
-                                             * another addon loaded after hdui): every hook passes straight through, as
-                                             * with g_active 0, until hdui is installed again */
+                                             * another addon loaded after xihdui): every hook passes straight through, as
+                                             * with g_active 0, until xihdui is installed again */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
 static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
 static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
@@ -97,7 +97,7 @@ static int g_smooth_art = 1;                 /* menu art on the canvas filtered 
 static unsigned g_frame;
 static double g_stats_swaps, g_stats_draws, g_stats_checked, g_stats_rejected, g_stats_nudged;
 
-/* a texture hdui lets go of, noted for the crash recorder (with the count left) */
+/* a texture xihdui lets go of, noted for the crash recorder (with the count left) */
 static ULONG rel(void *t) { ULONG n = IDirect3DBaseTexture8_Release((IDirect3DBaseTexture8 *)t); cr_note(CR_RELEASE, t, n, 0); return n; }
 static ULONG hold(void *t) { ULONG n = IDirect3DBaseTexture8_AddRef((IDirect3DBaseTexture8 *)t); cr_note(CR_HOLD, t, n, 0); return n; }
 

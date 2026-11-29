@@ -1,5 +1,5 @@
 """Which HD picture xihdui binds in place of which game texture: every pair the build can make, in the order they are
-packed into hdui_textures.bin (tools\\build_textures.py: a texture's "faded:" and "extra:" pictures come after its own).
+packed into xh_textures.bin (tools\\build_textures.py: a texture's "faded:" and "extra:" pictures come after its own).
 
 Each row: (mark, game texture, HD picture, what it is). The game texture is fonts\\out\\ref\\<name>.tex (tools\\game_refs.py
 reads it from the player's game); the HD picture is fonts\\out\\ui\\<name>.png, made by the build's step for it
@@ -7,10 +7,10 @@ reads it from the player's game); the HD picture is fonts\\out\\ui\\<name>.png, 
 (build.py's use()); one whose game texture, font or source is missing on this PC is left out, and the game's is drawn.
 Each texture the game also makes uncompressed (fonts\\out\\ref\\<name>_u.tex) gets the same picture, after all of these.
 
-Marks (build_textures.py says what each does): textN: a sheet of letters hdui draws itself from glyph set N; faded:
+Marks (build_textures.py says what each does): textN: a sheet of letters xihdui draws itself from glyph set N; faded:
 the picture for draws whose colours fade; extra: another picture for that texture; keep: packed as it is, no mip
 levels made from it; dup: a texture with another's picture; dxt5: packed as DXT5 blocks; cursor, markers, bars,
-scroll, banner, token, logo, titlebtn, info, tabs: the pieces hdui draws its own way. Several marks: "keep:tabs"."""
+scroll, banner, token, logo, titlebtn, info, tabs: the pieces xihdui draws its own way. Several marks: "keep:tabs"."""
 
 TEXTURES = [
     # the window titles, the title screen, the character list
@@ -32,13 +32,13 @@ TEXTURES = [
     ('',           'msgicon',     'msgicon',         "the Friend List's online status"),
     ('',           'itempearl',   'itempearl',       "the Linkpearl item's icon"),
     ('',           'ustatshd',    'ustatshd',        'the nameplate icons'),
-    # letters hdui draws itself
+    # letters xihdui draws itself
     ('text5',      'titlelabels', 'titlelabels',     "the title screen's letters (glyph set 5)"),
     ('keep:text7', 'wordtool',    'wordtool',        "the macro buttons' and keyboard's letters (set 7), with the sheet's own symbols and triangles"),
     ('text7',      'wordtool',    'titlelabels',     '(the same, where the icon sheet is not there to make the one above)'),
     ('extra',      'wordtool',    'tabtri',          'the triangle after "Storage Options"'),
     ('text6',      'charinfo',    'charinfo',        "the character list's information (glyph set 6)"),
-    ('info',       'charinfo',    'charinfo',        '(its sheet as it is, where there is no font for it: hdui reads "Face" on it)'),
+    ('info',       'charinfo',    'charinfo',        '(its sheet as it is, where there is no font for it: xihdui reads "Face" on it)'),
     ('dxt5',       'bigfont',     'bigfont',         "the big font's sheet (the chat log, the Help line), Japanese too"),
     ('',           'compass',     'compass',         'the compass letters'),
     # windows (types 1 and 3; their pieces in two formats)

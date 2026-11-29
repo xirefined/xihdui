@@ -10,14 +10,15 @@ changed.** The HD files are built on each player's PC from their own game and fo
 
 | Folder | Contents |
 |---|---|
-| `addon/` | Lua (LuaJIT): settings (`hdui_core.lua`), window (`hdui_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are the same files in six addons: after changing one here, run `python tools/suite.py sync`. `python tools/suite.py check` says which differ, and whether the README's load block (from `<!-- xirefined:load` to `<!-- /xirefined:load -->`) is the same in all six |
-| `dll/` | C: `hdui.c` (text and textures; its pieces in `dll/hdui/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
+| `addon/` | Lua (LuaJIT): settings (`xh_core.lua`), window (`xh_ui.lua`), commands (`xihdui.lua`). `xiupdate.lua` and `xireport.lua` (and its test) are the same files in six addons: after changing one here, run `python tools/suite.py sync`. `python tools/suite.py check` says which differ, and whether the README's load block (from `<!-- xirefined:load` to `<!-- /xirefined:load -->`) is the same in all six |
+| `dll/` | C: `xh.c` (text and textures; its pieces in `dll/xh/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, replay gate, landing and release; `dev.py` is the contributor's entry point |
 | `captures/` | 33 of the gate's screens without game art, chat or player names (`tools/sharecap.py`) |
 | `docs/`, `research/` | rules and findings; read before repeating an investigation |
 
-The project was formerly called hdui. Exports (`hdui_*`), files (`hdui_*.bin`) and some comments keep that name.
+Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`xh_*`), the shared state (`Local\xh_state_<pid>`,
+`xh_state_t`), the HD files (`xh_*.bin`), the source folder `dll/xh/` and the addon's `xh_core.lua` and `xh_ui.lua`.
 
 ## Two kinds of checkout
 
@@ -78,10 +79,10 @@ replayed as the game draws it, with `hdart=0` and with xihdui, beside each draw'
 
 **Tuning a constant**: `python tools/sweep.py <capture|latest> --vary SLOT_CLOSE=1.5,2.5,3.5 --label Ammo` (or `--box`). The
 capture is replayed with each value (several `--vary` for combinations) and the same cut of every replay laid out on one labelled
-sheet, the source as it is first (`--game` adds the game's own). A look constant in `dll/hdui/tune.c` needs no build (the replayer
+sheet, the source as it is first (`--game` adds the game's own). A look constant in `dll/xh/tune.c` needs no build (the replayer
 takes `tune=NAME:value`); any other `#define` or `const` in `dll/` is compiled once per value.
 
-**In the game**, the look constants in `dll/hdui/tune.c` change without a build: `/xh tune` lists them, `/xh tune NAME value` sets
+**In the game**, the look constants in `dll/xh/tune.c` change without a build: `/xh tune` lists them, `/xh tune NAME value` sets
 one at once and keeps it in `tune.txt` in the addon folder (read whenever xihdui loads), `/xh tune reset` puts them all back. A
 value kept for good is written into `tune.c`, so the replay gate checks it; a constant tried often is moved into `tune.c`.
 

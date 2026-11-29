@@ -1,5 +1,5 @@
 --[[
-* hdui_ui - the settings window (/xh opens it), in tabs: General (on or off, presets), Names (names, near walls,
+* xh_ui - the settings window (/xh opens it), in tabs: General (on or off, presets), Names (names, near walls,
 * damage numbers), Text (letter spacing, symbols, words), Menus (look, motion), Button hints,
 * Distance, Network, Status. Each tab has titled sections (ui.TABS) and a line on what it covers; every setting has a short
 * tooltip, a sentence a line. Changes apply at once and are saved. Drawn with Ashita's imgui binding; `imgui` is
@@ -57,7 +57,7 @@ local function note(imgui, t) imgui.PushTextWrapPos(0); imgui.TextDisabled(lit(t
 
 -- what each setting does (keyed by setting), shown when the pointer rests on it
 local TIPS = {
-    active = 'Off: the game as it is without hdui. Your settings are kept for when it is on again.',
+    active = 'Off: the game as it is without xihdui. Your settings are kept for when it is on again.',
     size = '1: the game\'s size. The icons beside names follow it.',
     iconsize = 'The icons beside names, on top of the name\'s size. 1: as big as the name makes them.',
     dmgsize = '1: the game\'s size.',
@@ -344,14 +344,14 @@ ui.TABS = {
 local function labelled(s, label) return setmetatable({ label = label or s.label }, { __index = s }); end
 
 local function draw_presets(imgui, env)
-    if (imgui.Button('Square Enix\'s look##hdui_sqex', { 0, 0 })) then
+    if (imgui.Button('Square Enix\'s look##xh_sqex', { 0, 0 })) then
         for k, v in pairs(env.core.preset_sqex) do env.core.set(env.lib, k, v); end
         ui.last = 'Square Enix\'s look, in HD.';
         ui.dirty = true;
     end
     tip(imgui, 'The game\'s spacing, symbols and sizes, and names hidden by walls. In HD.');
     imgui.SameLine();
-    if (imgui.Button('xihdui\'s defaults##hdui_defaults', { 0, 0 })) then
+    if (imgui.Button('xihdui\'s defaults##xh_defaults', { 0, 0 })) then
         env.core.reset_values();
         env.core.apply_all(env.lib);
         ui.last = 'Back to xihdui\'s defaults.';
@@ -444,16 +444,16 @@ local function draw_tab(imgui, env, tb)
     end
 end
 
--- env: { core = hdui_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
+-- env: { core = xh_core, lib = the DLL (or nil), save = function, status = function returning lines, version,
 -- preview = function (text, w, h): the damage number preview's texture id for imgui.Image, or nil }
 function ui.render(imgui, env)
     if (ui.dirty and not ui.open[1]) then env.save(); ui.dirty = false; end   -- (a change made as the window closed)
     if (not ui.open[1]) then return; end
     imgui.SetNextWindowSize({ px(imgui, 470), px(imgui, 560) }, ImGuiCond_FirstUseEver or 4);
-    if (imgui.Begin(('xihdui %s###hdui_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
-        if (imgui.BeginTabBar('##hdui_tabs', 0)) then
+    if (imgui.Begin(('xihdui %s###xh_settings'):format(env.version or ''), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
+        if (imgui.BeginTabBar('##xh_tabs', 0)) then
             for _, tb in ipairs(ui.TABS) do
-                if (imgui.BeginTabItem(tb.name .. '##hdui_tab_' .. tb.name, nil)) then
+                if (imgui.BeginTabItem(tb.name .. '##xh_tab_' .. tb.name, nil)) then
                     draw_tab(imgui, env, tb);
                     imgui.EndTabItem();
                 end

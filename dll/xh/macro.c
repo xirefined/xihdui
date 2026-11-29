@@ -1,4 +1,4 @@
-/* full macro names (a piece of hdui.c, included by it) */
+/* full macro names (a piece of xh.c, included by it) */
 /* --- full macro names (the setting "Full macro names", off by default) --------------------------------------------
  * The game cuts a macro's name to what fits its button ("SoloPlay" shows as "SoloPl"). The whole names are in the
  * macro files, FINAL FANTASY XI\USER\<character>\mcr*.dat (each one set: a 24-byte header, then 20 macros of 380
@@ -8,7 +8,7 @@
  * The next frame, a button's name the game cut is drawn whole from that set, narrowed to fit its button. */
 #define MSETS 256
 typedef struct { char t[20][9]; } mset_t;
-static mset_t g_msets[MSETS]; static int g_nmsets, g_nmsets_given;   /* (given: by hdui_macro_file, kept first) */
+static mset_t g_msets[MSETS]; static int g_nmsets, g_nmsets_given;   /* (given: by xh_macro_file, kept first) */
 static int g_macronames;
 static unsigned long long g_msig;             /* the files' sizes and times: read again when they change */
 typedef struct { float x, y; char text[16]; } mvis_t;
@@ -140,8 +140,8 @@ static void macro_frame(void) {
     g_nmvis = 0;
 }
 /* (tests and replays: one macro file's names, read as the game folder's would be) */
-EXPORT int hdui_macro_file(const char *path) { int r = macro_load_file(path); g_nmsets_given = g_nmsets; return r; }
-EXPORT void hdui_macronames(int on) {
+EXPORT int xh_macro_file(const char *path) { int r = macro_load_file(path); g_nmsets_given = g_nmsets; return r; }
+EXPORT void xh_macronames(int on) {
     g_macronames = on ? 1 : 0;
     if (g_macronames) macro_scan(1); else g_mm_set = -1;
 }

@@ -1,4 +1,4 @@
-/* loading the files, installing, other copies of the DLL (a piece of hdui.c, included by it) */
+/* loading the files, installing, other copies of the DLL (a piece of xh.c, included by it) */
 static int load_atlas(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
@@ -18,7 +18,7 @@ static int load_atlas(const char *path) {
     return n == sizeof g_ref ? 0 : -6;
 }
 
-/* hdui_glyphs.bin: the relayout's glyph table, kerning and A8L8 atlas (see tools/fonts/make_glyph_atlas.py) */
+/* xh_glyphs.bin: the relayout's glyph table, kerning and A8L8 atlas (see tools/fonts/make_glyph_atlas.py) */
 static int load_glyphs(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -12;
@@ -130,8 +130,8 @@ static void release_textures(void) {
     g_ngl = g_nkp = 0;
 }
 
-/* Other hdui copies in the game: an addon reload that loads a new version leaves the old DLL loaded (pinned: a vtable
- * may still point into it). Each is switched off (hdui_active(0), from 0.11.0 on: everything passes straight through,
+/* Other xihdui copies in the game: an addon reload that loads a new version leaves the old DLL loaded (pinned: a vtable
+ * may still point into it). Each is switched off (xh_active(0), from 0.11.0 on: everything passes straight through,
  * the Window Effect's code given back), so only this copy draws and a reload is as good as a restart. g_old_stuck:
  * how many could not be (from before 0.11.0). */
 static int g_old_stuck;
@@ -143,8 +143,8 @@ static void retire_others(void) {
     if (sn == INVALID_HANDLE_VALUE) return;
     MODULEENTRY32 me = { .dwSize = sizeof me };
     for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
-        if (me.hModule == self || !GetProcAddress(me.hModule, "hdui_install")) continue;
-        void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(me.hModule, "hdui_active");
+        if (me.hModule == self || !GetProcAddress(me.hModule, "xh_install")) continue;
+        void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(me.hModule, "xh_active");
         if (act) act(0); else g_old_stuck++;
     }
     CloseHandle(sn);
@@ -153,16 +153,16 @@ static void retire_others(void) {
  * asked (a newer copy calls it on the old ones once it is installed: then the hook above is often the newer copy's).
  * Returns how many slots still pass through here. */
 int canvas_resplice(void);
-EXPORT int hdui_resplice(void) {
+EXPORT int xh_resplice(void) {
     if (!g_vtbl || !g_soft) return 0;
     int left = 0;
     for (int i = 0; i < V_COUNT; i++) {
         if (!g_orig[i]) continue;
-        if (hdui_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL; else left++;
+        if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL; else left++;
     }
     return left + canvas_resplice();
 }
-/* every other hdui copy asked to leave the chains it was left in (those from 0.12.8 on: older ones cannot be) */
+/* every other xihdui copy asked to leave the chains it was left in (those from 0.12.8 on: older ones cannot be) */
 static void resplice_others(void) {
     HMODULE self = NULL;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)resplice_others, &self);
@@ -171,17 +171,17 @@ static void resplice_others(void) {
     MODULEENTRY32 me = { .dwSize = sizeof me };
     for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
         if (me.hModule == self) continue;
-        int (__cdecl *rs)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "hdui_resplice");
+        int (__cdecl *rs)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "xh_resplice");
         if (rs) rs();
     }
     CloseHandle(sn);
 }
-/* how many older hdui copies are still drawing (from before 0.11.0: only a restart stops them) */
-EXPORT int hdui_old_copies(void) { return g_old_stuck; }
+/* how many older xihdui copies are still drawing (from before 0.11.0: only a restart stops them) */
+EXPORT int xh_old_copies(void) { return g_old_stuck; }
 
-/* dev: the game's IDirect3DDevice8; atlas: hdui_sheet.bin; glyphs: hdui_glyphs.bin (NULL: no relayout).
+/* dev: the game's IDirect3DDevice8; atlas: xh_sheet.bin; glyphs: xh_glyphs.bin (NULL: no relayout).
  * Returns 0, or a negative error. */
-/* the crash report's line on hdui's own textures */
+/* the crash report's line on xihdui's own textures */
 static void cr_state(char *o, size_t n) {
     int k = snprintf(o, n, "frame %u, stage 0: the game's %p, bound %p; sheet %p, HD sheet %p, atlas %p, preview %p; %d replacements, %d cached:",
                      g_frame, (void *)g_tex0, (void *)g_bound0, (void *)g_font, (void *)g_hd, (void *)g_atlas, (void *)g_prev, g_nrepl, g_nrcache);
@@ -189,9 +189,9 @@ static void cr_state(char *o, size_t n) {
         if (g_rcache[i].idx >= 0) k += snprintf(o + k, n - k, " %p=%d", (void *)g_rcache[i].t, g_rcache[i].idx);
 }
 /* the crash recorder's files, written now (0 none; 1 the dump, 2 the report): a test */
-EXPORT int hdui_crashtest(void) { return cr_write(NULL, "test"); }
+EXPORT int xh_crashtest(void) { return cr_write(NULL, "test"); }
 
-EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
+EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     {                                            /* the crash recorder, its files beside the atlas (the addon's folder) */
         char dir[MAX_PATH]; snprintf(dir, sizeof dir, "%s", atlas ? atlas : "");
         char *sl = strrchr(dir, '\\'); if (sl) *sl = 0; else dir[0] = 0;
@@ -200,7 +200,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
     if (g_dev) return -1;
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)hdui_install, &self);
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_install, &self);
     g_dev = dev;
     int e = load_atlas(atlas);
     if (!e && glyphs) e = load_glyphs(glyphs);
@@ -218,17 +218,17 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
         /* (the slots it left cleanly, spliced out, get its hooks again, on top; the rest are still in their chains) */
         for (int i = 0; i < V_COUNT; i++) if (g_hookfn[i] && !g_orig[i]) patch(i, g_hookfn[i]);
         resplice_others();
-        hdui_canvas_enable(g_active && g_canvas_on);   /* (hdui off across a reload: the canvas stays off) */
+        xh_canvas_enable(g_active && g_canvas_on);   /* (xihdui off across a reload: the canvas stays off) */
         wfx_apply(g_active);
         return 0;
     }
     g_vtbl = *(void ***)g_dev;
     /* the 4x menu canvas first, so our hooks sit on top of its own and call through to them */
-    /* (its Reset hook lets hdui drop what it holds before a Reset: without it, a held DEFAULT-pool texture would make
-     * Reset fail and leave the device lost, so hdui does not run without it) */
-    int ce = hdui_canvas_install(g_dev);
+    /* (its Reset hook lets xihdui drop what it holds before a Reset: without it, a held DEFAULT-pool texture would make
+     * Reset fail and leave the device lost, so xihdui does not run without it) */
+    int ce = xh_canvas_install(g_dev);
     if (ce && ce != -1) { release_textures(); g_dev = NULL; return -8; }
-    hdui_canvas_enable(g_active && g_canvas_on);   /* (hdui off across a reload: the canvas stays off) */
+    xh_canvas_enable(g_active && g_canvas_on);   /* (xihdui off across a reload: the canvas stays off) */
     g_soft = 0;
     patch(V_GETTEX, hk_GetTexture); patch(V_APPLYSB, hk_ApplyStateBlock); patch(V_CAPTURESB, hk_CaptureStateBlock); patch(V_CREATESB, hk_CreateStateBlock); patch(V_SETPS, hk_SetPixelShader);
     patch(V_PRESENT, hk_Present); patch(V_SETRT, hk_SetRenderTarget); patch(V_SETTEX, hk_SetTexture);
@@ -242,7 +242,7 @@ EXPORT int hdui_install(void *dev, const char *atlas, const char *glyphs) {
 
 /* Returns 0, or 1 when another hook had been installed on top of ours: then nothing is unhooked (that would cut it
  * out); our hooks and the canvas just pass everything through until the next install. */
-EXPORT int hdui_uninstall(void) {
+EXPORT int xh_uninstall(void) {
     cr_uninstall();
     g_tt_frame = ~0u;                              /* (the distance not drawn from now: this copy's frames stop counting
                                                     * once it is unhooked, and xirange asks every copy loaded) */
@@ -255,13 +255,13 @@ EXPORT int hdui_uninstall(void) {
     for (int i = 0; i < V_COUNT; i++) {
         if (!g_orig[i]) continue;
         if (g_vtbl[i] == g_hookfn[i]) unpatch(i);
-        else if (hdui_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL;
+        else if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL;
         else ours = 0;
     }
     /* the canvas's hooks sit below ours: given back once ours all are (else only switched off, as it stays in the
      * chains ours stay in, to be switched on again by the next install) */
-    if (ours) hdui_canvas_uninstall();
-    else { g_soft = 1; hdui_canvas_enable(0); }
+    if (ours) xh_canvas_uninstall();
+    else { g_soft = 1; xh_canvas_enable(0); }
     g_canvas_pass = 0; g_ndg = g_ndv = 0;
     release_run(g_nrun); g_nrun = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
@@ -279,11 +279,11 @@ EXPORT int hdui_uninstall(void) {
     return ours ? 0 : 1;
 }
 
-/* hdui_textures.bin (tools\build_textures.py): 'HDR1', u32 count; each: u32 width, height, format, u64 hash (of
+/* xh_textures.bin (tools\build_textures.py): 'HDR1', u32 count; each: u32 width, height, format, u64 hash (of
  * the game's texture, see tex_hash), u32 HD width, height, levels, then each level's BGRA rows (or,
  * with levels' 0x100 set, one level of DXT5 blocks). Returns the number
  * loaded, or a negative error. Optional: without it nothing else is replaced. */
-EXPORT int hdui_textures(const char *path) {
+EXPORT int xh_textures(const char *path) {
     if (!g_dev) return -1;
     rcache_release();
     free_repl();
@@ -324,10 +324,10 @@ EXPORT int hdui_textures(const char *path) {
     return g_nrepl;
 }
 
-/* hdui_harvest.txt (tools\game_refs.py): the game's textures to save for the next build, '<name> <width> <height>
+/* xh_harvest.txt (tools\game_refs.py): the game's textures to save for the next build, '<name> <width> <height>
  * <format> <hash in hex>' a line, each to <dir>\<name>.tex the first time the game binds it (one already there is
  * left out). Returns how many are waited for; path NULL stops it. */
-EXPORT int hdui_harvest(const char *path, const char *dir) {
+EXPORT int xh_harvest(const char *path, const char *dir) {
     g_nwant = 0;
     if (!path || !dir) return 0;
     FILE *f = fopen(path, "r");
@@ -348,14 +348,14 @@ EXPORT int hdui_harvest(const char *path, const char *dir) {
     rcache_release();                                  /* (textures already looked at are looked at again) */
     return g_nwant;
 }
-/* how many textures hdui_harvest has saved since it was given its list */
-EXPORT int hdui_harvested(void) { int n = 0; for (int i = 0; i < g_nwant; i++) n += g_want[i].done == 1; return n; }
+/* how many textures xh_harvest has saved since it was given its list */
+EXPORT int xh_harvested(void) { int n = 0; for (int i = 0; i < g_nwant; i++) n += g_want[i].done == 1; return n; }
 
 /* for the tests: out[3] = replacements bound, textures checked against them, the last hash computed (low 32 bits) */
-EXPORT void hdui_debug_repl(double *out) { out[0] = g_stats_repl; out[1] = g_stats_repl_checked; out[2] = (double)(uint32_t)g_repl_last_hash; out[3] = g_stats_repl_drawn; }
+EXPORT void xh_debug_repl(double *out) { out[0] = g_stats_repl; out[1] = g_stats_repl_checked; out[2] = (double)(uint32_t)g_repl_last_hash; out[3] = g_stats_repl_drawn; }
 
 /* for the tests: the texture really bound on a stage (GetTexture answers with what the game bound) */
-EXPORT void *hdui_debug_bound(DWORD stage) {
+EXPORT void *xh_debug_bound(DWORD stage) {
     IDirect3DBaseTexture8 *t = NULL;
     if (!g_dev || FAILED(g_orig[V_GETTEX] ? ORIG(GetTex_t, V_GETTEX)(g_dev, stage, &t) : IDirect3DDevice8_GetTexture(g_dev, stage, &t))) return NULL;
     if (t) IDirect3DBaseTexture8_Release(t);
@@ -363,19 +363,18 @@ EXPORT void *hdui_debug_bound(DWORD stage) {
 }
 
 /* the menu canvas at 4x on / off (takes effect at the next Present) */
-EXPORT void hdui_canvas(int on) { g_canvas_on = on ? 1 : 0; if (g_active) hdui_canvas_enable(g_canvas_on); }
+EXPORT void xh_canvas(int on) { g_canvas_on = on ? 1 : 0; if (g_active) xh_canvas_enable(g_canvas_on); }
 
-/* a copy's version from its file name (xihdui-<v>.dll, or hdui-<v>.dll before 0.13): 1 if read */
+/* a copy's version from its file name (xihdui-<v>.dll): 1 if read */
 static int mod_version(HMODULE m, int v[3]) {
     char p[MAX_PATH];
     if (!m || !GetModuleFileNameA(m, p, sizeof p)) return 0;
     const char *n = strrchr(p, '\\'); n = n ? n + 1 : p;
-    if (!_strnicmp(n, "xi", 2)) n += 2;
-    return sscanf(n, "hdui-%d.%d.%d", &v[0], &v[1], &v[2]) == 3 || sscanf(n, "HDUI-%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
+    return !_strnicmp(n, "xihdui-", 7) && sscanf(n + 7, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
 }
 static int g_older_refused;                      /* an older copy loaded later tried to turn this one off (times) */
 static char g_older_path[MAX_PATH];              /* and which: its DLL */
-/* An older copy loaded after this one (the old hdui addon, loaded beside xihdui) turns every other copy off as it
+/* An older copy loaded after this one (a trial of an earlier version, loaded beside this one) turns every other copy off as it
  * installs: this one would go off and the old one draw. Asked off by an older copy, this one stays on and turns that
  * one off instead. */
 static int refuse_older(void *ret) {
@@ -387,15 +386,15 @@ static int refuse_older(void *ret) {
     if (!mod_version(caller, a) || !mod_version(self, b)) return 0;
     int older = a[0] != b[0] ? a[0] < b[0] : a[1] != b[1] ? a[1] < b[1] : a[2] < b[2];
     if (!older) return 0;
-    void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(caller, "hdui_active");
+    void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(caller, "xh_active");
     if (act) act(0);
     if (!GetModuleFileNameA(caller, g_older_path, sizeof g_older_path)) g_older_path[0] = 0;
     g_older_refused++;
     return 1;
 }
 /* times an older copy, loaded later, was turned off for trying to turn this one off (the addon says so) */
-EXPORT int hdui_older_refused(void) { return g_older_refused; }
-EXPORT const char *hdui_older_path(void) { return g_older_path; }
+EXPORT int xh_older_refused(void) { return g_older_refused; }
+EXPORT const char *xh_older_path(void) { return g_older_path; }
 
-/* hdui on (1) or doing nothing (0: every hook straight through, the canvas off, the game's own texture back on stage
- * 0: the game as if hdui were not loaded). Called between frames (from the addon). */
+/* xihdui on (1) or doing nothing (0: every hook straight through, the canvas off, the game's own texture back on stage
+ * 0: the game as if xihdui were not loaded). Called between frames (from the addon). */

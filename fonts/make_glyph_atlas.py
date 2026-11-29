@@ -1,10 +1,10 @@
-"""The glyph atlas for hdui' relayout. Each glyph set (0: the nameplate font, 1: the damage numbers) is drawn once
+"""The glyph atlas for xihdui' relayout. Each glyph set (0: the nameplate font, 1: the damage numbers) is drawn once
 per glyph, unclipped, in its font at one uniform scale (the fit's median width and height: the font's own proportions,
 not Square Enix's squeezed cells), as two layers, outline and fill, each in its own slot; with the font's advance
 widths and GPOS kerning in game texels. The DLL recognises each glyph quad the game draws by its texture rectangle
 on the sheet, then lays the name (or number) out again.
 
-File hdui_glyphs.bin (little endian):
+File xh_glyphs.bin (little endian):
   'HDG4', u32 width, height, levels, glyphs, pairs, f32 px_per_texel, f32 space_advance (texels, set 0)
   glyphs x: i16 cell x, y, w, h; u16 codepoint; u16 kind (0 sheet cell, 1 small-font punctuation, 2 space)
             f32 baseline_in_cell (texels from the cell top), f32 advance (texels)
@@ -289,7 +289,7 @@ def build_small(setno, sj, dat, fpath, mode, titles=False):
 
 def build_cells(setno, sj, tex):
     """A sheet's letters as the game's own pixels, enlarged smoothly (premultiplied, bicubic): where there is no font to
-    draw them in, for the few words hdui writes with them (the Change View hint)"""
+    draw them in, for the few words xihdui writes with them (the Change View hint)"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
     from textures import load
     rgba = load(tex)[0].astype(np.float32)

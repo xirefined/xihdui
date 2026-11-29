@@ -1,7 +1,7 @@
--- Writes docs\commands.md from the addon's own settings table (addon\hdui_core.lua), so the list of settings can't
+-- Writes docs\commands.md from the addon's own settings table (addon\xh_core.lua), so the list of settings can't
 -- drift from the code. Run from tools\ with LuaJIT (in WSL: wsl -e luajit gen_commands.lua), after changing a setting.
 package.path = '../addon/?.lua;' .. package.path
-local core = require 'hdui_core'
+local core = require 'xh_core'
 
 local out = {}
 local function w(s) out[#out + 1] = s or '' end

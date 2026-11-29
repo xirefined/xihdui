@@ -1,13 +1,13 @@
-/* the Window Effect, and finding the game's code (a piece of hdui.c, included by it) */
+/* the Window Effect, and finding the game's code (a piece of xh.c, included by it) */
 /* --- the game's Window Effect: its speed, and smooth at any frame rate --------------------------------------------
  * The game opens and closes a window over N steps, N one int in
  * FFXiMain (25 with the option on, 0 off), every window's opening and closing measured against it (p = steps done /
  * N). Each update takes away max(1, the frame's time in 60 Hz ticks, truncated): at more than 60 frames a second one
- * step a frame, so it runs faster than meant and in 25 coarse steps. hdui calls its own function at the two places
+ * step a frame, so it runs faster than meant and in 25 coarse steps. xihdui calls its own function at the two places
  * that take steps away (opening, closing), in place of the game's time call there: the frame's own time, in ticks,
  * times WFX_M, its fraction carried to the next frame (the same for every window in a frame); and N kept at
  * 25 x WFX_M / the speed. So a window opens in the game's time (at 1x) at any frame rate, in many fine steps. The
- * game's time call is left alone everywhere else. Off (hdui off, uninstalled): the game's bytes and N = 25 back. */
+ * game's time call is left alone everywhere else. Off (xihdui off, uninstalled): the game's bytes and N = 25 back. */
 #define WFX_M 4
 static int *g_wfx_n;                                /* the game's N (NULL: not found) */
 static uint8_t *g_wfx_site[2];                      /* the two calls of its time function (opening, closing) */
@@ -35,7 +35,7 @@ __attribute__((naked)) static void wfx_stub(void) {
  * than once: not sure which), and the feature that wanted it stays off, nothing written. "?" only for the bytes that
  * change with where the code sits (absolute addresses, calls out of the function); offsets and constants match. So a
  * game update that only moves the code leaves every feature working. Data addresses are read from the instruction
- * found. (As xiperf's xi_find, copied.) The image is the game's module, or the one hdui_code_image gave (tests). */
+ * found. (As xiperf's xi_find, copied.) The image is the game's module, or the one xh_code_image gave (tests). */
 static uint8_t *g_ffx_img;
 static uint8_t *ffx_image(void) { return g_ffx_img ? g_ffx_img : (uint8_t *)GetModuleHandleA("FFXiMain.dll"); }
 /* the pattern as bytes and a mask (1: must match); its length, or 0 if it is not a pattern */
@@ -86,7 +86,7 @@ static uint8_t *ffx_find(const char *pat) {
     }
     return c == 1 ? f : NULL;
 }
-uint8_t *hdui_code_find(const char *pat) { return ffx_find(pat); }   /* (uiscale.c) */
+uint8_t *xh_code_find(const char *pat) { return ffx_find(pat); }   /* (uiscale.c) */
 /* Window Effect: N's store ("neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax": 25 or 0), and the two
  * places that take steps away (the time call, another call, then "sub [esi+0x26], ax; cmp [esi+0x26], bp; jge" when
  * opening, "sub [esi+0x64], ax; jmp" when closing) */
@@ -115,7 +115,7 @@ static void wfx_write(uint8_t *at, const uint8_t *bytes) {
         FlushInstructionCache(GetCurrentProcess(), at, 5);
     }
 }
-/* on: hdui's step function at both places; off: the game's bytes back, and N 25 again (unless the option is off) */
+/* on: xihdui's step function at both places; off: the game's bytes back, and N 25 again (unless the option is off) */
 static void wfx_apply(int on) {
     wfx_find_all();
     on = on && g_wfx_site[0];

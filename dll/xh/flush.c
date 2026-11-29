@@ -1,8 +1,8 @@
-/* a collected run drawn (a piece of hdui.c, included by it) */
+/* a collected run drawn (a piece of xh.c, included by it) */
 static void flush(IDirect3DDevice8 *d) {
     double t = now_ms();
     /* (a macro name taken over from the big font: drawn as the game draws its own macros' names, added by their alpha
-     * (SRCALPHA onto ONE); the big font's own states add them whole, and hdui's passes, shadow and letters, add up white) */
+     * (SRCALPHA onto ONE); the big font's own states add them whole, and xihdui's passes, shadow and letters, add up white) */
     DWORD ab = 0, sb = 0, db = 0; int over = g_run_bigmacro;
     if (over) {
         ab = rs(d, D3DRS_ALPHABLENDENABLE); sb = rs(d, D3DRS_SRCBLEND); db = rs(d, D3DRS_DESTBLEND);
@@ -47,7 +47,7 @@ static int edge_of(int gi) {
 typedef struct { unsigned frame; float gl, gr, gy; struct { int e; float x, y, sx, sy; } d[2]; } numrun_t;
 static numrun_t g_num[16]; static unsigned g_nnum;
 /* The Ballista scoreboard (top left in a match): a team crest, the score ("0 -0"), the other team's crest; under them a
- * Petra and its count ("x 0"). The game draws the crests at fixed places and the count low beside its stone; hdui puts
+ * Petra and its count ("x 0"). The game draws the crests at fixed places and the count low beside its stone; xihdui puts
  * the right crest as far past the score's ink as the left crest ends before it (so the gap stays even whatever the
  * letters' spacing), and the count on the stone's middle. The pieces as drawn this frame (left crest, score, Petra) */
 static struct { unsigned frame; float r, y0, y1; } g_crest_l;               /* the left crest: its right edge */
@@ -214,7 +214,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
             #undef INK_R
         }
         /* (without the art: the game's letters where the game put them, but for the network window's (its options:
-         * hidden, renamed, scaled, which hdui draws) and a hint's button, below) */
+         * hidden, renamed, scaled, which xihdui draws) and a hint's button, below) */
         int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
         /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
          * sits left of it, and a little high) */

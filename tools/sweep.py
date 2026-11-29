@@ -4,8 +4,8 @@ the same part of the screen from every replay side by side, labelled, so a value
   python tools/sweep.py <capture folder | stamp | latest> --vary NAME=a,b,c [--vary NAME2=x,y] (--box x0,y0,x1,y1 | --label TEXT)
                         [--zoom N] [--pad N] [--set key=value ...] [--game] [--out DIR] [--keep]
 
-NAME is a constant of the DLL's source (dll\\*.c, dll\\hdui\\*.c): a "#define NAME value" or a "const <type> NAME = value;",
-found once; or one of the look constants in dll\\hdui\\tune.c, which need no build (each replay is given tune=NAME:value).
+NAME is a constant of the DLL's source (dll\\*.c, dll\\xh\\*.c): a "#define NAME value" or a "const <type> NAME = value;",
+found once; or one of the look constants in dll\\xh\\tune.c, which need no build (each replay is given tune=NAME:value).
 Each value (or each combination, with several --vary; 24 at most) is compiled in a copy of the source
 (WSL's i686-w64-mingw32-gcc, as dll\\build.sh does, all at once), replayed with the player's settings (xihdui.cfg in the
 game's addon folder), and cut to the box (in the replayed picture's pixels, as tools\\newcase.py's --box; or around a run
@@ -20,7 +20,7 @@ root = os.path.dirname(here)
 import regress, capfile
 
 GCC = ('i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 '
-       '-o {out} hdui.c canvas.c uiscale.c crashrec.c')
+       '-o {out} xh.c canvas.c uiscale.c crashrec.c')
 MOST = 24
 
 def stop(s): sys.exit('sweep: ' + s)
@@ -30,8 +30,8 @@ def wsl_path(p):
     return '/mnt/%s%s' % (p[0].lower(), p[2:].replace('\\', '/'))
 
 def sources(d):
-    return sorted(glob.glob(os.path.join(d, '*.c')) + glob.glob(os.path.join(d, '*.h')) + glob.glob(os.path.join(d, 'hdui', '*.c'))
-                  + glob.glob(os.path.join(d, 'hdui', '*.h')))
+    return sorted(glob.glob(os.path.join(d, '*.c')) + glob.glob(os.path.join(d, '*.h')) + glob.glob(os.path.join(d, 'xh', '*.c'))
+                  + glob.glob(os.path.join(d, 'xh', '*.h')))
 
 def finder(name):
     n = re.escape(name)
@@ -50,8 +50,8 @@ def where(name, files):
     return f, (m.group(2) or m.group(4)).strip()
 
 def tunables(dlldir):
-    """the look constants hdui_tune sets (dll\\hdui\\tune.c): name -> value as made"""
-    p = os.path.join(dlldir, 'hdui', 'tune.c')
+    """the look constants xh_tune sets (dll\\xh\\tune.c): name -> value as made"""
+    p = os.path.join(dlldir, 'xh', 'tune.c')
     if not os.path.exists(p): return {}
     return {m.group(1): m.group(2).strip() for m in re.finditer(r'^\s*X\((\w+),\s*([^,]+),', open(p, encoding='utf-8').read(), re.M)}
 
@@ -92,7 +92,7 @@ def main():
         if '=' not in v: stop('--vary NAME=a,b,c')
         name, vals = v.split('=', 1)
         name = name.strip()
-        if name in tun: print('%s = %s now (dll\\hdui\\tune.c: no build, tune=)' % (name, tun[name]))
+        if name in tun: print('%s = %s now (dll\\xh\\tune.c: no build, tune=)' % (name, tun[name]))
         else:
             f, now = where(name, files)
             print('%s = %s now (%s)' % (name, now, os.path.relpath(f, root)))

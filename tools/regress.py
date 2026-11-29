@@ -53,7 +53,7 @@ def user_settings(cfg):
         if k in CFG: args.append(f'{CFG[k]}={v}')
         elif k in HINTS: hint[k] = v
         elif k not in ('active', 'targetrow'): skipped.append(k)
-    # the button hints, as the addon sends them (hdui_core.lua apply_prompt): in a replay no input has come, so "auto"
+    # the button hints, as the addon sends them (xh_core.lua apply_prompt): in a replay no input has come, so "auto"
     # is the keyboard's; a controller's button by its place ("auto": as bound, taken as the bottom one)
     if hint:
         pad = hint.get('prompts', 'auto') == 'controller'
@@ -65,9 +65,9 @@ def user_settings(cfg):
 
 def command(dll, cap, settings, dst, hd=None):
     hd = hd or out
-    return [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(hd, 'hdui_sheet.bin'), os.path.join(hd, 'hdui_glyphs.bin'),
-            cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(hd, 'hdui_textures.bin'),
-            'bigfont=' + os.path.join(hd, 'hdui_bigfont.bin')] + settings
+    return [os.path.join(root, 'dll', 'replay_cap.exe'), dll, os.path.join(hd, 'xh_sheet.bin'), os.path.join(hd, 'xh_glyphs.bin'),
+            cap, dst, dst[:-4] + '.log', 'textures=' + os.path.join(hd, 'xh_textures.bin'),
+            'bigfont=' + os.path.join(hd, 'xh_bigfont.bin')] + settings
 
 def replay(dll, cap, settings, dst, hd=None, read=True):
     """the capture replayed: the last frame's picture (a capture of several frames saves each)"""
@@ -106,7 +106,7 @@ class Replays:
         if cap not in s.memo:                      # (a capture's textures: by name, size and time; they are never edited)
             t = os.path.join(os.path.dirname(cap), 'tex')
             s.memo[cap] = s.digest(cap, text=repr(sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in os.scandir(t)) if os.path.isdir(t) else ''))
-        files = [os.path.join(hd or out, 'hdui_%s.bin' % n) for n in ('sheet', 'glyphs', 'textures', 'bigfont')]
+        files = [os.path.join(hd or out, 'xh_%s.bin' % n) for n in ('sheet', 'glyphs', 'textures', 'bigfont')]
         named = []                                 # (a setting that names a file: that file, wherever the copy is)
         for x in args:
             k, _, v = x.partition('='); p = v.split(':replace')[0].split(':zoning')[0]
@@ -227,7 +227,7 @@ def main():
     sys.path.insert(0, here)
     # every setting the addon has is replayed, or listed here as one that cannot be (a setting the gate could not
     # replay hid a bug: "Split run-together words"). A new setting stops the build until it is one or the other.
-    keys = re.findall(r"key = '([a-z0-9]+)'", open(os.path.join(root, 'addon', 'hdui_core.lua'), encoding='utf-8').read())
+    keys = re.findall(r"key = '([a-z0-9]+)'", open(os.path.join(root, 'addon', 'xh_core.lua'), encoding='utf-8').read())
     unmapped = [k for k in keys if k not in CFG and k not in HINTS and k not in NOT_REPLAYED]
     if unmapped:
         print(f'regress: settings the replayer is not given and not listed as unreplayable: {", ".join(unmapped)}. '
@@ -236,7 +236,7 @@ def main():
     a.dll = os.path.abspath(a.dll)                # (the replayer runs from dll\)
     if a.captures: return own(a)
     cells = [x for x in a.cells.split(',') if x and x != 'none']
-    if 'free' in cells and not os.path.exists(os.path.join(out, 'free', 'hdui_textures.bin')):
+    if 'free' in cells and not os.path.exists(os.path.join(out, 'free', 'xh_textures.bin')):
         print('regress: no free-font HD files in fonts\\out\\free (fonts\\build_all.ps1 makes them)'); return 4
     cases = json.load(open(os.path.join(here, 'regress_cases.json'), encoding='utf-8'))['cases']
     if a.only: cases = [c for c in cases if c['name'] in a.only.split(',')]
@@ -278,7 +278,7 @@ def main():
             if screen and screen >= wide: continue       # (captured on a screen no larger: nothing to learn)
             if c.get('cells') is not None and cell not in c['cells']: continue
             sets = c.get('settings', [])
-            if hd: sets = [x.replace('out/hdui_', 'out/free/hdui_') for x in sets]
+            if hd: sets = [x.replace('out/xh_', 'out/free/xh_') for x in sets]
             jobs.append((c, f"{c['name']}_{cell}", cap, sets + extra + ([f'screen={screen}'] if screen else []), hd, screen / wide if screen else 1))
     texts, took, twice = {}, [], {}
     # the replays, several at once, many to a process (starting one costs more than a replay), each with a fresh DLL and device;

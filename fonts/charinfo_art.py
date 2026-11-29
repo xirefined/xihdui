@@ -3,7 +3,7 @@ names and the female and male signs drawn as pictures at its top) made again at 
 names in Mistral (the font the game's script is), each fitted to the game's own box for it (the same height,
 never wider: the game samples that box), grey with a dark outline as the game's are; the two signs the game's own,
 their edges smoothed (its own signs are thin and plain beside the game's brush
-strokes). The rest of the sheet (the letters hdui draws itself from glyph set 6, the PlayStation notices, the
+strokes). The rest of the sheet (the letters xihdui draws itself from glyph set 6, the PlayStation notices, the
 digits) is the game's, enlarged.
 usage: charinfo_art.py <charinfo.tex> <Mistral.ttf> <out.png> [preview.png]"""
 import os, sys
@@ -105,7 +105,7 @@ if __name__ == '__main__':
         big[Y0:Y0 + bh, X0:X0 + bw, 3] = np.maximum(outer, pad)
         print(f'{ascii(text)}: box {box}, fill {fill.round()}, outline {edge.round()}')
     Image.fromarray((big.clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(out)
-    if len(sys.argv) > 4:                                 # the game's (enlarged) over hdui's, on the game's dark blue
+    if len(sys.argv) > 4:                                 # the game's (enlarged) over xihdui's, on the game's dark blue
         top = 64 * K
         g = Image.fromarray(rgba, 'RGBA').resize((W * K, H * K), Image.NEAREST).crop((0, 0, W * K, top))
         h = Image.open(out).crop((0, 0, W * K, top))

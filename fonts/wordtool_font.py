@@ -2,7 +2,7 @@
 lettered from it, and it holds two fonts. Its lower part is the title screen's label sheet at half size, the same
 letters in the same places (label_font.json, in the 512 sheet's texels). Its upper part is a grid of its own, 12
 texels a cell and 11 a row, the text-entry font: the palette's "Alt 1"-"Alt 0" digits come from there. This writes
-label_font.json's glyphs and the grid's, named grid<char> (in the 512 sheet's texels too, as hdui reads this sheet),
+label_font.json's glyphs and the grid's, named grid<char> (in the 512 sheet's texels too, as xihdui reads this sheet),
 as one glyph set (7) for make_glyph_atlas.py --titles.
 usage: wordtool_font.py <wordtool.tex> <label_font.json> <out.json>"""
 import json, os, sys
@@ -13,7 +13,7 @@ from textures import load
 
 X0, CELL, ROW_H, LUM = 3, 12, 10, 140
 # each grid row: its top, where in a cell its letters' rectangles start, and its cells' characters (None: not a
-# Latin character hdui draws). The sheet is DXT1: its letters' edges bleed, so their widths are measured from the
+# Latin character xihdui draws). The sheet is DXT1: its letters' edges bleed, so their widths are measured from the
 # brighter texels only and kept to what a letter of the grid can be; the digits' rectangles are the game's own.
 ROWS = [(96, 1, [None, None, None, None, '!', '?', ':', None, None, '/', '@', '1', '2', '3', '4', '5', '6', '7', '8', '9']),
         (107, 0, list('0ABCDEFGHIJKLMNOPQRS')),

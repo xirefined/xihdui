@@ -2,7 +2,7 @@
 drawn again in its own place from a font fitted to the game's pixels (fonts\\fit_small.py on fonts\\title_font.py's
 glyphs: Bookman Old Style Bold slanted scores best), with the game's white fill and dark one-texel outline; everything else on
 the sheet (the PlayOnline logo, the job and race abbreviations) smoothly enlarged. The game keeps drawing titles its
-own way, letter by letter; hdui binds this sheet in place of its own (tools\\build_textures.py).
+own way, letter by letter; xihdui binds this sheet in place of its own (tools\\build_textures.py).
 usage: titles.py <menu2fon.tex> <title_font.json> <font spec> <title fit.json> <out.png>"""
 import json, os, sys
 import numpy as np

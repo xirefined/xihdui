@@ -1,21 +1,21 @@
-/* replay_cap: makes every call of a captured game frame (/xh capture) again, in order, through hdui, on a 4K
- * back buffer, and saves the result as a BMP: the game's screen as hdui would draw it, without the game.
- *   replay_cap.exe hdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
+/* replay_cap: makes every call of a captured game frame (/xh capture) again, in order, through xihdui, on a 4K
+ * back buffer, and saves the result as a BMP: the game's screen as xihdui would draw it, without the game.
+ *   replay_cap.exe xihdui-<v>.dll xh_sheet.bin xh_glyphs.bin capture.txt out.bmp [run log] [setting=value ...]
  * settings: spacing, menuspacing, dmgspacing, labelspacing (sqex or a number), glyphs (game|natural), layout (0|1),
- * tune=<NAME>:<value> (one of hdui\tune.c's look constants; again for another), textures=<hdui_textures.bin>, bigfont=<hdui_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
+ * tune=<NAME>:<value> (one of xh\tune.c's look constants; again for another), textures=<xh_textures.bin>, bigfont=<xh_bigfont.bin>, hdart (0|1), active (0|1), chatspacing (sqex or a number), smooth (0|1), pills (even|game), netsize (a number), nettext (on|off),
  * screen=<width> (the capture on a screen that wide, 16:9: the menus' layout as captured, as for a player there with the matching UI scale),
  * clock=<ms> (each frame that many ms after the last, whatever the PC's time: the Help line's scroll at the game's frame rate),
  * netwindow (on|off), nettitle (a word, or game), netfade (on|off), wordspace (on|off), size, iconsize and dmgsize (numbers),
  * shape (true|game), netarrows (on|off), winspeed (a number), namemode (none, else all), top (off|all|<yalms>), viewhint=<on>,<pad> (the character creator's Change View hint), targetrow=<text>[,<argb hex>] (the distance row, as xirange shares it), netdist (on|off), ximap=<dll>[:replace][:zoning=<cx>,<cy>] (ximap installed over xihdui),
- * text=<file>, help=<hdui_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text hdui read, run
+ * text=<file>, help=<xh_help.bin> (the game's help lines), prompt=<place>,<style>,<keycap> (a menu hint's button) (the text xihdui read, run
  * by run, as text.txt beside a capture).
  * A capture of several frames (/xh capture <frames>) is played through, each frame saved: out_000.bmp, out_001.bmp...
  * The game's font sheet is the real one, the menu canvas a real render target, other textures the capture's own
  * (tex\, or a flat stand-in); draws that cannot be made again (from vertex buffers, untransformed) only end runs, as
- * they do in the game. The frame is played three times: the first lets hdui find the menu canvas, the second
+ * they do in the game. The frame is played three times: the first lets xihdui find the menu canvas, the second
  * settles what lasts a frame, the third is saved.
- * bench=<n>: the frame is then played n times more, timing the device calls (through hdui, or with nohdui=1 straight
- * to Direct3D: the difference is hdui's cost), and a state block (one render state) is applied where the game applied
+ * bench=<n>: the frame is then played n times more, timing the device calls (through xihdui, or with noxihdui=1 straight
+ * to Direct3D: the difference is xihdui's cost), and a state block (one render state) is applied where the game applied
  * one; prints the fastest and the median frame. Nothing is saved. */
 #define COBJMACROS
 #include <windows.h>
@@ -39,7 +39,7 @@ static LONGLONG g_ticks;                        /* bench: time in device calls t
 #define TM(x) do { LARGE_INTEGER a_, b_; QueryPerformanceCounter(&a_); x; QueryPerformanceCounter(&b_); g_ticks += b_.QuadPart - a_.QuadPart; } while (0)
 static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return x < y ? -1 : x > y; }
 /* bench with REPLAY_PROFILE=<file>: a thread samples this one's instruction pointer about every millisecond while the
- * timed frames play, and the samples' addresses inside hdui's DLL (offsets from its base) are written to the file, one
+ * timed frames play, and the samples' addresses inside xihdui's DLL (offsets from its base) are written to the file, one
  * per line, for matching against an unstripped build's symbols (nm). Samples elsewhere are counted by module. */
 static HANDLE g_main; static volatile LONG g_prof_on, g_prof_stop; static DWORD g_prof_lo, g_prof_hi; static int g_prof_walk;
 static DWORD g_prof[200000]; static int g_nprof, g_prof_out;
@@ -52,7 +52,7 @@ static DWORD WINAPI prof_main(LPVOID p) {
         CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_CONTROL;
         if (SuspendThread(g_main) == (DWORD)-1) continue;
         int ok = GetThreadContext(g_main, &c);
-        DWORD caller = 0;              /* outside hdui: the nearest return address into hdui on the stack (what hdui called) */
+        DWORD caller = 0;              /* outside xihdui: the nearest return address into xihdui on the stack (what xihdui called) */
         if (ok && !(c.Eip >= g_prof_lo && c.Eip < g_prof_hi)) {
             const DWORD *sp = (const DWORD *)(uintptr_t)c.Esp;
             MEMORY_BASIC_INFORMATION mi;
@@ -186,7 +186,7 @@ static void unpin(HMODULE m) {
 static int let_go(void) {
     int bad = 0;
     char name[MAX_PATH] = ""; if (g_rmod) GetModuleFileNameA(g_rmod, name, sizeof name);
-    int (*un)(void) = g_rmod ? (void *)GetProcAddress(g_rmod, "hdui_uninstall") : NULL;
+    int (*un)(void) = g_rmod ? (void *)GetProcAddress(g_rmod, "xh_uninstall") : NULL;
     if (g_rdev && un) { int r = un(); if (r > 0) bad |= 1; }
     if (g_rdev) {
         IDirect3DDevice8_SetTexture(g_rdev, 0, NULL); IDirect3DDevice8_SetTexture(g_rdev, 1, NULL);
@@ -251,14 +251,14 @@ static int replay(int argc, char **argv) {
     HMODULE m = g_rmod = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
     unpin(m);
-    int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "hdui_install");
-    void (*layout)(int, int, float) = (void *)GetProcAddress(m, "hdui_layout");
-    void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
-    void (*glyphs)(int) = (void *)GetProcAddress(m, "hdui_glyphs");
-    void (*other)(void) = (void *)GetProcAddress(m, "hdui_debug_other");
-    int (*logf)(const char *, int) = (void *)GetProcAddress(m, "hdui_log");
-    void (*stats)(double *) = (void *)GetProcAddress(m, "hdui_stats");
-    if (!other) { printf("this hdui has no hdui_debug_other (0.5.2 or later)\n"); return 2; }
+    int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "xh_install");
+    void (*layout)(int, int, float) = (void *)GetProcAddress(m, "xh_layout");
+    void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "xh_style");
+    void (*glyphs)(int) = (void *)GetProcAddress(m, "xh_glyphs");
+    void (*other)(void) = (void *)GetProcAddress(m, "xh_debug_other");
+    int (*logf)(const char *, int) = (void *)GetProcAddress(m, "xh_log");
+    void (*stats)(double *) = (void *)GetProcAddress(m, "xh_stats");
+    if (!other) { printf("this xihdui has no xh_debug_other (0.5.2 or later)\n"); return 2; }
 
     WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdrc";
     RegisterClassA(&wc);
@@ -275,8 +275,8 @@ static int replay(int argc, char **argv) {
     if (FAILED(hr)) { printf("CreateDevice failed %#lx\n", hr); return 2; }
     g_rdev = dev;
 
-    int bench = 0, nohdui = 0, scene = 0, last = 0;                 /* (last=1: of several frames, only the last one's picture) */
-    for (int a = 7; a < argc; a++) { if (!strcmp(argv[a], "last=1")) last = 1; if (!strcmp(argv[a], "scene=1")) scene = 1; if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "nohdui=1")) nohdui = 1; }
+    int bench = 0, noxihdui = 0, scene = 0, last = 0;                 /* (last=1: of several frames, only the last one's picture) */
+    for (int a = 7; a < argc; a++) { if (!strcmp(argv[a], "last=1")) last = 1; if (!strcmp(argv[a], "scene=1")) scene = 1; if (!strncmp(argv[a], "bench=", 6)) bench = atoi(argv[a] + 6); if (!strcmp(argv[a], "noxihdui=1")) noxihdui = 1; }
     IDirect3DTexture8 *font = NULL;
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font); g_rfont = font;
     D3DLOCKED_RECT lr;
@@ -284,7 +284,7 @@ static int replay(int argc, char **argv) {
     for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) {
         const uint8_t *b = ref + ((y >> 2) * 64 + (x >> 2)) * 16; int i = (y & 3) * 4 + (x & 3);
         uint32_t rgb = 0xffffff;
-        if (nohdui) {                                    /* (the game's own letters shown: their dark outlines too) */
+        if (noxihdui) {                                    /* (the game's own letters shown: their dark outlines too) */
             uint32_t c0 = b[8] | b[9] << 8, c1 = b[10] | b[11] << 8, k = (b[12 + (y & 3)] >> ((x & 3) * 2)) & 3, ch[3];
             static const int sh[3] = { 11, 5, 0 }, mx[3] = { 31, 63, 31 };
             for (int j = 0; j < 3; j++) {
@@ -297,7 +297,7 @@ static int replay(int argc, char **argv) {
     }
     IDirect3DTexture8_UnlockRect(font, 0);
     if (bench > 1000) bench = 1000;
-    if (!nohdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
+    if (!noxihdui && install(dev, argv[2], argv[3]) != 0) { printf("install failed\n"); return 2; }
     /* ximap=<dll>[:replace][:zoning=<cx>,<cy>]: ximap installed over xihdui, as the game loads them (its draws and
      * what it hides go through the same chain): the game's compass replaced; just after a zone change, the compass last
      * seen there. The suite's interplay replayed, not xihdui alone. */
@@ -306,8 +306,8 @@ static int replay(int argc, char **argv) {
         char *opt = strchr(spec + 2, ':');           /* (past a drive's "F:") */
         if (opt) *opt++ = 0;
         HMODULE xm = LoadLibraryA(spec);
-        /* ximap's exports are xm_* from 0.30.8, mmn_* before it: either DLL replays */
-#define XM_PROC(n) (!xm ? NULL : GetProcAddress(xm, "xm_" n) ? (void *)GetProcAddress(xm, "xm_" n) : (void *)GetProcAddress(xm, "mmn_" n))
+        /* ximap's exports (xm_*) */
+#define XM_PROC(n) (!xm ? NULL : (void *)GetProcAddress(xm, "xm_" n))
         int (*xinst)(void *) = XM_PROC("install");
         void (*xcfg)(int, float, float, const char *) = XM_PROC("config");
         void (*xrep)(int, int) = XM_PROC("replace");
@@ -327,10 +327,10 @@ static int replay(int argc, char **argv) {
     }
     {   /* the clock-paced pieces ("Downloading data"'s marks) as the game drew them in the capture: the same each run
          * (paced=1 among the settings: by the clock, as in the game) */
-        void (*paced)(int) = (void *)GetProcAddress(m, "hdui_paced");
-        if (paced && !nohdui) paced(0);
+        void (*paced)(int) = (void *)GetProcAddress(m, "xh_paced");
+        if (paced && !noxihdui) paced(0);
     }
-    for (int a = 7; a < argc && !nohdui; a++) {       /* settings */
+    for (int a = 7; a < argc && !noxihdui; a++) {       /* settings */
         char k[32], v[MAX_PATH];
         const char *eq = strchr(argv[a], '=');     /* (the value may have spaces: a path) */
         if (!eq || eq == argv[a] || eq - argv[a] >= (int)sizeof k || strlen(eq + 1) >= sizeof v) continue;
@@ -338,29 +338,29 @@ static int replay(int argc, char **argv) {
         int set = !strcmp(k, "spacing") ? 0 : !strcmp(k, "dmgspacing") ? 1 : !strcmp(k, "menuspacing") ? 2 : -1;
         if (set >= 0) { if (!strcmp(v, "sqex")) style(set, 1, -1000, -1); else style(set, 0, (float)atof(v), -1); }
         if (!strcmp(k, "glyphs")) glyphs(!strcmp(v, "natural"));
-        void (*fakeclock)(double) = (void *)GetProcAddress(m, "hdui_fakeclock");
+        void (*fakeclock)(double) = (void *)GetProcAddress(m, "xh_fakeclock");
         if (fakeclock && !strcmp(k, "clock")) fakeclock(atof(v));    /* (clock=16.667: each frame 1/60 s after the last) */
         if (!strcmp(k, "layout")) layout(atoi(v), -1, -1000);
-        void (*canvas)(int) = (void *)GetProcAddress(m, "hdui_canvas");
+        void (*canvas)(int) = (void *)GetProcAddress(m, "xh_canvas");
         if (canvas && !strcmp(k, "canvas")) canvas(atoi(v));
-        void (*pills)(int) = (void *)GetProcAddress(m, "hdui_pills");
+        void (*pills)(int) = (void *)GetProcAddress(m, "xh_pills");
         if (pills && !strcmp(k, "pills")) pills(!strcmp(v, "even"));
-        void (*smooth)(int) = (void *)GetProcAddress(m, "hdui_smooth");
+        void (*smooth)(int) = (void *)GetProcAddress(m, "xh_smooth");
         if (smooth && !strcmp(k, "smooth")) smooth(atoi(v));
-        int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");
+        int (*textures)(const char *) = (void *)GetProcAddress(m, "xh_textures");
         if (textures && !strcmp(k, "textures")) printf("%d replacements\n", textures(v));
-        void (*net)(float, int) = (void *)GetProcAddress(m, "hdui_net");
+        void (*net)(float, int) = (void *)GetProcAddress(m, "xh_net");
         if (net && !strcmp(k, "netsize")) net((float)atof(v), -1);
         if (net && !strcmp(k, "nettext")) net(-1, !strcmp(v, "on"));
-        void (*netwin)(int) = (void *)GetProcAddress(m, "hdui_netwindow");
-        void (*nettitle)(const char *) = (void *)GetProcAddress(m, "hdui_nettitle");
+        void (*netwin)(int) = (void *)GetProcAddress(m, "xh_netwindow");
+        void (*nettitle)(const char *) = (void *)GetProcAddress(m, "xh_nettitle");
         if (netwin && !strcmp(k, "netwindow")) netwin(!strcmp(v, "on"));
         if (nettitle && !strcmp(k, "nettitle")) nettitle(!strcmp(v, "game") ? "" : v);
-        int (*clog)(const char *, int) = (void *)GetProcAddress(m, "hdui_canvas_log");
+        int (*clog)(const char *, int) = (void *)GetProcAddress(m, "xh_canvas_log");
         if (clog && !strcmp(k, "canvaslog")) clog(v, 100);   /* the menu canvas's log (its finding, redirects), to a file */
-        void (*netdist)(int) = (void *)GetProcAddress(m, "hdui_netdist");
+        void (*netdist)(int) = (void *)GetProcAddress(m, "xh_netdist");
         if (netdist && !strcmp(k, "netdist")) netdist(!strcmp(v, "on"));   /* the network window replaced with the distance (with targetrow=) */
-        void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
+        void (*trowon)(int) = (void *)GetProcAddress(m, "xh_targetrowon");
         if (trowon && !strcmp(k, "targetrow")) {        /* text[,argb hex]: the distance row, from a shared block as xirange's */
             char t[24] = ""; unsigned c = 0xffffffff;
             sscanf(v, "%23[^,],%x", t, &c);
@@ -375,61 +375,61 @@ static int replay(int argc, char **argv) {
             }
             trowon(1);
         }
-        int (*tune)(const char *, float) = (void *)GetProcAddress(m, "hdui_tune");
+        int (*tune)(const char *, float) = (void *)GetProcAddress(m, "xh_tune");
         if (!strcmp(k, "tune")) {
             char nm[64]; const char *c = strchr(v, ':');
             if (tune && c && c - v < (int)sizeof nm) { memcpy(nm, v, c - v); nm[c - v] = 0; if (!tune(nm, (float)atof(c + 1))) printf("tune: no %s\n", nm); }
-            else printf("tune=%s: NAME:value, and a DLL with hdui_tune\n", v);
+            else printf("tune=%s: NAME:value, and a DLL with xh_tune\n", v);
         }
-        void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
+        void (*hdart)(int) = (void *)GetProcAddress(m, "xh_hdart");
         if (hdart && !strcmp(k, "hdart")) hdart(atoi(v));
-        void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");
+        void (*active)(int) = (void *)GetProcAddress(m, "xh_active");
         if (active && !strcmp(k, "active")) active(atoi(v));
-        int (*bigfont)(const char *) = (void *)GetProcAddress(m, "hdui_bigfont");
+        int (*bigfont)(const char *) = (void *)GetProcAddress(m, "xh_bigfont");
         if (bigfont && !strcmp(k, "bigfont")) printf("%d big-font kerning pairs\n", bigfont(v));
         if (!strcmp(k, "chatspacing")) { if (!strcmp(v, "sqex")) style(4, 1, -1000, -1); else style(4, 0, (float)atof(v), -1); }
-        int (*helptext)(const char *) = (void *)GetProcAddress(m, "hdui_helptext");
+        int (*helptext)(const char *) = (void *)GetProcAddress(m, "xh_helptext");
         if (helptext && !strcmp(k, "help")) printf("%d help lines\n", helptext(v));
-        int (*textlog)(const char *) = (void *)GetProcAddress(m, "hdui_textlog");
+        int (*textlog)(const char *) = (void *)GetProcAddress(m, "xh_textlog");
         if (textlog && !strcmp(k, "text")) textlog(v);
-        void (*prompt)(int, int, int) = (void *)GetProcAddress(m, "hdui_prompt");
+        void (*prompt)(int, int, int) = (void *)GetProcAddress(m, "xh_prompt");
         if (prompt && !strcmp(k, "prompt")) { int pl = -1, st = 0, kc = 1; sscanf(v, "%d,%d,%d", &pl, &st, &kc); prompt(pl, st, kc); }
-        void (*helpscroll)(int) = (void *)GetProcAddress(m, "hdui_helpscroll");
+        void (*helpscroll)(int) = (void *)GetProcAddress(m, "xh_helpscroll");
         if (helpscroll && !strcmp(k, "helpscroll")) helpscroll(!strcmp(v, "revamped"));
-        void (*netfade)(int) = (void *)GetProcAddress(m, "hdui_netfade");
+        void (*netfade)(int) = (void *)GetProcAddress(m, "xh_netfade");
         if (netfade && !strcmp(k, "netfade")) netfade(!strcmp(v, "on"));
-        void (*wordspace)(int) = (void *)GetProcAddress(m, "hdui_wordspace");
+        void (*wordspace)(int) = (void *)GetProcAddress(m, "xh_wordspace");
         if (wordspace && !strcmp(k, "wordspace")) wordspace(!strcmp(v, "on"));
         /* (the rest of the player's settings the gate passes: tools\regress.py CFG) */
         if (style && !strcmp(k, "size")) style(0, -1, -1000, (float)atof(v));       /* the names' size */
-        void (*iconsize)(float) = (void *)GetProcAddress(m, "hdui_iconsize");
+        void (*iconsize)(float) = (void *)GetProcAddress(m, "xh_iconsize");
         if (iconsize && !strcmp(k, "iconsize")) iconsize((float)atof(v));
         if (style && !strcmp(k, "dmgsize")) style(1, -1, -1000, (float)atof(v));    /* the damage numbers' */
-        void (*paced)(int) = (void *)GetProcAddress(m, "hdui_paced");
+        void (*paced)(int) = (void *)GetProcAddress(m, "xh_paced");
         if (paced && !strcmp(k, "paced")) paced(atoi(v));
-        void (*shape)(int) = (void *)GetProcAddress(m, "hdui_shape");
+        void (*shape)(int) = (void *)GetProcAddress(m, "xh_shape");
         if (shape && !strcmp(k, "shape")) shape(!strcmp(v, "true"));
-        void (*bnr)(int) = (void *)GetProcAddress(m, "hdui_banners");
+        void (*bnr)(int) = (void *)GetProcAddress(m, "xh_banners");
         if (bnr && !strcmp(k, "banners")) bnr(!strcmp(v, "on"));
-        void (*stars)(int) = (void *)GetProcAddress(m, "hdui_stars");
+        void (*stars)(int) = (void *)GetProcAddress(m, "xh_stars");
         if (stars && !strcmp(k, "stars")) stars(!strcmp(v, "on"));
-        void (*netarrows)(int) = (void *)GetProcAddress(m, "hdui_netarrows");
+        void (*netarrows)(int) = (void *)GetProcAddress(m, "xh_netarrows");
         if (netarrows && !strcmp(k, "netarrows")) netarrows(!strcmp(v, "on"));
-        void (*winspeed)(float) = (void *)GetProcAddress(m, "hdui_winspeed");
+        void (*winspeed)(float) = (void *)GetProcAddress(m, "xh_winspeed");
         if (winspeed && !strcmp(k, "winspeed")) winspeed((float)atof(v));
-        void (*viewhint)(int, int) = (void *)GetProcAddress(m, "hdui_viewhint");
+        void (*viewhint)(int, int) = (void *)GetProcAddress(m, "xh_viewhint");
         if (viewhint && !strcmp(k, "viewhint")) { int on = 1, pad = 0; sscanf(v, "%d,%d", &on, &pad); viewhint(on, pad); }   /* on,pad */
         /* names shown: none hides them all; the other modes need the game's entities (who is a player), so all */
-        void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "hdui_hidenames");
+        void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "xh_hidenames");
         if (hidenames && !strcmp(k, "namemode")) hidenames(!strcmp(v, "none"), "");
-        void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "hdui_config");   /* names near walls, as the addon */
+        void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "xh_config");   /* names near walls, as the addon */
         if (config && !strcmp(k, "top")) { if (!strcmp(v, "off")) config(-1, 0, -1, -1); else if (!strcmp(v, "all")) config(-1, 2, -1, -1); else config(-1, 1, -1, (float)atof(v)); }
-        void (*cursorstyle)(int) = (void *)GetProcAddress(m, "hdui_cursorstyle");
+        void (*cursorstyle)(int) = (void *)GetProcAddress(m, "xh_cursorstyle");
         if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
         /* macros=<mcr.dat>: full macro names on, from that file */
-        void (*macronames)(int) = (void *)GetProcAddress(m, "hdui_macronames");
-        int (*macrofile)(const char *) = (void *)GetProcAddress(m, "hdui_macro_file");
+        void (*macronames)(int) = (void *)GetProcAddress(m, "xh_macronames");
+        int (*macrofile)(const char *) = (void *)GetProcAddress(m, "xh_macro_file");
         if (macronames && macrofile && !strcmp(k, "macros")) { macronames(1); printf("macro file %s: %s\n", v, macrofile(v) ? "read" : "not read"); }
     }
 
@@ -458,7 +458,7 @@ static int replay(int argc, char **argv) {
      * screen (here the screen itself) and copies it over the screen before its menus: that copy, a stand-in here, hid them */
     int copy = 0;
     for (int pass = 0; pass < 3 + bench && !saved; pass++) {   /* 0 finds the canvas, 1 what lasts a frame, 2 is saved */
-        if (pass == 2 && !nohdui && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
+        if (pass == 2 && !noxihdui && argc > 6 && strcmp(argv[6], "-")) logf(argv[6], 1);
         g_ticks = 0; on_bb = 1;
         g_prof_on = pass >= 3;
         IDirect3DDevice8_BeginScene(dev);
@@ -522,7 +522,7 @@ static int replay(int argc, char **argv) {
             } else if (c == 'B' && sb) {
                 TM(IDirect3DDevice8_ApplyStateBlock(dev, sb));
             } else if (c == 'D' || c == 'B') {
-                if (!nohdui) TM(other());
+                if (!noxihdui) TM(other());
             } else if (c == 'U') {
                 int pt; unsigned cnt, stride, nv; unsigned long fvf; int used = 0;
                 if (sscanf(p + 2, "%d %u %u %lu %u%n", &pt, &cnt, &stride, &fvf, &nv, &used) == 5 && (size_t)nv * stride <= sizeof vbuf) {
@@ -536,7 +536,7 @@ static int replay(int argc, char **argv) {
                         if (fabsf(v3[0] - v0[0]) > BW * 0.9f && fabsf(v3[1] - v0[1]) > BH * 0.9f) { if (!e) break; *e = 10; p = e + 1; continue; }
                     }
                     if (!shader && !(fvf & 1) && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && nv) TM(IDirect3DDevice8_DrawPrimitiveUP(dev, pt, cnt, vbuf, stride));
-                    else if (!nohdui) TM(other());
+                    else if (!noxihdui) TM(other());
                 }
             } else if (c == 'E') {
                 TM(IDirect3DDevice8_EndScene(dev));
@@ -582,11 +582,11 @@ static int replay(int argc, char **argv) {
                 }
                 for (int k = 0; k < nm; k++) printf("bench module %-24s %6d samples (%.1f%%)\n", names[k], counts[k], 100.0 * counts[k] / (g_neip ? g_neip : 1));
             }
-            printf("bench profile: %d samples in hdui, %d elsewhere (%d not traced to hdui), to %s\n", g_nprof, g_prof_out, g_prof_walk, profpath);
+            printf("bench profile: %d samples in xihdui, %d elsewhere (%d not traced to xihdui), to %s\n", g_nprof, g_prof_out, g_prof_walk, profpath);
         }
         qsort(ms, bench, sizeof *ms, cmp_d);
-        printf("bench %s: device calls per frame %.3f ms fastest, %.3f ms median (%d frames)\n", nohdui ? "without hdui" : "through hdui", ms[0], ms[bench / 2], bench);
-        {   /* what a few calls hdui makes on every draw cost here */
+        printf("bench %s: device calls per frame %.3f ms fastest, %.3f ms median (%d frames)\n", noxihdui ? "without xihdui" : "through xihdui", ms[0], ms[bench / 2], bench);
+        {   /* what a few calls xihdui makes on every draw cost here */
             LARGE_INTEGER a, b; DWORD h = 0, v = 0; IDirect3DBaseTexture8 *tx = NULL;
             QueryPerformanceCounter(&a); for (int i = 0; i < 100000; i++) IDirect3DDevice8_GetVertexShader(dev, &h); QueryPerformanceCounter(&b);
             double vs = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
@@ -598,17 +598,17 @@ static int replay(int argc, char **argv) {
             double qp = (double)(b.QuadPart - a.QuadPart) * 1e9 / qf.QuadPart / 100000;
             printf("bench one call: GetVertexShader %.0f ns, GetRenderState %.0f ns, GetTexture+Release %.0f ns, QueryPerformanceCounter %.0f ns\n", vs, rs, gt, qp);
         }
-        void (*perf)(double *) = nohdui ? NULL : (void *)GetProcAddress(m, "hdui_perf");
-        if (perf) { double o[4]; perf(o); printf("bench hdui's own: text %.3f ms (%.0f glyphs looked up), %.0f textures matched\n", o[0], o[1], o[2]); }
+        void (*perf)(double *) = noxihdui ? NULL : (void *)GetProcAddress(m, "xh_perf");
+        if (perf) { double o[4]; perf(o); printf("bench xihdui's own: text %.3f ms (%.0f glyphs looked up), %.0f textures matched\n", o[0], o[1], o[2]); }
         return 0;
     }
-    void (*drepl)(double *) = (void *)GetProcAddress(m, "hdui_debug_repl");
+    void (*drepl)(double *) = (void *)GetProcAddress(m, "xh_debug_repl");
     if (drepl) { double r[4]; drepl(r); printf("replacements bound %g, checked %g, last hash ..%08lx, drawn smoothly %g\n", r[0], r[1], (unsigned long)r[2], r[3]); }
     double s[11]; stats(s);
     printf("%g runs, %g glyphs laid out\n", s[9], s[10]);
     for (int a = 7; a < argc; a++) {                 /* preview=<text>: the settings window's damage number preview, to <out>_preview.bmp */
         if (strncmp(argv[a], "preview=", 8)) continue;
-        void *(*preview)(const char *, int, int) = (void *)GetProcAddress(m, "hdui_preview");
+        void *(*preview)(const char *, int, int) = (void *)GetProcAddress(m, "xh_preview");
         IDirect3DTexture8 *pt = preview ? preview(argv[a] + 8, 480, 160) : NULL;
         D3DLOCKED_RECT pr; char out[MAX_PATH]; snprintf(out, sizeof out, "%s", argv[5]);
         char *dot = strrchr(out, '.'); if (dot) *dot = 0; strncat(out, "_preview.bmp", sizeof out - strlen(out) - 1);

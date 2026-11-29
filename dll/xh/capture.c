@@ -1,16 +1,16 @@
-/* captures: every call the game makes written down, for replay_cap.exe (a piece of hdui.c, included by it) */
+/* captures: every call the game makes written down, for replay_cap.exe (a piece of xh.c, included by it) */
 /* --- capture: every call the game makes, in order, for replay_cap.exe to make again --------------------------------
- * One line per call (hdui's own are left out):
+ * One line per call (xihdui's own are left out):
  *   T stage texture w h format sheet   R state value        S stage type value     V fvf     P shader
  *   X type m00..m33                     W x y w h minz maxz  C count flags colour z stencil
  *   G w h z (render target)             B (state block)      D (a draw from a vertex buffer)
  *   U prim count stride fvf n, then the n*stride/4 dwords of the vertices (hex)     E (EndScene)   F (Present)
  *   # comments: what ended each run of glyphs */
 static FILE *g_cap, *g_cap_next;             /* recording; opened, waiting for the frame to start */
-static int g_cap_frames, g_own;              /* g_own: hdui's own calls are being made (not recorded) */
-/* text.txt beside a capture (or hdui_textlog's file): one line per run of text, what it says (UTF-8; ? for a glyph
- * hdui did not recognise), where (the first glyph's top left and the baseline, on the target it is drawn to) and in
- * which glyph set; and every quad of a font sheet hdui did not recognise outside a run, drawn as the game's */
+static int g_cap_frames, g_own;              /* g_own: xihdui's own calls are being made (not recorded) */
+/* text.txt beside a capture (or xh_textlog's file): one line per run of text, what it says (UTF-8; ? for a glyph
+ * xihdui did not recognise), where (the first glyph's top left and the baseline, on the target it is drawn to) and in
+ * which glyph set; and every quad of a font sheet xihdui did not recognise outside a run, drawn as the game's */
 static FILE *g_textf;
 static int g_textf_cap;                      /* opened by a capture: closed when it ends */
 static void put_utf8(FILE *f, unsigned cp) {

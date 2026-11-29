@@ -1,6 +1,6 @@
 """The red triangles beside "Locked" (the Target window): one picture, drawn mirrored for the other. The game's are the submenu
 triangles tinted red and drawn with hard edges; here: a flat triangle in a hairline of near black, with smooth edges (xihdui draws it
-blended, dll\hdui\draw.c, which knows this picture's 16x16 and where the game's 10x12 is in it: 3 texels right, 2 down).
+blended, dll/xh/draw.c, which knows this picture's 16x16 and where the game's 10x12 is in it: 3 texels right, 2 down).
 usage: locktri.py <icons256.tex> <out.png>"""
 import os, sys
 import numpy as np

@@ -1,14 +1,14 @@
-"""hdui_textures.bin: HD replacements for game textures. Each is a pair: the game's texture as a capture saved it
-(tex\\<address>.tex, see dump_tex in dll\\hdui.c), which names it by size, format and a hash of its level 0, and an
+"""xh_textures.bin: HD replacements for game textures. Each is a pair: the game's texture as a capture saved it
+(tex\\<address>.tex, see dump_tex in dll\\xh.c), which names it by size, format and a hash of its level 0, and an
 HD image (RGBA PNG, colours and alpha meaning what the original's do once the graphics card has read it), packed with
 a full mip chain. The DLL binds the HD image wherever the game binds the original on a full-size target or the menu
 canvas.
-A ref given as text<N>:<ref.tex> marks a sheet of letters that hdui reads and draws itself from glyph set N of its
+A ref given as text<N>:<ref.tex> marks a sheet of letters that xihdui reads and draws itself from glyph set N of its
 atlas (the window titles); the HD image still serves whatever on the sheet is not a letter.
 A ref given as faded:<ref.tex> (after that ref's own entry) is a second HD image the DLL binds instead for draws whose
 vertex colours fade across the quad (a window's corner pieces).
 A ref given as extra:<ref.tex> (after that ref's own entry) is another picture the DLL draws with in that texture's place
-(the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as markers:<ref.tex> is the map markers' sheet (hdui draws its balls upright). A ref given as bars:<ref.tex> is the bars' sheet (hdui draws their
+(the network arrows in the menu cursor's style). A ref given as cursor:<ref.tex> is the menu cursor's sheet (an extra: after it is its other style). A ref given as markers:<ref.tex> is the map markers' sheet (xihdui draws its balls upright). A ref given as bars:<ref.tex> is the bars' sheet (xihdui draws their
 fill as tall as their caps). A ref given as dxt5:<ref.tex> packs its HD image as one level of DXT5 blocks instead of
 a mip chain (a picture too large to keep uncompressed: the big font's sheet at 2x, which the game draws at its size).
 usage: build_textures.py <out.bin> [dup:][text<N>:|faded:|extra:|dxt5:|keep:]<ref.tex> <hd.png> [...]
@@ -25,7 +25,7 @@ def ref_hash(path):
     return hash_of(open(path, 'rb').read())
 
 def hash_of(b):
-    """of a saved texture's bytes: (width, height, format, FNV-1a of level 0's rows without the pitch's padding): as tex_hash in hdui.c"""
+    """of a saved texture's bytes: (width, height, format, FNV-1a of level 0's rows without the pitch's padding): as tex_hash in xh.c"""
     assert b[:4] == b'HDTX'
     w, h, fmt, pitch, rows = struct.unpack_from('<5I', b, 4)
     rb = ((w + 3) // 4) * FOURCC[fmt] if fmt in FOURCC else w * BPP[fmt]
@@ -117,29 +117,29 @@ if __name__ == '__main__':
             if ref.startswith('text') and ':' in ref[4:8]:
                 n, ref = ref[4:].split(':', 1); text = int(n)
             elif ref.startswith('faded:'):
-                ref = ref[6:]; text = 101                 # TEXT_FADED in hdui.c
+                ref = ref[6:]; text = 101                 # TEXT_FADED in xh.c
             elif ref.startswith('extra:'):
-                ref = ref[6:]; text = 102                 # TEXT_EXTRA in hdui.c
+                ref = ref[6:]; text = 102                 # TEXT_EXTRA in xh.c
             elif ref.startswith('bars:'):
-                ref = ref[5:]; text = 103                 # TEXT_BARS in hdui.c: the HP/MP/TP bars' sheet
+                ref = ref[5:]; text = 103                 # TEXT_BARS in xh.c: the HP/MP/TP bars' sheet
             elif ref.startswith('scroll:'):
-                ref = ref[7:]; text = 104                 # TEXT_SCROLL in hdui.c: the scroll bars' sheet
+                ref = ref[7:]; text = 104                 # TEXT_SCROLL in xh.c: the scroll bars' sheet
             elif ref.startswith('cursor:'):
-                ref = ref[7:]; text = 105                 # TEXT_CURSOR in hdui.c: the menu cursor's sheet
+                ref = ref[7:]; text = 105                 # TEXT_CURSOR in xh.c: the menu cursor's sheet
             elif ref.startswith('markers:'):
-                ref = ref[8:]; text = 106                 # TEXT_MARKERS in hdui.c: the map markers' sheet
+                ref = ref[8:]; text = 106                 # TEXT_MARKERS in xh.c: the map markers' sheet
             elif ref.startswith('logo:'):
-                ref = ref[5:]; text = 109                 # TEXT_LOGO in hdui.c: the title screen's logo
+                ref = ref[5:]; text = 109                 # TEXT_LOGO in xh.c: the title screen's logo
             elif ref.startswith('titlebtn:'):
-                ref = ref[9:]; text = 110                 # TEXT_TITLEBTN in hdui.c: the title screen's buttons
+                ref = ref[9:]; text = 110                 # TEXT_TITLEBTN in xh.c: the title screen's buttons
             elif ref.startswith('token:'):
-                ref = ref[6:]; text = 111                 # TEXT_TOKEN in hdui.c: the security token
+                ref = ref[6:]; text = 111                 # TEXT_TOKEN in xh.c: the security token
             elif ref.startswith('banner:'):
-                ref = ref[7:]; text = 112                 # TEXT_BANNER in hdui.c: the title screen's expansion banners
+                ref = ref[7:]; text = 112                 # TEXT_BANNER in xh.c: the title screen's expansion banners
             elif ref.startswith('tabs:'):
-                ref = ref[5:]; text = 108                 # TEXT_TABS in hdui.c: the chat window's tabs
+                ref = ref[5:]; text = 108                 # TEXT_TABS in xh.c: the chat window's tabs
             elif ref.startswith('info:'):
-                ref = ref[5:]; text = 107                 # TEXT_INFO in hdui.c: the character information's sheet, its letters the game's
+                ref = ref[5:]; text = 107                 # TEXT_INFO in xh.c: the character information's sheet, its letters the game's
             w, h, fmt, hsh = hashes[ref]
             # two main pictures for one of the game's textures (two of its names, one texture): the DLL only ever uses
             # the first, so the second never shows, unnoticed (the red triangles, 2026-10-28). Stop, unless it is marked

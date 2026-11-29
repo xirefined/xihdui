@@ -7,8 +7,8 @@ can be shipped (they are made from Square Enix's textures and from fonts, severa
      memory (the addon's ref folder)
   3. every step of the old fonts\\build_all.ps1 asset half, each run only when what it makes is missing or older than
      what it is made from (the fits take about six minutes the first time)
-  4. hdui_sheet.bin, hdui_glyphs.bin and, when they could be made, hdui_textures.bin, hdui_bigfont.bin,
-     hdui_help.bin, copied into the addon folder (--install), with hdui_harvest.txt and hdui_build.txt
+  4. xh_sheet.bin, xh_glyphs.bin and, when they could be made, xh_textures.bin, xh_bigfont.bin,
+     xh_help.bin, copied into the addon folder (--install), with xh_harvest.txt and xh_build.txt
 usage: build.py [--game <folder>] [--work <folder>] [--install <addon folder>] [--fonts ask|saved|recommended|free]
                 [--force] [--skip-fits] [--check]
   --fonts ask          ask for every font (the default the first time); saved: the last answers (asks only for a role
@@ -338,8 +338,8 @@ def run(a):
         b.py_together(fits, show='mean|outline')
     # 3. the HD sheet (draw-time swap) and the relayout glyph atlas
     say('  the HD sheet and the glyph atlas')
-    if not fresh([w('hdui_sheet.bin')], ['build_hd_sheet.py', w('hd4_cells.npz'), w('hd4_cells_dmg.npz'), w('glyphs.json'), w('dmg', 'glyphs.json'), dat]):
-        py('build_hd_sheet.py', dat, w('hd4_cells.npz'), w('glyphs.json'), 'unused', w('atlas_preview.png'), '--atlas', w('hdui_sheet.bin'),
+    if not fresh([w('xh_sheet.bin')], ['build_hd_sheet.py', w('hd4_cells.npz'), w('hd4_cells_dmg.npz'), w('glyphs.json'), w('dmg', 'glyphs.json'), dat]):
+        py('build_hd_sheet.py', dat, w('hd4_cells.npz'), w('glyphs.json'), 'unused', w('atlas_preview.png'), '--atlas', w('xh_sheet.bin'),
            '--extra', w('hd4_cells_dmg.npz'), w('dmg', 'glyphs.json'))
     ref = lambda n: w('ref', n + '.tex')
     hasref = lambda n: os.path.exists(ref(n))
@@ -367,7 +367,7 @@ def run(a):
     atlas_in = prompts + ['make_glyph_atlas.py', w('glyphs.json'), w('glyph_fit.json'), w('dmg', 'glyphs.json'), w('glyph_fit_dmg.json'),
                           w('small_font.json'), w('title_font.json'), w('label_font.json'), w('charinfo_font.json'), 'small_render.py', 'titles_narrow.json',
                           names, dmg, small, titlefont, labfont, infofont, fj, ref('charinfo')] + lib + ([w('macro_font.json')] if macro else [])
-    if not fresh([w('hdui_glyphs.bin')], atlas_in):
+    if not fresh([w('xh_glyphs.bin')], atlas_in):
         # sets 4-7 (--titles): the window titles' letters; the title screen's button letters; the character list's
         # information; 7, the macro book's and palette's buttons and the software keyboard (numbered: one not made, the
         # information's without its font, leaves its number empty)
@@ -382,9 +382,9 @@ def run(a):
         elif cells: args += ['--cells', w('charinfo_font.json'), ref('charinfo')]
         elif macro: args += ['--no-titles']
         if info or macro: args += ['--titles', w('macro_font.json') if macro else w('label_font.json'), dat, f'{labfont}@fit=0@fill=0.94']
-        py('make_glyph_atlas.py', w('hdui_glyphs.bin'), w('glyph_atlas_preview.png'), *args)
-        py('preview_names.py', dat, w('hdui_glyphs.json'), w('hdui_glyphs.bin'), w('names_preview.png'), 'sqex', '1.5', '3')
-    # 4. HD replacements for the game's textures (hdui_textures.bin), each from its texture in ref\
+        py('make_glyph_atlas.py', w('xh_glyphs.bin'), w('glyph_atlas_preview.png'), *args)
+        py('preview_names.py', dat, w('xh_glyphs.json'), w('xh_glyphs.bin'), w('names_preview.png'), 'sqex', '1.5', '3')
+    # 4. HD replacements for the game's textures (xh_textures.bin), each from its texture in ref\
     say('  the HD pictures')
     os.makedirs(w('ui'), exist_ok=True)
     U = lambda n: w('ui', n + '.png')
@@ -480,14 +480,14 @@ def run(a):
     if hasref('ustatshd'):                                               # the nameplate icons: enlarged, the GM sign and the question mark drawn again
         mk([U('ustatshd')], uip('gm_sign'), ref('ustatshd'), U('ustatshd'), flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('icons128.py', 'hud.py', 'ball_icons.py', 'art/metal_ball.png')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'info_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'linkpearl.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'se_ball.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'globe_cg.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'wakaba.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'offline_flat.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'mark_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'chest_cg.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'banner_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'flag_*.png')))   # (its font: the gmsign role's, fonts.json; the question mark's pictures)
         use('', 'ustatshd')
-    if labels:                                                           # the title screen's letters: hdui draws them (set 5)
+    if labels:                                                           # the title screen's letters: xihdui draws them (set 5)
         mk([U('titlelabels')], 'label_font.py', '--png', ref('titlelabels'), U('titlelabels'))
         use('text5', 'titlelabels')
         if macro: use('text7', 'wordtool')
         if info:                                                         # the character list's information (set 6)
             mk([U('charinfo')], 'charinfo_art.py', ref('charinfo'), infofont, U('charinfo'))
             use('text6', 'charinfo')
-    if cells:                                                            # (the sheet as it is: hdui reads "Face" on it, for the hint)
+    if cells:                                                            # (the sheet as it is: xihdui reads "Face" on it, for the hint)
         if not fresh([U('charinfo')], [ref('charinfo')]):
             from PIL import Image
             from textures import load as load_tex
@@ -498,8 +498,8 @@ def run(a):
     if hasref('bigfont') and rodin:
         if not fresh([w('bigfont_map.json')], ['bigfont_map.py', ref('bigfont'), rodin]):
             py('bigfont_map.py', ref('bigfont'), rodin, w('bigfont_map.json'))
-        if not fresh([U('bigfont'), w('hdui_bigfont.bin')], ['bigfont_hd.py', w('bigfont_map.json'), ref('bigfont'), os.path.join('..', 'tools', 'textures.py'), 'otkern.py', rodin, bigl]):
-            py('bigfont_hd.py', ref('bigfont'), w('bigfont_map.json'), rodin, U('bigfont'), w('hdui_bigfont.bin'), *([bigl] if bigl else []))
+        if not fresh([U('bigfont'), w('xh_bigfont.bin')], ['bigfont_hd.py', w('bigfont_map.json'), ref('bigfont'), os.path.join('..', 'tools', 'textures.py'), 'otkern.py', rodin, bigl]):
+            py('bigfont_hd.py', ref('bigfont'), w('bigfont_map.json'), rodin, U('bigfont'), w('xh_bigfont.bin'), *([bigl] if bigl else []))
         use('dxt5', 'bigfont')
     cors = F('chancery')
     if hasref('compass') and cors:                                       # the compass letters
@@ -584,7 +584,7 @@ def run(a):
         drop('keep', 'icons256')                                         # (the same texture: one picture, that one)
     # the Target window's side wedges: the parts sheet's other picture, drawn where the game draws its flag that tall
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); use('extra', 'parts')
-    # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which hdui
+    # the bars' and scroll bars' track (the game's glass, its noise smoothed away): their other picture, which xihdui
     # draws the track from (the fill and the rest from the first)
     if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track'), ins=([ref('gilitem')] if hasref('gilitem') else []) + exclaim); use('extra', 'bars')
     if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); use('extra', 'scroll')
@@ -601,7 +601,7 @@ def run(a):
     pairs = []
     for mark, n, _, _ in texture_table.TEXTURES:
         if (mark, n) in used: pairs += [(mark + ':' if mark else '') + ref(n), used[(mark, n)]]
-    # a texture the game made uncompressed (fastdxt's no-compression switch) has other bytes: its saved copy
+    # a texture the game made uncompressed (xiperf's no-compression switch) has other bytes: its saved copy
     # ref\<name>_u.tex gets the same HD picture
     more = []
     for i in range(0, len(pairs), 2):
@@ -609,15 +609,15 @@ def run(a):
         if m and os.path.exists(m.group(2) + '_u.tex'): more += [(m.group(1) or '') + m.group(2) + '_u.tex', pairs[i + 1]]
     pairs += more
     pair_files = [re.sub(r'^[a-z0-9]+:', '', x) for x in pairs]   # (each with its mark: "keep:", "text4:"...)
-    with open(w('hdui_textures.txt'), 'w', encoding='utf-8') as f:   # (which picture stands for which texture: tools\probe.py reads it)
+    with open(w('xh_textures.txt'), 'w', encoding='utf-8') as f:   # (which picture stands for which texture: tools\probe.py reads it)
         for i in range(0, len(pairs), 2):
             m = re.match(r'^((?:[a-z][a-z0-9]+:)*)(.+)$', pairs[i])
             f.write('%s\t%s\t%s\n' % (m.group(1).rstrip(':'), os.path.abspath(os.path.join(fontsdir, m.group(2))), os.path.abspath(os.path.join(fontsdir, pairs[i + 1]))))
     tex_in = pair_files + [os.path.join(here, 'build_textures.py'), os.path.join(here, 'textures.py')]
     packing = None                                         # (at once with the art check, below)
-    if pairs and not fresh([w('hdui_textures.bin')], tex_in):
+    if pairs and not fresh([w('xh_textures.bin')], tex_in):
         from concurrent.futures import ThreadPoolExecutor
-        packing = ThreadPoolExecutor(1).submit(b.cache.run, (os.path.join('..', 'tools', 'build_textures.py'), w('hdui_textures.bin'), *pairs), fontsdir, b.env, sys.executable)
+        packing = ThreadPoolExecutor(1).submit(b.cache.run, (os.path.join('..', 'tools', 'build_textures.py'), w('xh_textures.bin'), *pairs), fontsdir, b.env, sys.executable)
     # (the asset check when a picture, a reference or the check itself changed: its scores file is its output)
     chk_in = tex_in + [os.path.join(here, n) for n in ('assetcheck.py', 'asset_registry.py', 'asset_scores.json')]
     if a.check and pairs:                                  # (every texture replaced is checked, or the registry says why not)
@@ -640,22 +640,22 @@ def run(a):
         caps += glob.glob(w('captures', '*.txt'))
         if caps and not fresh([w('bigfont_adv.json')], [os.path.join('..', 'tools', 'bigfont_advances.py')] + caps):
             py(os.path.join('..', 'tools', 'bigfont_advances.py'), w('bigfont_adv.json'), *caps)
-        if not fresh([w('hdui_help.bin')], [os.path.join('..', 'tools', 'help_index.py'), hdat, w('bigfont_adv.json'), ref('bigfont')]):
-            py(os.path.join('..', 'tools', 'help_index.py'), w('hdui_help.bin'), hdat, w('bigfont_adv.json'), ref('bigfont'))
-    game_refs.harvest_list(w('hdui_harvest.txt'))
-    with open(w('hdui_build.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        if not fresh([w('xh_help.bin')], [os.path.join('..', 'tools', 'help_index.py'), hdat, w('bigfont_adv.json'), ref('bigfont')]):
+            py(os.path.join('..', 'tools', 'help_index.py'), w('xh_help.bin'), hdat, w('bigfont_adv.json'), ref('bigfont'))
+    game_refs.harvest_list(w('xh_harvest.txt'))
+    with open(w('xh_build.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(f'version {VERSION}\n')
         for r in fontroles.ROLES: f.write(f'font {r.key} {kinds[r.key]} {fonts.get(r.key) or "-"}\n')
         for n in missing: f.write(f'missing {n}\n')
         for r in fontroles.ROLES:                                        # (xihdui says these in game, on load)
             if r.tell and r.key in ABSENT and not fonts.get(r.key): f.write(f'tell {r.tell}\n')
-    built = [n for n in ('hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_bigfont.bin', 'hdui_help.bin') if has(n)]
+    built = [n for n in ('xh_sheet.bin', 'xh_glyphs.bin', 'xh_textures.bin', 'xh_bigfont.bin', 'xh_help.bin') if has(n)]
     say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
     if b.cache.hits: say(f'  {b.cache.hits} step(s) done before used again ({b.cache.saved:.0f} s of work), {b.cache.made} made')
     b.cache.trim()
     if addon:
         os.makedirs(addon, exist_ok=True)
-        for n in built + ['hdui_harvest.txt', 'hdui_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))
+        for n in built + ['xh_harvest.txt', 'xh_build.txt']: shutil.copyfile(w(n), os.path.join(addon, n))
         say(f'installed into {addon} (in game: /addon reload xihdui)')
     if not only:
       with open(stamp, 'w', encoding='utf-8') as f: f.write(fp + '\n')   # (only once everything was made)
@@ -689,5 +689,5 @@ if __name__ == '__main__':
         import traceback; traceback.print_exc(); result = f'{type(e).__name__}: {e}'
     if result != 'ok': say(f'\nthe build stopped: {result}')
     if a.from_game and a.install:
-        with open(os.path.join(a.install, 'hdui_build_done.txt'), 'w', encoding='utf-8') as f: f.write(result + '\n')
+        with open(os.path.join(a.install, 'xh_build_done.txt'), 'w', encoding='utf-8') as f: f.write(result + '\n')
     sys.exit(0 if result == 'ok' else 1)

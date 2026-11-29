@@ -1,4 +1,4 @@
-/* window titles as other words; the Target window's distance (a piece of hdui.c, included by it) */
+/* window titles as other words; the Target window's distance (a piece of xh.c, included by it) */
 /* The network window's title ("Network", its letters from the title sheet) as another word: the word's letters, in
  * the font's own spacing, centred where the game centred its own. Returns the run's new length. */
 static int g_net_retitled;                       /* the run being drawn is the network window's title, retitled */

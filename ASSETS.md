@@ -45,7 +45,7 @@ How a piece is rated:
 
 | Part | Written by | Notes |
 |---|---|---|
-| The DLL (`dll\hdui.c` and its pieces in `dll\hdui`, `dll\canvas.c`, `dll\uiscale.c`, `dll\crashrec.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
+| The DLL (`dll\xh.c` and its pieces in `dll\xihdui`, `dll\canvas.c`, `dll\uiscale.c`, `dll\crashrec.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
 | The test and replay tools (`dll\test.c`, `dll\test_canvas.c`, `dll\replay_cap.c`) | Claude (AI) | |
 | The Ashita addon (`addon\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI |
 | The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in; a release carries them, below) |
@@ -60,7 +60,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 
 | In the release zip | Licence |
 |---|---|
-| The addon (`xihdui.lua`, `hdui_core.lua`, `hdui_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
+| The addon (`xihdui.lua`, `xh_core.lua`, `xh_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
 | The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
 | Python for Windows (`python\`: python.org's embeddable package; only its path file, `python312._pth`, changed), so a player installs nothing | PSF License (`python\LICENSE.txt`) |
 | numpy and Pillow (`python\Lib\site-packages`: their PyPI wheels unpacked, checked against PyPI's sha256, tests and numpy.testing left out, licence files kept) | BSD 3-Clause (numpy); MIT-CMU (Pillow) |
@@ -74,10 +74,10 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 
 | Made on the player's PC (never shipped, never committed) | From |
 |---|---|
-| `hdui_sheet.bin`, `hdui_glyphs.bin` (the letters; xihdui needs both) | the game's font sheet (ROM\119\51.DAT) and the fonts chosen |
-| `hdui_textures.bin` (the HD pictures) | the game's textures (below) and the fonts chosen |
-| `hdui_bigfont.bin` (the big font's spacing) | the big font's sheet (saved from the game's memory) and the fonts chosen |
-| `hdui_help.bin` (the Help line's text) | the game's help lines (ROM\165\75.DAT) |
+| `xh_sheet.bin`, `xh_glyphs.bin` (the letters; xihdui needs both) | the game's font sheet (ROM\119\51.DAT) and the fonts chosen |
+| `xh_textures.bin` (the HD pictures) | the game's textures (below) and the fonts chosen |
+| `xh_bigfont.bin` (the big font's spacing) | the big font's sheet (saved from the game's memory) and the fonts chosen |
+| `xh_help.bin` (the Help line's text) | the game's help lines (ROM\165\75.DAT) |
 | `build\` (the build's work: the game's textures as read, fits, previews), `ref\` (textures saved from memory) | the game |
 
 Why no made-with font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made
@@ -88,7 +88,7 @@ The game's textures are read from its DAT files by their names (`tools\game_refs
 cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
 them to the graphics card. A few exist only in the game's memory (the big font's sheet, which the game builds; the
 windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
-in `hdui_harvest.txt`), and the next build uses it.
+in `xh_harvest.txt`), and the next build uses it.
 
 Some pictures are read the same way from the player's PlayOnline, which comes with the game and keeps larger copies of
 several of its pictures (`ui\pol_icons.py`). Its interface pictures (`viewer\data\...\*.png`) are stored scrambled; the
@@ -142,7 +142,7 @@ Words used in the "made" column:
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
 | Controller buttons and the Numpad + keycap in menu hints ("+ : Sort") | provided | Kenney's Input Prompts (CC0, www.kenney.nl), in `ui\prompts` with their licence: the Xbox A/B/X/Y (also used for Nintendo's letters), the PlayStation face buttons, the Numpad + key (made a square key by cutting its plain middle); for the character creator's Change View hint, the right stick pressed (Xbox, PlayStation R3, Switch) and the 5 key (Kenney has no Numpad 5). Drawn as glyphs of the menu font (its colour and outline) |
 | The Help line and the title screens' bottom line (the big font) | game's | drawn by xihdui on its own clock (scrolling evenly, holding, fading), in the letters below; a closing quote is the opening one turned half round |
-| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in research\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`hdui_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the player's installed copy and is not shipped |
+| The big font's letters (the chat log, the Help line, every big-font line; Latin, symbols, kana and kanji) | font | two fonts, as the game's sheet: its Latin from Nimbus Sans L Condensed Bold (URW, Helvetica Condensed's design: the game's Latin is a condensed Helvetica), at the game's cap height; its kana, kanji and symbols from FOT-Rodin Pro DB (Fontworks), the font they were made from, at the game's size (identified in research\bigfont_identity.md). At 2x: `fonts\bigfont_map.py` names each cell of the game's sheet by matching the font's letters against it, `fonts\bigfont_hd.py` draws each named letter: across, centred on the game's ink; Latin, Greek and Cyrillic on the game's baseline (tails and tall accents shortened to stay in the cell, as the game's), anything else centred on the game's ink. It also writes the letters' widths and Rodin's kerning (`xh_bigfont.bin`) for the font's own spacing. Cells it cannot name (placeholders) or Rodin lacks (ƒ ˆ ˜) are the game's own, enlarged. The font is the player's installed copy and is not shipped |
 
 ### Window title sheet (menu2fon, `ui\titles.py`, `ui\menu2fon_extras.py`)
 

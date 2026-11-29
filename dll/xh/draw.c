@@ -1,4 +1,4 @@
-/* the game's draws, as they come (hk_DPUP and the other device hooks) (a piece of hdui.c, included by it) */
+/* the game's draws, as they come (hk_DPUP and the other device hooks) (a piece of xh.c, included by it) */
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
@@ -488,7 +488,7 @@ game:
         }
     }
     /* The network arrows, one piece each: the game draws each as a head and a shaft (whose picture changes while data
-     * moves). With the HD sheet bound, the head is drawn as hdui's whole arrow (ui/net_arrow.py, in the sheet's unused
+     * moves). With the HD sheet bound, the head is drawn as xihdui's whole arrow (ui/net_arrow.py, in the sheet's unused
      * bottom rows) over both pieces' place and the shaft not at all; the game's dark rings are drawn over its rod, moving
      * smoothly where the game's go two texels at a time */
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_tex0 &&

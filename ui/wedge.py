@@ -6,7 +6,7 @@ down, adding it onto what is behind. This is a picture for that shape, drawn in 
   fade at the frame's corners);
 - its colour: at the frame, the light the frame itself adds there (its texture's side, in the game's tint), easing to
   the flag's red at the tip, so the two meet without a line.
-The wedge is in the middle of the picture (U0-U1, V0-V1: hdui.c's WEDGE_), its base carried on past U0 so nothing else
+The wedge is in the middle of the picture (U0-U1, V0-V1: xh.c's WEDGE_), its base carried on past U0 so nothing else
 is filtered into the join.
 usage: wedge.py <parts.tex> <bars.tex> <out.png>"""
 import sys, os

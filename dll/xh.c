@@ -1,4 +1,4 @@
-/* hdui - HD nameplates for FFXI without touching game files.
+/* xihdui - HD nameplates for FFXI without touching game files.
  *
  * The game draws nameplates and damage numbers from one 256x256 font sheet ("font    font" in ROM/119/51.DAT).
  * At the Direct3D level texture coordinates are 0..1, so a 4x copy of the sheet with the same layout lines up
@@ -18,7 +18,7 @@
  * The menu canvas (menus, chat, party list) is drawn at 4x by canvas.c, installed before these hooks; while it is,
  * the HD sheet and the relayout apply there too, with their own style (left-aligned, Square Enix spacing by default).
  *
- * Loaded by the hdui addon through LuaJIT FFI. All state lives on the game's render thread.
+ * Loaded by the xihdui addon through LuaJIT FFI. All state lives on the game's render thread.
  */
 #define COBJMACROS
 #include <windows.h>
@@ -84,15 +84,15 @@ static int g_swapped;                      /* stage 0 holds g_hd in place of g_f
 static int g_rt_full = 1;                  /* the target is full size: the 3D scene, or the menu canvas drawn at 4x */
 static int g_canvas_pass;                  /* the target is the menu canvas, drawn at 4x (canvas.c) */
 static int g_canvas_on = 1;                /* draw the menu canvas at 4x */
-int hdui_canvas_install(void *dev);
-int hdui_canvas_uninstall(void);
-void hdui_canvas_enable(int on);
-int hdui_canvas_redirecting(void);
-float hdui_canvas_k(void);
-void hdui_canvas_size(UINT *w, UINT *h);
-float hdui_canvas_stretch(void);
-float hdui_screen_aspect(void);
-static canvas_t canvas(void) { UINT w = 0, h = 0; hdui_canvas_size(&w, &h); canvas_t c = { (float)w, (float)h }; return c; }   /* (places on it: layout.h) */
+int xh_canvas_install(void *dev);
+int xh_canvas_uninstall(void);
+void xh_canvas_enable(int on);
+int xh_canvas_redirecting(void);
+float xh_canvas_k(void);
+void xh_canvas_size(UINT *w, UINT *h);
+float xh_canvas_stretch(void);
+float xh_screen_aspect(void);
+static canvas_t canvas(void) { UINT w = 0, h = 0; xh_canvas_size(&w, &h); canvas_t c = { (float)w, (float)h }; return c; }   /* (places on it: layout.h) */
 static float g_net_size = 1.0f;              /* the network panel's numbers: size, and 0 to hide them */
 static int g_net_show = 1, g_net_arrows = 1;     /* the numbers shown; the green arrows shown */
 static int g_net_fade;                           /* the numbers and arrows only with the window: fading as it fades */
@@ -116,25 +116,25 @@ static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's
 
 /* The rest, by feature: pieces of this one file, in this order (each uses what is above it, and shares its statics), not
  * compiled on their own. */
-#include "hdui/tune.c"        /* look constants changed without a build (tune.txt, /xh tune) */
-#include "hdui/net.c"         /* the network window and panel */
-#include "hdui/textures.c"    /* the game's textures recognised, and the HD ones in their place; the time hdui takes */
-#include "hdui/capture.c"     /* captures: every call the game makes written down, for replay_cap.exe */
-#include "hdui/states.c"      /* the textures bound, the state blocks, the state around a draw, the frame log */
-#include "hdui/help.c"        /* the Help line, and the window widened */
-#include "hdui/glyphs.c"      /* which letter a quad is; kerning; the buttons and tabs text is placed by */
-#include "hdui/batch.c"       /* quads drawn together, and the damage numbers drawn last; the states held back while a run is collected */
-#include "hdui/runs.c"        /* a run of letters laid out: names in the scene, text on the menus */
-#include "hdui/macro.c"       /* full macro names */
-#include "hdui/target.c"      /* window titles as other words; the Target window's distance */
-#include "hdui/flush.c"       /* a collected run drawn */
-#include "hdui/title.c"       /* the title and character screens: pictures, the Change View hint, the bottom line */
-#include "hdui/rows.c"        /* the big font's lines, the Target window's row, the stars, the selection boxes */
-#include "hdui/draw.c"        /* the game's draws, as they come (hk_DPUP and the other device hooks) */
-#include "hdui/gamecode.c"    /* the Window Effect, and finding the game's code */
-#include "hdui/present.c"     /* the shared state other addons read; Present */
-#include "hdui/chain.c"       /* the hook chain: first, last, spliced out */
-#include "hdui/install.c"     /* loading the files, installing, other copies of the DLL */
-#include "hdui/settings.c"    /* what the addon calls */
+#include "xh/tune.c"        /* look constants changed without a build (tune.txt, /xh tune) */
+#include "xh/net.c"         /* the network window and panel */
+#include "xh/textures.c"    /* the game's textures recognised, and the HD ones in their place; the time xihdui takes */
+#include "xh/capture.c"     /* captures: every call the game makes written down, for replay_cap.exe */
+#include "xh/states.c"      /* the textures bound, the state blocks, the state around a draw, the frame log */
+#include "xh/help.c"        /* the Help line, and the window widened */
+#include "xh/glyphs.c"      /* which letter a quad is; kerning; the buttons and tabs text is placed by */
+#include "xh/batch.c"       /* quads drawn together, and the damage numbers drawn last; the states held back while a run is collected */
+#include "xh/runs.c"        /* a run of letters laid out: names in the scene, text on the menus */
+#include "xh/macro.c"       /* full macro names */
+#include "xh/target.c"      /* window titles as other words; the Target window's distance */
+#include "xh/flush.c"       /* a collected run drawn */
+#include "xh/title.c"       /* the title and character screens: pictures, the Change View hint, the bottom line */
+#include "xh/rows.c"        /* the big font's lines, the Target window's row, the stars, the selection boxes */
+#include "xh/draw.c"        /* the game's draws, as they come (hk_DPUP and the other device hooks) */
+#include "xh/gamecode.c"    /* the Window Effect, and finding the game's code */
+#include "xh/present.c"     /* the shared state other addons read; Present */
+#include "xh/chain.c"       /* the hook chain: first, last, spliced out */
+#include "xh/install.c"     /* loading the files, installing, other copies of the DLL */
+#include "xh/settings.c"    /* what the addon calls */
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID p) { (void)h; (void)r; (void)p; return TRUE; }

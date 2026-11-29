@@ -1,5 +1,5 @@
 """HUD pieces in HD, drawn again from what each is (not enlarged): each sheet is first enlarged smoothly (whatever
-on it is not redrawn keeps its look), then the pieces hdui knows are drawn over it from shapes fitted to the game's
+on it is not redrawn keeps its look), then the pieces xihdui knows are drawn over it from shapes fitted to the game's
 pixels, in the game's colours:
   icons    the white triangles in menu buttons that open a submenu (those beside "Locked": ui\\locktri.py): a clean
            triangle with the game's back stripe and dark edge
@@ -286,7 +286,7 @@ def prev_next(p, sh, font):
 
 # --- network arrows ------------------------------------------------------------------------------------------------
 def netarrow(p, sh):
-    # the game's heads and shaft pieces stay as they are (enlarged): hdui draws its own whole arrow in their place, and
+    # the game's heads and shaft pieces stay as they are (enlarged): xihdui draws its own whole arrow in their place, and
     # its rings (ui\net_arrow.py). The arrow in the sheet's unused bottom rows (u 1-15, v 26.5-31.5), a ring in its
     # unused top left (u 0.5-4.5, v 0.5-3.5): the DLL reads them there
     sys.path.insert(0, here); import net_arrow
@@ -459,7 +459,7 @@ def bars(p, sh):
     S = sh.S; K = sh.K
     a = p.astype(np.float32) / 255
     ramp = ball_ramp(a[8:16, 0:8][a[8:16, 0:8, 3] > 0.5][:, :3])
-    # the bar's fill (rows 1-6, a texel inside the track; the track, rows 0-7, hdui draws from the game's own picture):
+    # the bar's fill (rows 1-6, a texel inside the track; the track, rows 0-7, xihdui draws from the game's own picture):
     # a cylinder lit as the caps are, in the texture's own hue (the game tints it per bar), in a tube as the game's
     hue = a[0:8, :, :3].reshape(-1, 3).mean(0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(0, 0, 64, 8)
@@ -567,7 +567,7 @@ def track_profile(a, S, neutral):
     return np.stack([np.interp(t, np.arange(n), a[:, i]) for i in range(4)], -1).astype(np.float32)
 
 def bars_track(p, sh, neutral=False):
-    """the bars' sheet for their track (hdui draws the track, a selected slider's highlight, the character list's bars
+    """the bars' sheet for their track (xihdui draws the track, a selected slider's highlight, the character list's bars
     and the party MP bar's middle from this one; the fill from the other): rows 0-7 and the MP bar's middle (rows
     9-14, columns 12-59), each row the game's, the same all along"""
     done = bars(p, sh)
@@ -586,7 +586,7 @@ def bars_track(p, sh, neutral=False):
     sh.clear(12, 9, 60, 15)
     sh.put(np.repeat(prof[:, None, :], 48 * S, 1), 12, 9)
     # the Gil item's icon (gilitem.tex beside this sheet: from the game's item DAT) in the small coin's place (32-48, 16-32):
-    # drawn by hdui for the coin beside "Current Gil" (the one beside an amount, under its G, is the other picture's)
+    # drawn by xihdui for the coin beside "Current Gil" (the one beside an amount, under its G, is the other picture's)
     f = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'gilitem.tex')
     if os.path.exists(f):
         g = load(f)[0].astype(np.float32) / 255; n = 16 * sh.K
@@ -621,7 +621,7 @@ def scroll(p, sh):
     hue = np.median(a[13:59, 49:55, :3].reshape(-1, 3), 0); hue = hue / max(hue.max(), 1e-3)
     sh.clear(48, 8, 56, 64)
     sh.put(np.rot90(minibar(hue, ramp, S, np.rot90(a[9:63, 49:55])), -1).copy(), 49, 9)
-    # the track (texels 56-64, the whole height: the game repeats it down the bar; hdui now draws it, and the thumb the
+    # the track (texels 56-64, the whole height: the game repeats it down the bar; xihdui now draws it, and the thumb the
     # game draws from it, from the game's own picture, so this is no longer seen): a cylinder centred on the track, lit
     # from the front as the game's is (its highlight a little left of the middle, the edges only a little darker, so
     # neither side goes dark: tinted, a dark side shows as a brown line), the same all the way down (no seam)
@@ -631,7 +631,7 @@ def scroll(p, sh):
     dx = np.clip((X - 60.0) / 4.0, -1, 1)
     bright = 0.74 + 0.2 * np.sqrt(1 - dx * dx) + 0.1 * np.exp(-0.5 * ((dx + 0.25) / 0.22) ** 2)
     img = np.clip(hue[None, None, :] * bright[None, :, None], 0, 1) * np.ones((64 * S, 1, 1), np.float32)
-    # (hdui draws the track and the thumb from the game's own picture: this one is no longer seen)
+    # (xihdui draws the track and the thumb from the game's own picture: this one is no longer seen)
     wall = (X < 57) | (X > 63)
     right = np.exp(-0.5 * ((X - 63.65) / 0.22) ** 2)
     left = np.exp(-0.5 * ((X - 56.4) / 0.25) ** 2) * 0.55
@@ -841,7 +841,7 @@ def markblue(p, sh):
 
 def markers(p, sh):
     """the map markers' sheet (64x64): its balls (the four 16x16 in the top row, the red one under them that is the
-    player's marker's stem, the small red dot beside it) the sphere, each in its own colours (hdui draws them
+    player's marker's stem, the small red dot beside it) the sphere, each in its own colours (xihdui draws them
     upright, so their light never turns); the square gems and the X as the game's, enlarged"""
     a = p.astype(np.float32) / 255
     def redo(x, y, d, colours=None):

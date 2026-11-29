@@ -1,9 +1,9 @@
-/* hdui canvas test: Windows' own d3d8.dll in a hidden window, a 3840x2160 lockable back buffer and a 1010x568
+/* xihdui canvas test: Windows' own d3d8.dll in a hidden window, a 3840x2160 lockable back buffer and a 1010x568
  * render-target texture as the menu canvas. Each frame draws into the canvas (clears with and without rects, a
  * 1-pixel line, a viewport-clipped quad, fine stripes minified onto 8x8 canvas px, quads from a vertex buffer, an
  * indexed vertex buffer and indexed user memory), then composites it to the back buffer with one full-screen quad,
- * as FFXI does. The back buffer is read back and compared with hdui canvas off and on.
- * usage: test.exe <hdui canvas dll> */
+ * as FFXI does. The back buffer is read back and compared with xihdui canvas off and on.
+ * usage: test.exe <xihdui canvas dll> */
 #define COBJMACROS
 #include <windows.h>
 #include <d3d8.h>
@@ -266,15 +266,15 @@ static HRESULT __stdcall e_DPUP(IDirect3DDevice8 *s, D3DPRIMITIVETYPE p, UINT c,
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);            /* (each line out at once: a crash keeps what came before) */
-    if (argc < 2) { printf("usage: test.exe <hdui canvas dll>\n"); return 2; }
+    if (argc < 2) { printf("usage: test.exe <xihdui canvas dll>\n"); return 2; }
     HMODULE lib = LoadLibraryA(argv[1]);
     if (!lib) { printf("no dll\n"); return 2; }
-    int (*install)(void *) = (void *)GetProcAddress(lib, "hdui_canvas_install");
-    int (*uninstall)(void) = (void *)GetProcAddress(lib, "hdui_canvas_uninstall");
-    void (*enable)(int) = (void *)GetProcAddress(lib, "hdui_canvas_enable");
-    void (*config)(int, int, int) = (void *)GetProcAddress(lib, "hdui_canvas_config");
-    int (*logf)(const char *, int) = (void *)GetProcAddress(lib, "hdui_canvas_log");
-    void (*stats)(double *) = (void *)GetProcAddress(lib, "hdui_canvas_stats");
+    int (*install)(void *) = (void *)GetProcAddress(lib, "xh_canvas_install");
+    int (*uninstall)(void) = (void *)GetProcAddress(lib, "xh_canvas_uninstall");
+    void (*enable)(int) = (void *)GetProcAddress(lib, "xh_canvas_enable");
+    void (*config)(int, int, int) = (void *)GetProcAddress(lib, "xh_canvas_config");
+    int (*logf)(const char *, int) = (void *)GetProcAddress(lib, "xh_canvas_log");
+    void (*stats)(double *) = (void *)GetProcAddress(lib, "xh_canvas_stats");
     if (!install || !uninstall || !enable || !config || !logf || !stats) { printf("missing exports\n"); return 2; }
 
     WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdct";
@@ -327,7 +327,7 @@ int main(int argc, char **argv) {
     show("vanilla", base);
     CHECK(base.red.n && base.green.n && base.blue.n && base.yellow.n && base.mag.n, "baseline draws everything");
 
-    /* --- chaining D: a hook under hdui canvas draws through the vtable from inside its own hook ------------------------- */
+    /* --- chaining D: a hook under xihdui canvas draws through the vtable from inside its own hook ------------------------- */
     e_orig = vt[72]; vput(72, (void *)e_DPUP);
     e_armed = 1; frame();
     box_t ev = bbox(3);
@@ -341,16 +341,16 @@ int main(int argc, char **argv) {
     CHECK(memcmp(vt, vt0, sizeof vt0) == 0, "D: vtable as before");
 
 
-    /* --- hdui canvas on, int mode ----------------------------------------------------------------------------------- */
+    /* --- xihdui canvas on, int mode ----------------------------------------------------------------------------------- */
     CHECK(install(dev) == 0, "install");
-    char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "hdui canvas_test.log");
+    char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "xihdui canvas_test.log");
     frame();                                          /* the canvas is found at this frame's composite */
     stats(s);
     CHECK(s[2] == 1 && s[3] == CW && s[4] == CH, "canvas found: %gx%g", s[3], s[4]);
     CHECK(logf(logpath, 1) == 0, "frame log armed");
     frame();
     meas_t hd = measure();
-    show("hdui canvas", hd);
+    show("xihdui canvas", hd);
     stats(s);
     CHECK(s[5] == CW * 4 && s[6] == CH * 4 && s[7] == 4 && s[8] == 4, "shadow %gx%g, k %g x %g", s[5], s[6], s[7], s[8]);
     CHECK(s[10] >= 1 && s[14] >= 2 && s[16] >= 2 && s[17] >= 2 && s[18] >= 2 && s[15] == 0 && s[22] == 0,
@@ -368,9 +368,9 @@ int main(int argc, char **argv) {
 
     /* off: takes effect at Present */
     enable(0); frame(); frame();
-    CHECK(memcmp(img, base_img, (size_t)BW * BH * 4) == 0, "hdui_canvas_enable(0): identical to vanilla");
+    CHECK(memcmp(img, base_img, (size_t)BW * BH * 4) == 0, "xh_canvas_enable(0): identical to vanilla");
     enable(1); frame(); frame();
-    CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "hdui_canvas_enable(1): upscaled again");
+    CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "xh_canvas_enable(1): upscaled again");
 
     /* exact mode: shadow = back buffer */
     config(1, -1, -1); frame(); frame();
@@ -385,7 +385,7 @@ int main(int argc, char **argv) {
     IDirect3DSurface8_Release(bb); IDirect3DSurface8_Release(bbz);
     pp = pp0;
     hr = IDirect3DDevice8_Reset(dev, &pp);
-    CHECK(SUCCEEDED(hr), "Reset with hdui canvas active (%#lx)", hr);
+    CHECK(SUCCEEDED(hr), "Reset with xihdui canvas active (%#lx)", hr);
     IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
     IDirect3DDevice8_GetDepthStencilSurface(dev, &bbz);
     make_canvas();
@@ -481,7 +481,7 @@ int main(int argc, char **argv) {
     frame(); frame();
     CHECK(memcmp(img, base_img, (size_t)BW * BH * 4) == 0, "after uninstall: identical to vanilla");
 
-    /* --- chaining A: another hook first, hdui canvas over it ------------------------------------------------------- */
+    /* --- chaining A: another hook first, xihdui canvas over it ------------------------------------------------------- */
     dummy_install(); void *vt_d[80]; memcpy(vt_d, vt, sizeof vt_d);
     CHECK(install(dev) == 0, "A: install over another hook");
     d_calls = 0; frame(); frame();
@@ -490,7 +490,7 @@ int main(int argc, char **argv) {
     dummy_uninstall();
     CHECK(memcmp(vt, vt0, sizeof vt0) == 0, "A: vtable as before");
 
-    /* --- chaining B: hdui canvas first, another hook over it, hdui canvas removed first ------------------------------- */
+    /* --- chaining B: xihdui canvas first, another hook over it, xihdui canvas removed first ------------------------------- */
     CHECK(install(dev) == 0, "B: install");
     dummy_install();
     d_calls = 0; frame(); frame();
@@ -510,10 +510,10 @@ int main(int argc, char **argv) {
     CHECK(same_layout(base, measure(), 4) && measure().trans >= 12, "B: upscaled");
     CHECK(uninstall() == 0 && memcmp(vt, vt0, sizeof vt0) == 0, "B: uninstall: vtable exactly as before");
 
-    /* --- chaining C: hdui canvas over a hook that is then removed naively under it ---------------------------------- */
+    /* --- chaining C: xihdui canvas over a hook that is then removed naively under it ---------------------------------- */
     dummy_install();
     CHECK(install(dev) == 0, "C: install over another hook");
-    dummy_uninstall();                               /* writes d3d8's pointers back: hdui canvas is cut out */
+    dummy_uninstall();                               /* writes d3d8's pointers back: xihdui canvas is cut out */
     CHECK(install(dev) == -1, "C: still installed");
     CHECK(uninstall() == 1, "C: uninstall when cut out: slots left alone");
     CHECK(memcmp(vt, vt0, sizeof vt0) == 0, "C: vtable as before");

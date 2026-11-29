@@ -18,7 +18,7 @@ $game = 'C:\Games\FFXI'
 if (Test-Path (Join-Path $root 'local.ps1')) { . (Join-Path $root 'local.ps1') }
 $ver = ([regex]::Match((Get-Content (Join-Path $root 'addon\xihdui.lua') -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value
 $dll = Join-Path $root 'dll'; $out = Join-Path $root 'fonts\out'; $dl = Join-Path $root 'build\wrappers\dl'
-$sheet = Join-Path $out 'hdui_sheet.bin'; $glyphs = Join-Path $out 'hdui_glyphs.bin'
+$sheet = Join-Path $out 'xh_sheet.bin'; $glyphs = Join-Path $out 'xh_glyphs.bin'
 if (-not $image) { $image = $env:XIHDUI_IMAGE }
 $fails = 0
 function run($name, $files) {

@@ -9,21 +9,21 @@ xihdui is an Ashita v4 addon (`addon\`, LuaJIT) that loads a native DLL (`dll\`,
 the game's Direct3D 8 device (its vtable, after checking each slot) and changes what is drawn, never a game file:
 
 - **Names and damage numbers**: the game draws them letter by letter from a 256x256 font sheet. The DLL swaps in an
-  HD copy of that sheet (`hdui_sheet.bin`) on full-size targets, and relays out whole runs of letters from an HD
-  glyph atlas (`hdui_glyphs.bin`) with the font's own spacing (advance widths and kerning) or Square Enix's.
+  HD copy of that sheet (`xh_sheet.bin`) on full-size targets, and relays out whole runs of letters from an HD
+  glyph atlas (`xh_glyphs.bin`) with the font's own spacing (advance widths and kerning) or Square Enix's.
 - **Menus**: the game draws its interface into a small render target and stretches it to the screen. The DLL
   (`dll\canvas.c`) redirects that target to one 4x larger and scales the game's draws into it, so menu letters
   (relaid out from the atlas's small-font sets) and pictures land at full resolution.
 - **Pictures**: each game texture xihdui replaces is recognised by its size, format and an FNV-1a hash of its first
-  level (`tex_hash`); the HD picture (`hdui_textures.bin`) is bound in its place on the canvas. Some sheets are
+  level (`tex_hash`); the HD picture (`xh_textures.bin`) is bound in its place on the canvas. Some sheets are
   marked so the DLL draws their letters itself (window titles, the title screen's buttons, the character list).
 - **The big font** (the chat log, the Help line): its 2048x4096 sheet replaced by a 2x one (DXT5), its letters'
-  widths and kerning in `hdui_bigfont.bin`; the Help line is drawn whole and scrolled on xihdui's own clock, from the
-  game's help lines (`hdui_help.bin`).
+  widths and kerning in `xh_bigfont.bin`; the Help line is drawn whole and scrolled on xihdui's own clock, from the
+  game's help lines (`xh_help.bin`).
 - **State blocks**: the game's state blocks never capture xihdui's textures (`hk_CreateStateBlock`,
   `hk_CaptureStateBlock`), and `GetTexture` answers with what the game bound.
 - **The game's code**: only the Window Effect touches FFXiMain.dll's code (below).
-- Exports keep their `hdui_` names (xirange calls `hdui_targetrow`; its distance comes from its shared block,
+- Exports keep their `xh_` names (xirange calls `xh_targetrow`; its distance comes from its shared block,
   `Local\xirange_<pid>`, read at each Present). A crash recorder
   (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
 
@@ -45,7 +45,7 @@ stored in its zip, so after an update every step is made again once.
    written as a capture saves them (`ref\<name>.tex`); each hash is checked against the one xihdui was made with (a
    different one, after a game update, is still used and listed). A few exist only in the game's memory (the big
    font's sheet, the windows' pieces in A1R5G5B5, xiperf's uncompressed copies): the build writes their sizes and
-   hashes to `hdui_harvest.txt`, the DLL (`hdui_harvest`) saves each the first time the game binds it into the addon's
+   hashes to `xh_harvest.txt`, the DLL (`xh_harvest`) saves each the first time the game binds it into the addon's
    `ref\`, and the next build copies those in.
 3. **The letters**: the game's glyph cells measured from 51.DAT (`fonts\measure.py`, `dmg_glyphs.py`,
    `small_font.py`), each font fitted to them (`fit_glyphs.py`, the slow step), then the HD sheet
@@ -53,9 +53,9 @@ stored in its zip, so after an update every step is made again once.
 4. **The pictures**: each drawn by its script in `ui\` (buttons, cursor, bars, windows, compass, ...) from its game
    texture, then packed (`tools\build_textures.py`). Which picture stands for which texture, with its mark and in
    the packing order, is one table, `tools\texture_table.py`; a build step says which of its pairs it made. A new
-   picture is a row there and a step in `tools\build.py`; `fonts\out\hdui_textures.txt` lists what a build packed.
-5. **Install**: the .bin files, `hdui_harvest.txt` and `hdui_build.txt` (the version and the fonts used) copied into
-   the addon folder. With `--from-game` (`/xh build`) it writes `hdui_build_done.txt`, which the addon waits for
+   picture is a row there and a step in `tools\build.py`; `fonts\out\xh_textures.txt` lists what a build packed.
+5. **Install**: the .bin files, `xh_harvest.txt` and `xh_build.txt` (the version and the fonts used) copied into
+   the addon folder. With `--from-game` (`/xh build`) it writes `xh_build_done.txt`, which the addon waits for
    before reloading.
 
 `build.py --help` lists its options (`--fonts ask|saved|recommended|free`, `--force`, `--skip-fits`, `--check`).
@@ -129,7 +129,7 @@ those approved in it go to the main folder as it lands, and one approved in two 
 
 ## Finding the game's code
 
-Where xihdui reads or changes FFXiMain.dll, it finds the code with `ffx_find` (`dll\hdui\gamecode.c`, copied from xiperf's
+Where xihdui reads or changes FFXiMain.dll, it finds the code with `ffx_find` (`dll\xh\gamecode.c`, copied from xiperf's
 `xi_find`): a pattern of hex bytes, `?` for any byte, searched in the image's executable sections. Only a pattern
 found exactly once is used; none, or two or more, and that feature stays off and nothing is written. The `?` bytes
 are the ones that change with where the code sits (calls out of the function); offsets and constants must match, so a
@@ -145,7 +145,7 @@ in this FFXiMain.dll) until a new version.
 | UI scale (`dll\uiscale.c`): the menus' layout rectangle | the menus' set-up: `mov [l], bx; mov [t], bx; mov [r], ax; mov [b], si` | the rectangle's address from the first `mov`; the menu manager is 0x7C before it |
 | UI scale: the graphics manager, the app object | the canvas taken to be bound (`mov edi, [eax+0x1E0]; mov ebp, [eax+0x1E8]`); the menu width's getter (`mov ax, [eax+0x14]; ret`) | their addresses from the `mov eax, [..]` before |
 | UI scale: a render texture and a depth surface made, a window moved, the chat log laid out | each function's first bytes | called |
-| The font table (`hdui_fontdump`, research) | its getter: `mov eax, [esp+4]; test; jl; cmp eax, 18; jge; mov eax, [eax*4+table]; ret` (0x1c8c30) | the table's address from the getter |
+| The font table (`xh_fontdump`, research) | its getter: `mov eax, [esp+4]; test; jl; cmp eax, 18; jge; mov eax, [eax*4+table]; ret` (0x1c8c30) | the table's address from the getter |
 
 `dll\test_code.exe <dll> <unpacked FFXiMain image> [load address]` checks this on the real image (never committed;
 the 2026-10-05 build's), at both of the game's load addresses (0x10000000, 0x0E8E0000). The Window Effect goes in at

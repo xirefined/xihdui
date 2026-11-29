@@ -1,4 +1,4 @@
-/* hdui canvas - FFXI's menu canvas rendered at K x its size, so menus, chat and the party list are drawn sharp
+/* xihdui canvas - FFXI's menu canvas rendered at K x its size, so menus, chat and the party list are drawn sharp
  * instead of at 1010x568 and stretched 3.8x onto a 4K back buffer.
  *
  * The game draws its whole UI into a small render-target texture (the canvas) and, once per frame, copies it onto
@@ -18,7 +18,7 @@
  * hooked after us and we stay in its chain as a pass-through (g_active = 0). A later install re-activates that
  * pass-through instead of patching on top of it (which would loop).
  *
- * Part of hdui (hdui.c installs it before its own hooks, so hdui's hooks run first and call through to these).
+ * Part of xihdui (xh.c installs it before its own hooks, so xihdui's hooks run first and call through to these).
  * All state lives on the game's render thread.
  */
 #define COBJMACROS
@@ -55,7 +55,7 @@ typedef HRESULT(__stdcall *DPUP_t)(IDirect3DDevice8 *, D3DPRIMITIVETYPE, UINT, c
 typedef HRESULT(__stdcall *DIPUP_t)(IDirect3DDevice8 *, D3DPRIMITIVETYPE, UINT, UINT, UINT, const void *, D3DFORMAT, const void *, UINT);
 
 /* IID_IDirect3DTexture8, here so the DLL does not import d3d8.dll */
-static const GUID hdui_canvas_IID_Tex8 = { 0xe4cdd575, 0x2866, 0x4f01, { 0xb1, 0x2e, 0x7e, 0xec, 0xe1, 0xec, 0x93, 0x58 } };
+static const GUID xh_canvas_IID_Tex8 = { 0xe4cdd575, 0x2866, 0x4f01, { 0xb1, 0x2e, 0x7e, 0xec, 0xe1, 0xec, 0x93, 0x58 } };
 
 static IDirect3DDevice8 *g_dev;
 static void put(int i, void *fn);
@@ -285,7 +285,7 @@ static int is_canvas_surf(IDirect3DSurface8 *rt) {
     if (FAILED(IDirect3DSurface8_GetDesc(rt, &d)) || d.Width != g_cw || d.Height != g_ch) return 0;
     if (rt == g_canvas_surf) return 1;
     IDirect3DTexture8 *c = NULL;   /* only for canvas-sized surfaces: DXVK logs a warning for every failed query */
-    if (FAILED(IDirect3DSurface8_GetContainer(rt, &hdui_canvas_IID_Tex8, (void **)&c)) || !c) return 0;
+    if (FAILED(IDirect3DSurface8_GetContainer(rt, &xh_canvas_IID_Tex8, (void **)&c)) || !c) return 0;
     IDirect3DTexture8_Release(c);
     if (c != g_canvas_tex) return 0;
     g_canvas_surf = rt;
@@ -465,13 +465,13 @@ static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT
     return ORIG(Clear_t, Clear, self, n, s, f, c, z, st);
 }
 
-/* A state block must never hold a texture of hdui's: DXVK's d3d8 state blocks keep plain pointers (no reference),
+/* A state block must never hold a texture of xihdui's: DXVK's d3d8 state blocks keep plain pointers (no reference),
  * and the shadow is let go of whenever no stage needs it (canvas_tidy), so a block applied later would bind freed
  * memory (a crash at login, 2026-10-26). While the game records one, its SetTexture calls go to the recorder as the
  * game made them (the canvas, not the shadow: ApplyStateBlock substitutes after); a capture of the device's state
  * (CaptureStateBlock, CreateStateBlock) sees the game's textures, ours put back after. */
 static int g_sb_rec;
-int hdui_canvas_recording(void) { return g_sb_rec; }
+int xh_canvas_recording(void) { return g_sb_rec; }
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
     PASS(SetTex_t, SetTexture, self, stage, tex);
     if (!g_active || stage >= NSTAGE || g_sb_rec) return ORIG(SetTex_t, SetTexture, self, stage, tex);
@@ -698,13 +698,13 @@ static void read_bb(IDirect3DDevice8 *d) {
     }
 }
 
-void hdui_before_reset(void);              /* hdui.c: drop what it holds; the device's state is about to be cleared */
-void hdui_after_reset(UINT bb_w);          /* hdui.c: the new back buffer width */
+void xh_before_reset(void);              /* xh.c: drop what it holds; the device's state is about to be cleared */
+void xh_after_reset(UINT bb_w);          /* xh.c: the new back buffer width */
 static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS *pp) {
     cr_note(CR_RESET, NULL, 0, 0);
     PASS(Reset_t, Reset, self, pp);
     if (!g_active) return ORIG(Reset_t, Reset, self, pp);
-    hdui_before_reset();
+    xh_before_reset();
     uiscale_flush();                    /* (a canvas a UI scale change left: D3D8 refuses Reset while one is there) */
     unbind_ours(self, 0);
     drop_shadow();
@@ -719,14 +719,14 @@ static HRESULT __stdcall hk_Reset(IDirect3DDevice8 *self, D3DPRESENT_PARAMETERS 
     int rewritten = 0;   /* Windows' own d3d8 rewrites the device's vtable on Reset: put every hook back as it was */
     for (unsigned i = 0; i < sizeof snap / sizeof snap[0]; i++) if (g_vtbl[i] != snap[i]) { put(i, snap[i]); rewritten++; }
     if (rewritten) LOG("f%u Reset rewrote %d vtable slots: restored\n", g_frame, rewritten);
-    if (SUCCEEDED(hr)) { read_bb(self); hdui_after_reset(g_bb_w); }
+    if (SUCCEEDED(hr)) { read_bb(self); xh_after_reset(g_bb_w); }
     LOG("f%u Reset %#lx, back buffer %ux%u\n", g_frame, (unsigned long)hr, g_bb_w, g_bb_h);
     return hr;
 }
 
 /* Windows' own d3d8 records a state block by putting recorders in some setter slots (SetMaterial, SetRenderState,
  * ApplyStateBlock, SetTexture, SetTextureStageState) and, at the end, its own setters back over whatever was there:
- * our hooks and hdui's would be gone. Every slot as it was before the recording is put back after it (during it, the
+ * our hooks and xihdui's would be gone. Every slot as it was before the recording is put back after it (during it, the
  * recorders take the calls: nothing reaches the device then, so there is nothing for the hooks to do). */
 typedef HRESULT(__stdcall *BeginSB_t)(IDirect3DDevice8 *);
 typedef HRESULT(__stdcall *EndSB_t)(IDirect3DDevice8 *, DWORD *);
@@ -820,12 +820,12 @@ static void set_hooks(void) {
 
 /* dev: the game's IDirect3DDevice8. Returns 0, -1 if already installed, -2 if dev is NULL, -3 if installed and
  * cut out of other hooks' chains too many times. */
-/* the chain protocol (hdui.c's xi_chain_next and xi_chain_relink) for the canvas's hooks: what one calls next, or
+/* the chain protocol (xh.c's xi_chain_next and xi_chain_relink) for the canvas's hooks: what one calls next, or
  * call another instead. Only a slot with one instance of ours in a chain (the usual) can answer: with more, which
  * instance a pointer stands for cannot be told. */
-int hdui_splice_out(void **vtbl, int slot, void *mine, void *my_next);
-void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next);
-int hdui_chain_has(void **vtbl, int slot, void *mine);
+int xh_splice_out(void **vtbl, int slot, void *mine, void *my_next);
+void xh_chain_place(void **vtbl, int slot, void *mine, void **my_next);
+int xh_chain_has(void **vtbl, int slot, void *mine);
 int canvas_chain(void *fn, void **next, void *relink) {
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || g_hook[i] != fn || g_top[i] != 1) continue;
@@ -841,17 +841,17 @@ int canvas_resplice(void) {
     int left = 0;
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || !g_top[i]) continue;
-        if (g_top[i] == 1 && g_vtbl[i] != g_hook[i] && hdui_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;
+        if (g_top[i] == 1 && g_vtbl[i] != g_hook[i] && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;
         else left++;
     }
     return left;
 }
 
-EXPORT int hdui_canvas_install(void *dev) {
+EXPORT int xh_canvas_install(void *dev) {
     if (g_active) return -1;
     if (!dev) return -2;
     HMODULE self;   /* stay loaded for the life of the game: a vtable or another hook may still point here */
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)hdui_canvas_install, &self);
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_canvas_install, &self);
     g_dev = dev;
     void **vt = *(void ***)g_dev;
     if (g_vtbl && vt != g_vtbl) memset(g_top, 0, sizeof g_top);   /* another vtable: start over */
@@ -883,9 +883,9 @@ EXPORT int hdui_canvas_install(void *dev) {
         if (!g_hook[i] || g_vtbl[i] == g_hook[i]) continue;   /* our pass-through is on top already: it becomes active */
         /* (still in the chain below another hook, left there by an unload: it becomes active where it is. Placed again
          * under a hook that is to be first, it was told to call itself) */
-        if (g_top[i] && hdui_chain_has(g_vtbl, i, g_hook[i])) continue;
+        if (g_top[i] && xh_chain_has(g_vtbl, i, g_hook[i])) continue;
         g_top[i]++;
-        hdui_chain_place(g_vtbl, i, g_hook[i], &g_stack[i][g_top[i] - 1]);   /* (under a hook that is to be first: hdui.c) */
+        xh_chain_place(g_vtbl, i, g_hook[i], &g_stack[i][g_top[i] - 1]);   /* (under a hook that is to be first: xh.c) */
     }
     g_active = 1;
     return 0;
@@ -893,7 +893,7 @@ EXPORT int hdui_canvas_install(void *dev) {
 
 /* Returns 0 if every slot was given back, 1 if an instance of ours may remain in another hook's chain (it passes
  * calls through; the DLL stays loaded), -1 if not installed. */
-EXPORT int hdui_canvas_uninstall(void) {
+EXPORT int xh_canvas_uninstall(void) {
     if (!g_active) return -1;
     unbind_ours(g_dev, 1);
     uiscale_flush();
@@ -902,7 +902,7 @@ EXPORT int hdui_canvas_uninstall(void) {
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || !g_top[i]) continue;
         if (g_vtbl[i] == g_hook[i]) put(i, g_stack[i][--g_top[i]]);
-        else if (g_top[i] == 1 && hdui_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;   /* (out of the chain below another hook) */
+        else if (g_top[i] == 1 && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;   /* (out of the chain below another hook) */
         if (g_top[i]) stale = 1;   /* an instance may still sit in another hook's chain, as a pass-through */
     }
     drop_shadow();
@@ -914,23 +914,23 @@ EXPORT int hdui_canvas_uninstall(void) {
 }
 
 /* on: redirect the canvas (1) or not (0); takes effect at the next Present */
-EXPORT void hdui_canvas_enable(int on) { g_on_req = on ? 1 : 0; if (!g_active) g_on = g_on_req; }
+EXPORT void xh_canvas_enable(int on) { g_on_req = on ? 1 : 0; if (!g_active) g_on = g_on_req; }
 
 /* mode: 0 int (K = back buffer / canvas rounded up, at least 2, up to 4 below 4096 wide), 1 exact (shadow = back buffer size), 2 fixed K = k;
  * fixhalf: 1 = move the composite quad by half a pixel when drawing from the shadow. -1 = unchanged. A new size
  * applies the next time the game sets the canvas as render target. */
-EXPORT void hdui_canvas_config(int mode, int k, int fixhalf) {
+EXPORT void xh_canvas_config(int mode, int k, int fixhalf) {
     if (mode >= 0 && mode <= 2) g_mode = mode;
     if (k >= 1 && k <= 8) g_fixk = k;
     if (fixhalf >= 0) g_fixhalf = fixhalf;
 }
 
 /* log the canvas draws, its render-target changes and the composite for the next `frames` frames */
-EXPORT int hdui_canvas_log(const char *path, int frames) {
+EXPORT int xh_canvas_log(const char *path, int frames) {
     if (g_log) fclose(g_log);
     g_log = fopen(path, "w");
     g_log_frames = frames;
-    if (g_log) fprintf(g_log, "hdui canvas log: back buffer %ux%u, canvas %ux%u (%s), shadow %ux%u, k %.4f x %.4f, mode %d, on %d\n",
+    if (g_log) fprintf(g_log, "xihdui canvas log: back buffer %ux%u, canvas %ux%u (%s), shadow %ux%u, k %.4f x %.4f, mode %d, on %d\n",
                        g_bb_w, g_bb_h, g_cw, g_ch, g_canvas_tex ? "found" : "not found yet", g_sw, g_sh, g_kx, g_ky, g_mode, g_on);
     return g_log ? 0 : -1;
 }
@@ -938,18 +938,18 @@ EXPORT int hdui_canvas_log(const char *path, int frames) {
 /* out[24]: out[0..19] active, on, canvas found, canvas w, h, shadow w, h, kx, ky, frames, redirects, scaled draws,
  * transformed draws (viewport-scaled), line/point draws, vertex-buffer draws converted, vertex buffers unreadable,
  * clears, viewports, composites, copyrects on the canvas; out[20..23]: resets, state-block fixes, failures, redirecting now */
-EXPORT void hdui_canvas_stats(double *o) {
+EXPORT void xh_canvas_stats(double *o) {
     o[0] = g_active; o[1] = g_on; o[2] = g_canvas_tex != NULL; o[3] = g_cw; o[4] = g_ch; o[5] = g_sw; o[6] = g_sh;
     o[7] = g_kx; o[8] = g_ky; o[9] = g_frame; o[10] = st_redirects; o[11] = st_scaled; o[12] = st_xformed; o[13] = st_lines;
     o[14] = st_vb; o[15] = st_vbfail; o[16] = st_clears; o[17] = st_vps; o[18] = st_composites; o[19] = st_copyrects;
     o[20] = st_resets; o[21] = st_sbfix; o[22] = st_fails; o[23] = g_redir;
 }
 
-/* for hdui.c: the canvas is being drawn into the shadow right now (so the UI is drawn at kx times its size) */
-int hdui_canvas_redirecting(void) { return g_active && g_redir; }
-float hdui_canvas_k(void) { return g_kx; }
+/* for xh.c: the canvas is being drawn into the shadow right now (so the UI is drawn at kx times its size) */
+int xh_canvas_redirecting(void) { return g_active && g_redir; }
+float xh_canvas_k(void) { return g_kx; }
 /* how much wider than tall a canvas pixel is on the screen (1: square; the canvas fills the screen, whatever its shape) */
-float hdui_canvas_stretch(void) { return g_cw && g_ch && g_bb_w && g_bb_h ? ((float)g_bb_w / g_cw) / ((float)g_bb_h / g_ch) : 1; }
-float hdui_screen_aspect(void) { return g_bb_w && g_bb_h ? (float)g_bb_w / g_bb_h : 16 / 9.0f; }
+float xh_canvas_stretch(void) { return g_cw && g_ch && g_bb_w && g_bb_h ? ((float)g_bb_w / g_cw) / ((float)g_bb_h / g_ch) : 1; }
+float xh_screen_aspect(void) { return g_bb_w && g_bb_h ? (float)g_bb_w / g_bb_h : 16 / 9.0f; }
 /* the game's menu canvas size (0 before it is found) */
-void hdui_canvas_size(UINT *w, UINT *h) { *w = g_cw; *h = g_ch; }
+void xh_canvas_size(UINT *w, UINT *h) { *w = g_cw; *h = g_ch; }

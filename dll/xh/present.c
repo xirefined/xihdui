@@ -1,6 +1,6 @@
-/* the shared state other addons read; Present (a piece of hdui.c, included by it) */
-/* --- what other addons may read: hdui's state, in shared memory -----------------------------------------------
- * A named block, "Local\hdui_state_<process id>" (4096 bytes, hdui_state_t at its start), written by the hdui copy
+/* the shared state other addons read; Present (a piece of xh.c, included by it) */
+/* --- what other addons may read: xihdui's state, in shared memory -----------------------------------------------
+ * A named block, "Local\xh_state_<process id>" (4096 bytes, xh_state_t at its start), written by the xihdui copy
  * that is installed and on, at every frame and whenever that changes; a copy turned off, uninstalled or switched off
  * by a newer one writes live 0. Read it as a seqlock: seq is odd while it is being written; read seq, the fields,
  * seq again, and use them when both are the same even number. Fields are only ever added at the end (size grows);
@@ -9,15 +9,15 @@ typedef struct {
     uint32_t abi;            /* 1 */
     uint32_t size;           /* sizeof this struct, as written */
     volatile uint32_t seq;   /* odd while being written */
-    uint32_t live;           /* 1: hdui installed and on (its hooks drawing); 0 otherwise */
-    uint32_t frame;          /* hdui's frame count (moves while live) */
+    uint32_t live;           /* 1: xihdui installed and on (its hooks drawing); 0 otherwise */
+    uint32_t frame;          /* xihdui's frame count (moves while live) */
     float winspeed;          /* the Window animation speed setting: 1 the game's, 0.5 to 4 */
-    int32_t wfx_hdui;        /* 1: the Window Effect advanced by hdui (real time, WFX_M steps per 60 Hz tick) */
-    int32_t wfx_n;           /* the Window Effect's length in steps as hdui keeps it (0: the option off; -1: not found) */
-    int32_t wfx_steps_per_tick;   /* WFX_M while wfx_hdui, else 0 */
-    char version[16];        /* hdui's version, from its file name ("0.12.3") */
-} hdui_state_t;
-static hdui_state_t *g_st; static HANDLE g_st_map; static char g_st_ver[16];
+    int32_t wfx_xh;        /* 1: the Window Effect advanced by xihdui (real time, WFX_M steps per 60 Hz tick) */
+    int32_t wfx_n;           /* the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) */
+    int32_t wfx_steps_per_tick;   /* WFX_M while wfx_xh, else 0 */
+    char version[16];        /* xihdui's version, from its file name ("0.12.3") */
+} xh_state_t;
+static xh_state_t *g_st; static HANDLE g_st_map; static char g_st_ver[16];
 static void state_write(int live) {
     if (!g_st) {
         /* (the version from this DLL's file name, once: GetModuleFileName takes the loader lock) */
@@ -25,7 +25,7 @@ static void state_write(int live) {
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)state_write, &self);
         const char *v = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '-') : NULL;
         if (v) { snprintf(g_st_ver, sizeof g_st_ver, "%s", v + 1); char *d = strstr(g_st_ver, ".dll"); if (d) *d = 0; }
-        char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());
+        char name[64]; snprintf(name, sizeof name, "Local\\xh_state_%lu", (unsigned long)GetCurrentProcessId());
         g_st_map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, 4096, name);
         if (!g_st_map) return;
         g_st = MapViewOfFile(g_st_map, FILE_MAP_ALL_ACCESS, 0, 0, 4096);
@@ -34,7 +34,7 @@ static void state_write(int live) {
     uint32_t q = g_st->seq | 1;
     g_st->seq = q; MemoryBarrier();
     g_st->abi = 1; g_st->size = sizeof *g_st; g_st->live = live; g_st->frame = g_frame;
-    g_st->winspeed = g_wfx_speed; g_st->wfx_hdui = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
+    g_st->winspeed = g_wfx_speed; g_st->wfx_xh = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
     g_st->wfx_steps_per_tick = live && g_wfx_on ? WFX_M : 0;
     if (live) memcpy(g_st->version, g_st_ver, sizeof g_st_ver);
     MemoryBarrier(); g_st->seq = q + 1;
@@ -48,11 +48,11 @@ static void wfx_frame(void) {
     if (*g_wfx_n != want) *g_wfx_n = want;
 }
 /* the Window Effect's speed (1 the game's) */
-EXPORT void hdui_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
+EXPORT void xh_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
 /* (tests, test_code.c) the game's code looked for in the image at img (an unpacked FFXiMain.dll, mapped and relocated)
- * from now on, found again; then the Window Effect's two places on or off there. 1: hdui's at both places; 0: the
- * game's (or not found); -1: refused (hdui's still in, at the image before) */
-EXPORT int hdui_code_image(void *img, int on) {
+ * from now on, found again; then the Window Effect's two places on or off there. 1: xihdui's at both places; 0: the
+ * game's (or not found); -1: refused (xihdui's still in, at the image before) */
+EXPORT int xh_code_image(void *img, int on) {
     if (img != g_ffx_img) {
         if (g_wfx_on) return -1;
         g_ffx_img = img; g_wfx_n = NULL; g_wfx_time = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL;
@@ -64,7 +64,7 @@ EXPORT int hdui_code_image(void *img, int on) {
 
 static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     cr_note(CR_PRESENT, NULL, g_frame, 0);
-    /* (off, frames still counted: nothing noted "this frame" before hdui was turned off looks current when it is
+    /* (off, frames still counted: nothing noted "this frame" before xihdui was turned off looks current when it is
      * turned on again) */
     if (!g_active || g_soft) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
     FLUSH(self);
@@ -100,18 +100,18 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     return ORIG(Present_t, V_PRESENT)(self, a, b, w, r);
 }
 
-void hdui_before_reset(void) {
+void xh_before_reset(void) {
     release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0; g_ndg = g_ndv = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
     set_tex0(NULL); g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
 }
-void hdui_after_reset(UINT bb_w) { if (bb_w) g_bb_w = bb_w; }
+void xh_after_reset(UINT bb_w) { if (bb_w) g_bb_w = bb_w; }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 static void *g_hookfn[V_COUNT];
-void hdui_chain_place(void **vtbl, int slot, void *mine, void **my_next);
+void xh_chain_place(void **vtbl, int slot, void *mine, void **my_next);
 static void patch(int i, void *fn) {
     g_hookfn[i] = fn;
     if (g_vtbl[i] == fn) return;            /* still there from a soft uninstall: g_orig is still the next in chain */
-    hdui_chain_place(g_vtbl, i, fn, &g_orig[i]);
+    xh_chain_place(g_vtbl, i, fn, &g_orig[i]);
 }

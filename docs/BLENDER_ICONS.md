@@ -150,7 +150,7 @@ Every number is an option: `name=value` after the output path, or the dictionary
 
 Then: compare with the game's at 16, 32, 65 and 98 pixels on light and dark; score it (`tools/assetcheck.py`, or `tools/try.py <piece>`);
 look at it in a game frame. The replayer does not draw the icons over names, so that is done in the game: put the new cell in the place of
-one that is on screen (a new adventurer's "?") in a copy of `hdui_textures.bin`, reload, take a picture, and put the file back. The
+one that is on screen (a new adventurer's "?") in a copy of `xh_textures.bin`, reload, take a picture, and put the file back. The
 "i" is over any A.M.A.N. Liaison, and beside "Target" when one is targeted. Last: the records (`tools/asset_registry.py`, `ASSETS.md`).
 
 ## Adding one

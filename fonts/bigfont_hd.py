@@ -8,13 +8,13 @@ Each named cell: the letter at 2x, white anti-aliased in the colour channels, al
 game's (its colour carries the letter's soft edge; its alpha only says where the letter is, at the game's opaque,
 which it doubles). Across, its ink is centred where the game's is. Up and down: a Latin, Greek or Cyrillic letter (or
 digit, or ASCII mark) sits on its block's baseline (where the game's letters without descenders sit, row 28 of 32 for
-ASCII), raised in its cell as far as its tail (p, g, y, j) needs to end inside it (hdui draws that cell as much
+ASCII), raised in its cell as far as its tail (p, g, y, j) needs to end inside it (xihdui draws that cell as much
 lower, so it lands in its place), a tail still too long shortened; anything
 else (kana, kanji, symbols) is centred on the game's ink. Cells the map does not name (the placeholders, and the few
 the fonts do not have) are the game's own, enlarged.
-Also writes the letters' metrics (hdui_bigfont.bin): 'HDB2', u32 cells; per cell f32 origin (where the letter's pen
+Also writes the letters' metrics (xh_bigfont.bin): 'HDB2', u32 cells; per cell f32 origin (where the letter's pen
 starts, texels from its cell's left; NAN for a cell without the font's letter), f32 advance (texels), f32 lift (how far
-the letter is drawn above its place in its cell, texels: hdui draws the cell that much lower); u32 pairs; per pair u16 cell, u16 next cell, f32 kerning (texels). Sorted by (cell, next).
+the letter is drawn above its place in its cell, texels: xihdui draws the cell that much lower); u32 pairs; per pair u16 cell, u16 next cell, f32 kerning (texels). Sorted by (cell, next).
 usage: bigfont_hd.py <bigfont.tex> <bigfont_map.json> <Rodin DB> <out.png> <out_metrics.bin> [<Latin font>]"""
 import json, os, struct, sys, unicodedata
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
@@ -112,7 +112,7 @@ for cell in range(NC):
             bl = base.get(block(cell)) if on_baseline(ch) else None
             if bl is not None:
                 # the baseline on the block's, the letter raised in its cell as far as its tail (p, g) needs to end
-                # inside it, while its top stays in (hdui draws the cell that much lower: it lands where it would);
+                # inside it, while its top stays in (xihdui draws the cell that much lower: it lands where it would);
                 # what still does not fit drawn shorter: a tail below the baseline, an accent above it (É)
                 Cs = C * SS
                 ink = ink_box(m > 0.02)

@@ -14,7 +14,7 @@ root = os.path.dirname(here)
 from capfile import game, main_root
 
 FLAGS = '-O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp'
-SRC = ('hdui.c', 'canvas.c', 'uiscale.c', 'crashrec.c')
+SRC = ('xh.c', 'canvas.c', 'uiscale.c', 'crashrec.c')
 
 def stop(s): sys.exit('crashmap: ' + s)
 

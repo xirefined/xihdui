@@ -1,9 +1,9 @@
 #!/bin/bash
 # Builds xihdui-<version>.dll (32-bit, for FFXI) and its tests (run on Windows):
-#   ./test.exe xihdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin     nameplates, damage numbers, relayout
+#   ./test.exe xihdui-<v>.dll xh_sheet.bin xh_glyphs.bin     nameplates, damage numbers, relayout
 #   ./test_canvas.exe xihdui-<v>.dll                               the 4x menu canvas
 #   ./test_code.exe xihdui-<v>.dll FFXiMain.unpacked.bin [load address]   finding the game's code, moved too
-#   ./replay_cap.exe xihdui-<v>.dll hdui_sheet.bin hdui_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
+#   ./replay_cap.exe xihdui-<v>.dll xh_sheet.bin xh_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
 set -e
 pids=()
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT      # (the same bytes whenever the source is: no build time, no version in its own name)
@@ -12,10 +12,10 @@ v="${1:-0.0.0}"
 # (SSE2 floats: 0.1 ms a frame quicker than x87 in replays, drawing the same pixels. The image base is fixed: the
 # linker otherwise picks one from the output's path, the random $tmp, and the same source gave other bytes each build;
 # Windows still moves the DLL where that address is taken)
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/xihdui.dll" "$here/xh.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
 # (its twin with debugging information, the same code at the same offsets: debug\xihdui-<v>.dll, for tools\crashmap.py)
 mkdir -p "$tmp/debug" "$here/debug"
-i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/debug/xihdui.dll" "$here/hdui.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/debug/xihdui.dll" "$here/xh.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)

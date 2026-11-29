@@ -69,7 +69,7 @@ the version number; nothing is downloaded). `/xh update off` turns the check off
 | `/xh report` | Copies a bug report to the clipboard |
 | `/xh capture` | Records a frame, for a bug report |
 
-`/xihdui` works as well as `/xh`, and so does `/hdui`, its old name.
+`/xihdui` works as well as `/xh`.
 
 Every command and setting: [docs/commands.md](docs/commands.md).
 

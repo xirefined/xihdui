@@ -7,7 +7,7 @@ the game draws the top 12 rows of each, squeezed across to 3/4). The two are one
          more it faces away from the light, and a soft highlight just inside it along the top and the left
 The rim is not the game's (nearly black at the corners, down the right and along the bottom, which at this size looks like
 dirt round the tab): drawn freely, at the project author's request (2026-11-24). The game draws a tab without blending, all
-that is not clear whole; the DLL blends its edge (TEXT_TABS in dll\hdui.c). The rest of the sheet (an On and Off and
+that is not clear whole; the DLL blends its edge (TEXT_TABS in dll/xh.c). The rest of the sheet (an On and Off and
 input mode marks, not seen drawn) is the game's, enlarged.
 usage: tabs.py <chattab.tex> <out.png>"""
 import os, sys

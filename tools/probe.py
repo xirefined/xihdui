@@ -1,5 +1,5 @@
 """What is drawn at a spot of a capture: each textured screen-space quad there, the game texture it draws from (named
-when it is one of fonts\\out\\ref's), the cell of it, the HD picture xihdui binds in its place (fonts\\out\\hdui_textures.txt,
+when it is one of fonts\\out\\ref's), the cell of it, the HD picture xihdui binds in its place (fonts\\out\\xh_textures.txt,
 written by the build), the registry's pieces checked on that cell and their recorded scores; and the spot as the game
 draws it, with xihdui's text on the game's art (hdart 0) and with xihdui, side by side.
 
@@ -55,7 +55,7 @@ def name_of(texpath, by, memo={}):
 
 def manifest(hd):
     """ref name -> [(mark, HD picture)] from the build's list"""
-    p = os.path.join(hd, 'hdui_textures.txt')
+    p = os.path.join(hd, 'xh_textures.txt')
     if not os.path.exists(p): return None
     by = {}
     for line in open(p, encoding='utf-8'):
@@ -165,7 +165,7 @@ def main():
             pics = man.get(name, [])
             for mark, pic in pics: print('   HD: %s%s' % (mark + ': ' if mark else '', os.path.relpath(pic, root)))
             if not pics: print('   HD: none (xihdui leaves this texture as it is)')
-        elif name: print('   HD: unknown (no fonts\\out\\hdui_textures.txt: build once)')
+        elif name: print('   HD: unknown (no fonts\\out\\xh_textures.txt: build once)')
         elif not os.path.exists(tp): print('   (texture not saved in the capture)')
         else: print('   not one of the refs (a texture the build does not know)')
         for pid, piece, label, sc in checks_on(name, cell) if name else []:

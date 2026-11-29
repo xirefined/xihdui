@@ -1,4 +1,4 @@
-/* the title and character screens: pictures, the Change View hint, the bottom line (a piece of hdui.c, included by it) */
+/* the title and character screens: pictures, the Change View hint, the bottom line (a piece of xh.c, included by it) */
 /* The title screen: the game lays it out for a 4:3 screen and stretches that across any other, its pictures with it (the logo a
  * third too wide at 16:9). Its pictures are drawn as they are on a 4:3 screen: as much narrower as the screen is wider, the
  * logo and the words under it about the logo's middle (the menu's), the expansions' banners and the small icons keeping their
@@ -6,7 +6,7 @@
  * in their font's proportions already. (The same sheet on the character list is drawn as it is: not stretched.) */
 static unsigned g_title_frame = ~0u; static float g_logo_cx;
 static int title_shape(const vtx_t *q, vtx_t *o) {
-    float f = title_stretch(hdui_screen_aspect());
+    float f = title_stretch(xh_screen_aspect());
     if (fabsf(f - 1) < 0.01f || !g_hdart || !g_tex0) return 0;
     int b = g_bound_repl >= 0 && g_bound_repl < g_nrepl ? g_repl[g_bound_repl].bars : 0, up = recent(g_title_frame);
     float x0 = q[0].x, x1 = q[1].x, w = x1 - x0, h = q[2].y - q[0].y;
@@ -15,7 +15,7 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
     if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td))) return 0;
     float u = q[0].u * td.Width, tu = (q[1].u - q[0].u) * td.Width, tv = (q[2].v - q[0].v) * td.Height;
     if (tu < 8 || tv < 8 || w < 4 || h < 4) return 0;
-    float r = (w / tu) / (h / tv) * hdui_canvas_stretch();     /* (how much wider than tall its texels are on the screen) */
+    float r = (w / tu) / (h / tv) * xh_canvas_stretch();     /* (how much wider than tall its texels are on the screen) */
     if (b == BARS_LOGO) {
         if (tu > 512 && tv > 256) {
             if (fabsf(r / f - 1) > 0.05f) return 0;          /* (the character list's: not stretched) */
@@ -30,7 +30,7 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
         if (!wide) return 0;
         if (tu > 90 && u < 1) x1 = x0 + w / f;
         else if (tu > 90) x0 = x1 - w / f;
-        else { float d = TITLEBTN_END * h * (f - 1) / hdui_canvas_stretch(); x0 -= d; x1 += d; }
+        else { float d = TITLEBTN_END * h * (f - 1) / xh_canvas_stretch(); x0 -= d; x1 += d; }
     } else if ((td.Width == 256 && fabsf(tu - 240) < 1 && fabsf(tv - 48) < 1) ||      /* (a banner: its sheet 256 or 64 tall) */
                (td.Width == 32 && td.Height == 32 && tu > 31 && tv > 31 && fabsf(r / f - 0.945f) < 0.08f) ||    /* (an icon) */
                (b == BARS_TOKEN && fabsf(r / f - 0.945f) < 0.08f))
@@ -181,7 +181,7 @@ static void view_hint(IDirect3DDevice8 *d, vtx_t tm) {
 }
 
 /* a letter of the Help line (the big font, in the Help window's band, left of the network window): noted, and the
- * line drawn by hdui at the first of them each frame (returns 1: the game's letter is not drawn) */
+ * line drawn by xihdui at the first of them each frame (returns 1: the game's letter is not drawn) */
 static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     const float *b = g_nbox[2] > g_nbox[0] ? g_nbox : NULL;
     if (!b || !g_tex0 || IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE) return 0;
@@ -206,7 +206,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
     if (g_hdrawn == g_frame) return 1;
     if (!g_nhs || !g_hfull || isnan(g_hstart)) return 0;   /* (a line not whole yet: the game's, as it draws it) */
     if (big_font() != g_hs_bf || (g_hs_bf && g_tracking[STYLE_BIG] != g_hs_trk)) help_relayout();   /* (the spacing changed) */
-    /* The whole line is known: hdui draws all of it now, under the states the game set for its letters, and scrolls
+    /* The whole line is known: xihdui draws all of it now, under the states the game set for its letters, and scrolls
      * it itself, by the clock (not following the game's own scroll, which is for its narrower window and moves in
      * uneven steps): it holds at its start, glides left at an even speed (55 pixels a second) until its end reaches the window's right
      * edge, holds there, fades out, and starts again, fading in; a line that fits does not move. */
@@ -269,7 +269,7 @@ static int help_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 
 /* The title and character screens' bottom line (the big font, along the bar at the bottom): the game draws all of
  * a long line every frame and moves it two pixels a frame as a ticker, looping (made for 30 frames a second: at
- * 120 it races, in whole-pixel steps). With the revamped Help scroll it is drawn as the Help line is: by hdui, by
+ * 120 it races, in whole-pixel steps). With the revamped Help scroll it is drawn as the Help line is: by xihdui, by
  * the clock, from last frame's letters (their text and the game's spacing): from as far in from the bar's left as
  * it ends from its right, holding, gliding at 55 pixels a second, holding at its end, fading out and in again. A
  * line that fits is the game's (it centres it). Returns 1: the game's letter is not drawn. */
@@ -377,5 +377,5 @@ static int bar_letter(IDirect3DDevice8 *self, const vtx_t *q) {
 }
 
 /* the big font's lines being laid out in the font's spacing (see hk_DPUP), one a row: the last letter's place, the
- * game's (gx) and hdui's (nx), and its code (BIG_ICON: an auto-translate bracket's piece, drawn between letters) */
+ * game's (gx) and xihdui's (nx), and its code (BIG_ICON: an auto-translate bracket's piece, drawn between letters) */
 #define BIG_ICON -1

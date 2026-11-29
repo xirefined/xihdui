@@ -1,8 +1,8 @@
--- Tests for addon\hdui_ui.lua (the settings window), with a stand-in for Ashita's imgui that records what is drawn
+-- Tests for addon\xh_ui.lua (the settings window), with a stand-in for Ashita's imgui that records what is drawn
 -- and can "click" a widget by its label. Run with tests\run.ps1 (LuaJIT in WSL).
 package.path = '../addon/?.lua;' .. package.path
-local core = require 'hdui_core'
-local ui = require 'hdui_ui'
+local core = require 'xh_core'
+local ui = require 'xh_ui'
 local t = require 'testlib'
 
 local function fake_imgui()
@@ -143,9 +143,9 @@ t.case('tooltips: a sentence a line', function ()
     ui.render(im, env(mocklib()))
     local found = false
     for _, tx in ipairs(im.tips) do
-        if (tx:find('Off: the game as it is without hdui.', 1, true)) then
+        if (tx:find('Off: the game as it is without xihdui.', 1, true)) then
             found = true
-            t.ok(tx:find('hdui.\nYour settings', 1, true) ~= nil, 'the second sentence on its own line')
+            t.ok(tx:find('xihdui.\nYour settings', 1, true) ~= nil, 'the second sentence on its own line')
         end
     end
     t.ok(found, 'the on/off tooltip shown')
@@ -227,10 +227,10 @@ end)
 t.case('the preset and defaults buttons', function ()
     core.reset_values()
     local e = env(mocklib()); ui.open[1] = true
-    local im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s look##hdui_sqex'] = true
+    local im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['Square Enix\'s look##xh_sqex'] = true
     ui.render(im, e)
     for k, v in pairs(core.preset_sqex) do t.eq(core.values[k], v, 'preset ' .. k) end
-    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['xihdui\'s defaults##hdui_defaults'] = true
+    im = fake_imgui(); im.open_tabs['*'] = true; im.clicks['xihdui\'s defaults##xh_defaults'] = true
     ui.render(im, e)
     for _, s in ipairs(core.settings) do t.eq(core.values[s.key], s.default, 'default ' .. s.key) end
 end)

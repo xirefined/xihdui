@@ -15,7 +15,7 @@ it records every call the game makes for one frame (`addons\xihdui\captures`), w
 - With no HD files in the addon folder: `/addon load xihdui` says the files are not built yet and changes nothing.
 - `/xh build`: a window opens and builds (asking only for fonts not chosen yet); when it ends xihdui says so and
   reloads itself, now in HD. A build that fails leaves its window open and xihdui says it stopped.
-- After the first load with `hdui_harvest.txt` there: open the chat log, a window of type 1 and 3 (Config), stand on
+- After the first load with `xh_harvest.txt` there: open the chat log, a window of type 1 and 3 (Config), stand on
   the title screen and the character list: xihdui says it saved the game's textures (`ref\bigfont.tex`, the
   windows' pieces). `/xh build` again: the chat log and those windows then in HD.
 - Files built by an older version: a note at load to build again.

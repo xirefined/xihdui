@@ -1,4 +1,4 @@
-/* the big font's lines, the Target window's row, the stars, the selection boxes (a piece of hdui.c, included by it) */
+/* the big font's lines, the Target window's row, the stars, the selection boxes (a piece of xh.c, included by it) */
 static struct { unsigned frame; float y0, w, gx, nx; int code; float pnx; int pcode; } g_bt[8]; static unsigned g_bti;
 /* (pnx, pcode: the letter before the last: a letter the game draws where the last was, the text cursor's next (the
  * cursor takes no room), goes from it) */
@@ -260,7 +260,7 @@ static const vtx_t *sel_box(const vtx_t *q) {
  * so at TrueFPS's 120 a second they ran four times as fast as at the game's own 30 (its frame-rate divisor of 2).
  * Dimmed here by the clock instead: the same twenty-step cycle at the game's 30 steps a second (0.67 s). */
 static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
-EXPORT void hdui_paced(int on) { g_paced = on ? 1 : 0; }
+EXPORT void xh_paced(int on) { g_paced = on ? 1 : 0; }
 static const vtx_t *dl_marks(const vtx_t *q) {
     static vtx_t paced[4];
     if (!g_paced) return q;

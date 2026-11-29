@@ -1,9 +1,9 @@
-/* hdui test: a real Direct3D 8 device (Windows' own d3d8.dll) in a hidden window, a copy of the game's font sheet
- * built from the reference blocks in the atlas file (A8R8G8B8, as with fastdxt's no-compression, and DXT3), and
+/* xihdui test: a real Direct3D 8 device (Windows' own d3d8.dll) in a hidden window, a copy of the game's font sheet
+ * built from the reference blocks in the atlas file (A8R8G8B8, as with xiperf's no-compression, and DXT3), and
  * checks of: the swap on a full-size render target, none on a small one (menu canvas), none for other textures,
  * depth state restored after a draw, the frame log, and a clean uninstall.
  * Also the relayout: a name's glyph quads collected and drawn again from the glyph atlas, centred, in both spacings.
- * usage: test.exe <hdui dll> <hdui_sheet.bin> <hdui_glyphs.bin> */
+ * usage: test.exe <xihdui dll> <xh_sheet.bin> <xh_glyphs.bin> */
 #define COBJMACROS
 #include <windows.h>
 #include <d3d8.h>
@@ -35,7 +35,7 @@ static IDirect3DBaseTexture8 *game_view(IDirect3DDevice8 *d) {
     return t;
 }
 
-/* a stand-in for another addon hooking the same slots after hdui (as Ashita, hdnames or anything else could) */
+/* a stand-in for another addon hooking the same slots after xihdui (as Ashita, hdnames or anything else could) */
 typedef HRESULT(__stdcall *dSetTex_t)(IDirect3DDevice8 *, DWORD, IDirect3DBaseTexture8 *);
 typedef HRESULT(__stdcall *dPresent_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
 static void **d_vt; static void *d_settex, *d_present; static int d_calls;
@@ -46,7 +46,7 @@ static void dummy_install(IDirect3DDevice8 *dev) { d_vt = *(void ***)dev; d_sett
 static void dummy_uninstall(void) { d_put(61, d_settex); d_put(15, d_present); }
 
 /* another stand-in, one that speaks our addons' chain protocol (xi_chain_next, xi_chain_relink: exported from this
- * program, as minimapnative's DLL would): hdui, unloaded under it, must leave its chain altogether */
+ * program, as ximap's DLL would): xihdui, unloaded under it, must leave its chain altogether */
 static void *p_settex, *p_present; static int p_calls;
 static HRESULT __stdcall p_SetTexture(IDirect3DDevice8 *s, DWORD st, IDirect3DBaseTexture8 *t) { p_calls++; return ((dSetTex_t)p_settex)(s, st, t); }
 static HRESULT __stdcall p_Present(IDirect3DDevice8 *s, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) { p_calls++; return ((dPresent_t)p_present)(s, a, b, w, r); }
@@ -113,14 +113,14 @@ int main(int argc, char **argv) {
 
     HMODULE m = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
-    int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "hdui_install");
-    void (*layout)(int, int, float) = (void *)GetProcAddress(m, "hdui_layout");
-    void (*size)(float) = (void *)GetProcAddress(m, "hdui_size");
-    int (*uninstall)(void) = (void *)GetProcAddress(m, "hdui_uninstall");
-    void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "hdui_config");
-    int (*logf)(const char *, int) = (void *)GetProcAddress(m, "hdui_log");
-    void (*stats)(double *) = (void *)GetProcAddress(m, "hdui_stats");
-    dbg_bound = (void *)GetProcAddress(m, "hdui_debug_bound");
+    int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "xh_install");
+    void (*layout)(int, int, float) = (void *)GetProcAddress(m, "xh_layout");
+    void (*size)(float) = (void *)GetProcAddress(m, "xh_size");
+    int (*uninstall)(void) = (void *)GetProcAddress(m, "xh_uninstall");
+    void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "xh_config");
+    int (*logf)(const char *, int) = (void *)GetProcAddress(m, "xh_log");
+    void (*stats)(double *) = (void *)GetProcAddress(m, "xh_stats");
+    dbg_bound = (void *)GetProcAddress(m, "xh_debug_bound");
 
     WNDCLASSA wc = { 0 }; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "hdnt";
     RegisterClassA(&wc);
@@ -142,7 +142,7 @@ int main(int argc, char **argv) {
                GetModuleHandleA("d3d12.dll") ? " d3d12" : "", GetModuleHandleA("vulkan-1.dll") ? " vulkan" : "");
     }
 
-    /* the game's sheet as fastdxt's no-compression leaves it: A8R8G8B8, alpha from DXT3 (4 bits x 17) */
+    /* the game's sheet as xiperf's no-compression leaves it: A8R8G8B8, alpha from DXT3 (4 bits x 17) */
     IDirect3DTexture8 *font = NULL, *other = NULL, *fdxt = NULL;
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &font);
     IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &other);
@@ -199,7 +199,7 @@ int main(int argc, char **argv) {
 
     /* a draw with names always on top: depth test off during the draw, restored after */
     config(1, 2, 1, -1);
-    char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "hdui_test.log");
+    char logpath[MAX_PATH]; GetTempPathA(MAX_PATH, logpath); strcat(logpath, "xh_test.log");
     CHECK(logf(logpath, 2) == 0, "frame log armed");
     struct { float x, y, z, rhw; DWORD c; float u, v; } q[4] = {
         { 10, 10, 0.5f, 1, 0xffffffff, 0, 0 }, { 110, 10, 0.5f, 1, 0xffffffff, 0.1f, 0 },
@@ -367,7 +367,7 @@ int main(int argc, char **argv) {
             if (gls[k].set == 0 && gls[k].kind == 1 && gls[k].cp == '-') gh = &gls[k];
         }
         CHECK(gu && gh && gH, "the names' u, hyphen and H in the atlas");
-        void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
+        void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "xh_style");
         if (gu && gh && gH && style) {
             struct gl *seq[3] = { gu, gh, gH };
             struct { float x, y, z, rhw; DWORD c; float u, v; } nq[3][4];
@@ -468,7 +468,7 @@ int main(int argc, char **argv) {
                 for (int k = 0; k < 4; k++) { dq[i][k].x = vv[k][0]; dq[i][k].y = vv[k][1]; dq[i][k].z = 0.5f; dq[i][k].rhw = 1; dq[i][k].c = 0xff808080; dq[i][k].u = vv[k][2]; dq[i][k].v = vv[k][3]; }
                 dx0 = x1;
             }
-            void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "hdui_style");
+            void (*style)(int, int, float, float) = (void *)GetProcAddress(m, "xh_style");
             style(1, 0, 1.0f, 1.0f);
             IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
             IDirect3DDevice8_BeginScene(dev);
@@ -478,10 +478,10 @@ int main(int argc, char **argv) {
             stats(s);
             CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 3, "a name glyph and a damage number side by side: 2 runs (names %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
             /* Names shown: a name the list hides is not drawn (no run laid out), one it does not is; "all" hides any */
-            void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "hdui_hidenames");
-            CHECK(hidenames != NULL, "hdui_hidenames exported");
+            void (*hidenames)(int, const char *) = (void *)GetProcAddress(m, "xh_hidenames");
+            CHECK(hidenames != NULL, "xh_hidenames exported");
             /* the crash recorder: its dump and report written (here: beside the atlas, in crashes\) */
-            int (*crashtest)(void) = (void *)GetProcAddress(m, "hdui_crashtest");
+            int (*crashtest)(void) = (void *)GetProcAddress(m, "xh_crashtest");
             int cw = crashtest ? crashtest() : 0;
             CHECK(cw == 3, "the crash recorder writes its minidump and its report (%d)", cw);
             if (hidenames) {
@@ -502,19 +502,19 @@ int main(int argc, char **argv) {
             /* The distance row (xirange's text, from its shared block): drawn only in the Target window, so with names
              * alone on screen it is not drawn (never drawn: frames since, ~0) and no run is added (the window's own
              * replay check: replay_cap.exe ... targetrow=12.34). The retired title-row text: kept, never drawn. */
-            void (*trowon)(int) = (void *)GetProcAddress(m, "hdui_targetrowon");
-            unsigned (*trow)(void) = (void *)GetProcAddress(m, "hdui_targetrow");
-            unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "hdui_targettext");
-            CHECK(trowon && trow, "hdui_targetrowon, hdui_targetrow exported");
+            void (*trowon)(int) = (void *)GetProcAddress(m, "xh_targetrowon");
+            unsigned (*trow)(void) = (void *)GetProcAddress(m, "xh_targetrow");
+            unsigned (*ttext)(const char *, unsigned, float, float, float) = (void *)GetProcAddress(m, "xh_targettext");
+            CHECK(trowon && trow, "xh_targetrowon, xh_targetrow exported");
             /* whether xihdui shows the distance at all (xirange then never draws its own): with the row on, yes, a
              * Target window on screen or not; with it off (and the Network window's off), no */
-            int (*dist_on)(void) = (void *)GetProcAddress(m, "hdui_distance_on");
+            int (*dist_on)(void) = (void *)GetProcAddress(m, "xh_distance_on");
             if (trowon && dist_on) {
                 trowon(1); int on1 = dist_on(); trowon(0); int on0 = dist_on();
-                CHECK(on1 == 1 && on0 == 0, "hdui_distance_on: %d with the row on, %d with it off", on1, on0);
-            } else CHECK(0, "hdui_distance_on exported");
-            CHECK(ttext && ttext("12.34", 0xff50e050, 50, -2, 0.85f) == ~0u && GetProcAddress(m, "hdui_targetside") != NULL,
-                  "hdui_targettext, hdui_targetside kept for xirange 0.1 (never drawn)");
+                CHECK(on1 == 1 && on0 == 0, "xh_distance_on: %d with the row on, %d with it off", on1, on0);
+            } else CHECK(0, "xh_distance_on exported");
+            CHECK(ttext && ttext("12.34", 0xff50e050, 50, -2, 0.85f) == ~0u && GetProcAddress(m, "xh_targetside") != NULL,
+                  "xh_targettext, xh_targetside kept for xirange 0.1 (never drawn)");
             if (trowon && trow) {
                 trowon(1);
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
@@ -551,7 +551,7 @@ int main(int argc, char **argv) {
                 IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, q2, sizeof q2[0]);
             }
             double glyphs_menu = s[10];
-            if (fr == 1 && getenv("HDUI_TESTLOG")) logf(getenv("HDUI_TESTLOG"), 1);
+            if (fr == 1 && getenv("XH_TESTLOG")) logf(getenv("XH_TESTLOG"), 1);
             if (fr == 1) {
                 /* numbers the game's way: drawn from the right, each cell overlapping the last by a pixel */
                 const char *num = "1163";
@@ -627,7 +627,7 @@ int main(int argc, char **argv) {
             else {
                 CHECK(runs1 >= runs0 + 1, "glyphs on the 4x menu canvas: laid out in HD (names %g)", runs1 - runs0);
                 if (runs1 < runs0 + 1) {
-                    void (*cstats)(double *) = (void *)GetProcAddress(m, "hdui_canvas_stats");
+                    void (*cstats)(double *) = (void *)GetProcAddress(m, "xh_canvas_stats");
                     double c[24]; cstats(c);
                     printf("      canvas: active %g on %g found %g %gx%g shadow %gx%g redirects %g failures %g; device %#lx\n",
                            c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[10], c[22], (unsigned long)IDirect3DDevice8_TestCooperativeLevel(dev));
@@ -676,10 +676,10 @@ int main(int argc, char **argv) {
         CHECK(s[9] == runs0 + 2 && s[10] == glyphs0 + 100, "100 glyphs in a row: 2 runs, 100 glyphs (runs %g, glyphs %g)", s[9] - runs0, s[10] - glyphs0);
     }
 
-    /* the two switches: no art (the game's sheet bound), hdui off (the game's sheet, nothing collected), and back */
+    /* the two switches: no art (the game's sheet bound), xihdui off (the game's sheet, nothing collected), and back */
     {
-        void (*active)(int) = (void *)GetProcAddress(m, "hdui_active");
-        void (*hdart)(int) = (void *)GetProcAddress(m, "hdui_hdart");
+        void (*active)(int) = (void *)GetProcAddress(m, "xh_active");
+        void (*hdart)(int) = (void *)GetProcAddress(m, "xh_hdart");
         CHECK(active && hdart, "the switches are exported");
         if (active && hdart) {
             hdart(0); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
@@ -687,20 +687,20 @@ int main(int argc, char **argv) {
             hdart(1); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
             CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "HD art on again: the HD sheet bound");
             active(0); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
-            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "hdui off: the game's sheet bound");
+            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "xihdui off: the game's sheet bound");
             double s0[24]; stats(s0); double runs0 = s0[9];
             IDirect3DDevice8_BeginScene(dev);
             IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, gq[1], sizeof gq[1][0]);
             IDirect3DDevice8_EndScene(dev);
             IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
             stats(s0);
-            CHECK(s0[9] == runs0, "hdui off: nothing laid out (runs %g)", s0[9] - runs0);
+            CHECK(s0[9] == runs0, "xihdui off: nothing laid out (runs %g)", s0[9] - runs0);
             active(1); IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
-            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "hdui on again: the HD sheet bound");
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "xihdui on again: the HD sheet bound");
         }
     }
 
-    /* another hook installed after hdui: uninstall leaves it in place, and installing again must not loop */
+    /* another hook installed after xihdui: uninstall leaves it in place, and installing again must not loop */
     dummy_install(dev);
     int r = uninstall();
     CHECK(r == 1, "uninstall under another hook: left in its chain as a pass-through (returned %d)", r);
@@ -714,8 +714,8 @@ int main(int argc, char **argv) {
     hd = bound(dev);                     /* the reinstall made a new HD sheet */
     dummy_uninstall();
 
-    /* the same under a hook that speaks the chain protocol: hdui leaves its chains altogether (both its own hooks and
-     * the canvas's), the other hook then calls the device straight; installed again, hdui works */
+    /* the same under a hook that speaks the chain protocol: xihdui leaves its chains altogether (both its own hooks and
+     * the canvas's), the other hook then calls the device straight; installed again, xihdui works */
     {
         int ru = uninstall();
         CHECK(ru == 0, "uninstall before the protocol test (%d)", ru);
@@ -736,7 +736,7 @@ int main(int argc, char **argv) {
         CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "working again");
         hd = bound(dev);
     }
-    /* a hook that asks to be first (ximap): hdui loaded after it goes in under it, every time, and leaves from there */
+    /* a hook that asks to be first (ximap): xihdui loaded after it goes in under it, every time, and leaves from there */
     {
         CHECK(uninstall() == 0, "uninstall before the first-in-chain test");
         pdummy_install(dev); p_first = 1;
@@ -749,13 +749,13 @@ int main(int argc, char **argv) {
             works &= p_calls == 1 && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL;
             clean &= uninstall() == 0 && p_settex == setTex && p_present == present;
         }
-        CHECK(kept, "40 loads under a hook that is to be first: it stays on top, hdui under it");
-        CHECK(works, "... seen by it first, and hdui works");
+        CHECK(kept, "40 loads under a hook that is to be first: it stays on top, xihdui under it");
+        CHECK(works, "... seen by it first, and xihdui works");
         CHECK(clean, "... and leaves cleanly each time");
         CHECK(install(dev, argv[2], argv[3]) == 0, "installed under it once more");
-        p_first = 0; pdummy_uninstall();            /* (it goes: the slots its, hdui's hooks put back as it was told) */
+        p_first = 0; pdummy_uninstall();            /* (it goes: the slots its, xihdui's hooks put back as it was told) */
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
-        CHECK(vt[61] != setTex && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "that hook gone: hdui on top, working");
+        CHECK(vt[61] != setTex && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "that hook gone: xihdui on top, working");
         hd = bound(dev);
     }
     /* unloaded under a hook that is to be first, which then would not let the canvas's hook out of its chain (it stays
@@ -765,7 +765,7 @@ int main(int argc, char **argv) {
         CHECK(uninstall() == 0, "uninstall before the left-in-chain test");
         pdummy_install(dev); p_first = 1;
         CHECK(install(dev, argv[2], argv[3]) == 0, "installed under a hook that is to be first");
-        p_relinks = 2;                               /* (hdui's own two hooks let out; the canvas's Present hook kept in) */
+        p_relinks = 2;                               /* (xihdui's own two hooks let out; the canvas's Present hook kept in) */
         uninstall();
         CHECK(p_present != present, "the canvas's Present hook left in the chain under it");
         p_relinks = -1;
@@ -799,7 +799,7 @@ int main(int argc, char **argv) {
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
-    /* state blocks never hold hdui's textures: created and recorded while our sheet is bound, then hdui uninstalled
+    /* state blocks never hold xihdui's textures: created and recorded while our sheet is bound, then xihdui uninstalled
      * (its sheet freed), they must bring back the game's (DXVK's d3d8 blocks keep plain pointers: ours would crash) */
     {
         /* (what this Direct3D 8 does by itself: dgVoodoo's created D3DSBT_ALL blocks keep no textures, so applying one
@@ -836,9 +836,9 @@ int main(int argc, char **argv) {
 
     /* the shared state other addons read: live while installed and on, not when off or uninstalled */
     {
-        char name[64]; snprintf(name, sizeof name, "Local\\hdui_state_%lu", (unsigned long)GetCurrentProcessId());
-        void (*active1)(int) = (void *)GetProcAddress(m, "hdui_active");
-        void (*speed)(float) = (void *)GetProcAddress(m, "hdui_winspeed");
+        char name[64]; snprintf(name, sizeof name, "Local\\xh_state_%lu", (unsigned long)GetCurrentProcessId());
+        void (*active1)(int) = (void *)GetProcAddress(m, "xh_active");
+        void (*speed)(float) = (void *)GetProcAddress(m, "xh_winspeed");
         CHECK(install(dev, argv[2], argv[3]) == 0, "install for the shared state");
         speed(1.5f);
         IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
@@ -848,7 +848,7 @@ int main(int argc, char **argv) {
               "shared state: abi 1, live, speed 1.5 (abi %u size %u seq %u live %u)", st ? st[0] : 0, st ? st[1] : 0, st ? st[2] : 0, st ? st[3] : 0);
         CHECK(st && strncmp((const char *)&st[9], "", 1) != 0, "shared state: version \"%.15s\"", st ? (const char *)&st[9] : "");
         active1(0);
-        CHECK(st && st[3] == 0, "shared state: not live with hdui off");
+        CHECK(st && st[3] == 0, "shared state: not live with xihdui off");
         active1(1);
         IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
         CHECK(st && st[3] == 1, "shared state: live again");
@@ -862,15 +862,15 @@ int main(int argc, char **argv) {
      * so only the new one draws */
     {
         char tmp[MAX_PATH], two[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
-        snprintf(two, sizeof two, "%shdui-test-new.dll", tmp);
+        snprintf(two, sizeof two, "%sxihdui-test-new.dll", tmp);
         CHECK(install(dev, argv[2], argv[3]) == 0, "the old copy installed");
         HMODULE m2 = CopyFileA(argv[1], two, FALSE) ? LoadLibraryA(two) : NULL;   /* (loaded after: as a reload) */
         CHECK(m2 && m2 != m, "a second copy loaded");
         if (m2 && m2 != m) {
-            int (*install2)(void *, const char *, const char *) = (void *)GetProcAddress(m2, "hdui_install");
-            int (*uninstall2)(void) = (void *)GetProcAddress(m2, "hdui_uninstall");
-            int (*old2)(void) = (void *)GetProcAddress(m2, "hdui_old_copies");
-            void (*active1)(int) = (void *)GetProcAddress(m, "hdui_active");
+            int (*install2)(void *, const char *, const char *) = (void *)GetProcAddress(m2, "xh_install");
+            int (*uninstall2)(void) = (void *)GetProcAddress(m2, "xh_uninstall");
+            int (*old2)(void) = (void *)GetProcAddress(m2, "xh_old_copies");
+            void (*active1)(int) = (void *)GetProcAddress(m, "xh_active");
             CHECK(install2(dev, argv[2], argv[3]) == 0 && old2() == 0, "the new copy installed over it, the old one switched off");
             double a0[24], a1[24]; stats(a0);
             IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
@@ -884,23 +884,23 @@ int main(int argc, char **argv) {
             active1(1);
         }
     }
-    /* an OLDER copy loaded after this one (the old hdui addon loaded beside xihdui): it tries to turn this one off as
+    /* an OLDER copy loaded after this one (a trial of an earlier version loaded beside it): it tries to turn this one off as
      * it installs; this one stays on and turns it off instead */
     {
         char tmp[MAX_PATH], old[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
-        snprintf(old, sizeof old, "%shdui-0.0.1.dll", tmp);
+        snprintf(old, sizeof old, "%sxihdui-0.0.1.dll", tmp);
         CHECK(install(dev, argv[2], argv[3]) == 0, "this copy installed");
         HMODULE m3 = CopyFileA(argv[1], old, FALSE) ? LoadLibraryA(old) : NULL;
-        CHECK(m3 && m3 != m, "an older copy (hdui-0.0.1.dll) loaded after it");
+        CHECK(m3 && m3 != m, "an older copy (xihdui-0.0.1.dll) loaded after it");
         if (m3 && m3 != m) {
-            int (*install3)(void *, const char *, const char *) = (void *)GetProcAddress(m3, "hdui_install");
-            int (*uninstall3)(void) = (void *)GetProcAddress(m3, "hdui_uninstall");
-            int (*refused)(void) = (void *)GetProcAddress(m, "hdui_older_refused");
+            int (*install3)(void *, const char *, const char *) = (void *)GetProcAddress(m3, "xh_install");
+            int (*uninstall3)(void) = (void *)GetProcAddress(m3, "xh_uninstall");
+            int (*refused)(void) = (void *)GetProcAddress(m, "xh_older_refused");
             int r0 = refused ? refused() : -1;
             CHECK(install3(dev, argv[2], argv[3]) == 0, "the older copy installed over it");
             CHECK(refused && refused() == r0 + 1, "this copy refused to be turned off by it (%d)", refused ? refused() - r0 : -1);
-            const char *(*which)(void) = (void *)GetProcAddress(m, "hdui_older_path");
-            CHECK(which && strstr(which(), "hdui-0.0.1.dll"), "and says which it was (%s)", which ? which() : "-");
+            const char *(*which)(void) = (void *)GetProcAddress(m, "xh_older_path");
+            CHECK(which && strstr(which(), "xihdui-0.0.1.dll"), "and says which it was (%s)", which ? which() : "-");
             double a0[24], a1[24]; stats(a0);
             IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
             IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
@@ -915,24 +915,24 @@ int main(int argc, char **argv) {
     /* broken files are refused, and a good install still works after */
     {
         char tmp[MAX_PATH], bad[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
-        snprintf(bad, sizeof bad, "%shdui_bad_glyphs.bin", tmp);
+        snprintf(bad, sizeof bad, "%sxh_bad_glyphs.bin", tmp);
         float zero = 0;
         write_variant(argv[3], bad, 24, &zero, 4, 0);                   /* px_per_texel = 0 */
         CHECK(install(dev, argv[2], bad) == -13, "a glyph file with a zero scale is refused");
         write_variant(argv[3], bad, 0, NULL, 0, 4096);                  /* cut short */
         r = install(dev, argv[2], bad);
         CHECK(r == -13 || r == -16, "a glyph file cut short is refused (%d)", r);
-        snprintf(bad, sizeof bad, "%shdui_bad_sheet.bin", tmp);
+        snprintf(bad, sizeof bad, "%sxh_bad_sheet.bin", tmp);
         write_variant(argv[2], bad, 0, NULL, 0, 100000);
         r = install(dev, bad, argv[3]);
         CHECK(r == -5 || r == -6, "a sheet cut short is refused (%d)", r);
         CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "and the real files still install");
     }
 
-    /* replacements (hdui_textures.bin): a game texture named by size, format and the hash of its level 0 is bound
+    /* replacements (xh_textures.bin): a game texture named by size, format and the hash of its level 0 is bound
      * as its HD copy; another of the same size but other content is not; GetTexture still answers with the game's */
     {
-        int (*textures)(const char *) = (void *)GetProcAddress(m, "hdui_textures");
+        int (*textures)(const char *) = (void *)GetProcAddress(m, "xh_textures");
         IDirect3DTexture8 *g1 = NULL, *g2 = NULL;
         IDirect3DDevice8_CreateTexture(dev, 32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g1);
         IDirect3DDevice8_CreateTexture(dev, 32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g2);

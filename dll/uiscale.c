@@ -9,7 +9,7 @@
  * which), with the game's own move; the Help line's window keeps filling its row, and the chat log is laid out by its own
  * function, for its new width.
  *
- * All of it is found by its code's bytes (hdui_code_find in hdui.c): not all found, or any of it there twice, and nothing
+ * All of it is found by its code's bytes (xh_code_find in xh.c): not all found, or any of it there twice, and nothing
  * is done. The old canvas is let go half a second later: whatever still holds it as this frame's is done with it. */
 #include <windows.h>
 #include <stdint.h>
@@ -17,7 +17,7 @@
 #include <math.h>
 
 #define EXPORT __declspec(dllexport)
-uint8_t *hdui_code_find(const char *pat);          /* hdui.c */
+uint8_t *xh_code_find(const char *pat);          /* xh.c */
 
 typedef void *(__thiscall *make_rt_t)(void *gfx, uint32_t w, uint32_t h, void **surf, uint32_t levels, uint32_t z);
 typedef void *(__thiscall *make_ds_t)(void *gfx, uint32_t w, uint32_t h);
@@ -35,7 +35,7 @@ enum { GFX_TEX = 0x1E0, GFX_SURF = 0x1E4, GFX_DEPTH = 0x1E8, APP_W = 0x14, APP_H
 
 static int found_count;
 static void *site(const char *pat, int at) {       /* where the pattern is, or the address at +at of it */
-    uint8_t *p = hdui_code_find(pat);
+    uint8_t *p = xh_code_find(pat);
     if (!p) return NULL;
     found_count++;
     return at < 0 ? (void *)p : *(void **)(p + at);
@@ -145,15 +145,15 @@ void uiscale_frame(void) {
 void uiscale_flush(void) { old_tick(1); want_w = 0; }
 
 /* the menus' size from the next frame on; 1 when it will be, 0 when the game's code was not found or its menus are not up */
-EXPORT int hdui_uiscale(int w, int h) {
+EXPORT int xh_uiscale(int w, int h) {
     if (w < 512 || h < 360 || w > 4096 || h > 4096 || !ready()) return 0;
     want_w = w; want_h = h;
     return 1;
 }
 /* out: whether it can be changed now, the menus' size, the size the game started with (0 until changed), changes made */
-EXPORT void hdui_uiscale_info(double *o) {
+EXPORT void xh_uiscale_info(double *o) {
     int ok = ready();
     o[0] = ok; o[1] = ok ? C.rect[2] : 0; o[2] = ok ? C.rect[3] : 0; o[3] = start_w; o[4] = start_h; o[5] = changes; o[6] = C.looked;
 }
-/* (tests) the code looked for again, in the image hdui_code_image gave: how many of its SITES are found, each once */
-EXPORT int hdui_uiscale_sites(void) { memset(&C, 0, sizeof C); look(); int n = found_count; memset(&C, 0, sizeof C); return n; }
+/* (tests) the code looked for again, in the image xh_code_image gave: how many of its SITES are found, each once */
+EXPORT int xh_uiscale_sites(void) { memset(&C, 0, sizeof C); look(); int n = found_count; memset(&C, 0, sizeof C); return n; }

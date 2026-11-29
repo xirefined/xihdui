@@ -1,4 +1,4 @@
-/* the Help line, and the window widened (a piece of hdui.c, included by it) */
+/* the Help line, and the window widened (a piece of xh.c, included by it) */
 /* --- relayout ---------------------------------------------------------------------------------------------------- */
 typedef struct { float x, y, z, rhw; DWORD c; float u, v; } vtx_t;          /* the game's glyph quads: fvf 0x144 */
 static int in_nbox(const vtx_t *q, int nv) {     /* a draw of the network window (its pieces, title and numbers) */
@@ -40,10 +40,10 @@ static int help_widen(vtx_t *q, int nv) {
 /* --- the Help line, when the network window is hidden --------------------------------------------------------------
  * The game draws the Help window's line of text (in the big font) letter by letter, only the letters inside its own
  * window, and scrolls a long line in whole-pixel steps (2, 2, 1 ...: uneven, and no smoother at a higher frame rate).
- * With the window widened into the network window's place, hdui draws the line itself:
+ * With the window widened into the network window's place, xihdui draws the line itself:
  *   it learns the whole line as the game shows it (each letter's place in the line, its picture and colour; a new
  *   line when the letters no longer match), from the letters the game draws each frame (lined up at Present);
- *   once it knows the whole line (one of the game's help lines, hdui_help.bin), it draws every letter of it across
+ *   once it knows the whole line (one of the game's help lines, xh_help.bin), it draws every letter of it across
  *   the widened window, clipped at both edges, and none of the game's, scrolled by its own clock (help_letter): held
  *   at its start, gliding at an even speed until its end reaches the window's right edge, held, faded out and in
  *   again; a line that fits does not move. */
@@ -54,20 +54,20 @@ static int help_widen(vtx_t *q, int nv) {
 typedef struct { float off, w, y0, y1, u0, v0, u1, v1; DWORD c; } hglyph_t;
 static hglyph_t g_hs[HMAX]; static int g_nhs;   /* the line as learned, by place in it */
 static hglyph_t g_hf[HMAX]; static int g_nhf;   /* the letters the game drew this frame (off: their x) */
-static unsigned g_hdrawn = ~0u;                  /* the frame the line was drawn by hdui */
+static unsigned g_hdrawn = ~0u;                  /* the frame the line was drawn by xihdui */
 static float g_hpos = NAN;                        /* the game's line position (its first letter's x) */
 static int g_hleftjump;                          /* frames in a row the line seemed to jump left (believed at 3) */
 static float g_relabel_fit;                      /* a reworded label: the right edge it must end inside (0 none) */
 static int g_wordspace = 0;                      /* labels: a space where a capital follows a small letter (off, as
                                                   * the setting's default: a replay without settings is the addon's) */
-static int g_help_scroll = 1;                    /* the Help line: 1 hdui's own scroll (revamped), 0 the game's (classic) */
-static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: hdui's scroll runs from it) */
+static int g_help_scroll = 1;                    /* the Help line: 1 xihdui's own scroll (revamped), 0 the game's (classic) */
+static int64_t g_hline_q;                        /* when the line now shown appeared (a counter value: xihdui's scroll runs from it) */
 static double help_since(void) { return (double)(now_ticks() - g_hline_q) * 1000.0 / (double)g_qpf.QuadPart; }   /* ms since then */
-static FILE *g_hlog;                             /* hdui_helplog: what the Help line does, frame by frame */
+static FILE *g_hlog;                             /* xh_helplog: what the Help line does, frame by frame */
 #define HLOG(...) do { if (g_hlog) { fprintf(g_hlog, "f%u %.1f ", g_frame, now_ms()); fprintf(g_hlog, __VA_ARGS__); fputc('\n', g_hlog); fflush(g_hlog); } } while (0)
 static float g_hstart = NAN;                     /* its position at its start */
 static int g_habsent;                            /* frames without the line */
-/* the game's help lines and the big font's advances (hdui_help.bin, see tools\help_index.py): a line is made whole
+/* the game's help lines and the big font's advances (xh_help.bin, see tools\help_index.py): a line is made whole
  * from the letters the game shows of it (its sheet's cells are in character order: a cell's number + 32 is its code) */
 static uint8_t g_hadv[96];                       /* advance of each code 32-127, sheet texels (a cell is 32) */
 static char *g_hblob; static const char **g_hline; static uint16_t *g_hlinelen; static int g_nhline;
@@ -132,7 +132,7 @@ static void help_relayout(void) {
 /* the line made whole, from the letters the game draws this frame: read (the big font's cells are in character
  * order), found in one of the game's help lines (as a loop, spaces left out: the game's line runs on past its end
  * into its start, so it may show its end and then its start), and that line laid out whole from its first letter,
- * each letter where the font's advances put it, starting where the game starts its lines (hdui's scroll starts over) */
+ * each letter where the font's advances put it, starting where the game starts its lines (xihdui's scroll starts over) */
 static void help_complete(void) {
     if (g_hfull || !g_nhline || g_nhf < 3) return;
     char seen[HMAX]; int n = 0, first = -1;
@@ -178,9 +178,9 @@ static void help_complete(void) {
 }
 /* at Present: line up the frame's letters with the line, learn new ones, note the line's movement */
 static void help_frame(void) {
-    static unsigned frames, drawn;               /* (how often the line is drawn by hdui: in the log) */
+    static unsigned frames, drawn;               /* (how often the line is drawn by xihdui: in the log) */
     frames++; if (g_hdrawn == g_frame) drawn++;
-    if (frames >= 600) { HLOG("the line drawn by hdui in %u of the last %u frames", drawn, frames); frames = drawn = 0; }
+    if (frames >= 600) { HLOG("the line drawn by xihdui in %u of the last %u frames", drawn, frames); frames = drawn = 0; }
     if (!g_nhf) {
         if (++g_habsent > 30 && g_nhs) { g_nhs = 0; g_hpos = g_hstart = NAN; g_hfull = 0; g_hline_idx = -1; }
         return;
@@ -188,7 +188,7 @@ static void help_frame(void) {
     g_habsent = 0;
     float d = 0;
     /* a whole line: still the same while the letters the game draws are part of its text (where the game puts them
-     * does not matter: hdui scrolls it itself; nothing more is learned) */
+     * does not matter: xihdui scrolls it itself; nothing more is learned) */
     if (g_hfull && g_hline_idx >= 0) {
         /* (the game's line is a loop: past its end it runs on into its start, so the letters shown may be its end
          * then its start: matched against the line written twice, spaces left out) */
@@ -253,7 +253,7 @@ static glyph_t g_gl[1024]; static int g_ngl;
 static struct { int16_t l[EDGES], r[EDGES]; } g_edge[11];      /* (0-9, the slash) */
 static int edge_of(int gi);
 static int16_t g_inkl[sizeof g_gl / sizeof g_gl[0]], g_inkr[sizeof g_gl / sizeof g_gl[0]];
-/* by character (ASCII), for text hdui writes itself (the distance, a window's new title): set 0's cells and its
+/* by character (ASCII), for text xihdui writes itself (the distance, a window's new title): set 0's cells and its
  * punctuation, and the window titles' letters; -1 none (filled as the glyphs are loaded) */
 static int16_t g_s0cell[128], g_s0punct[128], g_titlecp[128];
 static int16_t g_cp0[128];                  /* set 0's glyph for an ASCII codepoint (natural punctuation), -1 none */
@@ -269,7 +269,7 @@ static int g_prompt = -1, g_prompt_style, g_prompt_key = 1;   /* key: the keycap
 /* the character creator's "Change View" hint, as the PS2 version drew it (the PC version has none): the camera's
  * button, the right stick pressed (make_glyph_atlas.py VIEW_PROMPTS: 0xF7C0 + style: Xbox's, PlayStation's R3, Switch's),
  * else the keyboard's Numpad 5 (0xF7C8), in both small-font sets [set][style; 3 the key]; on, the controller in use
- * (hdui_viewhint), the frame drawn; and while the key's run is drawn */
+ * (xh_viewhint), the frame drawn; and while the key's run is drawn */
 #define VIEW_CP 0xF7C0
 #define VIEW_KEY_CP 0xF7C8
 static int16_t g_view_gl[2][4];
@@ -312,7 +312,7 @@ static int g_apos[8];                       /* each small-font set's apostrophe,
 static float g_flat_desc[8];                /* how far below the baseline a flat-bottomed letter's ink goes (h), atlas px */
 static kpair_t g_kp[4096]; static int g_nkp;
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (A8L8): an outline and a fill slot per glyph */
-static IDirect3DTexture8 *g_prev;           /* the settings window's damage number preview (hdui_preview) */
+static IDirect3DTexture8 *g_prev;           /* the settings window's damage number preview (xh_preview) */
 #define MAXRUN 96
 static float g_aw, g_ah, g_R, g_space;      /* atlas size, atlas px per sheet texel, space advance (texels) */
 static int g_on_layout = 1;

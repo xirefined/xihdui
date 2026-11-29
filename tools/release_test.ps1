@@ -35,19 +35,19 @@ $code = $LASTEXITCODE
 Remove-Item Env:\XIHDUI_PYTHON -ErrorAction SilentlyContinue
 Get-Content $log | Select-Object -Last 12
 check ($code -eq 0) "build.cmd ran ($([int]((Get-Date) - $t0).TotalSeconds) s, exit $code)"
-if (-not $Recommended) { check (@(Select-String -Path "$addon\hdui_build.txt" -Pattern '^font \S+ alternative .*\\builder\\fonts\\free\\').Count -eq 11) 'every part but the two with no free font drawn with one the zip carries' }
+if (-not $Recommended) { check (@(Select-String -Path "$addon\xh_build.txt" -Pattern '^font \S+ alternative .*\\builder\\fonts\\free\\').Count -eq 11) 'every part but the two with no free font drawn with one the zip carries' }
 if (-not $Python) {   # (the bundled Python's bytecode, Python 3.12's, beside the builder's scripts: it was the one that ran)
     check (Get-ChildItem "$addon\builder" -Recurse -Filter '*.cpython-312.pyc' -ErrorAction SilentlyContinue) 'the bundled Python ran the build'
 }
-check ((Get-Content "$addon\hdui_build_done.txt" -ErrorAction SilentlyContinue) -eq 'ok') 'it told the game it was done (hdui_build_done.txt: ok)'
-foreach ($f in 'hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_help.bin', 'hdui_harvest.txt', 'hdui_build.txt') {
+check ((Get-Content "$addon\xh_build_done.txt" -ErrorAction SilentlyContinue) -eq 'ok') 'it told the game it was done (xh_build_done.txt: ok)'
+foreach ($f in 'xh_sheet.bin', 'xh_glyphs.bin', 'xh_textures.bin', 'xh_help.bin', 'xh_harvest.txt', 'xh_build.txt') {
     check (Test-Path "$addon\$f") "$f made"
 }
 check (Test-Path "$addon\build\ui\wordtool.png") 'the software keyboard''s sheet (left out until 0.14.37 without the character list''s font)'
-check ((Get-Content "$addon\hdui_build.txt" -TotalCount 1) -eq "version $ver") "hdui_build.txt says $ver"
+check ((Get-Content "$addon\xh_build.txt" -TotalCount 1) -eq "version $ver") "xh_build.txt says $ver"
 # 3. the native tests on what it made (the release's own DLL)
 $dll = Join-Path $root 'dll'
-& (Join-Path $dll 'test.exe') "$addon\xihdui-$ver.dll" "$addon\hdui_sheet.bin" "$addon\hdui_glyphs.bin" | Select-String 'FAIL|passed'
+& (Join-Path $dll 'test.exe') "$addon\xihdui-$ver.dll" "$addon\xh_sheet.bin" "$addon\xh_glyphs.bin" | Select-String 'FAIL|passed'
 check ($LASTEXITCODE -eq 0) 'test.exe on the built files'
 & (Join-Path $dll 'test_canvas.exe') "$addon\xihdui-$ver.dll" | Select-String 'FAIL|passed'
 check ($LASTEXITCODE -eq 0) 'test_canvas.exe'

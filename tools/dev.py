@@ -15,7 +15,7 @@ root = os.path.dirname(here)
 sys.path.insert(0, here)
 out = os.path.join(root, 'fonts', 'out')
 base = os.path.join(out, 'base')
-BINS = ['hdui_sheet.bin', 'hdui_glyphs.bin', 'hdui_textures.bin', 'hdui_help.bin', 'hdui_bigfont.bin']
+BINS = ['xh_sheet.bin', 'xh_glyphs.bin', 'xh_textures.bin', 'xh_help.bin', 'xh_bigfont.bin']
 WIN = os.name == 'nt'
 
 def run(*cmd, quiet=True):
@@ -120,7 +120,7 @@ def install(a):
     g = game(a); ad = addon(a, g) if g else (os.path.abspath(a.addon) if a.addon else None)
     if not ad: print('xihdui is not in the game: install a release first (README.md), or give --addon <folder>'); return 1
     os.makedirs(ad, exist_ok=True)
-    files = [f for f in glob.glob(os.path.join(root, 'addon', '*.lua')) + [os.path.join(out, n) for n in BINS + ['hdui_harvest.txt', 'hdui_build.txt']] if os.path.exists(f)]
+    files = [f for f in glob.glob(os.path.join(root, 'addon', '*.lua')) + [os.path.join(out, n) for n in BINS + ['xh_harvest.txt', 'xh_build.txt']] if os.path.exists(f)]
     name = os.path.basename(dll()); there = os.path.join(ad, name)
     if os.path.exists(dll()):
         if os.path.exists(there):                          # (the game has it open: it can be moved aside, not written over)

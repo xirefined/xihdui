@@ -1,8 +1,8 @@
 """The game's textures xihdui's HD pictures are made from, read from the player's own install (never shipped).
 Most are in the game's DAT files as the game hands them to the graphics card (DXT1/DXT3, the same bytes): each is found
-by its texture name and written as a capture would save it (fonts\\out\\ref\\<name>.tex, see dump_tex in dll\\hdui.c).
+by its texture name and written as a capture would save it (fonts\\out\\ref\\<name>.tex, see dump_tex in dll\\xh.c).
 The rest exist only in the game's memory (the big font's sheet, which the game builds; the copies it makes in
-another format): the DLL saves each the first time the game binds it (HARVEST, written to hdui_harvest.txt for the
+another format): the DLL saves each the first time the game binds it (HARVEST, written to xh_harvest.txt for the
 DLL: ref\\<name>.tex in the addon folder), and the next build reads them from there.
 Each DAT texture's hash is what this version of xihdui was made with: a different one means the game has changed it
 (after an update); it is still used, and listed.
@@ -69,7 +69,7 @@ HARVEST = {
     'vframe':     (32, 32, 25, 15437452218002006915),
     'win3bg':     (128, 128, 25, 17155257018515653507),   # window type 3's stripes
     'bigfont':    (2048, 4096, 21, 7107581770875402170),  # the big font's sheet, A8R8G8B8, built by the game
-    'charinfo_u': (256, 256, 25, 5941604036353452454),    # (uncompressed copies: fastdxt's no-compression switch)
+    'charinfo_u': (256, 256, 25, 5941604036353452454),    # (uncompressed copies: xiperf's no-compression switch)
     'token_u':    (64, 64, 21, 10161153770404466475),
     'titlwin_u':  (1024, 1024, 21, 11990902951948245287),
 }
@@ -217,7 +217,7 @@ def unpack_dxt(w, h, body, dxt1):
     return bytes(out)
 
 def harvest_list(path):
-    """hdui_harvest.txt for the DLL: one line per texture to save, '<name> <width> <height> <format> <hash>'"""
+    """xh_harvest.txt for the DLL: one line per texture to save, '<name> <width> <height> <format> <hash>'"""
     with open(path, 'w', newline='\n') as f:
         f.write('# textures xihdui saves when the game binds them (ref\\<name>.tex), for its next build\n')
         for n, (w, h, fmt, hsh) in HARVEST.items(): f.write(f'{n} {w} {h} {fmt} {hsh:016x}\n')

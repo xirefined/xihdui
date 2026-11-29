@@ -42,7 +42,7 @@ for npz, gl in ([] if PLAIN else sets):
         col[y * K:(y + h) * K, x * K:(x + w) * K] = l4[..., None]
 
 if ATLAS:
-    # The texture for the hdui addon, which binds it in place of the game's sheet at draw time (UVs are 0..1, so
+    # The texture for the xihdui addon, which binds it in place of the game's sheet at draw time (UVs are 0..1, so
     # the same layout at 4x lines up). A8R8G8B8 with a full mip chain; opaque = 0x80 as in the game's own texture.
     # File: 'HDN1', width, height, levels (uint32), then each level's BGRA rows; then the original sheet's 65536 DXT3
     # block bytes, which the DLL compares with candidate textures to recognise the game's sheet.

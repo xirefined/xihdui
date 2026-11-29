@@ -74,7 +74,7 @@ try {
             try { [IO.File]::Open($inst, 'Open', 'ReadWrite', 'None').Close() }
             catch { Rename-Item $inst "xihdui-$Version.dll.old$([DateTime]::Now.ToString('HHmmss'))" }
         }
-        $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\hdui_sheet.bin', 'out\hdui_glyphs.bin') + @(Get-Item out\hdui_textures.bin, out\hdui_help.bin, out\hdui_bigfont.bin, out\hdui_harvest.txt, out\hdui_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
+        $files = @((Join-Path $dll "xihdui-$Version.dll"), 'out\xh_sheet.bin', 'out\xh_glyphs.bin') + @(Get-Item out\xh_textures.bin, out\xh_help.bin, out\xh_bigfont.bin, out\xh_harvest.txt, out\xh_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName) + (Get-ChildItem (Join-Path $root 'addon\*.lua')).FullName
         Copy-Item $files $addon -Force
         "installed xihdui $Version to $addon (/addon reload xihdui in game)"
         if ($Reload) { & (Join-Path $root 'tools\remote.ps1') -Game all 'reload' }

@@ -1,6 +1,6 @@
-"""Names as the game lays them out (cells side by side, from the original 256 px sheet) next to hdui' relayout
+"""Names as the game lays them out (cells side by side, from the original 256 px sheet) next to xihdui' relayout
 (Helvetica advances + kerning + tracking, outlines first then fills), at several trackings. Same maths as the DLL.
-usage: preview_names.py <51.DAT> <hdui_glyphs.json> <hdui_glyphs.bin> <out.png> [tracking ...]"""
+usage: preview_names.py <51.DAT> <xh_glyphs.json> <xh_glyphs.bin> <out.png> [tracking ...]"""
 import json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -85,7 +85,7 @@ def draw_pens(pens, total):
     return cv
 
 rows = []
-labels = ['game (Square Enix cells)'] + [('hdui, Square Enix spacing' if t == 'sqex' else f'hdui, tracking {t:g} texels') for t in tracks]
+labels = ['game (Square Enix cells)'] + [('xihdui, Square Enix spacing' if t == 'sqex' else f'xihdui, tracking {t:g} texels') for t in tracks]
 for name in NAMES:
     row = [game_layout(name)] + [hd_layout(name, t) for t in tracks]
     rows.append(row)

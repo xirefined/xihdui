@@ -4,7 +4,7 @@ outline) as title_font.py finds the window titles' letters, and named from ROWS.
 in the sheet's own texels), so make_glyph_atlas.py --titles builds a glyph set from it.
 usage: label_font.py <sheet.tex> <out.json> [preview.png]
        label_font.py --png <sheet.tex> <out.png>   (the sheet enlarged twice: what is not a letter, the kana, drawn
-                                                   from it; the letters hdui draws itself)"""
+                                                   from it; the letters xihdui draws itself)"""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds xihdui's DLL (dll/build.sh, in WSL) and packs build/release/xihdui-<version>.zip for a GitHub release.
 # Extracted into an Ashita v4 folder, it lands in addons\xihdui. It holds only what may be shared:
-#   xihdui.lua, hdui_core.lua, hdui_ui.lua, xiupdate.lua, xireport.lua, xihdui-<version>.dll  the addon and its DLL (xihdui's own code, MIT)
+#   xihdui.lua, xh_core.lua, xh_ui.lua, xiupdate.lua, xireport.lua, xihdui-<version>.dll  the addon and its DLL (xihdui's own code, MIT)
 #   build.cmd, builder/                                             the build: its Python scripts, Kenney's Input Prompts
 #                                                                   (CC0) and the marbled glass ball (CC BY 3.0)
 #                                                                   and the HD security token and PlayOnline logo
@@ -31,7 +31,7 @@ zip="$here/build/release/xihdui-$ver.zip"
 python3 - "$here" "$ver" "$zip" <<'EOF'
 import glob, os, sys, zipfile
 here, ver, out = sys.argv[1:]
-files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/hdui_core.lua', 'hdui_core.lua'), ('addon/hdui_ui.lua', 'hdui_ui.lua'), ('addon/xiupdate.lua', 'xiupdate.lua'), ('addon/xireport.lua', 'xireport.lua'),
+files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/xh_core.lua', 'xh_core.lua'), ('addon/xh_ui.lua', 'xh_ui.lua'), ('addon/xiupdate.lua', 'xiupdate.lua'), ('addon/xireport.lua', 'xireport.lua'),
          (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTRIBUTING.md', 'CONTRIBUTING.md'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),

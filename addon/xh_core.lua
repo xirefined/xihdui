@@ -1,5 +1,5 @@
 --[[
-* hdui_core - the settings model shared by the commands, the settings window, the saved settings file and the chat
+* xh_core - the settings model shared by the commands, the settings window, the saved settings file and the chat
 * messages. Each setting knows its default, how to check a value, how to hand it to the DLL and how to describe it
 * in plain words. Nothing here touches Ashita directly, so it can be tested on its own (tests\test_core.lua).
 --]]
@@ -57,7 +57,7 @@ local function check_pills(v)
 end
 local function check_helpscroll(v)
     v = tostring(v):lower();
-    if (v == 'revamped' or v == 'hdui' or v == 'smooth' or v == 'on') then return 'revamped'; end
+    if (v == 'revamped' or v == 'smooth' or v == 'on') then return 'revamped'; end
     if (v == 'classic' or v == 'game' or v == 'off') then return 'classic'; end
     return nil, 'revamped (xihdui\'s own smooth scroll) or classic (the game\'s)';
 end
@@ -114,7 +114,7 @@ local function check_depth(v)
     return nil, 'how many yalms a name may sit inside a wall and still show (0 to 10), off, or all';
 end
 
--- which names show in the scene (xihdui.lua sends the DLL the names to hide, hdui_hidenames)
+-- which names show in the scene (xihdui.lua sends the DLL the names to hide, xh_hidenames)
 core.NAME_MODES = { 'all', 'none', 'hideself', 'hidepc', 'hidepcself', 'hidenpc', 'hidenpcself' };
 local MODE_WORDS = { all = 'all of them', none = 'none', hideself = 'all but your own', hidepc = 'no players\'',
     hidepcself = 'no players\', nor your own', hidenpc = 'no NPCs\' or monsters\'', hidenpcself = 'no NPCs\' or monsters\', nor your own' };
@@ -135,12 +135,12 @@ local NAMES, DAMAGE, MENUS, LABELS, BIG = 0, 1, 2, 3, 4
 
 local function apply_spacing(style)
     return function (lib, v)
-        if (v == 'sqex') then lib.hdui_style(style, 1, -1000, -1);
-        else lib.hdui_style(style, 0, tonumber(v), -1); end
+        if (v == 'sqex') then lib.xh_style(style, 1, -1000, -1);
+        else lib.xh_style(style, 0, tonumber(v), -1); end
     end
 end
 local function apply_size(style)
-    return function (lib, v) lib.hdui_style(style, -1, -1000, tonumber(v)); end
+    return function (lib, v) lib.xh_style(style, -1, -1000, tonumber(v)); end
 end
 
 -- The settings, in the order the window and the status message show them. `key` is the name in xihdui.cfg and in
@@ -148,27 +148,27 @@ end
 core.settings = {
     -- General
     { key = 'active', group = 'General', label = 'xihdui enabled', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_active(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_active(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on' or 'off'; end },
     -- Names
     { key = 'namemode', group = 'Names', label = 'Names shown', default = 'all', check = check_namemode,
       apply = function (lib, v)
           core.names_sent = nil;                 -- (xihdui.lua sends the names to hide again, for this mode)
-          if (lib ~= nil) then lib.hdui_hidenames(v == 'none' and 1 or 0, ''); end
+          if (lib ~= nil) then lib.xh_hidenames(v == 'none' and 1 or 0, ''); end
       end,
       words = function (v) return MODE_WORDS[v] or v; end },
     { key = 'size', group = 'Names', label = 'Name size', default = '1', check = check_size,
       apply = apply_size(NAMES), words = size_words },
     { key = 'iconsize', group = 'Names', label = 'Icon size beside names', default = '1', check = check_size,
-      apply = function (lib, v) lib.hdui_iconsize(tonumber(v)); end,
+      apply = function (lib, v) lib.xh_iconsize(tonumber(v)); end,
       words = function (v) return tonumber(v) == 1 and 'as big as the name makes them' or ('%g times as big beside the name'):format(tonumber(v)); end },
     { key = 'spacing', group = 'Names', label = 'Name spacing', default = '1.5', check = check_spacing,
       apply = apply_spacing(NAMES), words = spacing_words },
     { key = 'top', group = 'Names', label = 'Names near walls', default = '2', check = check_depth,
       apply = function (lib, v)
-          if (v == 'off') then lib.hdui_config(-1, 0, -1, -1);
-          elseif (v == 'all') then lib.hdui_config(-1, 2, -1, -1);
-          else lib.hdui_config(-1, 1, -1, tonumber(v)); end
+          if (v == 'off') then lib.xh_config(-1, 0, -1, -1);
+          elseif (v == 'all') then lib.xh_config(-1, 2, -1, -1);
+          else lib.xh_config(-1, 1, -1, tonumber(v)); end
       end,
       words = function (v)
           if (v == 'off') then return 'hidden by walls, as in the game'; end
@@ -176,10 +176,10 @@ core.settings = {
           return ('readable up to %g yalms inside a wall'):format(tonumber(v));
       end },
     { key = 'shape', group = 'Names', label = 'Letter shape of names and damage numbers', default = 'game', check = check_shape,
-      apply = function (lib, v) lib.hdui_shape(v == 'true' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_shape(v == 'true' and 1 or 0); end,
       words = function (v) return v == 'true' and 'the letters\' own' or 'the game\'s (a little narrow)'; end },
     { key = 'stars', group = 'Names', label = 'Job Mastery stars over names', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_stars(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_stars(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown, as in the game' or 'hidden'; end },
     -- Damage numbers
     { key = 'dmgsize', group = 'Damage numbers', label = 'Damage number size', default = '1', check = check_size,
@@ -194,31 +194,31 @@ core.settings = {
     { key = 'chatspacing', group = 'Menus', label = 'Spacing of the chat log and Help line', default = 'sqex', extra = 0, check = check_spacing,
       apply = apply_spacing(BIG), words = spacing_words },
     { key = 'wordspace', group = 'Menus', label = 'Split run-together words (experimental)', default = 'off', check = check_onoff,
-      apply = function (lib, v) lib.hdui_wordspace(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_wordspace(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on ("Master Levels")' or 'off'; end },
     { key = 'glyphs', group = 'Menus', label = 'Menu symbols', default = 'game', check = check_glyphs,
-      apply = function (lib, v) lib.hdui_glyphs(v == 'natural' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_glyphs(v == 'natural' and 1 or 0); end,
       words = function (v)
           if (v == 'natural') then return 'the font\'s own (a square +)'; end
           return 'Square Enix\'s (a tall +, a flat /, a long dash)';
       end },
     { key = 'pills', group = 'Menus', label = 'Button shading', default = 'even', check = check_pills,
-      apply = function (lib, v) lib.hdui_pills(v == 'even' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_pills(v == 'even' and 1 or 0); end,
       words = function (v) return v == 'even' and 'even' or 'the game\'s (a lighter top band)'; end },
     { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
-      apply = function (lib, v) lib.hdui_cursorstyle(v == 'faithful' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_cursorstyle(v == 'faithful' and 1 or 0); end,
       words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
-      apply = function (lib, v) lib.hdui_winspeed(tonumber(v)); end,
+      apply = function (lib, v) lib.xh_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
     { key = 'macronames', group = 'Menus', label = 'Full macro names', default = 'off', check = check_onoff,
-      apply = function (lib, v) lib.hdui_macronames(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_macronames(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'whole, from your macro files, narrowed to fit' or 'as the game cuts them'; end },
     { key = 'banners', group = 'Menus', label = 'Rhapsodies and Resurgence banners', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_banners(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_banners(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown on the title screen, under the game\'s' or 'not shown, as in the game'; end },
     { key = 'helpscroll', group = 'Menus', label = 'Help line scroll', default = 'revamped', check = check_helpscroll,
-      apply = function (lib, v) lib.hdui_helpscroll(v == 'revamped' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_helpscroll(v == 'revamped' and 1 or 0); end,
       words = function (v) return v == 'revamped' and 'xihdui\'s own, smooth' or 'the game\'s'; end },
     -- Button hints: the button shown for a menu hint's "+" ("+ : Sort")
     { key = 'prompts', group = 'Button hints', label = 'Hint button', default = 'auto', check = check_prompts,
@@ -238,28 +238,28 @@ core.settings = {
       words = function (v) return v == 'on' and 'shown in the character creator (as on PS2: R3, or Numpad 5; with the keyboard, not on its name screen)' or 'off'; end },
     -- Distance: xirange's distance to the target, drawn by xihdui
     { key = 'targetrow', group = 'Distance', label = 'Distance in the Target window', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_targetrowon(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_targetrowon(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (under the name; the window a row taller)' or 'off (xirange draws its own)'; end },
     -- Network: the window at the top right
     { key = 'netwindow', group = 'Network', label = 'Network window', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_netwindow(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_netwindow(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden (the Help window widened into its place)'; end },
     { key = 'nettitle', group = 'Network', label = 'Network window title', default = 'game', check = check_title,
-      apply = function (lib, v) lib.hdui_nettitle(v == 'game' and '' or v); end,
+      apply = function (lib, v) lib.xh_nettitle(v == 'game' and '' or v); end,
       words = function (v) return v == 'game' and 'Network, as in the game' or ('"%s"'):format(v); end },
     { key = 'netdist', group = 'Network', label = 'Replace with distance', default = 'off', check = check_onoff,
-      apply = function (lib, v) lib.hdui_netdist(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_netdist(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (titled Distance, xirange\'s distance in place of the numbers)' or 'off'; end },
     { key = 'nettext', group = 'Network', label = 'Network numbers', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_net(-1, v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_net(-1, v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden'; end },
     { key = 'netsize', group = 'Network', label = 'Network numbers size', default = '1', check = check_size,
-      apply = function (lib, v) lib.hdui_net(tonumber(v), -1); end, words = size_words },
+      apply = function (lib, v) lib.xh_net(tonumber(v), -1); end, words = size_words },
     { key = 'netarrows', group = 'Network', label = 'Network arrows', default = 'on', check = check_onoff,
-      apply = function (lib, v) lib.hdui_netarrows(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_netarrows(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'shown' or 'hidden (the numbers centred alone)'; end },
     { key = 'netfade', group = 'Network', label = 'Numbers and arrows fade with the window', default = 'off', check = check_onoff,
-      apply = function (lib, v) lib.hdui_netfade(v == 'on' and 1 or 0); end,
+      apply = function (lib, v) lib.xh_netfade(v == 'on' and 1 or 0); end,
       words = function (v) return v == 'on' and 'on (shown only while the window is, fading with it)' or 'off (always shown, as in the game)'; end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
@@ -278,7 +278,7 @@ core.order = {
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
     Menus = { 'helpscroll', 'winspeed', 'macronames', 'banners', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
--- what a setting needs to have any effect (the window greys it out without it): hdui on, or another setting's value
+-- what a setting needs to have any effect (the window greys it out without it): xihdui on, or another setting's value
 local NEEDS = {
     promptstyle = function (v) return v.prompts ~= 'keyboard'; end,
     promptbutton = function (v) return v.prompts ~= 'keyboard'; end,
@@ -337,10 +337,10 @@ function core.prompt_place()
 end
 function core.apply_prompt(lib)
     if (lib ~= nil) then
-        lib.hdui_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptkey == 'plain' and 0 or 1);
+        lib.xh_prompt(core.prompt_place(), core.PROMPT_STYLES[core.values.promptstyle] or 0, core.values.promptkey == 'plain' and 0 or 1);
         local v = core.values;
         local pad = v.prompts == 'controller' or (v.prompts == 'auto' and core.pad_in_use);
-        lib.hdui_viewhint(v.viewhint == 'on' and 1 or 0, pad and 1 or 0);
+        lib.xh_viewhint(v.viewhint == 'on' and 1 or 0, pad and 1 or 0);
     end
 end
 
@@ -407,17 +407,17 @@ end
 -- What went wrong when the DLL would not start, for each error it returns.
 core.install_errors = {
     [-1] = 'it is already running',
-    [-2] = 'the HD font sheet (hdui_sheet.bin) is missing from the addon folder',
-    [-3] = 'hdui_sheet.bin is not an HD font sheet (run build.cmd again)',
+    [-2] = 'the HD font sheet (xh_sheet.bin) is missing from the addon folder',
+    [-3] = 'xh_sheet.bin is not an HD font sheet (run build.cmd again)',
     [-4] = 'the HD font sheet could not be created on the graphics card',
     [-5] = 'the HD font sheet could not be filled in',
-    [-6] = 'hdui_sheet.bin is incomplete (rebuild it)',
+    [-6] = 'xh_sheet.bin is incomplete (rebuild it)',
     [-8] = 'another addon has cut xihdui out of the game\'s graphics too many times; restart the game',
-    [-12] = 'the glyph atlas (hdui_glyphs.bin) is missing from the addon folder',
-    [-13] = 'hdui_glyphs.bin is from another version of xihdui (run build.cmd again)',
+    [-12] = 'the glyph atlas (xh_glyphs.bin) is missing from the addon folder',
+    [-13] = 'xh_glyphs.bin is from another version of xihdui (run build.cmd again)',
     [-14] = 'the glyph atlas could not be created on the graphics card',
     [-15] = 'the glyph atlas could not be filled in',
-    [-16] = 'hdui_glyphs.bin is incomplete (rebuild it)',
+    [-16] = 'xh_glyphs.bin is incomplete (rebuild it)',
 };
 
 -- the command line that runs the build in a window of its own (cmd.exe's path, the addon's folder): the whole line after /c
@@ -426,7 +426,7 @@ function core.build_command(comspec, dir)
     return ('"%s" /d /c ""%s\\build.cmd" --from-game"'):format(comspec, dir);
 end
 
--- of the pictures the last build did not have (hdui_build.txt's "missing" lines), how many have been saved since
+-- of the pictures the last build did not have (xh_build.txt's "missing" lines), how many have been saved since
 function core.saved_since(lines, has)
     local n = 0;
     for _, l in ipairs(lines) do
@@ -438,11 +438,11 @@ end
 
 -- what to say of another copy switched off because this one is newer: its DLL's path, this addon's name and version
 function core.other_copy(path, name, version)
-    local folder, ver = (path or ''):match('([^\\/]+)[\\/][^\\/]-hdui%-([%d%.]+)%.dll$');
+    local folder, ver = (path or ''):match('([^\\/]+)[\\/]xihdui%-([%d%.]+)%.dll$');
     if (folder == nil or folder:lower() == name:lower()) then
         return ('An older copy of this was loaded beside it and was switched off (this is %s %s): only one can run.'):format(name, version);
     end
-    local what = folder:lower() == 'hdui' and ('the old hdui addon (%s)'):format(ver) or ('%s %s'):format(folder, ver);
+    local what = ('%s %s'):format(folder, ver);
     return ('Only one can run: %s %s is newer, so %s was switched off. Type /addon unload %s; or, to use that one, /addon unload %s and then /addon reload %s.'):format(
         name, version, what, folder, name, folder);
 end

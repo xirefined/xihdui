@@ -1,8 +1,8 @@
 """A capture (/xh capture) read once, for every tool that looks into one, and the places those tools need: the game
 folder, the main folder, the newest built DLL, the HD files, the replayer.
 
-capture.txt (written by dll\\hdui\\capture.c): a line a call. Those read here:
-  # hdui capture, back buffer <w> wide   the screen's width (draws on the menu canvas are scaled up to it)
+capture.txt (written by dll\\xh\\capture.c): a line a call. Those read here:
+  # xihdui capture, back buffer <w> wide   the screen's width (draws on the menu canvas are scaled up to it)
   G <w> <h> <n>                          the render target drawn on from here
   T <stage> <texture> <w> <h> <format>   a texture bound (stage 0: the one a draw shows)
   U <prim> <count> <stride> <fvf> <n> <words...>   a draw from the game's own vertices (floats as hex words)
@@ -48,8 +48,8 @@ def hd_dir():
     """this copy's fonts\\out (its HD files), else the main folder's"""
     for r in (root, main_root()):
         d = os.path.join(r, 'fonts', 'out')
-        if os.path.exists(os.path.join(d, 'hdui_textures.bin')): return d
-    raise SystemExit('no fonts\\out\\hdui_textures.bin: build first')
+        if os.path.exists(os.path.join(d, 'xh_textures.bin')): return d
+    raise SystemExit('no fonts\\out\\xh_textures.bin: build first')
 
 def use_replayer():
     """this copy's dll\\replay_cap.exe, or the main folder's where this copy has not built one (for regress.replay)"""
@@ -88,7 +88,7 @@ def draws(cap):
         f = line.split()
         if not f: continue
         if f[0] == '#':
-            m = re.match(r'# hdui capture, back buffer (\d+) wide', line)
+            m = re.match(r'# xihdui capture, back buffer (\d+) wide', line)
             if m: bbw = int(m.group(1))
         elif f[0] == 'G': rt = (int(f[1]), int(f[2]))
         elif f[0] == 'T' and f[1] == '0': tex = (f[2].lower(), int(f[3]), int(f[4]), int(f[5]))

@@ -42,7 +42,7 @@ def prune(ver):
             except OSError: pass
 
 def compile_(ver):
-    src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'hdui', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
+    src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'xh', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
     k = digest(*src, text=' '.join(os.path.relpath(s, dll) for s in src)); d = cache_dir('dll')
     out = [(os.path.join(dll, f'xihdui-{ver}.dll'), 'xihdui.dll')] + [(os.path.join(dll, 'debug', f'xihdui-{ver}.dll'), 'xihdui.debug.dll')] + [(os.path.join(dll, e), e) for e in EXES]
     os.makedirs(os.path.join(dll, 'debug'), exist_ok=True)   # (the DLL's twin with debugging information: tools\crashmap.py)
@@ -65,7 +65,7 @@ def compile_(ver):
 
 def test(ver, work, game=None):
     d = cache_dir('tested'); lib = os.path.join(dll, f'xihdui-{ver}.dll')
-    hd = [os.path.join(work, 'hdui_sheet.bin'), os.path.join(work, 'hdui_glyphs.bin')]
+    hd = [os.path.join(work, 'xh_sheet.bin'), os.path.join(work, 'xh_glyphs.bin')]
     runs = [(dll, '')]
     if game and os.path.exists(os.path.join(game, 'd3d8.dll')):
         dx = os.path.join(dll, 'dxvk'); os.makedirs(dx, exist_ok=True)

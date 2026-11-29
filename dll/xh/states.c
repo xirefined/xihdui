@@ -1,5 +1,5 @@
-/* the textures bound, the state blocks, the state around a draw, the frame log (a piece of hdui.c, included by it) */
-/* What the game bound on stage 0 is held (AddRef) while it is: the device would hold it, but where hdui binds
+/* the textures bound, the state blocks, the state around a draw, the frame log (a piece of xh.c, included by it) */
+/* What the game bound on stage 0 is held (AddRef) while it is: the device would hold it, but where xihdui binds
  * something in its place nothing else does, and the game may release its own reference meanwhile (stage 0 is bound
  * again, the GetTexture hook hands it back, and uninstall rebinds it). */
 static void set_tex0(IDirect3DBaseTexture8 *t) {
@@ -8,11 +8,11 @@ static void set_tex0(IDirect3DBaseTexture8 *t) {
     g_tex0 = t;
 }
 
-int hdui_canvas_recording(void);                    /* canvas.c: the game is recording a state block */
+int xh_canvas_recording(void);                    /* canvas.c: the game is recording a state block */
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
     /* (recording a state block: the game's texture as it is, never our sheet; see canvas.c's hk_SetTexture) */
     cr_note(CR_SETTEX, tex, stage, 0);
-    if (!g_active || g_soft || hdui_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
+    if (!g_active || g_soft || xh_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
@@ -85,7 +85,7 @@ static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSur
     if (defer_leaving(self, rt)) defer_draw(self); /* the scene's damage numbers, before it is left */
     HRESULT hr = ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (SUCCEEDED(hr) && rt) {
-        g_canvas_pass = hdui_canvas_redirecting() && hdui_canvas_k() >= 2;   /* (the canvas at least doubled, as it always is: canvas.c) */
+        g_canvas_pass = xh_canvas_redirecting() && xh_canvas_k() >= 2;   /* (the canvas at least doubled, as it always is: canvas.c) */
         g_rt_full = surface_width(rt) >= g_bb_w || g_canvas_pass;
         if (g_tex0) bind0(self);                   /* the sheet or a replacement, or the game's own, for this target */
     }

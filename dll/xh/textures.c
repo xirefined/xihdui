@@ -1,6 +1,6 @@
-/* the game's textures recognised, and the HD ones in their place; the time hdui takes (a piece of hdui.c, included by it) */
+/* the game's textures recognised, and the HD ones in their place; the time xihdui takes (a piece of xh.c, included by it) */
 /* Is this the game's font sheet? 256x256, and its content matches 51.DAT: DXT3 blocks byte for byte, or (when
- * fastdxt's no-compression made it A8R8G8B8) the alpha of every texel, which DXT3 decoding gives exactly. */
+ * xiperf's no-compression made it A8R8G8B8) the alpha of every texel, which DXT3 decoding gives exactly. */
 static int is_font(IDirect3DBaseTexture8 *b) {
     if (IDirect3DBaseTexture8_GetType(b) != D3DRTYPE_TEXTURE) return 0;
     IDirect3DTexture8 *t = (IDirect3DTexture8 *)b;
@@ -52,7 +52,7 @@ static UINT surface_width(IDirect3DSurface8 *s) {
 }
 
 /* bind stage 0 the way it should be for what the game asked (g_tex0) and the current render target */
-/* --- HD replacements for other game textures (hdui_textures.bin): window title letters, buttons, backgrounds ---
+/* --- HD replacements for other game textures (xh_textures.bin): window title letters, buttons, backgrounds ---
  * A replacement names the game's texture by its size, format and a hash of its level 0 as it is in memory, and
  * carries an HD copy (any size: UVs are 0..1) that is bound in its place where the HD sheet would be (full-size
  * targets and the 4x menu canvas). A texture found to match is held (AddRef) so its address cannot be reused while
@@ -60,8 +60,8 @@ static UINT surface_width(IDirect3DSurface8 *s) {
 /* faded: another HD copy, for draws whose vertex colours fade across the quad (a window's corner piece, which the
  * game fades out down the window's sides; the same piece drawn evenly is the box around a status icon) */
 typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *faded, *extra; int text, bars; } repl_t;   /* text: glyph set, or -1 */
-#define TEXT_FADED 101                     /* in hdui_textures.bin: this entry is the faded copy of the one before */
-#define TEXT_EXTRA 102                     /* ... or another picture hdui draws with in its place (the arrows' cursor) */
+#define TEXT_FADED 101                     /* in xh_textures.bin: this entry is the faded copy of the one before */
+#define TEXT_EXTRA 102                     /* ... or another picture xihdui draws with in its place (the arrows' cursor) */
 #define TEXT_BARS 103                      /* this entry is the HP/MP/TP bars' sheet */
 #define TEXT_SCROLL 104                    /* ... the scroll bars' sheet */
 #define TEXT_CURSOR 105                    /* ... the menu cursor's sheet (its extra picture: the other style) */
@@ -76,7 +76,7 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define BARS_TITLEBTN 8
 #define TEXT_TOKEN 111                     /* ... the security token */
 #define BARS_TOKEN 9
-#define TEXT_BANNER 112                    /* ... the title screen's expansion banners (the third sheet's extra picture: hdui's own two) */
+#define TEXT_BANNER 112                    /* ... the title screen's expansion banners (the third sheet's extra picture: xihdui's own two) */
 #define BARS_BANNER 10
 #define BANNER_BAR 69                      /* how far from the bottom the bottom line's bar starts, in the canvas's units (any size) */
 static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
@@ -95,7 +95,7 @@ static float g_tok[4]; static unsigned g_tok_frame = ~0u;   /* the security toke
 typedef struct { float x, y; DWORD c; unsigned frame; } ring_dot_t;   /* the "random" music's dots drawn: middles */
 static ring_dot_t g_rdots[32]; static unsigned g_nrdot;
 static unsigned g_ntrack;
-static int g_text_set = -1;                /* stage 0 holds a sheet of letters hdui draws itself (set), or -1 */
+static int g_text_set = -1;                /* stage 0 holds a sheet of letters xihdui draws itself (set), or -1 */
 #define TITLE_SET 4                         /* (SET_TITLE, the window titles' letters: for bind0, above the enum) */
 static int g_bound_repl = -1;              /* stage 0 holds this replacement, or -1 */
 #define MAXREPL 256
@@ -141,21 +141,21 @@ static uint64_t tex_hash(IDirect3DTexture8 *t, const D3DSURFACE_DESC *d) {
     return h;
 }
 static int g_repl_idx = -1;                /* the replacement replacement() last found, or -1 */
-/* --- performance: time hdui spends on its own work, per frame (QueryPerformanceCounter ticks) ---------------- */
+/* --- performance: time xihdui spends on its own work, per frame (QueryPerformanceCounter ticks) ---------------- */
 static LARGE_INTEGER g_qpf;
 static double g_t_layout, g_t_lookup, g_t_repl;      /* this frame: ms relaying out and drawing text; glyphs looked up;
                                                        * textures matched (counted, not timed: a timer costs as much
                                                        * as a lookup) */
 static double g_p_layout, g_p_lookup, g_p_repl, g_p_frame;   /* averaged over recent frames */
 static double g_last_present = -1;                  /* now_ms() at the last Present */
-/* milliseconds since hdui first asked. (Direct3D 8 sets the FPU to single precision for the whole process unless the
+/* milliseconds since xihdui first asked. (Direct3D 8 sets the FPU to single precision for the whole process unless the
  * game asks it not to: a double is rounded to 24 bits there, and milliseconds since the PC started, some hundreds of
- * millions, would only step in 32 ms; counted from hdui's start, and from an integer difference, they stay fine.) */
+ * millions, would only step in 32 ms; counted from xihdui's start, and from an integer difference, they stay fine.) */
 static LARGE_INTEGER g_q0;
 /* a replay's clock (replay_cap clock=<ms>): each frame that many ms after the last, whatever the PC's time (a video
  * of the Help line's scroll at the game's frame rate); 0 in the game */
 static double g_fake_ms;
-EXPORT void hdui_fakeclock(double ms) { g_fake_ms = ms > 0 ? ms : 0; }
+EXPORT void xh_fakeclock(double ms) { g_fake_ms = ms > 0 ? ms : 0; }
 static void counter(LARGE_INTEGER *t) {
     QueryPerformanceCounter(t);
     if (!g_qpf.QuadPart) { QueryPerformanceFrequency(&g_qpf); g_q0 = *t; }
@@ -168,7 +168,7 @@ static double now_ms(void) {
 /* the counter now, for times measured from a moment kept as a counter value (help_since) */
 static int64_t now_ticks(void) { LARGE_INTEGER t; counter(&t); return t.QuadPart; }
 
-/* the textures to save for the next build when the game binds them (hdui_harvest.txt, tools\game_refs.py: those
+/* the textures to save for the next build when the game binds them (xh_harvest.txt, tools\game_refs.py: those
  * only in the game's memory, as the big font's sheet), each saved once to <dir>\<name>.tex */
 typedef struct { uint32_t w, h, fmt; uint64_t hash; char name[32]; int done; } want_t;
 static want_t g_want[32];

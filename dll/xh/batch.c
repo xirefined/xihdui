@@ -1,4 +1,4 @@
-/* quads drawn together, and the damage numbers drawn last; the states held back while a run is collected (a piece of hdui.c, included by it) */
+/* quads drawn together, and the damage numbers drawn last; the states held back while a run is collected (a piece of xh.c, included by it) */
 /* --- damage numbers drawn last in the scene ---------------------------------------------------------------------
  * The game draws the damage numbers before the names, so a name drawn after a number covers it where they meet. A
  * damage number's draws are kept (their vertices and the states they are drawn with) and made when the scene ends:

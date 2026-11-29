@@ -1,6 +1,6 @@
 """The small font in the top left of the "font    font" sheet (menus: the clock and map grid, the network panel, item
 counts; the period and comma inside names). Each glyph is found as a box of ink (fill and its black outline) in
-reading order and named from SMALL below. The game draws these with a texture rectangle around the box; hdui
+reading order and named from SMALL below. The game draws these with a texture rectangle around the box; xihdui
 recognises them by that rectangle containing the box.
 usage: small_font.py <51.DAT> <out.json> [preview.png]"""
 import json, os, sys
