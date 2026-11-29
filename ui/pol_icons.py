@@ -63,19 +63,29 @@ def sphere(game, n=512):
     a = np.clip((1 - d) * n / 2, 0, 1)
     return Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).round().astype(np.uint8), 'RGBA')
 
-def warning(game, game_p, k):
-    """the warning triangle: PlayOnline's (its help pictures' im03s), laid where the game's triangle is, k times the game's"""
+def warning(game, game_p, k, inset=4):
+    """the warning triangle: PlayOnline's (its help pictures' im03s), laid where the game's triangle is, k times the game's,
+    inset texels in from it on every side"""
     p = os.path.join(viewer(game) or '', 'pmlus', 'img_s', 'general', 'im03s.png')
     if not os.path.exists(p): return None
-    t = np.asarray(picture(p).convert('RGBA')).copy(); a = t[..., 3]
+    src = np.asarray(picture(p).convert('RGBA')).astype(float); a = src[..., 3]
     # its soft shadow left out: the game draws this picture without blending, every texel not quite clear as solid, so the shadow
-    # came out as a black block round it (0.16.59). Only the triangle and its outline: opaque, their edge a single step
-    keep = a >= 200; t[..., 3] = np.where(keep, 255, 0); t[~keep, :3] = 0
-    ys, xs = np.nonzero(keep); t = Image.fromarray(t[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 'RGBA')
+    # came out as a black block round it (0.16.59). Only the triangle and its outline, cut where they are half covered (the shadow
+    # is under half), and only once enlarged: cut first, at PlayOnline's size, the round corners' tips came out flat
+    ys, xs = np.nonzero(a >= 128); sx0, sy0, sx1, sy1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    # where the game's triangle is, a little in from it: the game draws only that part of its texture (from its second texel
+    # in), and a corner reaching its edge was cut there
     ga = game_p[..., 3]; gy, gx = np.nonzero(ga > 64)
-    x0, y0, x1, y1 = gx.min(), gy.min(), gx.max() + 1, gy.max() + 1
+    x0, y0, x1, y1 = gx.min() * k + inset, gy.min() * k + inset, (gx.max() + 1) * k - inset, (gy.max() + 1) * k - inset
+    S = 4; tw, th = (x1 - x0) * S, (y1 - y0) * S          # (enlarged to 4 times the place, then brought down to it)
+    pm = np.dstack([src[..., :3] * a[..., None] / 255, a])   # (colour by cover: the edge's colour is the outline's)
+    big = np.dstack([np.asarray(Image.fromarray(pm[..., c].astype(np.float32), 'F').transform((tw, th), Image.EXTENT, (sx0, sy0, sx1, sy1), Image.BICUBIC))
+                     for c in range(4)])
+    al = (big[..., 3] >= 128).astype(float)
+    rgb = np.clip(np.where(big[..., 3:4] > 1, big[..., :3] * 255 / np.maximum(big[..., 3:4], 1), 0), 0, 255) * al[..., None]
+    t = Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA').resize((x1 - x0, y1 - y0), Image.BOX)
     out = Image.new('RGBA', (game_p.shape[1] * k, game_p.shape[0] * k), (0, 0, 0, 0))
-    out.paste(t.resize(((x1 - x0) * k, (y1 - y0) * k), Image.LANCZOS), (x0 * k, y0 * k))
+    out.paste(t, (x0, y0))
     return out
 
 def skins(game):

@@ -134,7 +134,9 @@ PIECES = [
       [('ustatshd', (224, 32, 256, 64), 'art'), ('ustatshd', (0, 0, 16, 16), 'art'), ('icons128', (0, 0, 16, 16), 'art')], design='its lines as PlayOnline draws them; the game\'s colours'),
     P('warning', 'The warning triangle (the game\'s messages)', 'A', 'provided',
       "PlayOnline's warning triangle from its help pictures, read from the player's PlayOnline (ui/pol_icons.py), in the game's triangle's place", '', 'no',
-      [('warning', None, 'art')], design='a different drawing from the game\'s (round corners, a heavy outline), chosen for its sharpness'),
+      [('warning', None, 'art')], design='a different drawing from the game\'s (round corners, a heavy outline), chosen for its sharpness; '
+      'kept 4 texels in from the game\'s triangle, where the game stops drawing its texture (its corners were cut there)',
+      decision='as is, inset (2026-11-29)'),
     P('statusicons', "The Friend List's online status (Online, Away, Invisible) and its page", 'B', 'drawn',
       "drawn flat by code (ui/flat_icons.py), their shapes and colours fitted to " + GAME, '', 'code',
       [('msgicon', (0, 0, 32, 32), 'art'), ('msgicon', (32, 0, 64, 32), 'art'), ('msgicon', (0, 32, 32, 64), 'art'), ('msgicon', (32, 32, 64, 64), 'art')],

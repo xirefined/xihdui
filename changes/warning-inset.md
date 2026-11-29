@@ -1,0 +1,1 @@
+- The warning triangle's round corners are whole: they reached the edge of the part of its texture the game draws, and were cut flat there. The triangle sits a little in from that edge, and its corners keep their curve.
