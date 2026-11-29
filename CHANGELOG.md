@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.102 (2026-11-29)
+
+- The replayer finds ximap's exports by their new xm_ names (ximap 0.30.8 and later), and still by the old mmn_ ones.
+
 ## 0.16.101 (2026-11-29)
 
 - The remote control (for working on xihdui with the game open) runs only where the addon's remote folder exists: a player's install has none, and tools/remote.ps1 makes it.
