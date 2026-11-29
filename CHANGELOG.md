@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 (2026-11-29)
+
+- An icon beside a name is kept inside its own cell of the HD picture: drawn between pixels, its edge no longer picks up the icon beside it on the sheet (the nameplate's "?" had a thin dark line from the Windurst crest). Only see-through edges move in, by as far as smoothing reaches at the size drawn; the picture keeps its size and place. /xh tune ICON_EDGE 0 draws them as before.
+
 ## 0.17.0 (2026-11-29)
 
 - One name throughout: the command is /xh (or /xihdui), and the internal prefix is xh_: the DLL's exports (xh_*), the shared state (Local\xh_state_<pid>, xh_state_t), the HD files (xh_textures.bin, xh_glyphs.bin, xh_sheet*), the source folder dll/xh and the addon's xh_core.lua and xh_ui.lua. Addons that call xihdui (ximap, xirange, xiperf) need their versions made for these names.
