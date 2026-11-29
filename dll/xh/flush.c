@@ -596,9 +596,10 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 const vtx_t *q = g_run[i].v;
                 if (g_run[i].g >= 0) continue;
                 float dx = px[i] - q[0].x;
-                if (g_run[i].tex && !g_canvas_pass && (isz != 1 || g_size[nset] != 1)) {           /* (its middle as far over the baseline as the name's size puts it) */
+                float iw = g_run[i].tex && !g_canvas_pass ? icon_width(g_run[i].tex, q) : q[1].x - q[0].x;   /* (its picture's shape) */
+                if (g_run[i].tex && !g_canvas_pass && (isz != 1 || g_size[nset] != 1 || fabsf(iw - (q[1].x - q[0].x)) > 0.5f)) {   /* (its middle as far over the baseline as the name's size puts it) */
                     vtx_t z[4]; memcpy(z, q, sizeof z);
-                    float w = (q[1].x - q[0].x) * isz, h = (q[2].y - q[0].y) * isz, my = base + ((q[0].y + q[2].y) * 0.5f - base) * g_size[nset];
+                    float w = iw * isz, h = (q[2].y - q[0].y) * isz, my = base + ((q[0].y + q[2].y) * 0.5f - base) * g_size[nset];
                     z[0].x = z[2].x = px[i]; z[1].x = z[3].x = px[i] + w; z[0].y = z[1].y = my - h * 0.5f; z[2].y = z[3].y = my + h * 0.5f;
                     draw_icon(d, g_run[i].tex, g_run[i].aref, z, 0, 1); continue;
                 }

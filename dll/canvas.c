@@ -73,12 +73,13 @@ static void **g_vtbl;
 #define MAXI 8
 static void *g_stack[NSLOT][MAXI];
 static int g_top[NSLOT];          /* instances written into the slot and possibly still in a chain */
+static void *g_last[NSLOT];       /* the next when the slot was given back (g_top 0): a caller still holding our hook passes to it */
 static int g_depth[NSLOT];        /* our hook is running for this slot this many times (render thread only) */
 static void *g_hook[NSLOT];
 static volatile int g_active;     /* installed: hooks act; 0 = every hook passes straight through */
 static int g_nest;                /* 1 while a nested call (above) runs */
 /* call the next function in the chain from the outermost instance */
-#define ORIG(T, m, ...) ({ int s_ = SLOT(m); g_depth[s_]++; HRESULT r_ = ((T)g_stack[s_][g_top[s_] - 1])(__VA_ARGS__); g_depth[s_]--; r_; })
+#define ORIG(T, m, ...) ({ int s_ = SLOT(m); g_depth[s_]++; HRESULT r_ = ((T)(g_top[s_] ? g_stack[s_][g_top[s_] - 1] : g_last[s_]))(__VA_ARGS__); g_depth[s_]--; r_; })
 /* first line of every hook: an inner (older) instance passes straight through */
 #define PASS(T, m, ...) do { int s_ = SLOT(m), d_ = g_depth[s_]; if (d_ > 0) { HRESULT r_; \
         if (d_ < g_top[s_]) { g_depth[s_]++; r_ = ((T)g_stack[s_][g_top[s_] - 1 - d_])(__VA_ARGS__); g_depth[s_]--; return r_; } \
@@ -841,7 +842,7 @@ int canvas_resplice(void) {
     int left = 0;
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || !g_top[i]) continue;
-        if (g_top[i] == 1 && g_vtbl[i] != g_hook[i] && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;
+        if (g_top[i] == 1 && g_vtbl[i] != g_hook[i] && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) { g_last[i] = g_stack[i][0]; g_top[i] = 0; }
         else left++;
     }
     return left;
@@ -901,8 +902,8 @@ EXPORT int xh_canvas_uninstall(void) {
     int stale = 0;
     for (int i = 0; i < NSLOT; i++) {
         if (!g_hook[i] || !g_top[i]) continue;
-        if (g_vtbl[i] == g_hook[i]) put(i, g_stack[i][--g_top[i]]);
-        else if (g_top[i] == 1 && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) g_top[i] = 0;   /* (out of the chain below another hook) */
+        if (g_vtbl[i] == g_hook[i]) { g_last[i] = g_stack[i][g_top[i] - 1]; put(i, g_stack[i][--g_top[i]]); }
+        else if (g_top[i] == 1 && xh_splice_out(g_vtbl, i, g_hook[i], g_stack[i][0])) { g_last[i] = g_stack[i][0]; g_top[i] = 0; }   /* (out of the chain below another hook) */
         if (g_top[i]) stale = 1;   /* an instance may still sit in another hook's chain, as a pass-through */
     }
     drop_shadow();

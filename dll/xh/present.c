@@ -66,7 +66,7 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     cr_note(CR_PRESENT, NULL, g_frame, 0);
     /* (off, frames still counted: nothing noted "this frame" before xihdui was turned off looks current when it is
      * turned on again) */
-    if (!g_active || g_soft) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
+    if (!g_active || g_soft || g_gone) { g_frame++; return ORIG(Present_t, V_PRESENT)(self, a, b, w, r); }
     FLUSH(self);
     g_ndg = g_ndv = 0;                           /* (drawn at EndScene; none is drawn outside a scene) */
     wfx_frame();

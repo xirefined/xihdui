@@ -86,5 +86,5 @@ static void unpatch(int i) {
     VirtualProtect(&g_vtbl[i], sizeof(void *), PAGE_EXECUTE_READWRITE, &old);
     g_vtbl[i] = g_orig[i];
     VirtualProtect(&g_vtbl[i], sizeof(void *), old, &old);
-    g_orig[i] = NULL;
+    g_left[i] = g_orig[i]; g_orig[i] = NULL;
 }

@@ -131,7 +131,9 @@ static LONG CALLBACK cr_handler(EXCEPTION_POINTERS *ep) {
     if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
     char mod[MAX_PATH]; uintptr_t off;
     cr_where(ep->ExceptionRecord->ExceptionAddress, mod, sizeof mod, &off);
-    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "xihdui", 6))
+    /* (also a jump to where no module is, 0 most often: a call through a pointer that was never filled in or was
+     * cleared; the stack says whose) */
+    if (_stricmp(mod, "d3d8.dll") && _stricmp(mod, "d3d9.dll") && _strnicmp(mod, "xihdui", 6) && strcmp(mod, "?"))
         return EXCEPTION_CONTINUE_SEARCH;         /* (xihdui-<v>.dll) */
     if (InterlockedExchange(&g_cr_written, 1)) return EXCEPTION_CONTINUE_SEARCH;
     cr_write(ep, "access violation");

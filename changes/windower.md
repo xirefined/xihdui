@@ -1,3 +1,5 @@
 - The addon is split for a Windower build to come: what xihdui does is in xh_app.lua (plain Lua, the same on any loader), Ashita's side in xh_host_ashita.lua. Nothing changes in game.
 - The DLL can make the few Windows calls the addon needs (this process, the registry, the window's size, the build's window), for a loader whose Lua cannot make them itself.
 - A Windower 4 build of xihdui is under way: its entry and side (windower\xihdui), and the DLL as Windower's Lua module (xihdui-<version>-windower.dll). Not released yet.
+- Nameplate icons (the "?" and the rest) are drawn as wide as their picture for the height the game gives them. Without Ashita's Nameplate plugin (on Windower) the game stretched them to 16:9; on Ashita nothing changes.
+- Reloading xihdui while the game is drawing (as Windower runs a reload) no longer crashes: a hook it has given back passes calls on instead of calling nothing.
