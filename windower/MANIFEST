@@ -1,0 +1,6 @@
+windower/xihdui/xihdui.lua
+windower/xihdui/xh_host_windower.lua
+addon/xh_app.lua
+addon/xh_core.lua
+addon/xh_cdef.lua
+dll/xihdui-{ver}-windower.dll

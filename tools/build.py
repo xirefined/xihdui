@@ -69,13 +69,14 @@ def registry_games():
         except OSError: pass
 
 def addon_folder(game):
-    """the game's addons\\xihdui (<game>\\ashita\\addons, or HorizonXI's <game>\\addons), or None"""
-    for d in (os.path.join(game, 'ashita', 'addons', 'xihdui'), os.path.join(game, 'addons', 'xihdui')):
+    """the game's addons\\xihdui (<game>\\ashita\\addons, HorizonXI's <game>\\addons, or Windower's <game>\\windower\\addons),
+    or None"""
+    for d in (os.path.join(game, 'ashita', 'addons', 'xihdui'), os.path.join(game, 'addons', 'xihdui'), os.path.join(game, 'windower', 'addons', 'xihdui')):
         if os.path.isdir(d): return d
 
 def find_game(given, addon, work):
-    """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui, or
-    <game>\\addons\\xihdui as HorizonXI's); else local.ps1 beside the repo's README ($game = '...'); else the answer
+    """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui, Windower's
+    <game>\\windower\\addons\\xihdui, or <game>\\addons\\xihdui as HorizonXI's); else local.ps1 beside the repo's README ($game = '...'); else the answer
     given before (<work>\\game.txt); else the registry's; else ask, and keep the answer"""
     if given: return game_folder(given) or given
     for up in ((os.path.join('..', '..', '..'), os.path.join('..', '..')) if addon else ()):

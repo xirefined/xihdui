@@ -20,7 +20,7 @@ No game file is changed.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/)
+- [Ashita v4](https://www.ashitaxi.com/), or [Windower 4](https://www.windower.net/) (see [On Windower](#on-windower))
 - No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
   when you have them. Two parts have no free one: the character list's information (Mistral) and the GM sign (Georgia,
   which comes with Windows) ([docs/fonts.md](docs/fonts.md))
@@ -56,11 +56,24 @@ No game file is changed.
 If xihdui says it has no HD files, run `build.cmd` again. If it says it saved a picture the game only shows while
 running, type `/xh build` to add it.
 
+### On Windower
+
+1. Download `xihdui-<version>-windower.zip` from [Releases](https://github.com/petreman/xihdui/releases).
+2. Extract it into your Windower folder (the one with `Windower.exe` and `addons` in it). It lands in `addons\xihdui`.
+3. Run `addons\xihdui\build.cmd`, as above.
+4. In game: `//lua load xihdui`. To load it every time, add `lua load xihdui` to `Windower\scripts\init.txt`.
+
+The commands are the same with `//xh` in place of `/xh`. Windower has no settings window here: `//xh` lists the
+settings, and `//xh <setting> <value>` changes one (`//xh help` lists them all). Also on Windower: `//xh uiscale`
+changes the UI scale while the game runs, but the one it starts with is Windower's own setting (its launcher's); the
+button hints follow the keyboard unless set to the controller (`//xh prompts`), as Windower does not report the
+controller's buttons; and there is no check for a newer release.
+
 ## Update
 
 Extract the new zip **over** your `addons\xihdui` folder (don't delete it first: that loses your HD files and font
-choices), run `build.cmd` (or `/xh build` in game), then `/addon reload xihdui`. Do the same after a game update.
-Your settings are kept.
+choices), run `build.cmd` (or `/xh build` in game), then `/addon reload xihdui` (`//lua reload xihdui` on Windower).
+Do the same after a game update. Your settings are kept.
 
 xihdui tells you in the chat when a newer release is out (it checks GitHub at most once a day and only reads
 the version number; nothing is downloaded). `/xh update off` turns the check off.

@@ -1,0 +1,2 @@
+- xihdui for Windower 4 can be installed: xihdui-<version>-windower.zip, extracted into the Windower folder, then build.cmd and //lua load xihdui (README: On Windower). The build finds Windower's addons\xihdui too.
+- For contributors: windower/MANIFEST lists the files Windower gets; fontsuild_all.ps1 -Windower <folder> installs them; the release packs and tests both zips (toolselease_test.ps1 -Windower).

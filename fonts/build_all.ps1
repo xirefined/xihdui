@@ -11,11 +11,13 @@
 #                                   and approved images are not taken; a full build (no -Cases) before committing
 #   .\build_all.ps1 -Free           also build with only the free fonts and gate that (a release does: tools\release.py)
 #   .\build_all.ps1 -Reload         after -Install, reload xihdui in every open game (tools\remote.ps1 -Game all)
+#   .\build_all.ps1 -Windower <dir> also copy Windower's build into <dir>\addons\xihdui (the files windower\MANIFEST
+#                                   lists, and the HD files): //lua reload xihdui in game
 # (XIHDUI_TIMES=1: how long each step of tools\build.py takes)
 # Inputs: the game's DAT files (read only), the textures the DLL saved from the game's memory (addons\xihdui\ref), the
 # fonts chosen. Outputs: out\ (fits, previews, ref\, ui\, the .bin files): local only, never committed (they are made
 # from the game's files and from fonts).
-param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload, [switch]$Free)
+param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload, [switch]$Free, [string]$Windower = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 # where the game is: C:\Games\FFXI unless local.ps1 (beside this repo's README, never committed) sets $game
@@ -78,5 +80,19 @@ try {
         Copy-Item $files $addon -Force
         "installed xihdui $Version to $addon (/addon reload xihdui in game)"
         if ($Reload) { & (Join-Path $root 'tools\remote.ps1') -Game all 'reload' }
+    }
+    if ($Windower) {                             # (Windower's: windower\MANIFEST's files, its DLL by version, and the HD files)
+        $wdest = Join-Path $Windower 'addons\xihdui'
+        New-Item -ItemType Directory -Force $wdest | Out-Null
+        $winst = Join-Path $wdest "xihdui-$Version-windower.dll"   # (one a running game holds: moved aside, as above)
+        Get-ChildItem $wdest -Filter 'xihdui-*-windower.dll.old*' -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item $_.FullName -Force -ErrorAction Stop } catch {} }
+        if (Test-Path $winst) {
+            try { [IO.File]::Open($winst, 'Open', 'ReadWrite', 'None').Close() }
+            catch { Rename-Item $winst "xihdui-$Version-windower.dll.old$([DateTime]::Now.ToString('HHmmss'))" }
+        }
+        $wfiles = foreach ($l in Get-Content (Join-Path $root 'windower\MANIFEST')) { if ($l.Trim()) { Join-Path $root ($l.Trim().Replace('{ver}', $Version).Replace('/', '\')) } }
+        $wfiles += @('out\xh_sheet.bin', 'out\xh_glyphs.bin') + @(Get-Item out\xh_textures.bin, out\xh_help.bin, out\xh_bigfont.bin, out\xh_harvest.txt, out\xh_build.txt -ErrorAction SilentlyContinue | ForEach-Object FullName)
+        Copy-Item $wfiles $wdest -Force
+        "installed xihdui $Version (Windower) to $wdest (//lua reload xihdui in game)"
     }
 } finally { (Get-Process -Id $PID).PriorityClass = $priority; Pop-Location }

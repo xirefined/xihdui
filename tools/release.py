@@ -76,7 +76,8 @@ def notes(ver, since, first):
     else:
         t += [f'### {v}' + (f' ({d})' if d else '') + f'\n\n{x}\n' for v, d, x in new if not all(l.startswith('- For contributors') for l in x.splitlines() if l.startswith('- '))]
     t += ['### Installing', '', 'Download `xihdui-%s.zip` below (not "Source code"), extract it into your Ashita folder, run `addons\\xihdui\\build.cmd`, then' % ver,
-          '`/addon load xihdui` in game. It brings its own Python and free fonts. Updating: extract over the old folder, and run `build.cmd` again.', '']
+          '`/addon load xihdui` in game. It brings its own Python and free fonts. Updating: extract over the old folder, and run `build.cmd` again.', '',
+          'On Windower 4: `xihdui-%s-windower.zip`, extracted into your Windower folder, then `build.cmd` the same way and `//lua load xihdui`.' % ver, '']
     if known: t += ['### Known issues', '', known.group(1).strip(), '']
     t += ['### Reporting', '', 'Type `/xh report` and paste it into a [new issue](https://github.com/petreman/xihdui/issues/new/choose).', '']
     return '\n'.join(t), len(new)
@@ -107,12 +108,18 @@ def main():
     if git('rev-parse', 'HEAD') != commit: sys.exit('release: main moved on before the zip was packed: run it again')
     t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(here, 'release_test.ps1'), ok=True)
     if t.returncode or 'release test passed' not in t.stdout: sys.exit('release: the release test failed\n' + t.stdout[-2500:] + t.stderr[-800:])
+    print('Windower\'s zip, the same way')
+    t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(here, 'release_test.ps1'), '-Windower', ok=True)
+    if t.returncode or 'release test passed' not in t.stdout: sys.exit('release: the release test of Windower\'s zip failed\n' + t.stdout[-2500:] + t.stderr[-800:])
     if git('status', '--porcelain', '-uno'): sys.exit('release: the build changed files that are committed:\n' + git('status', '--porcelain', '-uno'))
     h = hashlib.sha256(open(z, 'rb').read()).hexdigest()
     open(z + '.sha256', 'w', newline='\n').write(f'{h}  xihdui-{ver}.zip\n')
+    zw = os.path.join(OUT, f'xihdui-{ver}-windower.zip')
+    hw = hashlib.sha256(open(zw, 'rb').read()).hexdigest()
+    open(zw + '.sha256', 'w', newline='\n').write(f'{hw}  xihdui-{ver}-windower.zip\n')
     np = os.path.join(OUT, f'notes-{ver}.md')
-    open(np, 'w', encoding='utf-8', newline='\n').write(text + f'\nsha256 of the zip: `{h}`\n')
-    print(f'\nready: {z} ({os.path.getsize(z) / 1e6:.1f} MB)\n       {z}.sha256\n       {np}')
+    open(np, 'w', encoding='utf-8', newline='\n').write(text + f'\nsha256 of the zip: `{h}`\nsha256 of Windower\'s zip: `{hw}`\n')
+    print(f'\nready: {z} ({os.path.getsize(z) / 1e6:.1f} MB)\n       {zw} ({os.path.getsize(zw) / 1e6:.1f} MB)\n       {z}.sha256, {zw}.sha256\n       {np}')
     print(f'\nTo publish:\n  git tag -a v{ver} -m "xihdui {ver}" {commit[:10]}\n  push main and the tag (GitHub Desktop: Push origin; tags go with it)\n'
           f'  on GitHub: Releases, Draft a new release, tag v{ver}, paste the notes, attach the zip and its .sha256' + (', tick "pre-release"' if a.first else ''))
     return 0
