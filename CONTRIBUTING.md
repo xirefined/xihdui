@@ -105,7 +105,8 @@ then the newest main.
 **A screen that isn't in the set:** record your own (`/xh capture`) and compare with
 `python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
-A few things are the same in all the suite's addons: `addon/xiupdate.lua`, `addon/xireport.lua` (and its test) and the
+A few things are the same in all the suite's addons: `addon/xiupdate.lua`, `addon/xireport.lua` (and its test),
+`tests/lua51_check.lua` (an addon's Windower files in plain Lua 5.1, nothing of Ashita's; nothing to check without them) and the
 README's load block (between `<!-- xirefined:load` and `<!-- /xirefined:load -->`). They are kept by the maintainer:
 `python tools/suite.py check` names any addon whose copy differs.
 

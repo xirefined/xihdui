@@ -35,57 +35,10 @@ __attribute__((naked)) static void wfx_stub(void) {
  * than once: not sure which), and the feature that wanted it stays off, nothing written. "?" only for the bytes that
  * change with where the code sits (absolute addresses, calls out of the function); offsets and constants match. So a
  * game update that only moves the code leaves every feature working. Data addresses are read from the instruction
- * found. (As xiperf's xi_find, copied.) The image is the game's module, or the one xh_code_image gave (tests). */
+ * found. (xi_find.h: the suite's one finder, any length of pattern.) The image is the game's module, or the one xh_code_image gave (tests). */
 static uint8_t *g_ffx_img;
 static uint8_t *ffx_image(void) { return g_ffx_img ? g_ffx_img : (uint8_t *)GetModuleHandleA("FFXiMain.dll"); }
-/* the pattern as bytes and a mask (1: must match); its length, or 0 if it is not a pattern */
-static int ffx_parse(const char *pat, uint8_t *v, uint8_t *m, int max) {
-    int n = 0;
-    for (const char *p = pat; *p; ) {
-        if (*p == ' ') { p++; continue; }
-        if (n == max) return 0;
-        if (*p == '?') { v[n] = 0; m[n++] = 0; p += p[1] == '?' ? 2 : 1; continue; }
-        int h = 0;
-        for (int k = 0; k < 2; k++, p++) {
-            char c = *p;
-            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-            if (d < 0) return 0;
-            h = h * 16 + d;
-        }
-        v[n] = (uint8_t)h; m[n++] = 1;
-    }
-    return n;
-}
-/* how often the pattern is in [at, at + len) (counting stops at 2), and where the first one is */
-static int ffx_count(uint8_t *at, size_t len, const uint8_t *v, const uint8_t *m, int n, uint8_t **first) {
-    int c = 0;
-    if (len < (size_t)n) return 0;
-    for (uint8_t *p = at, *end = at + len - n; p <= end && c < 2; p++) {
-        p = memchr(p, v[0], end - p + 1);
-        if (!p) break;
-        int i = 1;
-        while (i < n && (!m[i] || p[i] == v[i])) i++;
-        if (i == n && !c++) *first = p;
-    }
-    return c;
-}
-static uint8_t *ffx_find(const char *pat) {
-    uint8_t v[256], m[256], *f = NULL, *g, *b = ffx_image();
-    int n = ffx_parse(pat, v, m, 256), c = 0;
-    if (!n || !m[0] || !b || IsBadReadPtr(b, 0x400) || b[0] != 'M' || b[1] != 'Z') return NULL;
-    uint32_t pe = *(const uint32_t *)(b + 0x3c);
-    if (pe > 0x300 || memcmp(b + pe, "PE\0\0", 4)) return NULL;
-    const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(b + pe);
-    const IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
-    for (int i = 0; i < nt->FileHeader.NumberOfSections && c < 2; i++) {
-        uint8_t *at = b + sec[i].VirtualAddress;
-        size_t len = sec[i].Misc.VirtualSize;
-        if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) || !len) continue;
-        if (IsBadReadPtr(at, len)) return NULL;
-        c += ffx_count(at, len, v, m, n, c ? &g : &f);
-    }
-    return c == 1 ? f : NULL;
-}
+static uint8_t *ffx_find(const char *pat) { return xi_find(ffx_image(), pat); }   /* (xi_find.h, the suite's) */
 uint8_t *xh_code_find(const char *pat) { return ffx_find(pat); }   /* (uiscale.c) */
 /* Window Effect: N's store ("neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax": 25 or 0), and the two
  * places that take steps away (the time call, another call, then "sub [esi+0x26], ax; cmp [esi+0x26], bp; jge" when
