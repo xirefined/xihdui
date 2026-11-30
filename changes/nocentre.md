@@ -1,1 +1,0 @@
-- The title and character screens' button words back where the game puts them: the centring of 0.18.1.15 is taken out (it was seen to settle as each menu appeared).
