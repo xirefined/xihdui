@@ -1,1 +1,0 @@
-- For contributors: ASSETS.md says xihdui carries its own crests for five nations, and fuzzyren's flags are the player's own option.
