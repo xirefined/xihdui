@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- For contributors: a landing no longer makes a version. It adds its lines under "## Unreleased" and raises the build number (0.17.20.1 after 0.17.20); `tools/work.py release` makes a release from what has landed. See docs/RELEASING.md.
+
 ## 0.17.20 (2026-11-29)
 
 - Config's keyboard tooltip: "space" on its key is HD. Its small letters come from the text-input sheet's grid, drawn from rectangles that start where each letter does. Those weren't recognised, so the game's own were left. The grid's last row is a texel lower than its step put it, so its letters now sit on the same baseline as the row above. A new gate case covers the key on its own: in the whole tooltip the change was too small for the gate to see.
