@@ -8,6 +8,10 @@ are all in.
   python tools/suite.py sync       copies xihdui's files over the others' that differ, and writes the snippet in place of
                                    each README's load block (its own line endings kept): not over a file with changes not
                                    committed, nor into a README without the markers (said)
+  python tools/suite.py versions   every addon on the release flow (docs/RELEASING.md), as on each main: CHANGELOG.md starts
+                                   "# Changelog"; the version is the newest released section's, with nothing under
+                                   "## Unreleased", or that and one more number (a build), with lines under it; Ashita's
+                                   and Windower's entries say the same (exit 1 when any differs)
 The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
 its source folder, DLL_DIR, by sync where one lacks it). The suite's own repo (..\\xirefined) shares only the README's
 load block.
@@ -49,8 +53,45 @@ def load_block(b):
     b = text(b); s = span(b)
     return b[s[0]:s[1]] if s else None
 
+def versions():
+    """each addon's version and changelog on its main, against the release flow: the number of faults"""
+    import re
+    top, bad = home(), 0
+    for r in ('xihdui',) + OTHERS:
+        d = root if r == 'xihdui' else os.path.join(top, r)
+        if not os.path.isdir(os.path.join(d, '.git')) and r != 'xihdui': print(f'{r}: not here'); continue
+        ref = 'HEAD' if r == 'xihdui' else 'main'          # (xihdui: this copy, as it will land; the others: their main)
+        def say(s):
+            nonlocal bad; bad += 1; print(f'{r}: {s}')
+        cl = text(git(d, 'show', f'{ref}:CHANGELOG.md', raw=True)).decode('utf-8', 'replace')
+        if not cl.startswith('# Changelog\n\n'): say('CHANGELOG.md does not start "# Changelog" and a blank line'); continue
+        rel = re.search(r'^## (\d+(?:\.\d+)+)(?: \(|\n)', cl, re.M)
+        un = re.search(r'^## Unreleased\n(.*?)(?=^## |\Z)', cl, re.M | re.S)
+        lines = bool(un and re.search(r'^- ', un.group(1), re.M))
+        if un and cl.find('## Unreleased') > (rel.start() if rel else len(cl)): say('"## Unreleased" is not the first section')
+        vs = {}
+        for pat, who in ((r"^\s*addon\.version\s*=\s*'([^']+)'", 'Ashita'), (r"^\s*_addon\.version\s*=\s*'([^']+)'", 'Windower')):
+            out = git(d, 'grep', '-h', '-E', pat.replace(r'\s', '[[:space:]]').replace("'", "'"), ref, '--', '*.lua')
+            for line in out.splitlines():
+                m = re.search(pat, line.split(':', 1)[-1] if line.startswith(ref + ':') else line)
+                if m: vs.setdefault(who, set()).add(m.group(1))
+        allv = set().union(*vs.values()) if vs else set()
+        if len(allv) != 1: say(f'its entries give {", ".join(sorted(allv)) or "no version"} ({", ".join(f"{k}: {sorted(v)}" for k, v in vs.items())})'); continue
+        v = allv.pop()
+        if not rel: say(f'{v}, but no released section in CHANGELOG.md'); continue
+        last = rel.group(1)
+        if v == last:
+            if lines: say(f'{v} is the last release, but there are lines under "## Unreleased": the first change after it is {last}.1')
+        elif re.fullmatch(re.escape(last) + r'\.\d+', v):
+            if not lines: say(f'{v} is a build after {last}, but nothing is under "## Unreleased"')
+        else: say(f'{v} is neither the last release ({last}) nor a build after it ({last}.<n>)')
+        print(f'{r}: {v}' + (f' (a build after {last}; lines waiting for the next release)' if v != last else ' (a release)'))
+    print('versions: every addon on the release flow' if not bad else f'versions: {bad} to fix')
+    return bad
+
 def main():
     do = sys.argv[1] if len(sys.argv) > 1 else 'check'
+    if do == 'versions': return 1 if versions() else 0
     if do not in ('check', 'sync'): print(__doc__); return 2
     top, bad = home(), 0
     for r in OTHERS:
