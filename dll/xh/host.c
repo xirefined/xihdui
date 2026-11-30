@@ -38,30 +38,59 @@ EXPORT int xh_window_size(double *out) {
 }
 
 /* a program started in a console of its own, not waited for (the build: the game froze for good waiting on a
- * command that did not come back); xh_spawned says how it is */
-static HANDLE g_spawned;
-EXPORT int xh_spawn(const char *line, const char *dir) {
-    if (!line || g_spawned) return 0;
+ * command that did not come back), and started from a thread of its own, one that holds nothing. On Ashita, called
+ * from the addon's thread, the game froze for good, no process made (2026-11-30, twice; the dump): Ashita hooks
+ * CreateProcessA, and its hook calls GetWindowTextA on the game's window, a message only the game's thread answers;
+ * that thread was waiting in Ashita's drawing hook for a lock the addon's thread held while it ran the command. On a
+ * thread of its own the call waits for nothing the game's thread waits for. xh_spawned says how it is. */
+#define SPAWN_SLOW_MS 15000
+static HANDLE g_spawned;                  /* the program, once started */
+static volatile LONG g_spawn_state;       /* 0 none, 1 starting, 2 started, 3 could not be started, 4 let go of while starting */
+static DWORD g_spawn_at;
+static char *g_spawn_line, *g_spawn_dir;
+static DWORD WINAPI spawn_thread(void *unused) {
+    (void)unused;
     STARTUPINFOA si; PROCESS_INFORMATION pi;
     memset(&si, 0, sizeof si); si.cb = sizeof si;
-    char *buf = _strdup(line);
-    if (!buf) return 0;
-    BOOL ok = CreateProcessA(NULL, buf, NULL, NULL, FALSE, CREATE_NEW_CONSOLE, NULL, dir, &si, &pi);
-    free(buf);
-    if (!ok) return 0;
-    CloseHandle(pi.hThread);
-    g_spawned = pi.hProcess;
+    BOOL ok = CreateProcessA(NULL, g_spawn_line, NULL, NULL, FALSE, CREATE_NEW_CONSOLE, NULL, g_spawn_dir, &si, &pi);
+    free(g_spawn_line); free(g_spawn_dir); g_spawn_line = g_spawn_dir = NULL;
+    if (ok) { CloseHandle(pi.hThread); g_spawned = pi.hProcess; }
+    /* (let go of while it was starting: the handle is not wanted, and another can be started) */
+    if (InterlockedCompareExchange(&g_spawn_state, ok ? 2 : 3, 1) == 4) {
+        if (ok) { CloseHandle(g_spawned); g_spawned = NULL; }
+        InterlockedExchange(&g_spawn_state, 0);
+    }
+    return 0;
+}
+/* 1 if it is being started (xh_spawned then says whether it was) */
+EXPORT int xh_spawn(const char *line, const char *dir) {
+    if (!line || g_spawn_state != 0) return 0;
+    g_spawn_line = _strdup(line); g_spawn_dir = dir ? _strdup(dir) : NULL;
+    if (!g_spawn_line || (dir && !g_spawn_dir)) { free(g_spawn_line); free(g_spawn_dir); g_spawn_line = g_spawn_dir = NULL; return 0; }
+    g_spawn_at = GetTickCount();
+    InterlockedExchange(&g_spawn_state, 1);
+    HANDLE t = CreateThread(NULL, 0, spawn_thread, NULL, 0, NULL);
+    if (!t) { free(g_spawn_line); free(g_spawn_dir); g_spawn_line = g_spawn_dir = NULL; InterlockedExchange(&g_spawn_state, 0); return 0; }
+    CloseHandle(t);
     return 1;
 }
-/* -1: none started, 0: still running, 1: ended (and forgotten: another can be started) */
+/* -1: none started, 0: starting or running, 1: ended (and forgotten: another can be started), 2: Windows would not start
+ * it (forgotten), 3: still being started after 15 s (Windows has not made it yet; asked again, it may still come) */
 EXPORT int xh_spawned(void) {
-    if (!g_spawned) return -1;
+    LONG s = g_spawn_state;
+    if (s == 0 || s == 4) return -1;
+    if (s == 1) return GetTickCount() - g_spawn_at > SPAWN_SLOW_MS ? 3 : 0;
+    if (s == 3) { InterlockedExchange(&g_spawn_state, 0); return 2; }
     if (WaitForSingleObject(g_spawned, 0) != WAIT_OBJECT_0) return 0;
-    CloseHandle(g_spawned); g_spawned = NULL;
+    CloseHandle(g_spawned); g_spawned = NULL; InterlockedExchange(&g_spawn_state, 0);
     return 1;
 }
 /* let go of it, ended or not (its window may stay open after it says it is done) */
-EXPORT void xh_spawn_release(void) { if (g_spawned) { CloseHandle(g_spawned); g_spawned = NULL; } }
+EXPORT void xh_spawn_release(void) {
+    if (InterlockedCompareExchange(&g_spawn_state, 4, 1) == 1) return;   /* (still starting: let go of when it is) */
+    if (g_spawn_state == 2 && g_spawned) { CloseHandle(g_spawned); g_spawned = NULL; }
+    if (g_spawn_state != 4) InterlockedExchange(&g_spawn_state, 0);
+}
 /* --- a call run on the game's render thread. Windower runs its addons' Lua on a thread of its own, and the game's
  * device is not made for two threads: xihdui's textures made and filled from Windower's thread left DXVK's list of
  * mapped textures broken, and the game crashed a few frames later (D3D9DeviceEx::UnmapTextures). Windower's module

@@ -38,6 +38,7 @@ local function called(name) for i = #calls, 1, -1 do if (calls[i][1] == name) th
 
 -- the host, stood in
 local said, warned, queued, spawned = {}, {}, {}, {}
+local spawn_state = 0                              -- what H.spawned answers
 local entities = { [5] = { 'Me', true }, [10] = { 'Bob', true }, [11] = { 'Leech', false }, [12] = { 'Ann', true } }
 local scale_written
 local H = {
@@ -57,7 +58,7 @@ local H = {
     window_size = function () return 2560, 1440 end,
     reg_sz = function () return nil end,
     spawn = function (line, d) spawned[#spawned + 1] = { line, d }; return true end,
-    spawned = function () return 0 end, spawn_release = function () end,
+    spawned = function () return spawn_state end, spawn_release = function () end,
     pid = function () return 4242 end, exe_name = function () return 'ffxi.exe' end,
     self_index = function () return 5 end, self_name = function () return 'Me' end,
     each_entity = function (f) for i, e in pairs(entities) do f(i, e[1], e[2]) end end,
@@ -161,6 +162,30 @@ t.case('the build: started in its own window, xihdui reloaded when it is done', 
     frames(30)
     t.eq(queued[1], 'reload', 'reloaded')
     t.eq(read(root .. '\\xh_build_done.txt'), nil, 'its file removed')
+end)
+
+t.case('the build: Windows slow to start it is told of once, one it would not start ends it', function ()
+    app.command({ '/xh', 'build' })
+    t.eq(#spawned, 2, 'started again')
+    warned = {}; spawn_state = 3
+    frames(90)
+    t.eq(#warned, 1, 'told once'); t.ok(last(warned):find('has not opened yet', 1, true), last(warned))
+    spawn_state = 2
+    frames(30)
+    t.eq(#warned, 2); t.ok(last(warned):find('Windows would not start the build', 1, true), last(warned))
+    spawn_state = 0
+    app.command({ '/xh', 'build' })
+    t.eq(#spawned, 3, 'can be started again')
+    spawn_state = 1; frames(30); spawn_state = 0
+end)
+
+-- (CreateProcessA from Ashita's addon thread froze the game for good, 2026-11-30: Ashita's hook of it waits on the game's
+-- window while the game's thread waits for the addon thread's lock; the DLL starts the build from a thread of its own)
+t.case("Ashita's host starts the build through the DLL, never itself", function ()
+    local f = io.open('../addon/xh_host_ashita.lua', 'r') or io.open('addon/xh_host_ashita.lua', 'r')
+    local src = f:read('*a'); f:close()
+    t.ok(not src:find('ffi.C.CreateProcess', 1, true) and not src:find('int CreateProcessA', 1, true), 'xh_host_ashita.lua makes no CreateProcessA call of its own')
+    t.ok(src:find('dll.xh_spawn(line, d)', 1, true), "the DLL's xh_spawn")
 end)
 
 t.case('unloaded: the DLL uninstalled, the remote file gone', function ()

@@ -175,11 +175,6 @@ end
 local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
 
 for _, d in ipairs({
-    'typedef struct { uint32_t cb; char rest[64]; } xh_startup_t;',
-    'typedef struct { void* process; void* thread; uint32_t pid, tid; } xh_process_t;',
-    'int CreateProcessA(const char* app, char* line, void* pa, void* ta, int inherit, uint32_t flags, void* env, const char* dir, void* si, void* pi);',
-    'uint32_t WaitForSingleObject(void* h, uint32_t ms);',
-    'int CloseHandle(void* h);',
     'uint32_t GetCurrentProcessId(void);',
     'uint32_t GetModuleFileNameA(void* mod, char* out, uint32_t n);',
 }) do pcall(ffi.cdef, d); end
@@ -197,9 +192,11 @@ function host.make(addon, ui, imgui_module)
     function H.reload() queue('/addon reload xihdui'); end
     function H.screenshot() queue('/screenshot'); end
     function H.load_driver() queue('/addon load xitest'); end
+    local dll = nil;                   -- the DLL once loaded (the build is started through it)
     function H.load_dll(path)
         local ok, l = pcall(ffi.load, path);
         if (not ok) then return nil, l; end
+        dll = l;
         return l;
     end
     function H.device() return ffi.cast('void*', AshitaCore:GetDirect3DDevice()); end
@@ -210,22 +207,12 @@ function host.make(addon, ui, imgui_module)
     function H.dir_exists(d) return ashita.fs.exists(d); end
     H.window_size = window_size;
     H.reg_sz = reg_sz;
-    local proc = nil;                  -- the build's window, while it is open
-    function H.spawn(line, d)
-        local si, pi, buf = ffi.new('xh_startup_t[1]'), ffi.new('xh_process_t[1]'), ffi.new('char[?]', #line + 1, line);
-        si[0].cb = ffi.sizeof('xh_startup_t');
-        if (ffi.C.CreateProcessA(nil, buf, nil, nil, 0, 0x10, nil, d, si, pi) == 0) then return false; end   -- (0x10: a console of its own)
-        ffi.C.CloseHandle(pi[0].thread);
-        proc = pi[0].process;
-        return true;
-    end
-    function H.spawned()
-        if (proc == nil) then return -1; end
-        if (ffi.C.WaitForSingleObject(proc, 0) ~= 0) then return 0; end
-        ffi.C.CloseHandle(proc); proc = nil;
-        return 1;
-    end
-    function H.spawn_release() if (proc ~= nil) then ffi.C.CloseHandle(proc); proc = nil; end end
+    -- the build's window, started by the DLL from a thread of its own (called from here through ffi, until 0.18.0, the
+    -- game froze for good: Ashita's hook of CreateProcessA asks the game's window for its title, which the game's thread
+    -- answers, and that thread was waiting for this one, Ashita's addon thread, to let go of a lock)
+    function H.spawn(line, d) return dll ~= nil and dll.xh_spawn(line, d) == 1; end
+    function H.spawned() return dll ~= nil and dll.xh_spawned() or -1; end
+    function H.spawn_release() if (dll ~= nil) then dll.xh_spawn_release(); end end
     function H.pid() return ffi.C.GetCurrentProcessId(); end
     function H.exe_name()
         local buf = ffi.new('char[260]');

@@ -113,6 +113,39 @@ int main(int argc, char **argv) {
 
     HMODULE m = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
+    {   /* the build's window: started from a thread of the DLL's own, the caller not waiting (Ashita's /xh build ran
+         * CreateProcessA from the addon's thread, under a lock the game's thread waited for, and the game froze) */
+        int (*spawn)(const char *, const char *) = (void *)GetProcAddress(m, "xh_spawn");
+        int (*spawned)(void) = (void *)GetProcAddress(m, "xh_spawned");
+        void (*spawn_release)(void) = (void *)GetProcAddress(m, "xh_spawn_release");
+        CHECK(spawn && spawned && spawn_release, "spawn: exported");
+        if (spawn && spawned && spawn_release) {
+            char sys[MAX_PATH], line[MAX_PATH + 64];
+            GetSystemDirectoryA(sys, sizeof sys);
+            snprintf(line, sizeof line, "\"%s\\cmd.exe\" /d /c exit 0", sys);
+            CHECK(spawned() == -1, "spawn: none yet");
+            DWORD t0 = GetTickCount();
+            int r = spawn(line, sys);
+            DWORD took = GetTickCount() - t0;
+            CHECK(r == 1 && spawn(line, sys) == 0, "spawn: started, and not twice at once");
+            CHECK(took < 50, "spawn: the caller does not wait for Windows (%lu ms)", took);
+            int s = 0;
+            for (int i = 0; i < 500 && (s = spawned()) == 0; i++) Sleep(10);
+            CHECK(s == 1, "spawn: it ran and ended (%d)", s);
+            CHECK(spawned() == -1, "spawn: forgotten once ended");
+            snprintf(line, sizeof line, "\"%s\\no-such-program.exe\"", sys);
+            CHECK(spawn(line, sys) == 1, "spawn: one Windows will not start is started from the thread too");
+            for (int i = 0; i < 500 && (s = spawned()) == 0; i++) Sleep(10);
+            CHECK(s == 2 && spawned() == -1, "spawn: told it could not be started, then forgotten (%d)", s);
+            snprintf(line, sizeof line, "\"%s\\cmd.exe\" /d /c exit 0", sys);
+            CHECK(spawn(line, sys) == 1, "spawn: started again");
+            spawn_release();
+            Sleep(300);
+            CHECK(spawned() == -1 && spawn(line, sys) == 1, "spawn: let go of, another can be started");
+            for (int i = 0; i < 500 && (s = spawned()) == 0; i++) Sleep(10);
+            CHECK(s == 1, "spawn: that one ended (%d)", s);
+        }
+    }
     int (*install)(void *, const char *, const char *) = (void *)GetProcAddress(m, "xh_install");
     void (*layout)(int, int, float) = (void *)GetProcAddress(m, "xh_layout");
     void (*size)(float) = (void *)GetProcAddress(m, "xh_size");
