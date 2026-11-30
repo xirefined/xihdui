@@ -273,7 +273,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
 | 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
 | 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see on the map |
-| 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | as is (2026-11-24) |
+| 11 | The blue map dot (players, on the map screen and ximap's map) (`markblue`) | B | 61 | often | as is (2026-11-24) |
 | 12 | Red flags beside the target window and the menus (`flags`) | B | 73 | often | redrawn and accepted (2026-11-29) |
 | 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
 | 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
@@ -294,7 +294,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.5.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.6.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -321,7 +321,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The plain balls (nameplate icons, and the small icon sheet's): the pale stone ball, the white ball and bead, the white ball with a red triangle | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); in Square Enix's (from your install, not shipped) balls' colours (ui/ball_icons.py): the pale one with a granite mottle drawn by code and the game ball's own light and shade; the red triangle the GM sign's | CC BY 4.0 | code, ui\art\metal_ball.png | 53 | on purpose: one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match; **under the pass mark: for review** |
 | A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
-| A | The map's marker balls (the player's red stem, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 69 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact; from a human-made picture |
+| A | The map's marker balls (the player's red ball, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 60 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | Bar end caps | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) cap's colours | CC BY 4.0 | ui\art\metal_ball.png | 71 | decided: as is (2026-10-27) |
 | A | Scroll bar ball | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) ball's colours | CC BY 4.0 | ui\art\metal_ball.png | 91 | decided: as is (2026-10-27) |
 | A | Compass letters (N E S W) | font | Monotype Corsiva (Monotype) | installed font | no | 92 (font) |  |
@@ -348,7 +348,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | a ball lit as Square Enix's (from your install, not shipped) (its highlight where theirs is; the red one lit along its right edge), its colours a ramp from the game ball's |  | code | 82 | decided: redrawn and accepted (2026-11-29): both brackets as thick as the game's |
-| B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
+| B | The blue map dot (players, on the map screen and ximap's map) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
 | B | The cyan arrow of the Return button (the delivery box) | drawn | a polygon in code (ui/hud.py): a stem turning into a bar with an arrowhead, of even width, in the game's cyan; fitted to Square Enix's (from your install, not shipped) |  | code | 52 | on purpose: its width even and its edges clean where the game's is lumpy; **under the pass mark: for review** |
@@ -386,7 +386,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The small nameplate icons whose icon is not drawn anew (the bazaar sack, the two shields, the hands, the sword, the sword and shield, the face), on both sheets | enlarged | Square Enix's (from your install, not shipped): each its large cell, enlarged smoothly to the small cell's size (twice the game's small cell's detail) |  | no | 64 | on purpose: the large drawing where the game's small cell is a separate, rougher one; **under the pass mark: for review** |
 | C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 83 | **under the pass mark: for review** |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
-| C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
+| C | The Wide Scan tracking arrow's frames (the map's other arrowheads) | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
 | C | The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 77 | **under the pass mark: for review** |
