@@ -17,14 +17,17 @@ i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl
 # Windower's LuaCore.dll, by an import library made from windower/luacore.def (nothing of Windower's in the repository)
 i686-w64-mingw32-dlltool -d "$here/windower/luacore.def" -l "$tmp/libluacore.a" -D LuaCore.dll
 i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -s -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -Wl,--kill-at -o "$tmp/xihdui-windower.dll" "$here/windower/lua_module.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" "$tmp/libluacore.a" & pids+=($!)
-# (its twin with debugging information, the same code at the same offsets: debug\xihdui-<v>.dll, for tools\crashmap.py)
+# (the twins with debugging information, the same code at the same offsets: debug\xihdui-<v>.dll and
+# debug\xihdui-<v>-windower.dll, for tools\crashmap.py)
 mkdir -p "$tmp/debug" "$here/debug"
 i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -o "$tmp/debug/xihdui.dll" "$here/xh.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" & pids+=($!)
+i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl,--no-insert-timestamp -Wl,--image-base=0x6b400000 -Wl,--kill-at -o "$tmp/debug/xihdui-windower.dll" "$here/windower/lua_module.c" "$here/canvas.c" "$here/uiscale.c" "$here/crashrec.c" "$tmp/libluacore.a" & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32 -lwinmm & pids+=($!)
 for p in "${pids[@]}"; do wait "$p"; done; cp "$tmp/xihdui.dll" "$here/xihdui-$v.dll"          # (all at once; set -e stops at one that failed)
 cp "$tmp/debug/xihdui.dll" "$here/debug/xihdui-$v.dll"
+cp "$tmp/debug/xihdui-windower.dll" "$here/debug/xihdui-$v-windower.dll"
 cp "$tmp/xihdui-windower.dll" "$here/xihdui-$v-windower.dll"
 echo "built $here/xihdui-$v.dll, xihdui-$v-windower.dll, test.exe, test_canvas.exe, test_code.exe and replay_cap.exe"

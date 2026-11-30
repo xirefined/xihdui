@@ -1,9 +1,13 @@
-"""A crash report's xihdui addresses as functions and source lines: each "xihdui-<version>.dll+0x<offset>" in it (the
+"""A crash report's xihdui addresses as functions and source lines: each "xihdui-<version>.dll+0x<offset>" (or
+Windower's "xihdui-<version>-windower.dll+0x<offset>") in it (the
 exception's place and the stack's) looked up in that version's twin with debugging information (dll\\debug\\xihdui-<version>.dll,
 made with every build by dll\\build.sh: the same code at the same offsets). A version built before the twins were made is
 built again from its commit (the one whose subject starts "<version>:"), and its code checked against the released DLL's.
 
-  python tools/crashmap.py [<report.txt> | latest]     (latest: the newest in the game's addons\\xihdui\\crashes)
+  python tools/crashmap.py [<report.txt> | latest]     (latest: the newest in the game's addons\\xihdui\\crashes, Ashita's
+                                                       or Windower's)
+Windower's DLL has its twin from 0.18.0's build on (dll\\debug\\xihdui-<version>-windower.dll); one from before is not
+built again here.
 
 Needs WSL's mingw (i686-w64-mingw32-gcc and -addr2line), as the build does."""
 import glob, os, re, shutil, struct, subprocess, sys
@@ -46,12 +50,14 @@ def commit_of(v):
         if s.startswith(v + ':'): return h
     return None
 
-def twin(v):
-    """the version's DLL with debugging information (built again from its commit when there is none), and that commit"""
+def twin(v, sfx=''):
+    """the version's DLL with debugging information (built again from its commit when there is none), and that commit
+    (sfx '-windower': Windower's twin, never built again here)"""
     c = commit_of(v)
     for r in (root, main_root()):
-        p = os.path.join(r, 'dll', 'debug', 'xihdui-%s.dll' % v)
+        p = os.path.join(r, 'dll', 'debug', 'xihdui-%s%s.dll' % (v, sfx))
         if os.path.exists(p): return p, c
+    if sfx: stop('no dll\\debug\\xihdui-%s%s.dll: dll\\build.sh makes Windower\'s twins from 0.18.0 on (build that version again)' % (v, sfx))
     if not c: stop('no dll\\debug\\xihdui-%s.dll, and no commit "%s: ..." on main to build it from' % (v, v))
     print('building %s again from %s, with debugging information...' % (v, c[:7]))
     src = os.path.join(main_root(), 'fonts', 'out', 'crashmap', v)
@@ -70,9 +76,9 @@ def twin(v):
     shutil.rmtree(src, ignore_errors=True)
     return dst, c
 
-def released(v):
-    for d in (os.path.join(main_root(), 'dll'), os.path.join(game(), 'ashita', 'addons', 'xihdui')):
-        p = os.path.join(d, 'xihdui-%s.dll' % v)
+def released(v, sfx=''):
+    for d in (os.path.join(main_root(), 'dll'), os.path.join(game(), 'windower' if sfx else 'ashita', 'addons', 'xihdui')):
+        p = os.path.join(d, 'xihdui-%s%s.dll' % (v, sfx))
         if os.path.exists(p): return p
 
 def same_code(dbg, rel):
@@ -96,7 +102,8 @@ def source_line(path, line, commit, memo={}):
 
 def report(a):
     if a in (None, 'latest'):
-        got = sorted(glob.glob(os.path.join(game(), 'ashita', 'addons', 'xihdui', 'crashes', '*.txt')), key=os.path.getmtime)
+        got = sorted(glob.glob(os.path.join(game(), 'ashita', 'addons', 'xihdui', 'crashes', '*.txt')) +
+                     glob.glob(os.path.join(game(), 'windower', 'addons', 'xihdui', 'crashes', '*.txt')), key=os.path.getmtime)
         if not got: stop('no crash reports in the game\'s addons\\xihdui\\crashes')
         return got[-1]
     if not os.path.exists(a): stop('no such file: ' + a)
@@ -106,13 +113,13 @@ def main():
     rep = report(sys.argv[1] if len(sys.argv) > 1 else None)
     text = open(rep, encoding='utf-8', errors='replace').read()
     print(rep); print(text.splitlines()[0] if text else '')
-    found = re.findall(r'xihdui-([0-9.]+?)\.dll\+0x([0-9a-fA-F]+)', text)
+    found = re.findall(r'xihdui-([0-9.]+?)(-windower)?\.dll\+0x([0-9a-fA-F]+)', text)
     if not found: print('no xihdui addresses in it'); return
     by = {}
-    for v, off in found: by.setdefault(v, []).append(int(off, 16))
-    for v, offs in by.items():
-        dbg, c = twin(v)
-        rel = released(v)
+    for v, sfx, off in found: by.setdefault((v, sfx), []).append(int(off, 16))
+    for (v, sfx), offs in by.items():
+        dbg, c = twin(v, sfx)
+        rel = released(v, sfx)
         if rel and not same_code(dbg, rel): print('WARNING: %s\'s twin is not laid out as the released DLL: the lines below may be wrong' % v)
         base, _ = pe(dbg)
         seen = list(dict.fromkeys(offs))
@@ -122,7 +129,7 @@ def main():
                             % (' '.join('0x%x' % (base + o) for o in seen), wsl_path(dbg))], capture_output=True, text=True)
         if r.returncode: stop('addr2line failed: ' + r.stderr[-500:])
         chunks = r.stdout.split('@@\n')
-        print('\nxihdui %s (%s, commit %s):' % (v, os.path.relpath(dbg, main_root()), c[:7] if c else '?'))
+        print('\nxihdui %s%s (%s, commit %s):' % (v, sfx, os.path.relpath(dbg, main_root()), c[:7] if c else '?'))
         for o, ch in zip(seen, chunks):
             ls = [x for x in ch.splitlines() if x.strip()]
             pairs = [(ls[k], ls[k + 1]) for k in range(0, len(ls) - 1, 2)]
