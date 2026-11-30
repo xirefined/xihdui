@@ -24,6 +24,8 @@ K = 4
 BLEND = 1.4                                # rows: how much the vertical gradient is blended
 END_SOFT = 0.6                             # the ends' lighting kept (1 = the game's contrast)
 DEG = 3                                    # the lighting's polynomial degree (low: smooth, not the game's steps)
+RIM = 1.0                                  # the dark edge's width, texels (the game's: its outermost texels)
+RIM_SOFT = 0.5                             # where across the edge texel the rim starts easing into the body (0..1)
 
 def components(m):
     seen = np.zeros(m.shape, bool); out = []
@@ -140,8 +142,12 @@ if __name__ == '__main__':
     # smoothing the rows' curve (a Gaussian over rows; the top and bottom rows, the rim, are kept)
     sgr = BLEND
     idx = np.arange(len(PCr)); kk = np.exp(-0.5 * ((idx[:, None] - idx[None, :]) / sgr) ** 2); kk /= kk.sum(1, keepdims=True)
-    PC = kk @ PCr
-    PC[0], PC[-1] = PCr[0], PCr[-1]
+    # (the blend is over the inner rows only: with the rim rows in it, the rows next to the rim darkened and the top
+    # faded into the edge over three texels instead of ending at the game's one-texel rim)
+    n_r = len(PCr); kk = kk[1:n_r - 1, 1:n_r - 1]; kk /= kk.sum(1, keepdims=True)
+    PC = PCr.copy(); PC[1:n_r - 1] = kk @ PCr[1:n_r - 1]
+    # the top and bottom rows are the rim's (drawn below, the same all round): the body's own curve runs on flat there
+    PC[0], PC[-1] = PC[1], PC[-2]
     PX = np.arange(len(PC)) + 0.5
     shadowc = []
     for pc in pieces:
@@ -150,6 +156,36 @@ if __name__ == '__main__':
             for x in range(l, r):
                 if a[y, x] and capsule_sdf(np.float32(Xc[y, x]), np.float32(Yc[y, x]), pc['xl'], pc['xr'], pc['yc'], pc['rad']) >= 0: shadowc.append(RGB[y, x])
     S = np.mean(shadowc, 0).astype(np.float32)
+    # the rim: the game draws a dark edge round the outline, darkest where the light comes from (top and left) and
+    # none at the bottom right; measured as each outline texel's shade against the texel one in from it, along the
+    # outline's normal, over every piece, and fitted as a smooth function of the normal's direction. Drawn the same
+    # all round (the model drew it only where the ends' lighting ran dark: thick at the left end, hardly at the top)
+    def normal(X0, Y0, pc):
+        cx = np.clip(X0, -1e9 if pc['xl'] is None else pc['xl'], 1e9 if pc['xr'] is None else pc['xr'])
+        dx, dy = X0 - cx, Y0 - pc['yc']; rr = np.hypot(dx, dy)
+        return cx, dx, dy, rr
+    rim_s = []
+    for pc in pieces:
+        t, l, b, r = pc['box']
+        for y in range(t, b):
+            for x in range(l, r):
+                if not a[y, x]: continue
+                X0, Y0 = Xc[y, x], Yc[y, x]
+                d = capsule_sdf(np.float32(X0), np.float32(Y0), pc['xl'], pc['xr'], pc['yc'], pc['rad'])
+                if not (-1 < d < 0): continue
+                cx, dx, dy, rr = normal(X0, Y0, pc)
+                if rr < 1e-6: continue
+                nx, ny = dx / rr, dy / rr
+                xi, yi = int(np.floor(X0 - nx)), int(np.floor(Y0 - ny))
+                if not (t <= yi < b and l <= xi < r and a[yi, xi]): continue
+                if capsule_sdf(np.float32(xi + 0.5), np.float32(yi + 0.5), pc['xl'], pc['xr'], pc['yc'], pc['rad']) > -1: continue
+                rim_s.append((np.arctan2(ny, nx), L[y, x] / max(L[yi, xi], 1e-3)))
+    rim_s = np.array(rim_s, np.float64)
+    rim_terms = lambda th: np.stack([np.ones_like(th), np.cos(th), np.sin(th), np.cos(2 * th), np.sin(2 * th)], -1)
+    rim_c = np.linalg.lstsq(rim_terms(rim_s[:, 0]), np.clip(rim_s[:, 1], 0, 1.2), rcond=None)[0]
+    rim_f = lambda th: np.clip(rim_terms(th) @ rim_c, 0.2, 1.0)
+    print('rim: %d outline texels; shade at the edge, top %.2f, left %.2f, bottom %.2f, right %.2f' % (
+        len(rim_s), *rim_f(np.array([-np.pi / 2, np.pi, np.pi / 2, 0.0]))))
     # 3. draw at K times
     yy, xx = np.mgrid[0:H * K, 0:W * K]
     X, Y = (xx + 0.5) / K, (yy + 0.5) / K
@@ -160,9 +196,15 @@ if __name__ == '__main__':
         d0 = capsule_sdf(X, Y, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
         d1 = capsule_sdf(X - 1, Y - 1, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
         c0, c1 = np.clip(0.5 - d0 * K, 0, 1), np.clip(0.5 - d1 * K, 0, 1)
+        # the ends' lighting is read nearer the middle, the outline drawn in by a rim's width (scaled along the
+        # normal, smoothly), so it never runs to black at the ends' edge: the rim alone darkens the outermost texel,
+        # alike at every point of the outline
+        ncx, ndx, ndy, nrr = normal(X, Y, pc)
+        pull = (pc['rad'] - RIM) / pc['rad']
+        Xo, Yo = X, Y
+        X, Y = ncx + ndx * pull, pc['yc'] + ndy * pull
         v = np.clip((Y - pc['yc']) / pc['rad'], -1, 1)
-        shade = prof(np.clip(Y - pc['top'], 0, 2 * pc['rad']))
-        f = np.ones_like(shade)
+        f = np.ones_like(v)
         u = np.zeros_like(v)                   # across the ends: the lighting relative to the body's at that height
         if pc['xl'] is not None: u = np.where(X < pc['xl'], np.clip((X - pc['xl']) / pc['rad'], -1, 0), u)
         if pc['xr'] is not None: u = np.where(X > pc['xr'], np.clip((X - pc['xr']) / pc['rad'], 0, 1), u)
@@ -170,11 +212,16 @@ if __name__ == '__main__':
         # u eased in over the body's first half radius, so the ends' shading rounds into it
         # the vertical gradient: the game's own rows, through a monotone curve (smooth, no overshoot: no crease),
         # the ends: the smooth lighting's change from the body's at that height
-        vr = np.clip(Y - pc['top'], 0, 2 * pc['rad'])
+        vr = np.clip(Yo - pc['top'], 0, 2 * pc['rad'])         # the rows: where the point is
         prof3 = np.stack([pchip(PX, PC[:, c], vr) for c in range(3)], -1)
         g0 = g(np.zeros_like(v), v)
         ratio = g(u, v) / np.maximum(g0, 1e-3)
         body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)       # the ends' highlight and shade, gentler
+        X, Y = Xo, Yo
+        din = np.clip(-d0 / RIM, 0, 1)                                           # across the edge texel, 0 at the edge
+        e = np.clip((din - RIM_SOFT) / (1 - RIM_SOFT), 0, 1); w = 1 - e * e * (3 - 2 * e)
+        rf = rim_f(np.arctan2(ndy, ndx))
+        body = body * (1 - w * (1 - rf))[..., None]
         cov = np.maximum(c0, c1)
         C0, C1, CV = c0[..., None], c1[..., None], cov[..., None]
         lum = np.where(C0 > 0, (body * C0 + S * C1 * (1 - C0)) / np.maximum(CV, 1e-6), S)   # the capsule over its shadow

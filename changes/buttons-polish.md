@@ -1,0 +1,2 @@
+- The menu buttons' dark rim is the same all round, as the game's is: measured from the game's edge texels at each angle (darkest at the top and left, none at the bottom right). Before, the round ends' edges ran nearly black on the left while the top had almost no rim, so a round button looked flattened on top and the pills' ends looked heavier than their tops.
+- The bright band near the top of the menu buttons no longer fades into the rim: the rows next to the rim were being blended with it, darkening the top three rows of each button.
