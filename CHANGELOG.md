@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.15 (2026-11-29)
+
+- The red flags beside the window titles and the Target window cut as gems, as the menu cursor is: two faces meeting at a ridge, the game's own reds, a thin sharp light along the ridge, edges lit as glass and a thin even border.
+
 ## 0.17.14 (2026-11-29)
 
 - Windower: //xh uiscale keeps the UI scale for the next start too, as the UI scale of the profile the game was started with in Windower's settings.xml (that one value only; the file is copied first to settings.xml.xihdui-bak).

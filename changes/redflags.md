@@ -1,1 +1,0 @@
-- The red flags beside the window titles and the Target window cut as gems, as the menu cursor is: two faces meeting at a ridge, the game's own reds, a thin sharp light along the ridge, edges lit as glass and a thin even border.
