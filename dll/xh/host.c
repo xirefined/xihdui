@@ -38,9 +38,11 @@ EXPORT int xh_window_size(double *out) {
 }
 
 /* a program started in a console of its own, not waited for (the build: the game froze for good waiting on a
- * command that did not come back), and started from a thread of its own: Ashita's /xh build ran CreateProcessA on the
- * game's thread, and the game stopped responding inside it, no process made, for good (2026-11-30, twice; Windower,
- * whose Lua has a thread of its own, started it). xh_spawned says how it is. */
+ * command that did not come back), and started from a thread of its own, one that holds nothing. On Ashita, called
+ * from the addon's thread, the game froze for good, no process made (2026-11-30, twice; the dump): Ashita hooks
+ * CreateProcessA, and its hook calls GetWindowTextA on the game's window, a message only the game's thread answers;
+ * that thread was waiting in Ashita's drawing hook for a lock the addon's thread held while it ran the command. On a
+ * thread of its own the call waits for nothing the game's thread waits for. xh_spawned says how it is. */
 #define SPAWN_SLOW_MS 15000
 static HANDLE g_spawned;                  /* the program, once started */
 static volatile LONG g_spawn_state;       /* 0 none, 1 starting, 2 started, 3 could not be started, 4 let go of while starting */

@@ -179,8 +179,8 @@ t.case('the build: Windows slow to start it is told of once, one it would not st
     spawn_state = 1; frames(30); spawn_state = 0
 end)
 
--- (Ashita runs the addon on the game's thread: CreateProcessA there froze the game for good, 2026-11-30; the DLL starts
--- the build from a thread of its own)
+-- (CreateProcessA from Ashita's addon thread froze the game for good, 2026-11-30: Ashita's hook of it waits on the game's
+-- window while the game's thread waits for the addon thread's lock; the DLL starts the build from a thread of its own)
 t.case("Ashita's host starts the build through the DLL, never itself", function ()
     local f = io.open('../addon/xh_host_ashita.lua', 'r') or io.open('addon/xh_host_ashita.lua', 'r')
     local src = f:read('*a'); f:close()

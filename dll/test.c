@@ -114,7 +114,7 @@ int main(int argc, char **argv) {
     HMODULE m = LoadLibraryA(argv[1]);
     if (!m) { printf("no dll\n"); return 2; }
     {   /* the build's window: started from a thread of the DLL's own, the caller not waiting (Ashita's /xh build ran
-         * CreateProcessA on the game's thread, and the game froze inside it for good) */
+         * CreateProcessA from the addon's thread, under a lock the game's thread waited for, and the game froze) */
         int (*spawn)(const char *, const char *) = (void *)GetProcAddress(m, "xh_spawn");
         int (*spawned)(void) = (void *)GetProcAddress(m, "xh_spawned");
         void (*spawn_release)(void) = (void *)GetProcAddress(m, "xh_spawn_release");

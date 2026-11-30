@@ -207,8 +207,9 @@ function host.make(addon, ui, imgui_module)
     function H.dir_exists(d) return ashita.fs.exists(d); end
     H.window_size = window_size;
     H.reg_sz = reg_sz;
-    -- the build's window, started by the DLL from a thread of its own (CreateProcessA on the game's thread, as this
-    -- file made it through ffi until 0.18.0, froze the game for good: no process made)
+    -- the build's window, started by the DLL from a thread of its own (called from here through ffi, until 0.18.0, the
+    -- game froze for good: Ashita's hook of CreateProcessA asks the game's window for its title, which the game's thread
+    -- answers, and that thread was waiting for this one, Ashita's addon thread, to let go of a lock)
     function H.spawn(line, d) return dll ~= nil and dll.xh_spawn(line, d) == 1; end
     function H.spawned() return dll ~= nil and dll.xh_spawned() or -1; end
     function H.spawn_release() if (dll ~= nil) then dll.xh_spawn_release(); end end
