@@ -14,7 +14,7 @@ decides, so an update notice means something worth installing.
 
 ## Between releases
 
-Each change says what it does for a player in `changes/<name>.md` ([how](../changes/README.md)). Landing it
+Each change says what it does for a player in `changes/<name>.md` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)). Landing it
 (`tools/work.py land`) adds those lines at the end of `## Unreleased`, at the top of CHANGELOG.md, and raises the build
 number. Main is always the next release: everything on it has passed the build, the tests and the replay gate.
 
