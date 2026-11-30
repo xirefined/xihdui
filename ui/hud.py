@@ -205,29 +205,54 @@ def soften(rgb, sigma):
     h = sum(k[i] * pad[:, i:i + rgb.shape[1]] for i in range(2 * r + 1))
     return sum(k[i] * h[i:i + rgb.shape[0]] for i in range(2 * r + 1))
 
+def gem_flag(p, S, x0, y0, w, h, tri):
+    """a red flag cut as a gem, as the menu cursor is (ui\\cursor.py): two faces either side of a ridge from the back's
+    middle to the tip, each a plane in the colour fitted to the game's texels on it (the planes a little apart), the ridge
+    a thin sharp light line, its edges lit as glass, a thin even border in the game's dark red; every light lightened
+    toward the flag's lightest red, never white; solid, as the game's. tri: back top, tip, back bottom (sheet texels).
+    Returns the rgba image (S per texel) of the w x h area at (x0, y0)."""
+    g = p.astype(np.float32) / 255
+    a = g[y0:y0 + h, x0:x0 + w]; px = a[a[..., 3] > .5][:, :3]; lum = px.mean(1)
+    top = px[lum >= np.quantile(lum, .9)].mean(0)                    # (the flag's lightest red)
+    dk, dl = px[lum > .1], lum[lum > .1]                             # (its black end texels left out: a dark red border)
+    edge = dk[dl <= np.quantile(dl, .1)].mean(0) * .8
+    bt, tip, bb = tri; bm = (bt[0], (bt[1] + bb[1]) / 2)
+    X, Y = grid(S, x0, y0, w, h)
+    sil = poly(S, x0, y0, w, h, tri)
+    rgb = np.zeros(sil.shape + (3,), np.float32); cov = np.zeros_like(sil); cs = []
+    for pts in ([bt, tip, bm], [bm, tip, bb]):
+        cv = poly(16, x0, y0, w, h, pts).reshape(h, 16, w, 16).mean((1, 3))
+        ys, xs = np.nonzero((cv > .9) & (a[..., 3] > .5))
+        if len(xs) < 3: ys, xs = np.nonzero((cv > .4) & (a[..., 3] > .3))
+        M = np.stack([np.ones(len(xs)), xs + x0 + .5, ys + y0 + .5], 1)
+        c = np.linalg.lstsq(M, a[ys, xs, :3], rcond=None)[0]
+        m = poly(S, x0, y0, w, h, pts); sc = np.stack([np.ones_like(X), X, Y], -1) @ c
+        rgb += sc * m[..., None]; cov += m; cs.append(sc[m > .5].mean(0))
+    rgb /= np.maximum(cov, 1e-6)[..., None]
+    mean = np.mean(cs, 0); rgb = mean + (rgb - mean) * 1.3          # (the faces a little apart)
+    line = np.clip((.16 - seg_dist(X, Y, bm, tip)) * S + .5, 0, 1) * sil   # the ridge: a thin sharp light line
+    rgb = rgb + (top - rgb) * (line * .45)[..., None]
+    din = np.min([seg_dist(X, Y, tri[i], tri[(i + 1) % 3]) for i in range(3)], 0) * (sil > .5) + 9 * (sil <= .5)
+    fres = np.exp(-np.maximum(din - .3, 0) / .9) * sil              # glass: its edges catch more light, and light comes
+    dark = np.clip((mean.mean() - rgb.mean(-1)) * 6, 0, 1)            # out along the far edge of the darker face
+    glow = np.exp(-np.maximum(din - .3, 0) / 1.4) * dark * sil
+    rgb = rgb + (top - rgb) * (fres * .22 + glow * .35)[..., None]
+    bd = np.clip((.3 - din) * S + .5, 0, 1) * sil                    # a thin even border
+    rgb = rgb * (1 - bd[..., None]) + edge * bd[..., None]
+    return np.dstack([rgb.clip(0, 1), sil])
+
 def parts(p, sh):
-    """the red flags on either side of the target window (and the menus' sides), as the game's: crisp outlines, each
-    face a smooth surface fitted to the game's colours on it (none of its texel speckle: enlarged, it read as blotches),
-    a thin edge in the game's own edge colour"""
+    """the red flags on either side of the target window (and the menus' sides), cut as gems as the menu cursor is
+    (gem_flag); the days' balls"""
     S = sh.S
-    # the flat one
-    x0, y0, W, H = 39, 35, 21, 12
-    out = poly(S, x0, y0, W, H, [(40, 36), (58.4, 40.7), (40, 46)])
-    inner = poly(S, x0, y0, W, H, [(40.5, 36.8), (57.3, 40.7), (40.5, 45.2)])
-    face = faithful_face(p, S, x0, y0, W, H, [[(40, 36), (58.4, 40.7), (40, 46)]], detail=0)
-    sh.clear(39.5, 35.5, 59.5, 46.5)
-    sh.put(layers((out, edge_rgb(p, 39, 35, 60, 47)), (inner, face)), x0, y0)
-    # the shaded one (jutting from the target window): a lit upper face, the dark red crease (the game's rows 55-56),
-    # a lit lower face, each fitted to the game's colours on it, meeting softly (the game's two-texel stub at its back
-    # is left out: drawn crisp, it reads as a stem)
-    x0, y0, W, H = 35, 49, 27, 13
-    tip, c0, c1 = (60.4, 55.7), 55.0, 56.9
-    out = poly(S, x0, y0, W, H, [(40, 50), tip, (40, 61.2)])
-    inner = poly(S, x0, y0, W, H, [(40.5, 50.8), (59.2, 55.7), (40.5, 60.4)])
-    face = faithful_face(p, S, x0, y0, W, H, [[(40, 50), tip, (40, c0)], [(40, c0), tip, (40, c1)], [(40, c1), tip, (40, 61.2)]], detail=0)
-    face = soften(face, 0.35 * S)
-    sh.clear(35.5, 49.5, 61.5, 61.5)
-    sh.put(layers((out, edge_rgb(p, 39, 49, 62, 62)), (inner, face)), x0, y0)
+    # the flat one, and the shaded one (jutting from the target window): each only within its own texels
+    for (x0, y0, w, h), tri, clear in (((39, 35, 21, 12), [(40, 36), (58.4, 40.7), (40, 46)], (39.5, 35.5, 59.5, 46.5)),
+                                       ((35, 49, 27, 13), [(40, 50), (60.4, 55.7), (40, 61.2)], (35.5, 49.5, 61.5, 61.5))):
+        K = sh.K; img = gem_flag(p, K, x0, y0, w, h, tri)          # (at the sheet's own pixels: its crisp edges as drawn)
+        sh.clear(*clear)
+        cx0, cy0, cx1, cy1 = (int(v * K) for v in clear)
+        region = sh.a[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K]
+        region[cy0 - y0 * K:cy1 - y0 * K, cx0 - x0 * K:cx1 - x0 * K] = img[cy0 - y0 * K:cy1 - y0 * K, cx0 - x0 * K:cx1 - x0 * K]
     # the days' balls beside the clock (the top half: eight 14x14 balls, the top row from row 1, the next from 16):
     # the glass ball (sphere_ball, below), each tinted its own day's colour
     # (the second row is drawn from rows 16-30 and from 17-31: its balls fit both, centred on 23.5, a little smaller)
