@@ -247,6 +247,39 @@ if __name__ == '__main__':
         # behind, so on the same background they look the same (a menu button looks brighter only by its window
         # showing through, and the window's colour is the player's choice: not made up for here)
         body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)
+        # its round ends: each a lit sphere, fitted to the game's texels of that end, as the round menu button is (the game's
+        # left end has a bright ball-like highlight; drawn with the pill's own shading it read as a flat half-disc). Each
+        # blends into the straight middle over a little of the radius, so there is no seam where an end begins
+        tc = tp[..., :3].astype(np.float64) / 255
+        tyy, txx = np.mgrid[0:TH, 0:TW] + 0.5
+        mid = ta[:, int(txl) + 2:int(txr) - 2]
+        rows = np.nonzero(mid.any(1))[0]
+        rowc = np.stack([tc[r, int(txl) + 2:int(txr) - 2][mid[r]].mean(0) for r in rows])
+        k = np.array([1, 4, 6, 4, 1], np.float64); k /= k.sum()                       # (the game's banding smoothed a little)
+        rowc = np.stack([np.convolve(np.pad(rowc[:, c], 2, mode='edge'), k, 'valid') for c in range(3)], -1)
+        body = np.clip(np.stack([pchip(rows + 0.5, rowc[:, c], np.clip(Y, rows[0] + 0.5, rows[-1] + 0.5)) for c in range(3)], -1), 0, 1)
+        for side, cx in (('left', txl), ('right', txr)):
+            pcs = {'xl': cx, 'yc': tyc, 'rad': trad}
+            m = ta & ((txx < cx) if side == 'left' else (txx > cx)) & (np.hypot(txx - cx, tyy - tyc) < trad - 0.5)
+            smp = np.column_stack([*ball_normal(txx[m], tyy[m], pcs), tc[m]])
+            best = None
+            for lx in np.linspace(-0.9, 0.9, 19):
+                for ly in np.linspace(-0.9, 0.9, 19):
+                    if lx * lx + ly * ly > 0.95: continue
+                    Ld = np.array([lx, ly, np.sqrt(1 - lx * lx - ly * ly)])
+                    for dk in (1, 1.5, 2, 3):
+                        for pw in (2, 4, 8, 16, 32, 64):
+                            M = ball_terms(smp[:, 0], smp[:, 1], smp[:, 2], Ld, dk, pw)
+                            c_ = np.linalg.lstsq(M, smp[:, 3:], rcond=None)[0]
+                            e = np.abs(M @ c_ - smp[:, 3:]).mean()
+                            if best is None or e < best[0]: best = (e, Ld, dk, pw, c_)
+            e, Ld, dk, pw, c_ = best
+            rmax = np.hypot(smp[:, 0], smp[:, 1]).max()
+            print('title pill, %s end: a sphere lit from (%.2f, %.2f, %.2f), diffuse power %.1f, highlight power %d, off by %.1f levels' % (side, *Ld, dk, pw, e * 255))
+            sph = np.clip(ball_terms(*ball_normal(X, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
+            t = (cx - X) / trad if side == 'left' else (X - cx) / trad          # (0 where the end begins, 1 at its tip)
+            w = np.clip((t + 0.05) / 0.3, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
+            body = body * (1 - w) + sph * w
         tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
         Image.fromarray(tout, 'RGBA').save(title[1])
         print(f'title pill: rows {ttop}..{tbot}, cols {tl}..{tr}, radius {trad:.1f}, x{TK}')
