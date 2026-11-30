@@ -363,7 +363,7 @@ local function tune_command(name, value)
 end
 
 function app.load()
-    update.start('petreman/xihdui');
+    update.start('xirefined/xihdui');
     step('load'); remove_old_dlls(); step('old DLLs removed');
     local l, why = H.load_dll(dir .. '\\' .. dllname);
     if (l == nil) then

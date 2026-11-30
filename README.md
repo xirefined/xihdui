@@ -11,7 +11,7 @@ Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4.
 - **The chat log and Help line** in sharp letters (Japanese too); the Help line scrolls smoothly
 - **Menus bigger or smaller as you play**, with a slider
 - **Menu hints for your controller** (Xbox, PlayStation or Switch) or your keyboard (no numeric keypad?
-  [xikeys](https://github.com/petreman/xikeys) makes the top row's + and 5 work)
+  [xikeys](https://github.com/xirefined/xikeys) makes the top row's + and 5 work)
 - **A settings window** (`/xh`), with a preset for Square Enix's own look
 
 Everything it does: [docs/features.md](docs/features.md).
@@ -33,7 +33,7 @@ No game file is changed.
 
 ## Install
 
-1. Download `xihdui-<version>.zip` from [Releases](https://github.com/petreman/xihdui/releases) (not the green
+1. Download `xihdui-<version>.zip` from [Releases](https://github.com/xirefined/xihdui/releases) (not the green
    Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xihdui`.
@@ -58,7 +58,7 @@ running, type `/xh build` to add it.
 
 ### On Windower
 
-1. Download `xihdui-<version>-windower.zip` from [Releases](https://github.com/petreman/xihdui/releases).
+1. Download `xihdui-<version>-windower.zip` from [Releases](https://github.com/xirefined/xihdui/releases).
 2. Extract it into your Windower folder (the one with `Windower.exe` and `addons` in it). It lands in `addons\xihdui`.
 3. Run `addons\xihdui\build.cmd`, as above.
 4. In game: `//lua load xihdui`. To load it every time, add `lua load xihdui` to `Windower\scripts\init.txt`.
@@ -138,8 +138,8 @@ default: [docs/commands.md](docs/commands.md).
 - **Windows warns about `build.cmd`:** the zip came from the internet. Right-click the zip, Properties, tick
   Unblock, then extract it again.
 - **The build stops:** it says why in one line. If you can't fix it, open an
-  [issue](https://github.com/petreman/xihdui/issues) with what it printed.
-- **A problem to report:** type `/xh report`, open a [new issue](https://github.com/petreman/xihdui/issues/new/choose)
+  [issue](https://github.com/xirefined/xihdui/issues) with what it printed.
+- **A problem to report:** type `/xh report`, open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose)
   and paste it (it's on the clipboard, and in `addons\xihdui\report.txt`). It holds the versions, your graphics setup
   and xihdui's state, and no paths or names. For a drawing problem, also type `/xh capture` while it's on screen, zip
   the folder it names and attach it (over 25 MB, share a link instead). A capture holds everything that was on screen,

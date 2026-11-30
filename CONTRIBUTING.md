@@ -24,7 +24,7 @@ Contributions of any size are accepted: pictures, fonts, bug reports, screenshot
 
 ## Bugs
 
-`/xh report`, then a [bug report](https://github.com/petreman/xihdui/issues/new/choose). For something drawn wrong,
+`/xh report`, then a [bug report](https://github.com/xirefined/xihdui/issues/new/choose). For something drawn wrong,
 `/xh capture` while it's on screen makes it replayable offline, which makes most drawing bugs fixable. A capture holds
 everything on screen, chat and names too: look before you share. It is never added to the repo.
 
@@ -34,7 +34,7 @@ Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
-1. **Pick a piece** and say so in an [asset issue](https://github.com/petreman/xihdui/issues/new/choose), so two people
+1. **Pick a piece** and say so in an [asset issue](https://github.com/xirefined/xihdui/issues/new/choose), so two people
    don't draw the same one.
 2. **See the game's picture.** In `addons\xihdui`, run `try.cmd <piece>` (`try.cmd --list` names them all). It opens the
    game's picture beside xihdui's, with the score.
@@ -48,7 +48,7 @@ To add it yourself, in a pull request:
 - the picture as `ui/art/pieces/<piece>.png`,
 - its entry in `ART` in `tools/asset_registry.py` (who made it, licence, pieces), and the piece's new tier, sources and
   licence in `PIECES`,
-- its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)).
+- its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)).
 
 `python tools/dev.py check` in a clone says if a record is missing. The tables in ASSETS.md, the changelog and the version are
 written when a change lands, so leave those.
@@ -73,7 +73,7 @@ minutes) and keeps how things are drawn now, to compare with. Run it again until
 | You need | For |
 |---|---|
 | Python 3.10 or later, with numpy and Pillow | everything |
-| The game, with a [release](https://github.com/petreman/xihdui/releases) of xihdui installed and played with once | anything drawn (some of the game's pictures exist only in its memory, and xihdui saves them as it sees them) |
+| The game, with a [release](https://github.com/xirefined/xihdui/releases) of xihdui installed and played with once | anything drawn (some of the game's pictures exist only in its memory, and xihdui saves them as it sees them) |
 | WSL (`wsl --install`) with `gcc-mingw-w64-i686` and `luajit` | the DLL and the Lua tests; without them, GitHub runs those on your pull request |
 
 On Linux there is no WSL to install, and the captures can't be drawn.
@@ -81,7 +81,7 @@ On Linux there is no WSL to install, and the captures can't be drawn.
 ## Code
 
 [TECHNICAL.md](TECHNICAL.md) says how it works and where things are. **Using an AI assistant?** It reads
-[AGENTS.md](https://github.com/petreman/xihdui/blob/main/AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
+[AGENTS.md](https://github.com/xirefined/xihdui/blob/main/AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
 else point it there).
 
 1. **A branch, and the change.**
@@ -93,9 +93,9 @@ else point it there).
    the difference. Those screens are in `captures/` as the game's calls only, with no game art, chat or player names; the art is
    taken from your game.
 3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui`. It replaces the xihdui you have. Your settings
-   are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/petreman/xihdui/blob/main/tests/IN_GAME.md) lists what
+   are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
    only the game can show.
-4. **Describe the change** in a file in `changes/` ([how](https://github.com/petreman/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
+4. **Describe the change** in a file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
 5. **Open a pull request.** Say how it was checked, and attach the pictures of what changed. GitHub compiles and tests it; the
    maintainer runs it against the full set of recorded screens and merges it.
 
