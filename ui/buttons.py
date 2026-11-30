@@ -280,7 +280,7 @@ if __name__ == '__main__':
             Xe = np.minimum(X, cx) if side == 'left' else np.maximum(X, cx)        # (inside the middle: the join's column)
             sph = np.clip(ball_terms(*ball_normal(Xe, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
             t = (cx - X) / trad if side == 'left' else (X - cx) / trad          # (0 where the end begins, 1 at its tip)
-            w = np.clip((t + 0.55) / 0.85, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
+            w = np.clip((t + 1.1) / 1.8, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
             body = body * (1 - w) + sph * w
         tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
         Image.fromarray(tout, 'RGBA').save(title[1])
