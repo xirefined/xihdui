@@ -1,0 +1,671 @@
+--[[
+* xihdui's logic, the same on every loader: its commands, starting the DLL, the UI scale, the names hidden, the build,
+* tuning, captures and the remote files. Plain Lua 5.1 (no ffi, no Ashita's string helpers): what is the loader's (its
+* chat, its events, the DLL's loading, files, the game's entities, the boot file the UI scale is kept in) comes from the
+* host, H (xh_host_ashita.lua's host.make for Ashita's).
+--]]
+
+local core = require 'xh_core';
+
+local app = {};
+local H, lib = nil, nil;                         -- (the host; the DLL once installed)
+local dir, cfgpath, dllname;
+local update, report;
+
+-- messages go to the chat log, and to the remote log while a remote command runs (see remote below)
+local sink = nil;
+local function say(msg) H.say(msg); if (sink) then sink[#sink + 1] = msg; end end
+local function warn(msg) H.warn(msg); if (sink) then sink[#sink + 1] = 'error: ' .. msg; end report.note(msg); end
+local function save() core.save(cfgpath); end
+local function exists(p) local f = io.open(p, 'rb'); if (f == nil) then return false; end f:close(); return true; end
+
+-- The game's gamepad settings (the registry: FFXI's own config tool writes them; read only): which button is bound to
+-- the window's options (padsin000, its 9th entry), and whether the pad is read as XInput (padmode000, its 6th flag).
+-- Its place on the pad, for the menu hint's "+": 0 bottom, 1 right, 2 left, 3 top; nil if not a face button.
+local function read_pad_binding()
+    for _, region in ipairs({ 'PlayOnlineUS', 'PlayOnlineEU', 'PlayOnline' }) do
+        local sub = ('SOFTWARE\\%s\\SquareEnix\\FinalFantasyXI'):format(region);   -- (a 32-bit game: WOW6432Node)
+        local sin, mode = H.reg_sz(sub, 'padsin000'), H.reg_sz(sub, 'padmode000');
+        if (sin ~= nil) then
+            local ids, flags = {}, {};
+            for n in sin:gmatch('%-?%d+') do ids[#ids + 1] = tonumber(n); end
+            for n in (mode or ''):gmatch('%-?%d+') do flags[#flags + 1] = tonumber(n); end
+            local id = ids[9];
+            if (id == nil or id < 0 or id > 3) then return nil; end
+            if (flags[6] == 1) then return ({ [0] = 1, [1] = 2, [2] = 3, [3] = 0 })[id]; end   -- XInput: B, X, Y, A
+            return ({ [0] = 2, [1] = 0, [2] = 1, [3] = 3 })[id];                                 -- DirectInput: square, cross, circle, triangle
+        end
+    end
+    return nil;
+end
+
+-- automatic: the button while the controller is used, the + while the keyboard is (the host says which was used)
+function app.input_used(pad)
+    if (core.pad_in_use == pad) then return; end
+    core.pad_in_use = pad;
+    if (lib ~= nil and core.values.prompts == 'auto') then core.apply_prompt(lib); end
+end
+
+-- boot.log: each step of starting up and the first frames, written as they happen, to see where a crash happens
+local bootlog = nil;
+local function step(what)
+    if (bootlog == nil) then return; end
+    bootlog:write(('%s %s\n'):format(os.date('%H:%M:%S'), what)); bootlog:flush();
+end
+local boot_frames = 0;
+
+-- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
+-- (the folder's xihdui-*.dll but this one; where the folder cannot be listed, every version up to this one's minor,
+-- 0.0.0 to 0.<minor>.199. The loader's own: Windower's are xihdui-<version>-windower.dll, H.dll_suffix)
+local function remove_old_dlls()
+    local files = H.files(dir);
+    if (type(files) == 'table' and #files > 0) then
+        for _, f in ipairs(files) do
+            local name = f:match('[^\\/]+$') or f;
+            if (name:lower():match('^xihdui%-[%d%.]+' .. (H.dll_suffix or '') .. '%.dll$') and name ~= dllname) then os.remove(dir .. '\\' .. name); end
+        end
+        return;
+    end
+    local major, minor = H.version:match('^(%d+)%.(%d+)');
+    major, minor = tonumber(major) or 0, tonumber(minor) or 0;
+    for mi = 0, minor do
+        for pa = 0, 199 do
+            local v = ('%d.%d.%d'):format(major, mi, pa);
+            if (v ~= H.version) then os.remove(('%s\\xihdui-%s%s.dll'):format(dir, v, H.dll_suffix or '')); end
+        end
+    end
+end
+
+-- The UI scale (the settings window's General page): the game lays its menus out at the loader's menu resolution (Ashita:
+-- its boot file's 0037 and 0038) and stretches them to the window, so the scale is the window's width over the menus'.
+-- The game takes it once, as it starts; uiscale.c changes it as the game runs, and the host keeps it for the next start
+-- (H.scale: where, and how).
+local next_menu_w = nil;                      -- (the menu width kept for the next start, once read; set again when saved)
+-- now: the scale the game runs at; next: the one the game will start with; file: where that is kept (nil if not found)
+local function uiscale_state()
+    if (lib == nil) then return nil; end
+    local c = H.doubles(24); lib.xh_canvas_stats(c);
+    local w, h = H.window_size();
+    if (c[2] ~= 1 or c[3] <= 0 or w <= 0) then return nil; end
+    local st = { w = w, h = h, mw = c[3], mh = c[4], now = w / c[3], file = H.scale.file() };
+    local u = H.doubles(8); lib.xh_uiscale_info(u);
+    st.live = u[0] == 1;                       -- (it can change as the game runs: the game's code found, its menus up)
+    if (st.live and u[1] > 0) then st.mw, st.mh, st.now = u[1], u[2], w / u[1]; end   -- (the game's own, at once)
+    if (u[3] > 0) then st.start = w / u[3]; end   -- (what the game started at, once changed)
+    -- (not 1: menus as big as the picture have no canvas of their own; and the menus 640x360 at the least: at 512x288
+    -- the game's own do not follow)
+    -- (nor more than 4096 either way, as large as the game's own canvas can be made)
+    st.lo = math.max(1.05, math.ceil(math.max(w, h) / 4096 * 20) / 20);
+    st.hi = math.max(st.lo, math.min(5, math.floor(math.min(w / 640, h / 360) * 20) / 20));
+    if (next_menu_w == nil and st.file ~= nil) then   -- (read once, then kept: the window draws every frame)
+        next_menu_w = H.scale.width(st.file) or 0;
+    end
+    st.next = (next_menu_w ~= nil and next_menu_w > 0) and (w / next_menu_w) or st.now;
+    return st;
+end
+
+-- the menus at a scale, from the next frame on; false when it cannot be now (then it can only be saved)
+local function uiscale_live(scale)
+    local st = uiscale_state();
+    if (st == nil or not st.live) then return false; end
+    scale = math.max(st.lo, math.min(st.hi, scale));
+    return lib.xh_uiscale(math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5)) == 1;
+end
+
+-- keeps the menu resolution for a scale for the next start (where the host keeps it); returns what to say
+local function uiscale_save(scale)
+    local st = uiscale_state();
+    if (st == nil) then return 'The UI scale can be set once the game has drawn its menus.'; end
+    if (st.file == nil) then return H.scale.not_found; end
+    scale = math.max(st.lo, math.min(st.hi, scale));   -- (typed: kept in the slider's range)
+    local mw, mh = math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5);
+    local why = H.scale.write(st.file, mw, mh);
+    if (why ~= nil) then return why; end
+    next_menu_w = mw;
+    -- (kept for this screen size, for whatever switches screens: core.scales_parse)
+    local sp, all = dir .. '\\uiscale.cfg', {};
+    local sf = io.open(sp, 'rb');
+    if (sf ~= nil) then all = core.scales_parse(sf:read('*a')); sf:close(); end
+    all[('%dx%d'):format(st.w, st.h)] = ('%dx%d'):format(mw, mh);
+    sf = io.open(sp, 'wb');
+    if (sf ~= nil) then sf:write(core.scales_text(all)); sf:close(); end
+    return ('UI scale %.2f saved (menus %dx%d) in %s%s'):format(st.w / mw, mw, mh, st.file:match('[^\\/]+$'), st.live and '.' or '; it takes effect the next time the game starts.');
+end
+
+local function uiscale()
+    if (lib == nil) then return { 'Shown once xihdui is running.' }; end
+    local c = H.doubles(24); lib.xh_canvas_stats(c);
+    if (c[2] ~= 1 or c[3] <= 0) then return { 'Shown once the game has drawn its menus.' }; end
+    local w, h = H.window_size();
+    if (w <= 0) then
+        return { ('The menus are laid out at %dx%d.'):format(c[3], c[4]), 'The window\'s size could not be read, so the scale is not shown.' };
+    end
+    local st = uiscale_state();
+    return { ('UI scale %.2f: the menus are laid out at %dx%d and stretched to the %dx%d window.'):format(w / c[3], c[3], c[4], w, h),
+             st ~= nil and st.live
+                 and ('Bigger is bigger menus. Drag the slider: the menus change as you do, and it is saved in %s when you let go.'):format(H.scale.where)
+                 or ('Bigger is bigger menus. It cannot change while the game runs here (an update may have changed the game\'s code): a new scale is saved in %s for the next start.'):format(H.scale.where) };
+end
+
+-- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
+local function status()
+    if (lib == nil) then return { 'xihdui is not running.' }; end
+    local s, c = H.doubles(11), H.doubles(24);
+    lib.xh_stats(s);
+    lib.xh_canvas_stats(c);
+    local lines = {};
+    if (s[0] == 1) then
+        lines[#lines + 1] = ('The game\'s font sheet is drawn in HD; %d names and numbers laid out so far.'):format(s[9]);
+    else
+        lines[#lines + 1] = 'The game\'s font sheet has not been drawn yet; it will be once a name is on screen.';
+    end
+    if (core.values.active ~= 'on') then
+        lines[#lines + 1] = 'xihdui is off: the game is drawn as if xihdui were not loaded.';
+    elseif (c[2] == 1 and c[5] > 0) then
+        lines[#lines + 1] = ('Menus are drawn at %dx%d instead of %dx%d.'):format(c[5], c[6], c[3], c[4]);
+    else
+        lines[#lines + 1] = 'The menu canvas has not been seen yet; it will be found when the game next draws its menus.';
+    end
+    if (c[22] > 0) then
+        lines[#lines + 1] = ('The menu canvas hit %d problems; /xh canvaslog records two frames to look into them.'):format(c[22]);
+    end
+    local more = H.status_lines and H.status_lines() or {};   -- (the loader's own: Ashita's windows, imguiscale)
+    for _, l in ipairs(more) do lines[#lines + 1] = l; end
+    return lines;
+end
+
+-- Names shown: the names of the entities the setting hides, sent to the DLL (which then draws neither the game's
+-- name nor its own) when they change, checked twice a second. Players have spawn flag 0x01; anyone else (NPCs,
+-- monsters) is a non-player (the host says which an entity is). "none" needs no list (the DLL hides every name).
+local function hidden_names()
+    local mode = core.values.namemode;
+    if (mode == 'all' or mode == 'none') then return ''; end
+    local self_i = H.self_index();
+    local names = {};
+    local self_too = mode == 'hideself' or mode == 'hidepcself' or mode == 'hidenpcself';
+    if (self_too) then
+        local me = H.self_name();
+        if (me ~= nil and me ~= '') then names[#names + 1] = me; end
+    end
+    if (mode ~= 'hideself') then
+        local pc = mode == 'hidepc' or mode == 'hidepcself';
+        H.each_entity(function (i, name, is_pc)
+            if (i ~= self_i and name ~= nil and name ~= '' and is_pc == pc) then names[#names + 1] = name; end
+        end);
+    end
+    table.sort(names);
+    return table.concat(names, '\n');
+end
+local names_tick = 0;
+local function update_names()
+    names_tick = names_tick + 1;
+    if (names_tick < 30) then return; end
+    names_tick = 0;
+    local mode = core.values.namemode;
+    if (mode == 'all' or mode == 'none') then return; end
+    local ok, list = pcall(hidden_names);
+    if (ok and list ~= core.names_sent) then core.names_sent = list; lib.xh_hidenames(0, list); end
+end
+
+local function help()
+    local c = H.cmd;
+    say(('Type %s to open the settings window. Commands:'):format(c));
+    say(('%s status, %s on | off (xihdui as a whole), %s sqex (Square Enix\'s look in HD), %s reset (xihdui\'s defaults)'):format(c, c, c, c));
+    say(('%s uiscale [n]: the UI scale; with a number (bigger is bigger menus), the menus change to it, and it is saved in %s'):format(c, H.scale.where_short));
+    say(('%s build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui'):format(c));
+    say(('%s update [on | off | now]: the check for a newer xihdui on GitHub (once a day; it only tells you, nothing is downloaded)'):format(c));
+    say(('%s report: what a bug report needs (versions, your graphics setup, xihdui\'s state; no paths or names), copied to the clipboard and saved to report.txt, to paste into an issue'):format(c));
+    say(('%s capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)'):format(c));
+    for _, s in ipairs(core.settings) do
+        say(('%s %s <value>: %s, now %s'):format(c, s.key, s.label:lower(), s.words(core.values[s.key])));
+    end
+end
+
+-- the version that built the HD files (xh_build.txt's first line, written by the build), or nil
+local function built_version()
+    local f = io.open(dir .. '\\xh_build.txt', 'r');
+    if (f == nil) then return nil; end
+    local v = (f:read('*l') or ''):match('^version%s+(%S+)');
+    f:close();
+    return v;
+end
+
+-- /xh report's own lines: /xh status, the settings, and what built the HD files (each font by its file's name only)
+local function report_lines()
+    local lines = {};
+    for _, part in ipairs({ status, function () return { uiscale()[1] }; end, core.summary }) do
+        local ok, got = pcall(part);
+        for _, l in ipairs(ok and got or { '? ' .. tostring(got) }) do lines[#lines + 1] = l; end
+    end
+    local f = io.open(dir .. '\\xh_build.txt', 'r');
+    if (f == nil) then lines[#lines + 1] = 'HD files: not built (xh_build.txt missing)'; return lines; end
+    for l in f:lines() do lines[#lines + 1] = 'build: ' .. l:gsub('%a:[\\/].*[\\/]', ''); end
+    f:close();
+    return lines;
+end
+
+-- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
+-- it ends it writes xh_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
+local building = false;
+local older_told = 0;                      -- times an older copy was switched off, told of
+local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
+-- (not os.execute: the game waits for that, and froze for good when its command did not come back)
+local function run_build()
+    local line = core.build_command(os.getenv('ComSpec') or 'C:\\Windows\\System32\\cmd.exe', dir);
+    return H.spawn(line, dir);
+end
+local function start_build()
+    if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
+    if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
+    os.remove(dir .. '\\xh_build_done.txt');
+    local ok, started = pcall(run_build);
+    if (not ok or not started) then warn(('The build could not be started from here: run build.cmd in the addon folder, then %s.'):format(H.reload_words)); return; end
+    building = true;
+    say('Building xihdui\'s HD files in a window of their own (several minutes the first time); xihdui reloads when it is done.');
+end
+local function build_check()
+    if (building) then
+        local f = io.open(dir .. '\\xh_build_done.txt', 'r');
+        if (f == nil) then
+            -- (its window closed before it was done: not running any more)
+            if (H.spawned() == 1) then
+                building = false;
+                warn(('The build\'s window was closed before it was done. Type %s build to start it again.'):format(H.cmd));
+            end
+            return;
+        end
+        H.spawn_release();                     -- (done: let go of it)
+        local r = f:read('*l') or '';
+        f:close();
+        os.remove(dir .. '\\xh_build_done.txt');
+        building = false;
+        if (r == 'ok') then
+            say('The build is done: reloading xihdui.');
+            H.reload();
+        else warn(('The build stopped: %s (its window says more).'):format(r)); end
+    end
+    if (lib ~= nil and harvest_wait > 0) then
+        local n = lib.xh_harvested();
+        if (n > harvest_told) then
+            harvest_told = n;
+            say(('xihdui saved %d of the game\'s textures it can only get while the game runs; %s build makes their HD versions.'):format(n, H.cmd));
+        end
+    end
+    -- an older copy loaded beside this one (a trial of an earlier version) tried to turn it off:
+    -- it was turned off instead
+    local refused = lib ~= nil and tonumber(lib.xh_older_refused()) or 0;
+    if (refused > older_told) then
+        older_told = refused;
+        warn(core.other_copy(H.str(lib.xh_older_path()), 'xihdui', H.version));
+    end
+end
+
+--[[
+* tune.txt: look constants tried without a build (dll\xh\tune.c lists them), a "NAME value" a line, read when xihdui
+* loads; "/xh tune NAME value" sets one at once and keeps it there. A value kept for good goes into tune.c, so the
+* replay gate checks it and everyone gets it.
+--]]
+local tunepath;
+local function tune_read()
+    local t, order = {}, {};
+    local f = io.open(tunepath, 'r');
+    if (f == nil) then return t, order; end
+    for line in f:lines() do
+        local n, v = line:match('^%s*([%w_]+)%s+([-%d.]+)%s*$');
+        if (n ~= nil and tonumber(v) ~= nil) then
+            n = n:upper();
+            if (t[n] == nil) then order[#order + 1] = n; end
+            t[n] = tonumber(v);
+        end
+    end
+    f:close();
+    return t, order;
+end
+local function tune_apply()   -- (every one back to its value as made, then the file's: none left from before a reload)
+    if (lib == nil or not pcall(function () return lib.xh_tune; end)) then return 0, {}; end
+    lib.xh_tune(nil, 0);
+    local t, order = tune_read();
+    local unknown = {};
+    for _, n in ipairs(order) do if (lib.xh_tune(n, t[n]) == 0) then unknown[#unknown + 1] = n; end end
+    return #order - #unknown, unknown;
+end
+local function tune_command(name, value)
+    if (not pcall(function () return lib.xh_tune; end)) then warn('This xihdui DLL has no tuning: restart the game to load the new one.'); return; end
+    if (name == nil or name:lower() == 'list') then
+        for line in H.str(lib.xh_tunes()):gmatch('[^\n]+') do
+            local n, v, made = line:match('^(%S+) (%S+) (%S+)$');
+            say(('%s %s%s'):format(n, v, v ~= made and (' (made %s)'):format(made) or ''));
+        end
+        say(('%s tune NAME value tries one (kept in tune.txt); %s tune reset puts them all back.'):format(H.cmd, H.cmd));
+        return;
+    end
+    if (name:lower() == 'reset') then os.remove(tunepath); tune_apply(); say('Every look constant is back to its value as made (tune.txt removed).'); return; end
+    name = name:upper();
+    local v = tonumber(value or '');
+    if (v == nil) then
+        for line in H.str(lib.xh_tunes()):gmatch('[^\n]+') do
+            local n, cur, made = line:match('^(%S+) (%S+) (%S+)$');
+            if (n == name) then say(('%s is %s (made %s).'):format(n, cur, made)); return; end
+        end
+        warn(('No look constant %s: %s tune lists them.'):format(name, H.cmd)); return;
+    end
+    if (lib.xh_tune(name, v) == 0) then warn(('No look constant %s: %s tune lists them.'):format(name, H.cmd)); return; end
+    local t, order = tune_read();
+    if (t[name] == nil) then order[#order + 1] = name; end
+    t[name] = v;
+    local f = io.open(tunepath, 'w');
+    if (f ~= nil) then
+        f:write(('# look constants tried (dll\\xh\\tune.c): NAME value; %s tune reset removes this file\n'):format(H.cmd));
+        for _, n in ipairs(order) do f:write(('%s %s\n'):format(n, tostring(t[n]))); end
+        f:close();
+    end
+    say(('%s is %s now (kept in tune.txt).'):format(name, tostring(v)));
+end
+
+function app.load()
+    update.start('petreman/xihdui');
+    step('load'); remove_old_dlls(); step('old DLLs removed');
+    local l, why = H.load_dll(dir .. '\\' .. dllname);
+    if (l == nil) then
+        if (not exists(dir .. '\\' .. dllname)) then   -- (most often a zip extracted in part, or an old DLL left over)
+            warn(('xihdui could not start: %s is not in %s. Extract the whole release zip over the addon folder (the DLL goes beside xihdui.lua), then %s.'):format(dllname, dir, H.reload_words));
+        else
+            warn(('xihdui could not start: %s is there but Windows would not load it (%s). If your antivirus quarantined or blocked it, allow it, then %s.'):format(dllname, tostring(why), H.reload_words));
+        end
+        return;
+    end
+    step('DLL loaded; installing');
+    -- the HD files are made on this PC (build.cmd): without them xihdui changes nothing
+    if (not exists(dir .. '\\xh_sheet.bin') or not exists(dir .. '\\xh_glyphs.bin')) then
+        warn(('xihdui\'s HD files are not built yet, so the game is drawn as it is. Run build.cmd in the addon folder (or type %s build), then %s. See the README.'):format(H.cmd, H.reload_words));
+        return;
+    end
+    local r = l.xh_install(H.device(), dir .. '\\xh_sheet.bin', dir .. '\\xh_glyphs.bin');
+    if (r == -1) then
+        lib = l;   -- still running from before (it was never unloaded): keep control of it
+        core.load(cfgpath); core.apply_all(lib); tune_apply();
+        say('xihdui was still running; its settings have been applied again.');
+        return;
+    end
+    if (r ~= 0) then
+        warn(('xihdui could not start: %s.'):format(core.install_errors[r] or ('error %d'):format(r)));
+        return;
+    end
+    step(('installed: %d'):format(r));
+    lib = l;
+    -- (older xihdui copies still loaded from a reload are switched off by the install; only ones from before 0.11.0
+    -- cannot be)
+    if (lib.xh_old_copies() > 0) then warn('An xihdui from before 0.11.0 is still running from an earlier reload. Restart the game once to clear it.'); end
+    -- HD replacements for window parts, buttons and title letters (optional: xh_textures.bin)
+    if (exists(dir .. '\\xh_textures.bin')) then
+        if (lib.xh_textures(dir .. '\\xh_textures.bin') < 0) then warn('xh_textures.bin could not be read (rebuild it): the game\'s own pictures are used.'); end
+    end
+    -- the game's help lines (optional: xh_help.bin), for the Help line drawn whole when the network window is hidden
+    if (exists(dir .. '\\xh_help.bin')) then
+        if (lib.xh_helptext(dir .. '\\xh_help.bin') < 0) then warn('xh_help.bin could not be read (rebuild it): the Help line is the game\'s.'); end
+    end
+    -- the big font's letters (optional: xh_bigfont.bin), for its own spacing (the chat log, the Help line)
+    if (exists(dir .. '\\xh_bigfont.bin')) then
+        if (lib.xh_bigfont(dir .. '\\xh_bigfont.bin') < 0) then warn('xh_bigfont.bin could not be read (rebuild it): the chat log keeps the game\'s spacing.'); end
+    end
+    -- the game's textures to save for the next build (those only in its memory: xh_harvest.txt, from the build)
+    if (exists(dir .. '\\xh_harvest.txt')) then harvest_wait = lib.xh_harvest(dir .. '\\xh_harvest.txt', dir .. '\\ref'); end
+    -- files built by another version: still read, but its HD files may be out of step
+    local built = built_version();
+    if (built ~= nil and built ~= H.version) then
+        warn(('The HD files were built by xihdui %s: type %s build (or run build.cmd) to build them for %s.'):format(built, H.cmd, H.version));
+    end
+    -- what the build could not do and said so (a font not on this PC: "tell ..." lines in xh_build.txt)
+    local bt = io.open(dir .. '\\xh_build.txt', 'r');
+    if (bt ~= nil) then
+        local lines = {};
+        for l2 in bt:lines() do lines[#lines + 1] = l2; local t = l2:match('^tell%s+(.+)$'); if (t ~= nil) then warn(t); end end
+        bt:close();
+        local n = core.saved_since(lines, function (name) return exists(('%s\\ref\\%s.tex'):format(dir, name)); end);
+        if (n > 0) then say(('%d of the game\'s pictures were saved since the HD files were built, the chat log\'s letters among them perhaps: type %s build to add them.'):format(n, H.cmd)); end
+    end
+    step('textures loaded'); core.load(cfgpath); step('settings read'); core.apply_all(lib); step('settings applied');
+    local tuned, unknown = tune_apply();
+    if (tuned > 0) then say(('%d look constant%s from tune.txt (%s tune lists them).'):format(tuned, tuned == 1 and '' or 's', H.cmd)); end
+    if (#unknown > 0) then warn(('tune.txt names %s, which this xihdui does not have.'):format(table.concat(unknown, ', '))); end
+    core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
+    say(('xihdui %s is on: names, damage numbers and menus in HD. Type %s for the settings.'):format(H.version, H.cmd));
+end
+
+function app.unload()
+    if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
+    H.remote_gone();
+    if (lib == nil) then return; end
+    if (lib.xh_uninstall() == 1) then
+        -- another addon hooked the game's graphics after xihdui: unhooking would cut it out, so xihdui stays in place,
+        -- doing nothing, until it is loaded again
+        say('xihdui is off. Another addon hooked the game\'s graphics after it, so xihdui stays in place doing nothing; loading it again turns it back on.');
+    end
+    lib = nil;
+end
+
+-- A capture's size and what it holds, said once it is written: a GitHub issue takes files up to 25 MB, and a capture
+-- holds everything on screen (text.txt as plain text: the chat log, names), so it is for sharing with care.
+local capture_wait = nil;
+local function folder_size(d)
+    local total = 0;
+    for _, sub in ipairs({ '', '\\tex' }) do
+        for _, name in ipairs(H.files(d .. sub) or {}) do
+            local f = io.open(d .. sub .. '\\' .. name, 'rb');
+            if (f ~= nil) then total = total + (f:seek('end') or 0); f:close(); end
+        end
+    end
+    return total;
+end
+local function capture_done(d)
+    local mb = folder_size(d) / (1024 * 1024);
+    say(('The capture is written: %s, %.0f MB.'):format(d:match('[^\\]+$') or d, mb));
+    say(mb > 24 and 'For an issue: zip the folder; if the zip is over 25 MB (GitHub\'s limit), share it by a link (Google Drive, OneDrive, Dropbox) instead.'
+        or 'For an issue: zip the folder and drop the zip into the issue.');
+    H.caution('A capture holds everything that was on screen: the chat log and names, your character\'s too (text.txt has them as plain text, and the replay shows them). Look before you share it; if it shows anything private, send the link to the developer only, or capture again with the chat log closed.');
+end
+
+-- /xh <cmd> [value]: args as from the command line (args[1] is the command itself)
+local function run(args)
+    local cmd, value = (args[2] or ''):lower(), args[3];
+    if (update.command({ cmd, args[3] and args[3]:lower() }, say)) then return; end
+    if (cmd == 'build') then start_build(); return; end   -- (works when xihdui could not start: nothing built yet)
+    if (cmd == 'report') then say(report.run({ name = 'xihdui', version = H.version, dir = dir, lines = report_lines() })); return; end
+    if (lib == nil) then warn('xihdui is not running (see the message from when it loaded).'); return; end
+    if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
+    if (cmd == '' or cmd == 'settings' or cmd == 'config') then
+        if (H.settings_window ~= nil) then H.settings_window();
+        else                                    -- (a loader with no settings window: every setting is a command)
+            for _, line in ipairs(core.summary()) do say(line); end
+            say(('Change one with %s <setting> <value>; %s help lists them.'):format(H.cmd, H.cmd));
+        end
+    elseif (cmd == 'uiscale') then   -- (the General page's slider, from chat)
+        local st = uiscale_state();
+        if (value == nil) then
+            say(uiscale()[1]);
+            if (st ~= nil and math.abs(st.next - st.now) > 0.01) then say(('Saved for the next start: %.2f.'):format(st.next)); end
+        elseif (tonumber(value) == nil or tonumber(value) < 1) then
+            warn(('Give a scale of 1 or more, e.g. %s uiscale 3.5 (bigger is bigger menus).'):format(H.cmd));
+        else
+            uiscale_live(tonumber(value));
+            say(uiscale_save(tonumber(value)));
+        end
+    elseif (cmd == 'status') then
+        for _, line in ipairs(status()) do say(line); end
+        say(uiscale()[1]);
+        for _, line in ipairs(core.summary()) do say(line); end
+    elseif (cmd == 'help') then
+        help();
+    elseif (cmd == 'tune') then                 -- (look constants tried without a build: tune.txt)
+        tune_command(args[3], args[4]);
+    elseif (cmd == 'on' or cmd == 'off') then
+        say((core.set(lib, 'active', cmd)));
+        save();
+    elseif (cmd == 'sqex') then
+        for k, v in pairs(core.preset_sqex) do core.set(lib, k, v); end
+        save();
+        say('Square Enix\'s look, in HD: their spacing everywhere, the game\'s sizes, names hidden by walls.');
+    elseif (cmd == 'reset') then
+        core.reset_values();
+        core.apply_all(lib);
+        save();
+        say('Back to xihdui\'s defaults.');
+    elseif (cmd == 'log') then
+        local p = dir .. '\\frames.log';
+        if (lib.xh_log(p, 2) == 0) then say(('Recording the next two frames to %s.'):format(p)); else warn('Could not open frames.log.'); end
+    elseif (cmd == 'perf') then
+        local o = H.doubles(4); lib.xh_perf(o);
+        say(('xihdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):format(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
+    elseif (cmd == 'capture') then
+        local p = ('%s\\captures\\%s\\capture.txt'):format(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
+        local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation
+        if (lib.xh_capture(p, n) == 0) then
+            say(('Recording everything the game draws in the next %s to %s (and the text it reads to text.txt beside it).'):format(n == 1 and 'frame' or n .. ' frames', p));
+            capture_wait = { dir = p:match('^(.*)\\'), frames = n + 30 };   -- (its size said once it is written)
+        else warn(('Could not open %s.'):format(p)); end
+    elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /xh helplog off
+        if (value == 'off') then lib.xh_helplog(nil); say('Help line log stopped.');
+        else
+            local p = dir .. '\\helplog.txt';
+            if (lib.xh_helplog(p) == 0) then say(('Logging what the Help line does to %s (%s helplog off to stop).'):format(p, H.cmd)); else warn('Could not open helplog.txt.'); end
+        end
+    elseif (cmd == 'fontdump') then             -- (research) the game's fonts as they are in memory, to fontdump.txt
+        local p = dir .. '\\fontdump.txt';
+        local n = lib.xh_fontdump(p);
+        if (n >= 0) then say(('%d glyph shapes written to %s.'):format(n, p)); else warn('Could not write fontdump.txt.'); end
+    elseif (cmd == 'canvaslog') then            -- (two frames, or as many as asked: up to 600)
+        local p = dir .. '\\canvas.log';
+        local n = math.max(1, math.min(600, math.floor(tonumber(value or '') or 2)));
+        if (lib.xh_canvas_log(p, n) == 0) then say(('Recording the menu canvas for %d frames to %s.'):format(n, p)); else warn('Could not open canvas.log.'); end
+    elseif (cmd == 'canvas' and (value == 'on' or value == 'off')) then   -- (research: the 4x menu canvas off, until reloaded)
+        lib.xh_canvas(value == 'on' and 1 or 0);
+        say(('The menu canvas is %s until xihdui is reloaded.'):format(value));
+    elseif (core.by_key[cmd] ~= nil) then
+        if (value == nil) then
+            local s = core.by_key[cmd];
+            say(('%s is %s. Change it with %s %s <value>.'):format(s.label, s.words(core.values[cmd]), H.cmd, cmd));
+            return;
+        end
+        local said, why = core.set(lib, cmd, value);
+        if (said == nil) then warn((why:gsub('^%l', string.upper)) .. '.'); return; end
+        save();
+        say(said);
+    else
+        warn(('There is no %s %s. Type %s help for the list.'):format(H.cmd, cmd, H.cmd));
+    end
+end
+function app.command(args) run(args); end
+
+--[[
+* remote: for working on xihdui with the game open, only where the addon's remote\ folder already exists (a player's
+* install has none, so nothing is read or written there; tools\remote.ps1 makes it). Each game says who it is in remote\<process id>.txt (its process,
+* "retail" or "private" by the program it runs in, its character), and reads only remote\<process id>.in: so with
+* the retail game and a test server's both open, a command reaches the one it was meant for (tools\remote.ps1 picks
+* it). A line there is run as a /xh command ("capture", "menuspacing 1.5", ...); "reload" reloads xihdui (to pick up
+* a new build), "screenshot" takes a screenshot, "xitest" loads the test server's driver addon (which refuses to run
+* anywhere else). Nothing else is accepted. What each command says goes to remote\<process id>.log. The file is
+* checked twice a second and deleted once read.
+--]]
+local remote_tick = 0;
+local remote_dir;
+local me = {};
+-- this process: its id, its program, and so the server (the retail game runs in PlayOnline's pol.exe); false until known
+local function who()
+    me.pid = H.pid();
+    if (me.pid == nil) then return false; end
+    me.exe = H.exe_name() or '?';
+    me.server = me.exe:lower() == 'pol.exe' and 'retail' or 'private';
+    return true;
+end
+local function remote_file(ext) return ('%s\\%d.%s'):format(remote_dir, me.pid, ext); end
+local function remote_announce()
+    local ok, name = pcall(H.self_name);
+    name = ok and name or '';
+    if (me.told == name) then return; end
+    local f = io.open(remote_file('txt'), 'w');
+    if (f == nil) then return; end
+    f:write(('pid %d\nserver %s\nexe %s\nname %s\nversion %s\n'):format(me.pid, me.server, me.exe, name, H.version));
+    f:close();
+    me.told = name;
+end
+local function remote()
+    if (not H.dir_exists(remote_dir)) then me.told = nil; return; end   -- (no remote\ folder: off)
+    if (me.pid == nil and not who()) then return; end   -- (Windower's: from the DLL, once loaded)
+    remote_announce();
+    local inbox = remote_file('in');
+    local f = io.open(inbox, 'r');
+    if (f == nil) then return; end
+    local lines = {};
+    for line in f:lines() do lines[#lines + 1] = line; end
+    f:close();
+    os.remove(inbox);
+    local out = io.open(remote_file('log'), 'a');
+    for _, line in ipairs(lines) do
+        local cmd = line:gsub('^%s*/xihdui%s*', ''):gsub('^%s*/xh%s*', ''):gsub('%s+$', '');
+        if (cmd ~= '') then
+            sink = {};
+            if (cmd == 'reload') then
+                H.reload();
+                sink[1] = 'reloading xihdui';
+            elseif (cmd == 'screenshot') then
+                sink[1] = H.screenshot() == false and 'no screenshot: not on this loader' or 'screenshot taken';
+            elseif (cmd == 'xitest') then            -- (the test server's driver addon, xitest: it runs only
+                H.load_driver();                     -- on the test server's client)
+                sink[1] = 'loading xitest';
+            else
+                local args = { H.cmd };
+                for w in cmd:gmatch('%S+') do args[#args + 1] = w; end
+                local ok, err = pcall(run, args);
+                if (not ok) then sink[#sink + 1] = 'error: ' .. tostring(err); end
+            end
+            if (out) then out:write(('%s  %s  %s\n'):format(os.date('%H:%M:%S'), cmd, table.concat(sink, ' | '))); end
+            sink = nil;
+        end
+    end
+    if (out) then out:close(); end
+end
+
+-- each frame: the update check, the names hidden, the boot log's frames, twice a second the remote file and the
+-- build, a capture's size once written
+function app.present()
+    update.step();
+    if (lib ~= nil) then update_names(); end
+    if (boot_frames < 600) then
+        boot_frames = boot_frames + 1;
+        if (boot_frames % 60 == 0) then step(('frame %d'):format(boot_frames)); end
+        if (boot_frames == 600 and bootlog ~= nil) then bootlog:close(); bootlog = nil; end
+    end
+    remote_tick = remote_tick + 1;
+    if (remote_tick >= 30) then remote_tick = 0; remote(); build_check(); end
+    if (capture_wait ~= nil) then
+        capture_wait.frames = capture_wait.frames - 1;
+        if (capture_wait.frames <= 0) then local d = capture_wait.dir; capture_wait = nil; capture_done(d); end
+    end
+end
+
+-- what the settings window (the host's) uses
+function app.lib() return lib; end
+app.core = core;
+app.save = save;
+app.status = status;
+app.uiscale = uiscale;
+app.uiscale_state = uiscale_state;
+app.uiscale_live = uiscale_live;
+app.uiscale_save = uiscale_save;
+
+-- the host, once, before load: H.version, H.dir, H.cmd and the rest (see xh_host_ashita.lua)
+function app.init(host)
+    H = host;
+    update, report = H.update, H.report;
+    dir = H.dir;
+    core.dir = dir;
+    cfgpath = dir .. '\\xihdui.cfg';
+    dllname = ('xihdui-%s%s.dll'):format(H.version, H.dll_suffix or '');
+    tunepath = dir .. '\\tune.txt';
+    remote_dir = dir .. '\\remote';
+    who();                                     -- (not yet known where only the DLL can say: remote() asks again)
+    H.remote_gone = function () if (me.pid ~= nil) then os.remove(remote_file('txt')); end end;   -- (unloaded: no longer there to take commands)
+    bootlog = io.open(dir .. '\\boot.log', 'w');
+end
+
+return app;

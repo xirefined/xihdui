@@ -12,7 +12,7 @@ int xh_canvas_recording(void);                    /* canvas.c: the game is recor
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
     /* (recording a state block: the game's texture as it is, never our sheet; see canvas.c's hk_SetTexture) */
     cr_note(CR_SETTEX, tex, stage, 0);
-    if (!g_active || g_soft || xh_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
+    if (!g_active || g_soft || g_gone || xh_canvas_recording()) return ORIG(SetTex_t, V_SETTEX)(self, stage, tex);
     cap_tex(stage, tex);
     /* the held icon survives the switch to the font sheet: the name's first glyph decides whether it is the name's */
     int keep = stage == 0 && g_have_cand && !g_nrun && tex && recognise(tex);
@@ -27,7 +27,7 @@ static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDir
 
 /* the game gets back what it bound, not our HD sheet (code that saves and restores stage 0 would rebind ours) */
 static HRESULT __stdcall hk_GetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 **out) {
-    if (!g_active || g_soft) return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
+    if (!g_active || g_soft || g_gone) return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
     if (stage == 0 && out && g_tex0 && g_bound0 != g_tex0) { *out = g_tex0; IDirect3DBaseTexture8_AddRef(g_tex0); return D3D_OK; }
     return ORIG(GetTex_t, V_GETTEX)(self, stage, out);
 }
@@ -38,7 +38,7 @@ typedef HRESULT(__stdcall *CaptureSB_t)(IDirect3DDevice8 *, DWORD);
 typedef HRESULT(__stdcall *CreateSB_t)(IDirect3DDevice8 *, D3DSTATEBLOCKTYPE, DWORD *);
 static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok) {
     cr_note(CR_CAPTURESB, g_bound0, tok, 0);
-    if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
+    if (!g_active || g_soft || g_gone || g_bound0 == g_tex0) return ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
     FLUSH(self);
     ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
     HRESULT hr = ORIG(CaptureSB_t, V_CAPTURESB)(self, tok);
@@ -47,7 +47,7 @@ static HRESULT __stdcall hk_CaptureStateBlock(IDirect3DDevice8 *self, DWORD tok)
 }
 static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLOCKTYPE type, DWORD *tok) {
     cr_note(CR_CREATESB, g_bound0, type, 0);
-    if (!g_active || g_soft || g_bound0 == g_tex0) return ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
+    if (!g_active || g_soft || g_gone || g_bound0 == g_tex0) return ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
     FLUSH(self);
     ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0);
     HRESULT hr = ORIG(CreateSB_t, V_CREATESB)(self, type, tok);
@@ -59,7 +59,7 @@ static HRESULT __stdcall hk_CreateStateBlock(IDirect3DDevice8 *self, D3DSTATEBLO
  * stage 0 holds now (a block recorded while swapped holds our sheet: the game's is still the one it meant) */
 static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token) {
     cr_note(CR_APPLYSB, NULL, token, 0);
-    if (!g_active || g_soft) return ORIG(ApplySB_t, V_APPLYSB)(self, token);
+    if (!g_active || g_soft || g_gone) return ORIG(ApplySB_t, V_APPLYSB)(self, token);
     cap("B %lu\n", (unsigned long)token);
     FLUSH(self);
     HRESULT hr = ORIG(ApplySB_t, V_APPLYSB)(self, token);
@@ -79,7 +79,7 @@ static HRESULT __stdcall hk_ApplyStateBlock(IDirect3DDevice8 *self, DWORD token)
 
 static HRESULT __stdcall hk_SetRenderTarget(IDirect3DDevice8 *self, IDirect3DSurface8 *rt, IDirect3DSurface8 *z) {
     cr_note(CR_SETRT, rt, 0, 0);
-    if (!g_active || g_soft) return ORIG(SetRT_t, V_SETRT)(self, rt, z);
+    if (!g_active || g_soft || g_gone) return ORIG(SetRT_t, V_SETRT)(self, rt, z);
     if (g_cap) { D3DSURFACE_DESC sd = { 0 }; if (rt) IDirect3DSurface8_GetDesc(rt, &sd); cap("G %u %u %d\n", sd.Width, sd.Height, z != NULL); }
     FLUSH(self);
     if (defer_leaving(self, rt)) defer_draw(self); /* the scene's damage numbers, before it is left */
@@ -242,7 +242,7 @@ static HRESULT draw_track(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT coun
 }
 
 static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT start, UINT count) {
-    if (!g_active || g_soft) return ORIG(DP_t, V_DP)(self, pt, start, count);
+    if (!g_active || g_soft || g_gone) return ORIG(DP_t, V_DP)(self, pt, start, count);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DP", pt, count, NULL, 0, start, 0);
@@ -252,7 +252,7 @@ static HRESULT __stdcall hk_DP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT
     return hr;
 }
 static HRESULT __stdcall hk_DIP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIndex, UINT numV, UINT startIndex, UINT count) {
-    if (!g_active || g_soft) return ORIG(DIP_t, V_DIP)(self, pt, minIndex, numV, startIndex, count);
+    if (!g_active || g_soft || g_gone) return ORIG(DIP_t, V_DIP)(self, pt, minIndex, numV, startIndex, count);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DIP", pt, count, NULL, 0, minIndex, numV);

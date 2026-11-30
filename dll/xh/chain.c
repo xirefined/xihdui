@@ -34,5 +34,5 @@ EXPORT int xi_chain_relink(void *hook, void *next) {
 static void unpatch(int i) {
     if (!g_orig[i]) return;
     xi_chain_write(g_vtbl, i, g_orig[i]);
-    g_orig[i] = NULL;
+    g_left[i] = g_orig[i]; g_orig[i] = NULL;
 }

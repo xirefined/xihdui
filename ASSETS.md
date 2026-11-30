@@ -60,7 +60,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 
 | In the release zip | Licence |
 |---|---|
-| The addon (`xihdui.lua`, `xh_core.lua`, `xh_ui.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
+| The addon (`xihdui.lua`, `xh_app.lua`, `xh_host_ashita.lua`, `xh_cdef.lua`, `xh_core.lua`, `xh_ui.lua`, Windower's `windower/xihdui/*.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
 | The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
 | Python for Windows (`python\`: python.org's embeddable package; only its path file, `python312._pth`, changed), so a player installs nothing | PSF License (`python\LICENSE.txt`) |
 | numpy and Pillow (`python\Lib\site-packages`: their PyPI wheels unpacked, checked against PyPI's sha256, tests and numpy.testing left out, licence files kept) | BSD 3-Clause (numpy); MIT-CMU (Pillow) |
@@ -294,7 +294,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.6.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.7.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|

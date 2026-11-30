@@ -72,7 +72,11 @@ typedef HRESULT(__stdcall *GetTex_t)(IDirect3DDevice8 *, DWORD, IDirect3DBaseTex
 static IDirect3DDevice8 *g_dev;
 static void **g_vtbl;
 static void *g_orig[V_COUNT];
-#define ORIG(T, i) ((T)g_orig[i])
+/* each slot's next in its chain when this copy gave the slot back (g_orig is then NULL: not hooked): a caller that
+ * still holds our hook (Windower runs an addon's reload from inside the game's own calls, with our hook on its way
+ * out; another hook may have kept it) passes through to it instead of calling 0 */
+static void *g_left[V_COUNT];
+#define ORIG(T, i) ((T)(g_orig[i] ? g_orig[i] : g_left[i]))
 
 static IDirect3DTexture8 *g_hd;            /* our HD sheet */
 static uint8_t g_ref[0x10000];             /* the original sheet's DXT3 blocks, to recognise the game's texture */
@@ -138,5 +142,6 @@ static int net_shown(void) { return g_net_show && !net_dist(); }   /* the game's
 #include "xh/chain.c"       /* the hook chain: first, last, spliced out */
 #include "xh/install.c"     /* loading the files, installing, other copies of the DLL */
 #include "xh/settings.c"    /* what the addon calls */
+#include "xh/host.c"        /* the Windows calls the addon makes (Windower's Lua has no ffi) */
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID p) { (void)h; (void)r; (void)p; return TRUE; }

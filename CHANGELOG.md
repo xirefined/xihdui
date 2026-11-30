@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.7 (2026-11-29)
+
+- The addon is split for a Windower build to come: what xihdui does is in xh_app.lua (plain Lua, the same on any loader), Ashita's side in xh_host_ashita.lua. Nothing changes in game.
+- The DLL can make the few Windows calls the addon needs (this process, the registry, the window's size, the build's window), for a loader whose Lua cannot make them itself.
+- A Windower 4 build of xihdui is under way: its entry and side (windower\xihdui), and the DLL as Windower's Lua module (xihdui-<version>-windower.dll). Not released yet.
+- Nameplate icons (the "?" and the rest) are drawn as wide as their picture for the height the game gives them. Without Ashita's Nameplate plugin (on Windower) the game stretched them to 16:9; on Ashita nothing changes.
+- Reloading xihdui while the game is drawing (as Windower runs a reload) no longer crashes: a hook it has given back passes calls on instead of calling nothing.
+- xihdui's own textures are never left bound as a frame ends: what saves the device's state behind its hooks (Windower) no longer keeps one that is later freed (a crash a few frames after loading or reloading on Windower).
+- On Windower, every call xihdui's Lua makes into its DLL is made on the game's render thread (Windower runs addons' Lua on a thread of its own): xihdui's textures made from that thread broke DXVK's list of mapped textures, and the game crashed a few frames after xihdui loaded, about every second time.
+- Research commands: /xh canvaslog [frames] (up to 600), /xh canvas on | off (the 4x menu canvas, until reloaded); a chain.log file in the addon folder traces each install and uninstall.
+
 ## 0.17.6 (2026-11-29)
 
 - `docs/PROTOCOL.md`: how the suite's mods work together, written down: the hook chain, the shared state block, the HD files ximap reads, the screen-shape and target-distance exports, and which versions work together.

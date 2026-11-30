@@ -159,7 +159,7 @@ EXPORT int xh_resplice(void) {
     int left = 0;
     for (int i = 0; i < V_COUNT; i++) {
         if (!g_orig[i]) continue;
-        if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL; else left++;
+        if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) { g_left[i] = g_orig[i]; g_orig[i] = NULL; } else left++;
     }
     return left + canvas_resplice();
 }
@@ -192,13 +192,49 @@ static void cr_state(char *o, size_t n) {
 /* the crash recorder's files, written now (0 none; 1 the dump, 2 the report): a test */
 EXPORT int xh_crashtest(void) { return cr_write(NULL, "test"); }
 
+/* chain.log in the addon's folder, when it is there (made by hand: a trace for looking into a load or unload that
+ * goes wrong): at each install and uninstall, every slot xihdui hooks, the vtable's entry, the next in its chain, and
+ * the module each is in, appended and flushed at once (a crash right after must not lose it) */
+static char g_chainlog[MAX_PATH];
+static void chain_log_line(const char *line) {
+    if (!g_chainlog[0]) return;
+    FILE *f = fopen(g_chainlog, "a");
+    if (f) { fputs(line, f); fclose(f); }
+}
+static void chain_log(const char *what) {
+    if (!g_chainlog[0] || !g_vtbl) return;
+    FILE *f = fopen(g_chainlog, "a");
+    if (!f) return;
+    HMODULE self = NULL; char me[MAX_PATH] = "?";
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)chain_log, &self);
+    if (self) GetModuleFileNameA(self, me, sizeof me);
+    fprintf(f, "%s by %s: frame %u, soft %d, device %p, vtable %p (now %p), thread %lu\n", what, strrchr(me, '\\') ? strrchr(me, '\\') + 1 : me,
+            g_frame, g_soft, (void *)g_dev, (void *)g_vtbl, g_dev ? (void *)*(void ***)g_dev : NULL, (unsigned long)GetCurrentThreadId());
+    for (int i = 0; i < V_COUNT; i++) {
+        if (!g_hookfn[i]) continue;
+        void *ps[3] = { g_vtbl[i], g_hookfn[i], g_orig[i] };
+        char nm[3][64];
+        for (int k = 0; k < 3; k++) {
+            HMODULE m = NULL; char b[MAX_PATH] = "-";
+            if (ps[k] && GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)ps[k], &m) && m)
+                GetModuleFileNameA(m, b, sizeof b);
+            const char *t = strrchr(b, '\\'); snprintf(nm[k], sizeof nm[k], "%s", t ? t + 1 : b);
+        }
+        fprintf(f, "  slot %2d: vtable %p (%s), ours %p (%s), next %p (%s)\n", i, ps[0], nm[0], ps[1], nm[1], ps[2], nm[2]);
+    }
+    fclose(f);
+}
+
 EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     {                                            /* the crash recorder, its files beside the atlas (the addon's folder) */
         char dir[MAX_PATH]; snprintf(dir, sizeof dir, "%s", atlas ? atlas : "");
         char *sl = strrchr(dir, '\\'); if (sl) *sl = 0; else dir[0] = 0;
         cr_install(dir, cr_state);
+        char cl[MAX_PATH]; snprintf(cl, sizeof cl, "%s\\chain.log", dir);
+        FILE *t = fopen(cl, "rb"); if (t) { fclose(t); snprintf(g_chainlog, sizeof g_chainlog, "%s", cl); } else g_chainlog[0] = 0;
     }
     if (g_dev) return -1;
+    g_gone = 0;
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_install, &self);
@@ -221,6 +257,7 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
         resplice_others();
         xh_canvas_enable(g_active && g_canvas_on);   /* (xihdui off across a reload: the canvas stays off) */
         wfx_apply(g_active);
+        chain_log("install again (soft)");
         return 0;
     }
     g_vtbl = *(void ***)g_dev;
@@ -238,12 +275,14 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     patch(V_SETRS, hk_SetRenderState); patch(V_SETTSS, hk_SetTextureStageState); patch(V_SETVS, hk_SetVertexShader);
     wfx_apply(g_active);
     resplice_others();
+    chain_log("installed");
     return 0;
 }
 
 /* Returns 0, or 1 when another hook had been installed on top of ours: then nothing is unhooked (that would cut it
  * out); our hooks and the canvas just pass everything through until the next install. */
 EXPORT int xh_uninstall(void) {
+    chain_log("uninstall: before");
     cr_uninstall();
     g_tt_frame = ~0u;                              /* (the distance not drawn from now: this copy's frames stop counting
                                                     * once it is unhooked, and xirange asks every copy loaded) */
@@ -256,12 +295,12 @@ EXPORT int xh_uninstall(void) {
     for (int i = 0; i < V_COUNT; i++) {
         if (!g_orig[i]) continue;
         if (g_vtbl[i] == g_hookfn[i]) unpatch(i);
-        else if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) g_orig[i] = NULL;
+        else if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) { g_left[i] = g_orig[i]; g_orig[i] = NULL; }
         else ours = 0;
     }
     /* the canvas's hooks sit below ours: given back once ours all are (else only switched off, as it stays in the
      * chains ours stay in, to be switched on again by the next install) */
-    if (ours) xh_canvas_uninstall();
+    if (ours) { xh_canvas_uninstall(); g_gone = 1; }
     else { g_soft = 1; xh_canvas_enable(0); }
     g_canvas_pass = 0; g_ndg = g_ndv = 0;
     release_run(g_nrun); g_nrun = 0;
@@ -276,6 +315,7 @@ EXPORT int xh_uninstall(void) {
     if (g_cap_next) { fclose(g_cap_next); g_cap_next = NULL; }
     if (g_hlog) { fclose(g_hlog); g_hlog = NULL; }
     if (g_textf) { fclose(g_textf); g_textf = NULL; g_textf_cap = 0; }
+    chain_log(ours ? "uninstall: after (given back)" : "uninstall: after (left in, soft)");
     g_dev = NULL; g_swapped = 0;
     return ours ? 0 : 1;
 }

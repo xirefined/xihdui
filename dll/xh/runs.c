@@ -14,6 +14,19 @@ static int name_hidden(const char *s) {
 
 /* An icon beside a name, its size: the name's (xh_style) times its own (1: the game's beside the game's name) */
 static float g_icon_size = 1.0f;
+/* An icon beside a name, as wide as its picture is for the height the game draws it at: its cell's width over its
+ * height in its texture. With Ashita's Nameplate plugin the game draws them so already (the "?": its 32x32 cell at
+ * 98x98); without it (Windower) the game stretches nameplates to the screen's 16:9, the "?" a third wider. The
+ * width it is drawn at, or the game's when its texture cannot be measured. */
+static float icon_width(IDirect3DBaseTexture8 *t, const vtx_t *q) {
+    float gw = q[1].x - q[0].x, h = q[2].y - q[0].y;
+    if (!t || IDirect3DBaseTexture8_GetType(t) != D3DRTYPE_TEXTURE || h <= 0) return gw;
+    D3DSURFACE_DESC d;
+    if (FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)t, 0, &d))) return gw;
+    float du = (q[1].u - q[0].u) * d.Width, dv = (q[2].v - q[0].v) * d.Height;
+    if (du <= 0 || dv <= 0) return gw;
+    return h * du / dv;
+}
 EXPORT void xh_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
 
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
@@ -34,7 +47,7 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
     for (int i = 0; i < n; i++) {
         const elem_t *e = &g_run[i];
         gd[i] = e->g; es[i] = sx; ey[i] = sy;
-        if (e->g < 0) { pens[i] = pen; pen += (e->v[1].x - e->v[0].x) * (e->tex ? g_size[set] * g_icon_size : 1) / sx; prev = -1; trail = 0; continue; }
+        if (e->g < 0) { pens[i] = pen; pen += (e->tex ? icon_width(e->tex, e->v) * g_size[set] * g_icon_size : e->v[1].x - e->v[0].x) / sx; prev = -1; trail = 0; continue; }
         const glyph_t *g = &g_gl[e->g];
         if (sqex) {                         /* Square Enix's cell widths, punctuation's too (centred in its cell) */
             if (g->kind == K_CELL) { pens[i] = pen + g->sq; pen += g->cw; }

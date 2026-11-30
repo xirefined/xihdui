@@ -913,7 +913,7 @@ game:
     return hr;
 }
 static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT minIdx, UINT numV, UINT count, const void *idx, D3DFORMAT ifmt, const void *data, UINT stride) {
-    if (!g_active || g_soft) return ORIG(DIPUP_t, V_DIPUP)(self, pt, minIdx, numV, count, idx, ifmt, data, stride);
+    if (!g_active || g_soft || g_gone) return ORIG(DIPUP_t, V_DIPUP)(self, pt, minIdx, numV, count, idx, ifmt, data, stride);
     cap("D\n");
     FLUSH(self);
     log_draw(self, "DIPUP", pt, count, data ? (const uint8_t *)data + (size_t)minIdx * stride : NULL, stride, minIdx, numV);
@@ -924,28 +924,28 @@ static HRESULT __stdcall hk_DIPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, U
 }
 
 static HRESULT __stdcall hk_EndScene(IDirect3DDevice8 *self) {
-    if (!g_active || g_soft) return ORIG(Scene_t, V_ENDSCENE)(self);
+    if (!g_active || g_soft || g_gone) return ORIG(Scene_t, V_ENDSCENE)(self);
     cap("E\n"); FLUSH(self);
     if (defer_leaving(self, NULL)) defer_draw(self);      /* (in a small picture meanwhile: the scene goes on) */
     return ORIG(Scene_t, V_ENDSCENE)(self);
 }
 static HRESULT __stdcall hk_Clear(IDirect3DDevice8 *self, DWORD n, const D3DRECT *r, DWORD f, D3DCOLOR c, float z, DWORD st) {
-    if (!g_active || g_soft) return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
+    if (!g_active || g_soft || g_gone) return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
     cap("C %lu %lu %08lx %g %lu\n", (unsigned long)n, (unsigned long)f, (unsigned long)c, z, (unsigned long)st);
     FLUSH(self); return ORIG(Clear_t, V_CLEAR)(self, n, r, f, c, z, st);
 }
 static HRESULT __stdcall hk_SetTransform(IDirect3DDevice8 *self, D3DTRANSFORMSTATETYPE t, const D3DMATRIX *m) {
-    if (!g_active || g_soft) return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
+    if (!g_active || g_soft || g_gone) return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
     if (g_cap && m) { cap("X %d", (int)t); for (int i = 0; i < 16; i++) cap(" %g", ((const float *)m)[i]); cap("\n"); }
     FLUSH(self); return ORIG(SetXform_t, V_SETXFORM)(self, t, m);
 }
 static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) {
-    if (!g_active || g_soft) return ORIG(SetVP_t, V_SETVP)(self, vp);
+    if (!g_active || g_soft || g_gone) return ORIG(SetVP_t, V_SETVP)(self, vp);
     if (vp) cap("W %lu %lu %lu %lu %g %g\n", vp->X, vp->Y, vp->Width, vp->Height, vp->MinZ, vp->MaxZ);
     FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
 /* state changes draw the collected name first, unless they set what is already set */
 static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTATETYPE st, DWORD v) {
-    if (!g_active || g_soft) return ORIG(SetRS_t, V_SETRS)(self, st, v);
+    if (!g_active || g_soft || g_gone) return ORIG(SetRS_t, V_SETRS)(self, st, v);
     cap("R %d %lu\n", (int)st, (unsigned long)v);
     /* a held icon survives the font's alpha-test reference (it is drawn with its own later) */
     int keep = st == D3DRS_ALPHAREF && g_have_cand && !g_nrun;
@@ -959,7 +959,7 @@ static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTAT
     return ORIG(SetRS_t, V_SETRS)(self, st, v);
 }
 static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD stage, D3DTEXTURESTAGESTATETYPE t, DWORD v) {
-    if (!g_active || g_soft) return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
+    if (!g_active || g_soft || g_gone) return ORIG(SetTSS_t, V_SETTSS)(self, stage, t, v);
     cap("S %lu %d %lu\n", (unsigned long)stage, (int)t, (unsigned long)v);
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetTextureStageState(self, stage, t, &cur);
@@ -971,11 +971,11 @@ static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD s
 }
 typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
 static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) {
-    if (!g_active || g_soft) return ORIG(SetPS_t, V_SETPS)(self, h);
+    if (!g_active || g_soft || g_gone) return ORIG(SetPS_t, V_SETPS)(self, h);
     cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h);
 }
 static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
-    if (!g_active || g_soft) return ORIG(SetVS_t, V_SETVS)(self, h);
+    if (!g_active || g_soft || g_gone) return ORIG(SetVS_t, V_SETVS)(self, h);
     cap("V %lu\n", (unsigned long)h);
     if (HELD() && !g_in_flush) {
         DWORD cur = 0; IDirect3DDevice8_GetVertexShader(self, &cur);

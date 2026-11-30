@@ -156,7 +156,7 @@ static int star_quad(const vtx_t *q) {
 
 static void lit_box(IDirect3DDevice8 *d);
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
-    if (!g_active || g_soft) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    if (!g_active || g_soft || g_gone) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     HRESULT hr = dpup(self, pt, count, data, stride);
     if (g_lit_due) lit_box(self);
     if (g_tail_vp_set) { g_tail_vp_set = 0; g_own++; IDirect3DDevice8_SetViewport(self, &g_tail_vp); g_own--; }

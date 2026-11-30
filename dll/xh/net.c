@@ -87,6 +87,8 @@ static int g_on_swap = 1, g_on_top = 1, g_on_mips = 1;   /* top: 0 normal depth 
  * where the game puts it, its big font untouched); what is not art stays (the menu canvas, the Help line's scroll,
  * the network window's options and numbers, the hint buttons) */
 static int g_active = 1, g_hdart = 1;
+static int g_gone;                          /* every slot given back (uninstalled with nothing on top): a hook still
+                                             * called passes straight through, to g_left */
 static int g_soft;                          /* uninstalled while another hook sat on top of ours (an addon reload with
                                              * another addon loaded after xihdui): every hook passes straight through, as
                                              * with g_active 0, until xihdui is installed again */
