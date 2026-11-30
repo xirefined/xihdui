@@ -13,7 +13,7 @@
 
 _addon.name     = 'xihdui';
 _addon.author   = 'petreman';
-_addon.version  = '0.18.1.7';
+_addon.version  = '0.18.1.8';
 _addon.commands = { 'xihdui', 'xh' };
 
 local host = require 'xh_host_windower';
