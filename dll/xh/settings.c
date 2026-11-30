@@ -86,8 +86,6 @@ EXPORT void xh_netarrows(int show) { g_net_arrows = show ? 1 : 0; }
 EXPORT void xh_netfade(int on) { g_net_fade = on ? 1 : 0; }
 /* a space before a capital straight after a small letter in a label ("MasterLevels", "PortBastok"): 1 on */
 EXPORT void xh_wordspace(int on) { g_wordspace = on ? 1 : 0; }
-/* the menu cursor's style: 0 crystal, 1 faithful (the game's facets, no glass) */
-EXPORT void xh_cursorstyle(int style) { g_cursor_style = style == 1; }
 /* A damage number drawn for the settings window's preview (xh_preview): laid out as one in the scene is (the size,
  * spacing and shape settings), then drawn here, in memory, from the atlas, as the game's two passes are drawn: its glow
  * added (the game's 0x..962626, SRCALPHA onto ONE) and the number over it (0x..c08080, SRCALPHA over), each colour the

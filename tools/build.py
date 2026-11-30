@@ -588,13 +588,13 @@ def run(a):
     # draws the track from (the fill and the rest from the first)
     if hasref('bars'): mk([U('bars_track')], uip('hud'), 'bars_track', ref('bars'), U('bars_track'), ins=([ref('gilitem')] if hasref('gilitem') else []) + exclaim); use('extra', 'bars')
     if hasref('scroll'): mk([U('scroll_track')], uip('hud'), 'scroll_track', ref('scroll'), U('scroll_track')); use('extra', 'scroll')
-    if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
-        for n, style in (('cursor', 'crystal'), ('cursor_faithful', 'faithful')):              # (half a minute each: its own script's changes only)
-            if only and n not in only and has(os.path.join('ui', n + '.png')): continue
+    if hasref('cursor'):                                                 # the menu cursor's six frames (half a minute)
+        n = 'cursor'
+        if not (only and n not in only and has(os.path.join('ui', n + '.png'))):
             if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f in drawn.get(n, [])]):
-                py(uip('cursor'), ref('cursor'), U(n), style)
+                py(uip('cursor'), ref('cursor'), U(n))
                 if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
-        use('cursor', 'cursor'); use('extra', 'cursor')
+        use('cursor', 'cursor')
     # the pairs made, in the table's order
     off = set(used) - {(m, t) for m, t, _, _ in texture_table.TEXTURES}
     if off: raise SystemExit('build: pairs that tools' + chr(92) + 'texture_table.py does not list: %s' % sorted(off))

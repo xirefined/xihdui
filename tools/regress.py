@@ -34,7 +34,7 @@ CELLS = {'free': (os.path.join(out, 'free'), 0), '1440': (None, 2560), '1080': (
 K = 3840 / 1010                                   # (menu canvas units to the 4K back buffer)
 # the player's settings the replayer can take (xihdui.cfg key -> replay_cap's, and how the value is written)
 CFG = {'spacing': 'spacing', 'dmgspacing': 'dmgspacing', 'menuspacing': 'menuspacing', 'labelspacing': 'labelspacing',
-       'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills', 'cursorstyle': 'cursorstyle',
+       'chatspacing': 'chatspacing', 'glyphs': 'glyphs', 'pills': 'pills',
        'helpscroll': 'helpscroll', 'netsize': 'netsize', 'nettext': 'nettext', 'netwindow': 'netwindow', 'nettitle': 'nettitle',
        'netfade': 'netfade', 'netdist': 'netdist', 'wordspace': 'wordspace', 'size': 'size', 'iconsize': 'iconsize', 'dmgsize': 'dmgsize',
        'shape': 'shape', 'netarrows': 'netarrows', 'winspeed': 'winspeed', 'namemode': 'namemode', 'top': 'top', 'stars': 'stars', 'banners': 'banners'}

@@ -82,8 +82,7 @@ TEXTURES = [
     ('extra',      'parts',       'wedge',           "the Target window's side wedges"),
     ('extra',      'bars',        'bars_track',      "the bars' track"),
     ('extra',      'scroll',      'scroll_track',    "the scroll bars' track"),
-    ('cursor',     'cursor',      'cursor',          'the menu cursor (crystal)'),
-    ('extra',      'cursor',      'cursor_faithful', '(and its faithful style)'),
+    ('cursor',     'cursor',      'cursor',          'the menu cursor'),
 ]
 
 def check():

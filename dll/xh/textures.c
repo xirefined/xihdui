@@ -79,7 +79,6 @@ typedef struct { uint32_t w, h, fmt; uint64_t hash; IDirect3DTexture8 *hd, *fade
 #define TEXT_BANNER 112                    /* ... the title screen's expansion banners (the third sheet's extra picture: xihdui's own two) */
 #define BARS_BANNER 10
 #define BANNER_BAR 69                      /* how far from the bottom the bottom line's bar starts, in the canvas's units (any size) */
-static int g_cursor_style;                 /* the menu cursor: 0 its HD picture (crystal), 1 its extra one (faithful) */
 static int g_true_shape;                   /* names and damage numbers: 0 the game's proportions, 1 their own */
 /* the bars' tracks drawn lately (where their fill goes: see the bars in hk_DPUP) */
 typedef struct { float x0, y0, x1, y1; unsigned frame; int mp; } bar_track_t;
@@ -255,8 +254,6 @@ static HRESULT bind0(IDirect3DDevice8 *self) {
          * window's, moved when the network window is hidden) */
         if (r && !g_hdart) { if (g_repl_idx >= 0 && g_repl[g_repl_idx].text == TITLE_SET) g_text_set = TITLE_SET; r = NULL; }
         if (r) { t = r; g_stats_repl++; if (g_repl_idx >= 0) { g_text_set = g_repl[g_repl_idx].text; g_bound_repl = g_repl_idx; } }
-        if (r && g_repl_idx >= 0 && g_repl[g_repl_idx].extra && g_repl[g_repl_idx].bars == 3 && g_cursor_style)   /* (the cursor's other style) */
-            t = (IDirect3DBaseTexture8 *)g_repl[g_repl_idx].extra;
     }
     g_bound0 = t;
     cr_note(CR_BIND, t, 0, 0);

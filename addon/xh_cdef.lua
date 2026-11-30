@@ -22,7 +22,6 @@ cdef.text = [[
     void xh_netarrows(int show);
     void xh_netfade(int on);
     void xh_wordspace(int on);
-    void xh_cursorstyle(int style);
     void xh_targetrowon(int on);
     void xh_netdist(int on);
     void xh_shape(int on);

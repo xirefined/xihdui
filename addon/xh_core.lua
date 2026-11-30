@@ -31,12 +31,6 @@ local function check_size(v)
     if (n ~= nil and n >= 0.5 and n <= 3) then return tostring(n); end
     return nil, 'a number from 0.5 to 3 (1 is the game\'s size)';
 end
-local function check_cursorstyle(v)
-    v = tostring(v):lower();
-    if (v == 'crystal' or v == 'glass') then return 'crystal'; end
-    if (v == 'faithful' or v == 'game') then return 'faithful'; end
-    return nil, 'crystal or faithful';
-end
 local function check_onoff(v)
     v = tostring(v):lower();
     if (v == 'on' or v == '1' or v == 'true' or v == 'yes') then return 'on'; end
@@ -205,9 +199,6 @@ core.settings = {
     { key = 'pills', group = 'Menus', label = 'Button shading', default = 'even', check = check_pills,
       apply = function (lib, v) lib.xh_pills(v == 'even' and 1 or 0); end,
       words = function (v) return v == 'even' and 'even' or 'the game\'s (a lighter top band)'; end },
-    { key = 'cursorstyle', group = 'Menus', label = 'Menu cursor', default = 'faithful', check = check_cursorstyle,
-      apply = function (lib, v) lib.xh_cursorstyle(v == 'faithful' and 1 or 0); end,
-      words = function (v) return v == 'faithful' and 'faithful' or 'crystal'; end },
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
       apply = function (lib, v) lib.xh_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
@@ -263,20 +254,20 @@ core.settings = {
       words = function (v) return v == 'on' and 'on (shown only while the window is, fading with it)' or 'off (always shown, as in the game)'; end },
 };
 -- what kind of control each setting is (the settings window draws one per kind)
-local kinds = { [check_onoff] = 'onoff', [check_namemode] = 'namemode', [check_shape] = 'shape', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_cursorstyle] = 'cursorstyle', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
+local kinds = { [check_onoff] = 'onoff', [check_namemode] = 'namemode', [check_shape] = 'shape', [check_helpscroll] = 'helpscroll', [check_prompts] = 'prompts', [check_promptstyle] = 'promptstyle', [check_promptbutton] = 'promptbutton', [check_promptkey] = 'promptkey', [check_winspeed] = 'winspeed', [check_spacing] = 'spacing', [check_size] = 'size', [check_depth] = 'depth',
                 [check_glyphs] = 'glyphs', [check_pills] = 'pills', [check_title] = 'title' };
 core.by_key = {};
 for _, s in ipairs(core.settings) do core.by_key[s.key] = s; s.kind = kinds[s.check]; end
 
 -- Square Enix's look, in HD: their spacing everywhere, the game's sizes, names hidden by walls as in the game
-core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', cursorstyle = 'faithful', shape = 'game', wordspace = 'off', size = '1', iconsize = '1', dmgsize = '1', top = 'off' };
+core.preset_sqex = { spacing = 'sqex', dmgspacing = 'sqex', menuspacing = 'sqex', labelspacing = 'sqex', chatspacing = 'sqex', glyphs = 'game', pills = 'game', shape = 'game', wordspace = 'off', size = '1', iconsize = '1', dmgsize = '1', top = 'off' };
 core.groups = { 'General', 'Names', 'Damage numbers', 'Menus', 'Button hints', 'Distance', 'Network' };
 -- the order the window shows a group's settings in, where it differs from the table's: in Menus, behaviour, then the
 -- look, then spacing
 core.order = {
     Names = { 'namemode', 'size', 'iconsize', 'spacing', 'shape', 'top', 'stars' },
     ['Damage numbers'] = { 'dmgsize', 'dmgspacing' },
-    Menus = { 'helpscroll', 'winspeed', 'macronames', 'banners', 'cursorstyle', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
+    Menus = { 'helpscroll', 'winspeed', 'macronames', 'banners', 'pills', 'glyphs', 'wordspace', 'menuspacing', 'labelspacing', 'chatspacing' },
 };
 -- what a setting needs to have any effect (the window greys it out without it): xihdui on, or another setting's value
 local NEEDS = {

@@ -424,8 +424,6 @@ static int replay(int argc, char **argv) {
         if (hidenames && !strcmp(k, "namemode")) hidenames(!strcmp(v, "none"), "");
         void (*config)(int, int, int, float) = (void *)GetProcAddress(m, "xh_config");   /* names near walls, as the addon */
         if (config && !strcmp(k, "top")) { if (!strcmp(v, "off")) config(-1, 0, -1, -1); else if (!strcmp(v, "all")) config(-1, 2, -1, -1); else config(-1, 1, -1, (float)atof(v)); }
-        void (*cursorstyle)(int) = (void *)GetProcAddress(m, "xh_cursorstyle");
-        if (cursorstyle && !strcmp(k, "cursorstyle")) cursorstyle(!strcmp(v, "faithful"));
         if (!strcmp(k, "labelspacing")) { if (!strcmp(v, "sqex")) style(3, 1, -1000, -1); else style(3, 0, (float)atof(v), -1); }
         /* macros=<mcr.dat>: full macro names on, from that file */
         void (*macronames)(int) = (void *)GetProcAddress(m, "xh_macronames");
