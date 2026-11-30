@@ -24,7 +24,7 @@ OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 DLL_SHARED = ('xi_chain.c', 'xi_find.h')
 DLL_DIR = {'ximap': 'dll', 'xirange': 'dll', 'xiperf': 'src', 'xiwide': 'src', 'xikeys': 'dll'}
 # repos with only the README's load block shared (the suite's own repo: no Lua files, no DLL)
-README_ONLY = ('xirefined',)
+README_ONLY = ('.github',)                # the suite's own repository (xirefined/.github: its README and the org page's)
 SNIPPET = 'suite-load-snippet.md'
 
 def git(d, *a, raw=False):
