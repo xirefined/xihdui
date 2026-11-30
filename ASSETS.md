@@ -294,7 +294,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.6.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.7.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -341,7 +341,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Window side pieces (the faint line down the sides) | drawn |  |  | code | 0 | on purpose: left transparent; decided: as is (2026-10-27): intended |
 | B | Menu buttons (pills) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 95 |  |
 | B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom |
-| B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
+| B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 97 |  |
 | B | Menu cursor (six frames) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 71 | on purpose: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does; decided: redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
 | B | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 73 | on purpose: cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border; decided: redrawn and accepted (2026-11-29) |

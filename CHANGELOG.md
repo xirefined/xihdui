@@ -6,6 +6,9 @@
 - The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
 - For contributors: ASSETS.md says xihdui carries its own crests for five nations, and fuzzyren's flags are the player's own option.
 - For contributors: ASSETS.md names the map pieces as they are: the player's red ball, the blue dot (players), the Wide Scan arrow's frames; the small red dot is checked too.
+- The title and character screens' buttons sit evenly: each the same way on its shadow, as evenly spaced as the shadows (the game puts the buttons on whole pixels, so each sat a different way), with no dark edge along their tops and left sides; the chosen one stands out from the rest.
+- Their round ends drawn as lit balls fitted to the game's own, as the round menu button is (they read as flat half-discs), one smooth shape with the middle.
+- Each button's word on the button's middle, at any letter spacing (the game's sat a little right).
 
 ## 0.18.1 (2026-11-30)
 
