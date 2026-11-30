@@ -8,6 +8,8 @@
   changelog section as notes, marked pre-release. `tools/release.sh` packs only a release.
 - For contributors: TECHNICAL.md describes the release flow as it is (build numbers, `work.py release`, both zips, the
   GitHub workflow); the README's troubleshooting quotes xihdui's own messages.
+- For contributors: no Python warnings from the tools on Python 3.12 (backslashes in four files' strings doubled; the
+  strings are the same).
 
 ## 0.17.20 (2026-11-29)
 
