@@ -4,6 +4,8 @@
 
 - Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
 - The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
+- The update check sees pre-releases: it asked GitHub for the latest full release only, and the suite's releases are
+  published as pre-releases, so it never told anyone of one. It now asks for the list and takes the highest version.
 
 ## 0.18.1 (2026-11-30)
 
