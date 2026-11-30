@@ -182,8 +182,8 @@ end
 
 local function draw_pills(imgui, env, s)
     draw_choice(imgui, env, s, {
-        { 'even', 'Even', 'The button sits evenly on its shadow.' },
-        { 'game', 'The game\'s', 'A lighter band along the top, as in the game.' },
+        { 'even', 'Even', 'No light rim: the button sits evenly on its shadow.' },
+        { 'game', 'The game\'s', 'A light, see-through rim along the top and left, as in the game.' },
     });
 end
 

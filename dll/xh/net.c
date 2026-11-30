@@ -94,6 +94,8 @@ static int g_soft;                          /* uninstalled while another hook sa
                                              * with g_active 0, until xihdui is installed again */
 static float g_nudge = 2.0f;                 /* world units (about yalms) a name may sit inside a wall and still show */
 static float g_nudge_extra;                  /* more, for what is being drawn now (damage numbers) */
+typedef struct { IDirect3DBaseTexture8 *tex; unsigned frame; float x0, y0, x1, y1, u0, v0, u1, v1; } rimshadow_t;
+static rimshadow_t g_rimsh[32]; static unsigned g_nrimsh;   /* (buttons' shadows drawn this frame: for their bodies' rims) */
 static int g_pill_under = 1;                 /* buttons: their shadow under the whole pill (1) or the game's offset (0) */
 static int g_smooth_art = 1;                 /* menu art on the canvas filtered smoothly (as the game's stretch did) */
 static unsigned g_frame;

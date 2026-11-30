@@ -874,6 +874,38 @@ game:
     vtx_t bm[4];
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) && banner_move(data, bm)) data = bm;
+    /* A button's body added onto its shadow (the title and character screens, Config, Yes and No): the game draws the pill
+     * black, blended, a few pixels down and right, then the pill itself added (SRCALPHA, ONE). Over the shadow that is the
+     * pill's colour; along its top and left edge, where the shadow is not, it is added to the scene behind: a light,
+     * see-through rim, brighter over a bright background (the PS2's menu has none). With the shading even, such a body is
+     * drawn blended instead: over the shadow (opaque black) the same, its edge as a disabled button's. As portfix does
+     * (github.com/voetre/portfix, docs/TECHNICAL.md "Menu button rims"): a body is the shadow's size (a pixel and a half or
+     * a tenth of its height less: the Config window's), from the same corner of its texture, the shadow down and right of
+     * it by a quarter of its height at most. With portfix's own fix loaded too it is the same either way round: drawn
+     * before it, portfix finds the body blended already and leaves it; after it, so does this. */
+    int rim_body = 0;
+    if (g_pill_under && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound0 && is_quad((const vtx_t *)data) &&
+        rs(self, D3DRS_ALPHABLENDENABLE) && rs(self, D3DRS_SRCBLEND) == D3DBLEND_SRCALPHA) {
+        const vtx_t *q = data; DWORD dst = rs(self, D3DRS_DESTBLEND), c = q[0].c;
+        float x0 = fminf(q[0].x, q[1].x), x1 = fmaxf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), y1 = fmaxf(q[0].y, q[2].y);
+        float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
+        int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
+        if (dst == D3DBLEND_INVSRCALPHA && black) {
+            rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
+            *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1 };
+        } else if (dst == D3DBLEND_ONE && !black) {
+            float w = x1 - x0, h = y1 - y0, crop = fmaxf(1.5f, h * 0.1f);
+            for (int i = 0; i < 32 && i < (int)g_nrimsh && !rim_body; i++) {
+                const rimshadow_t *r = &g_rimsh[i];
+                float dx = r->x0 - x0, dy = r->y0 - y0;
+                rim_body = r->frame == g_frame && r->tex == g_bound0 && fabsf(r->x1 - r->x0 - w) <= crop && fabsf(r->y1 - r->y0 - h) <= crop &&
+                           dx > 0 && dy > 0 && dx <= h * 0.25f && dy <= h * 0.25f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
+                           fabsf(r->u1 - u1) < 0.05f && fabsf(r->v1 - v1) < 0.05f;
+            }
+        }
+    }
+    blend_t rb = { 0 };
+    if (rim_body) rb = blend_set(self, D3DBLEND_INVSRCALPHA);
     /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
      * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
      * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
@@ -907,6 +939,7 @@ game:
     }
     HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
+    if (rim_body) blend_put(self, rb);
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);

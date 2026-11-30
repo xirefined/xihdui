@@ -47,7 +47,7 @@ local function check_pills(v)
     v = tostring(v):lower();
     if (v == 'even' or v == 'under' or v == 'on') then return 'even'; end
     if (v == 'game' or v == 'sqex' or v == 'original' or v == 'off') then return 'game'; end
-    return nil, 'even (the shadow under the whole button) or game (the game\'s: its top shows lighter)';
+    return nil, 'even (no light rim along a button\'s top and left) or game (the game\'s: a light, see-through rim there)';
 end
 local function check_helpscroll(v)
     v = tostring(v):lower();
@@ -198,7 +198,7 @@ core.settings = {
       end },
     { key = 'pills', group = 'Menus', label = 'Button shading', default = 'even', check = check_pills,
       apply = function (lib, v) lib.xh_pills(v == 'even' and 1 or 0); end,
-      words = function (v) return v == 'even' and 'even' or 'the game\'s (a lighter top band)'; end },
+      words = function (v) return v == 'even' and 'even (no light rim)' or 'the game\'s (a light rim along the top and left)'; end },
     { key = 'winspeed', group = 'Menus', label = 'Window animation speed', default = '1', check = check_winspeed,
       apply = function (lib, v) lib.xh_winspeed(tonumber(v)); end,
       words = function (v) return v == '1' and 'the game\'s' or (v .. ' times the game\'s'); end },
