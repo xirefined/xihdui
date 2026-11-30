@@ -15,5 +15,7 @@ try {
         wsl -e luajit $t
         if ($LASTEXITCODE) { $fail++ }
     }
-    if ($fail) { throw "$fail Lua test file(s) failed" }
+    python -I test_build_fonts.py      # (the build's font choice: /xh build's window never stops to ask)
+    if ($LASTEXITCODE) { $fail++ }
+    if ($fail) { throw "$fail test file(s) failed" }
 } finally { Pop-Location }

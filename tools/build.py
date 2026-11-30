@@ -138,18 +138,21 @@ def explain_fonts(found, extra_dirs, mode):
     say('    ' + (extra_dirs[0] if extra_dirs else 'a fonts folder'))
     say('  then run build.cmd --fonts ask. (docs\\fonts.md has the whole list.)')
 
-def choose_fonts(saved_path, mode, extra_dirs):
-    """{role: path or None} and {role: 'made-with'|'alternative'|'other'|'none'}, asked or from the saved answers"""
+def choose_fonts(saved_path, mode, extra_dirs, ask=True):
+    """{role: path or None} and {role: 'made-with'|'alternative'|'other'|'none'}, asked or from the saved answers
+    (ask False: /xh build's window, behind the game, where no one sees a question: a part with no saved answer takes the
+    recommended font, as Enter at the question does)"""
     found = fontroles.scan(extra_dirs)
     saved = json.load(open(saved_path, encoding='utf-8')) if os.path.exists(saved_path) else {}
     chosen = {}
     ask_all = mode == 'ask'
-    auto = mode in ('recommended', 'free') or not sys.stdin.isatty()
+    auto = mode in ('recommended', 'free') or not sys.stdin.isatty() or (not ask and mode != 'ask')
     kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or '')) and not (
         # (xihdui is made with another font here since: chosen again, where that one is on this PC)
         saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) != fontroles.name_of(fontroles.find(r.keys, found)))
     if not all(kept(r) for r in fontroles.ROLES):
         explain_fonts(found, extra_dirs, mode)
+        if not ask and mode != 'ask': say('\n(started from the game: building with these; build.cmd --fonts ask chooses them part by part)')
         if not auto and not ask_all:
             try: a = input('\nEnter to build with these, or c to choose part by part: ').strip().lower()
             except EOFError: a = ''
@@ -286,7 +289,7 @@ def run(a):
     if not is_game(a.game): raise SystemExit(f'the game is not in {a.game} (no SquareEnix\\FINAL FANTASY XI\\ROM\\119\\51.DAT)')
     os.makedirs(a.work, exist_ok=True)
     extra = [d for d in (os.path.join(addon, 'fonts') if addon else None, os.path.join(a.work, 'extfonts')) if d and os.path.isdir(d)]
-    fonts, kinds = choose_fonts(os.path.join(a.work, 'fonts.json'), a.fonts, extra)
+    fonts, kinds = choose_fonts(os.path.join(a.work, 'fonts.json'), a.fonts, extra, ask=not a.from_game)
     t0 = time.time()
     say(f'\nbuilding xihdui {VERSION}\'s HD files from {a.game}')
     rom = os.path.join(a.game, 'SquareEnix', 'FINAL FANTASY XI', 'ROM')
