@@ -1,1 +1,0 @@
-- For contributors: ASSETS.md's "How AI was used" points to the tier table for credits.
