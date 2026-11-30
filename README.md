@@ -65,9 +65,10 @@ running, type `/xh build` to add it.
 
 The commands are the same with `//xh` in place of `/xh`. Windower has no settings window here: `//xh` lists the
 settings, and `//xh <setting> <value>` changes one (`//xh help` lists them all). Also on Windower: `//xh uiscale`
-changes the UI scale while the game runs, but the one it starts with is Windower's own setting (its launcher's); the
-button hints follow the keyboard unless set to the controller (`//xh prompts`), as Windower does not report the
-controller's buttons; and there is no check for a newer release.
+changes the UI scale at once and keeps it in Windower's own settings, as the UI scale of the profile you started
+the game with (`Windower\settings.xml`, copied first to `settings.xml.xihdui-bak`); the button hints follow the
+keyboard unless set to the controller (`//xh prompts`), as Windower does not report the controller's buttons; and
+there is no check for a newer release.
 
 ## Update
 

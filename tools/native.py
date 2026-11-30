@@ -42,12 +42,14 @@ def prune(ver):
             except OSError: pass
 
 def compile_(ver):
-    src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'xh', '*.[ch]'))) + [os.path.join(dll, 'build.sh')]
+    src = sorted(glob.glob(os.path.join(dll, '*.[ch]')) + glob.glob(os.path.join(dll, 'xh', '*.[ch]')) + glob.glob(os.path.join(dll, 'windower', '*.[ch]'))
+                 + glob.glob(os.path.join(dll, 'windower', '*.def'))) + [os.path.join(dll, 'build.sh')]   # (Windower's module too: its DLL is kept with the rest)
     k = digest(*src, text=' '.join(os.path.relpath(s, dll) for s in src)); d = cache_dir('dll')
     out = [(os.path.join(dll, f'xihdui-{ver}.dll'), 'xihdui.dll')] + [(os.path.join(dll, 'debug', f'xihdui-{ver}.dll'), 'xihdui.debug.dll')] + [(os.path.join(dll, e), e) for e in EXES]
+    out += [(os.path.join(dll, f'xihdui-{ver}-windower.dll'), 'xihdui-windower.dll')]   # (Windower's: build_all -Windower, the release)
     os.makedirs(os.path.join(dll, 'debug'), exist_ok=True)   # (the DLL's twin with debugging information: tools\crashmap.py)
     e = os.path.join(d, k) if d else None
-    if e and os.path.isdir(e):
+    if e and os.path.isdir(e) and all(os.path.exists(os.path.join(e, n)) for _, n in out):   # (one from before a file was kept: built again)
         for p, n in out: shutil.copyfile(os.path.join(e, n), p)
         os.utime(e); print(f'the DLL and its tests: built before ({k[:8]})'); prune(ver); return 0
     w = subprocess.run(['wsl', '-e', 'wslpath', '-a', dll.replace('\\', '/')], capture_output=True, text=True).stdout.strip()

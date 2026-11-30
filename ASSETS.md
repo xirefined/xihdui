@@ -274,7 +274,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
 | 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see on the map |
 | 11 | The blue map dot (ximap's party members) (`markblue`) | B | 61 | often | as is (2026-11-24) |
-| 12 | Red flags beside the target window and the menus (`flags`) | B | 72 | often | as is (2026-10-27) |
+| 12 | Red flags beside the target window and the menus (`flags`) | B | 73 | often | redrawn and accepted (2026-11-29) |
 | 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
 | 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
 | 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
@@ -294,7 +294,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.13.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.15.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -344,7 +344,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
 | B | Menu cursor (six frames) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 71 | on purpose: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does; decided: redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
 | B | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
-| B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 72 | decided: as is (2026-10-27) |
+| B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 73 | on purpose: cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border; decided: redrawn and accepted (2026-11-29) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
 | B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27) |

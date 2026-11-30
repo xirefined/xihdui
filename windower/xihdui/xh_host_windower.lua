@@ -12,6 +12,26 @@ local cdef = require 'xh_cdef';
 local host = {};
 local N, lib = nil, nil;                       -- (the DLL's module; the exports bound)
 
+-- The UI scale the game starts with: Windower's settings.xml, the <uiscale> of the profile the game was started with
+-- (Windower says which: get_windower_settings().profile_name), or else of its first profile, the one every other
+-- inherits from. Only that one value is written; the file is copied first (settings.xml.xihdui-bak, the first time).
+local function xml_name(s) return (s:gsub('&', '&amp;'):gsub('"', '&quot;'):gsub('<', '&lt;'):gsub('>', '&gt;')); end
+local function profile_span(text, name)    -- (where the profile's element is: its start tag's end, its end tag's start)
+    local tag = '<profile name="' .. xml_name(name) .. '"';
+    local a = text:find(tag, 1, true);
+    if (a == nil) then return nil; end
+    local open_end = text:find('>', a, true);
+    local close = open_end and text:find('</profile>', open_end, true);
+    if (close == nil) then return nil; end
+    return open_end, close;
+end
+local function profile_scale(text, name)
+    local o, c = profile_span(text, name);
+    if (o == nil) then return nil; end
+    return tonumber(text:sub(o + 1, c - 1):match('<uiscale>%s*([%d.]+)%s*</uiscale>'));
+end
+local function read_all(path) local f = io.open(path, 'rb'); if (f == nil) then return nil; end local t = f:read('*a'); f:close(); return t; end
+
 -- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none)
 local function load_module(path)
     local open, why = package.loadlib(path, 'luaopen_xihdui');
@@ -89,14 +109,52 @@ function host.make(addon)
             if (m.name ~= nil and m.name ~= '') then f(m.index, m.name, bit.band(m.spawn_type or 0, 0x01) ~= 0); end
         end
     end
-    -- the UI scale for the next start: Windower's own setting (its launcher's), not written here
+    -- the UI scale for the next start: Windower's own, its settings.xml (the launcher's UI scale for this profile)
+    local function profile() local w = windower.get_windower_settings(); return w and w.profile_name or ''; end
     H.scale = {
-        where = 'Windower\'s own settings (set it in its launcher)',
-        where_short = 'Windower\'s own settings (its launcher)',
-        not_found = 'On Windower the UI scale the game starts with is Windower\'s own setting: set it in its launcher. xihdui changed it until the game is closed.',
-        file = function () return nil; end,
-        width = function () return 0; end,
-        write = function () return 'not kept'; end,
+        where = 'Windower\'s settings (the UI scale of this profile, as its launcher sets it)',
+        where_short = 'Windower\'s settings (this profile\'s UI scale)',
+        not_found = 'Windower\'s settings.xml could not be found, so the UI scale was not saved for the next start.',
+        file = function ()
+            local p = (windower.windower_path or ''):gsub('/', '\\'):gsub('\\+$', '') .. '\\settings.xml';
+            local t = read_all(p);
+            if (t == nil or (profile_span(t, profile()) == nil and profile_span(t, '') == nil)) then return nil; end
+            return p;
+        end,
+        -- (the menus' width the next start lays them out at: the window's over the profile's scale, or its parent's)
+        width = function (file)
+            local t = read_all(file);
+            local u = t and (profile_scale(t, profile()) or profile_scale(t, ''));
+            local w = windower.get_windower_settings();
+            if (u == nil or u <= 0 or w == nil or not w.x_res) then return 0; end
+            return math.floor(w.x_res / u + 0.5);
+        end,
+        write = function (file, mw, mh)
+            local t = read_all(file);
+            if (t == nil) then return ('%s could not be read.'):format(file); end
+            local w = windower.get_windower_settings();
+            local scale = (w and w.x_res and mw > 0) and w.x_res / mw or nil;
+            if (scale == nil) then return 'The window\'s size could not be read, so the UI scale was not saved.'; end
+            local name = profile();
+            local o, c = profile_span(t, name);
+            if (o == nil) then name = ''; o, c = profile_span(t, ''); end
+            if (o == nil) then return ('%s has no profile %q, so the UI scale was not saved.'):format(file, profile()); end
+            local bak = file .. '.xihdui-bak';
+            local e = io.open(bak, 'rb');
+            if (e ~= nil) then e:close() else local b = io.open(bak, 'wb'); if (b ~= nil) then b:write(t); b:close(); end end
+            local v = ('%.2f'):format(scale):gsub('0+$', ''):gsub('%.$', '');
+            local body = t:sub(o + 1, c - 1);
+            local nb, n = body:gsub('<uiscale>%s*[%d.]+%s*</uiscale>', '<uiscale>' .. v .. '</uiscale>', 1);
+            if (n == 0) then   -- (the profile had none: added before its end, indented as its last line is)
+                local nl = t:find('\r\n', 1, true) and '\r\n' or '\n';
+                local ind = body:match('\n([ \t]*)<[^\n]*%s*$') or '    ';
+                nb = body:gsub('%s*$', '') .. nl .. ind .. '<uiscale>' .. v .. '</uiscale>' .. nl .. (body:match('\n([ \t]*)$') or '  ');
+            end
+            local f = io.open(file, 'wb');
+            if (f == nil) then return ('%s could not be written (is it read-only?).'):format(file); end
+            f:write(t:sub(1, o), nb, t:sub(c)); f:close();
+            return nil;
+        end,
     };
     return H;
 end

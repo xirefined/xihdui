@@ -79,7 +79,7 @@ PIECES = [
       [('icons256', (240, 80, 256, 108), 'art', 'wordtool')],   # (the picture the game gets: tools\build.py, wordtool)
       decision='fitted to the game\'s texels by the check, 93 (2026-10-28)'),
     P('flags', 'Red flags beside the target window and the menus', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
-      [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], decision='as is (2026-10-27)'),
+      [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], design="cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border", decision='redrawn and accepted (2026-11-29)'),
     P('wedges', 'Target window\'s side wedges', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
       design='drawn for the shape the game stretches its small flag to (its colour at the join the window frame\'s): judged in the replayer against the game\'s Target window'),
     P('tabtri', 'The triangle after "Storage Options"', 'B', 'drawn', 'its shape the one in ' + GAME + ', drawn in code as a letter is', '', 'code', None,
