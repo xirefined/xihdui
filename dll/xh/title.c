@@ -48,10 +48,32 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
  * chosen one stands out. */
 static struct { vtx_t v[4]; IDirect3DBaseTexture8 *tex; unsigned frame; } g_tsh[16];
 static int g_ntsh;
-static struct { float x0, y0, x1, y1, dx, dy; unsigned frame; } g_trow[8];   /* (each button moved: where it was, how far) */
+static struct { float x0, y0, x1, y1, dx, dy, bx0, bx1, wx0, wx1, off; int key, chosen; unsigned frame; } g_trow[8];
+    /* (each button moved: where it was, how far; bx0, bx1 its ends as drawn; wx0, wx1 its word's ink as laid out, less off,
+     * its word's nudge; key: which button it is, chosen: gold) */
+/* Each button's word nudged onto its middle (the game's sits a little right): one nudge per button, measured once from its
+ * word as xihdui lays it out (any letter spacing) and then held, never measured again while the word is as wide, so the word
+ * moves with its button as the game moves it (its pop on a hover) and never a frame behind. A button is known by its place
+ * among the screen's buttons, their number and its width. Measured each frame, but the nudge changes only when one new value
+ * has held for TSH_WORD_HOLD frames running: the menu sliding in, or the game's press on a hover (a few frames), never move
+ * it; a letter spacing changed does, once */
+static struct { int key, n; float off, cand; } g_toff[32];
+static int g_ntoff;
+static int toff_find(int key) { for (int i = 0; i < g_ntoff; i++) if (g_toff[i].key == key) return i; return -1; }
 static int g_ntrow;
 static void tsh_note(const vtx_t *q) {                         /* a button's shadow, as the game draws it */
-    if (g_ntsh && g_tsh[0].frame != g_frame) g_ntsh = g_ntrow = 0;
+    if (g_ntsh && g_tsh[0].frame != g_frame) {
+        for (int r = 0; r < g_ntrow; r++) {
+            if (g_trow[r].bx1 <= g_trow[r].bx0 || g_trow[r].wx1 <= g_trow[r].wx0) continue;
+            float m = (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f;
+            if (fabsf(m) >= g_trow[r].y1 - g_trow[r].y0) continue;            /* (a word moves a little, or not) */
+            int i = toff_find(g_trow[r].key);
+            if (i < 0) { i = g_ntoff < 32 ? g_ntoff++ : (int)(g_frame % 32); g_toff[i] = (typeof(g_toff[0])){ g_trow[r].key, 1, 0, m }; continue; }
+            if (fabsf(m - g_toff[i].cand) <= 0.5f) g_toff[i].n++; else { g_toff[i].cand = m; g_toff[i].n = 1; }
+            if (g_toff[i].n >= (int)TSH_WORD_HOLD && fabsf(g_toff[i].cand - g_toff[i].off) > 0.5f) g_toff[i].off = g_toff[i].cand;
+        }
+        g_ntsh = g_ntrow = 0;
+    }
     if (g_ntsh >= 16) return;
     memcpy(g_tsh[g_ntsh].v, q, sizeof g_tsh[0].v); g_tsh[g_ntsh].tex = g_bound0; g_tsh[g_ntsh].frame = g_frame; g_ntsh++;
 }
@@ -91,9 +113,22 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
                 if (tx0 < rx0 || tx1 > rx1) { rx0 = fminf(rx0, tx0); rx1 = fmaxf(rx1, tx1); grew = 1; }
             }
         }
-        g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, g_frame };
+        /* (which button: its place among this screen's buttons, by their shadows' left ends, top to bottom and left to
+         * right, their number and its width: the same however the game moves it on a hover) */
+        int n = 0, place = 0;
+        for (int i = 0; i < g_ntsh; i++) {
+            const vtx_t *t = g_tsh[i].v;
+            if (g_tsh[i].tex != g_bound0 || fminf(t[0].u, t[1].u) > 0.01f) continue;
+            float ty = fminf(t[0].y, t[2].y), tx = fminf(t[0].x, t[1].x);
+            n++;
+            if (ty < sy - 0.5f || (fabsf(ty - sy) <= 0.5f && tx < rx0 - 0.5f)) place++;
+        }
+        int key = (n << 24) | (place << 16) | ((int)(rx1 - rx0 + 0.5f) & 0xffff), t = toff_find(key);
+        g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, 1e9f, -1e9f, 1e9f, -1e9f,
+                                               t >= 0 && TSH_WORD_MID ? g_toff[t].off : 0, key, (c & 255) < ((c >> 16) & 255), g_frame };
         row = g_ntrow++;
     } else { dx = g_trow[row].dx; dy = g_trow[row].dy; }
+    g_trow[row].bx0 = fminf(g_trow[row].bx0, x0 + dx); g_trow[row].bx1 = fmaxf(g_trow[row].bx1, x0 + w + dx);
     memcpy(o, q, 4 * sizeof *o);
     for (int i = 0; i < 4; i++) { o[i].x += dx; o[i].y += dy; }
     return 1;
@@ -105,10 +140,21 @@ static int tsh_text(const vtx_t *q, vtx_t *o) {
     for (int r = 0; r < g_ntrow; r++) {
         if (g_trow[r].frame != g_frame || cx < g_trow[r].x0 || cx > g_trow[r].x1 || cy < g_trow[r].y0 || cy > g_trow[r].y1) continue;
         memcpy(o, q, 4 * sizeof *o);
-        for (int i = 0; i < 4; i++) { o[i].x += g_trow[r].dx; o[i].y += g_trow[r].dy; }
+        for (int i = 0; i < 4; i++) { o[i].x += g_trow[r].dx + g_trow[r].off; o[i].y += g_trow[r].dy; }
         return 1;
     }
     return 0;
+}
+/* a title button's word laid out (runs.c): its ink from L to R (at its middle x, its baseline y), less its nudge, noted on
+ * its button for the nudge's measure (its dim copy left out: dim) */
+static void tsh_ink(float x, float y, float L, float R, int dim) {
+    if (dim || !g_ntrow || g_trow[0].frame != g_frame) return;
+    for (int r = 0; r < g_ntrow; r++) {
+        if (g_trow[r].frame != g_frame || g_trow[r].bx1 < g_trow[r].bx0) continue;
+        if (x < g_trow[r].bx0 || x > g_trow[r].bx1 || y < g_trow[r].y0 + g_trow[r].dy || y > g_trow[r].y1 + g_trow[r].dy + 2) continue;
+        g_trow[r].wx0 = fminf(g_trow[r].wx0, L - g_trow[r].off); g_trow[r].wx1 = fmaxf(g_trow[r].wx1, R - g_trow[r].off);
+        return;
+    }
 }
 
 /* The expansions' banners on the title screen: the game draws one for each the account has, in a column, and none for its two
