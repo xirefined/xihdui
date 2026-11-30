@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.17 (2026-11-29)
+
+- The round button (the chat log's - and +, the software keyboard's keys, the title screen's config buttons) is drawn as a lit ball, fitted to the game's own round button: bright at the upper left, shaded toward the lower right, its edge round all the way. Before, it took the long buttons' lighting, which flattened its top. The long buttons are unchanged.
+
 ## 0.17.16 (2026-11-29)
 
 - The red triangles beside "Locked" (the Target window) in the shape of the one after "Storage Options", with its black outline; their red fades from the game's at the bottom to the word's at the top.
