@@ -1,0 +1,1 @@
+- Windower: xihdui's hooks go under ximap's, as on Ashita (they went above when xihdui loaded after ximap), and its shared state says its version (it said "windower").

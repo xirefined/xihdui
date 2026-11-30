@@ -78,7 +78,11 @@ static void run_job(void) {
     InterlockedExchange(&j->state, 2);
 }
 static void **g_boot_vtbl; static void *g_boot_orig;
+static void boot_put(void *fn);
 static HRESULT __stdcall boot_present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    /* (out of the slot first, while it is still on top: what runs now (xihdui's install) then sees the chain as it is,
+     * and puts its hook where it belongs, under ximap's (xi_chain_first); left on top, xihdui went above it) */
+    if (g_boot_vtbl[V_PRESENT] == (void *)boot_present) boot_put(g_boot_orig);
     run_job();
     return ((Present_t)g_boot_orig)(self, a, b, w, r);
 }

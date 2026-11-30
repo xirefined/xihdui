@@ -23,8 +23,11 @@ static void state_write(int live) {
         /* (the version from this DLL's file name, once: GetModuleFileName takes the loader lock) */
         char path[MAX_PATH]; HMODULE self = NULL;
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)state_write, &self);
-        const char *v = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '-') : NULL;
-        if (v) { snprintf(g_st_ver, sizeof g_st_ver, "%s", v + 1); char *d = strstr(g_st_ver, ".dll"); if (d) *d = 0; }
+        /* (xihdui-<version>.dll, or Windower's xihdui-<version>-windower.dll: the version is what follows "xihdui-", to
+         * the next "-" or ".") */
+        const char *f = GetModuleFileNameA(self, path, sizeof path) ? strrchr(path, '\\') : NULL;
+        const char *v = f ? strchr(f, '-') : NULL;
+        if (v) { snprintf(g_st_ver, sizeof g_st_ver, "%s", v + 1); char *d = strstr(g_st_ver, ".dll"); if (d) *d = 0; d = strchr(g_st_ver, '-'); if (d) *d = 0; }
         char name[64]; snprintf(name, sizeof name, "Local\\xh_state_%lu", (unsigned long)GetCurrentProcessId());
         g_st_map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, 4096, name);
         if (!g_st_map) return;
