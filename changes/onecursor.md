@@ -1,1 +1,0 @@
-- One menu cursor: the glass gem with the sweeping sheen is the only one now, and the Menu cursor setting (`cursorstyle`) is gone. A `cursorstyle` line left in xihdui.cfg is ignored.

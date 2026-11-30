@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.13 (2026-11-29)
+
+- One menu cursor: the glass gem with the sweeping sheen is the only one now, and the Menu cursor setting (`cursorstyle`) is gone. A `cursorstyle` line left in xihdui.cfg is ignored.
+
 ## 0.17.12 (2026-11-29)
 
 - README: the suite's load lines list xihdui on Windower too.
