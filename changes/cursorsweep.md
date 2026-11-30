@@ -1,1 +1,0 @@
-- The menu cursor's crystal style: its light is now one sheen sweeping up the stone, as the game's does, stepping evenly from frame to frame and gone past it on the game's dark frame; its highlights the game's own cream rather than white, nearer the game's colours. (The Blender light it used before is gone.)

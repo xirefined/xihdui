@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.10 (2026-11-29)
+
+- The menu cursor's crystal style: its light is now one sheen sweeping up the stone, as the game's does, stepping evenly from frame to frame and gone past it on the game's dark frame; its highlights the game's own cream rather than white, nearer the game's colours. (The Blender light it used before is gone.)
+
 ## 0.17.9 (2026-11-29)
 
 - Windower: xihdui's hooks go under ximap's, as on Ashita (they went above when xihdui loaded after ximap), and its shared state says its version (it said "windower").
