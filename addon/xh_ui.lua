@@ -402,6 +402,11 @@ local function draw_imguiscale(imgui, env)
     local held = imgui.IsItemActive ~= nil and imgui.IsItemActive() or false;
     tip(imgui, 'Every addon\'s settings windows, through the imguiscale addon (/imguiscale), which keeps one size for each screen size. It changes when you let go.');
     if (s.on and not held) then s.on = false; env.imgui_set(c[1]); ui.last = ('Ashita windows: %.2f.'):format(c[1]); end
+    if (env.imgui_system ~= nil) then
+        imgui.SameLine();
+        if (imgui.Button('System##imguiscale')) then env.imgui_system(); ui.last = 'Ashita windows: the system\'s display scale.'; end
+        tip(imgui, 'Follows your system\'s own display scale on this screen size (on Windows: Settings, Display, Scale; 125% is 1.25), also after a restart or on another monitor. Moving the slider sets a size of your own instead. Needs imguiscale 1.5.0.6 or later.');
+    end
 end
 
 local function draw_tab(imgui, env, tb)

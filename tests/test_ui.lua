@@ -281,6 +281,24 @@ t.case('Ashita windows: set once the slider is let go', function ()
     t.ok(not has(go(nil, false), 'slider', 'Size##imguiscale'), 'no slider without imguiscale')
 end)
 
+t.case('Ashita windows: System asks imguiscale for the system\'s scale', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local asked = 0
+    e.imgui_state = function () return { loaded = true, now = 1.65 } end
+    e.imgui_set = function () end
+    e.imgui_system = function () asked = asked + 1 end
+    local function go(click)
+        local im = fake_imgui(); im.open_tabs['*'] = true
+        if (click) then im.clicks['System##imguiscale'] = true end
+        ui.render(im, e); return im
+    end
+    t.ok(has(go(false), 'button', 'System##imguiscale'), 'the button beside the slider'); t.eq(asked, 0, 'nothing asked by drawing it')
+    go(true); t.eq(asked, 1, 'asked once when clicked')
+    e.imgui_system = nil
+    t.ok(not has(go(false), 'button', 'System##imguiscale'), 'no button where the loader has none')
+end)
+
 t.case('the damage number preview: the number typed, drawn by the DLL', function ()
     core.reset_values()
     local im, e = fake_imgui(), env(mocklib())
