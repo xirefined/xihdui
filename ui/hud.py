@@ -167,7 +167,7 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
     m = poly(S * n, x0, y0, w, h, pts)
     return m.reshape(h * S, n, w * S, n).mean((1, 3))
 
-TRI_ROUND = 0.3    # its corners' radius (texels)
+TRI_ROUND = 0.15    # its corners' radius (texels)
 TRI_FILL = 1.0      # white, as the letters beside it
 
 def triangle(sh, back, top, bot, tip, fill, rnd):
@@ -175,6 +175,7 @@ def triangle(sh, back, top, bot, tip, fill, rnd):
     corners rounded by rnd texels, its edge anti-aliased (drawn 8 times finer). No dark edge and no back column: it
     sits with the buttons' letters, and the game draws its shadow (the same picture, down and right) itself."""
     K, n = sh.K, 8
+    back = round(back * K) / K                     # (the back edge on a pixel's edge: a part-covered column showed as a grey line)
     x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
     W, H = x1 - x0, y1 - y0
     P = np.array([(back, top), tip, (back, bot)], np.float64)
@@ -200,7 +201,7 @@ def triangle(sh, back, top, bot, tip, fill, rnd):
     cov = (d <= rnd).astype(np.float32).reshape(H * K, n, W * K, n).mean((1, 3))
     r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]                   # (its own texels: the pair's boxes share a row)
     r[..., 3] = np.maximum(r[..., 3], cov)
-    r[..., :3] = np.where((r[..., 3] > 0)[..., None], fill, r[..., :3])
+    r[..., :3] = fill                              # (its colour under the clear texels round it too: a filtered edge stays white)
 
 def icons(p, sh):
     """the submenu triangles (and the red pair beside "Locked"): each outline its own sprite's, fitted to the game's

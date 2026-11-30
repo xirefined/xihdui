@@ -885,7 +885,7 @@ game:
      * a tenth of its height less: the Config window's), from the same corner of its texture, the shadow down and right of
      * it by a quarter of its height at most. With portfix's own fix loaded too it is the same either way round: drawn
      * before it, portfix finds the body blended already and leaves it; after it, so does this. */
-    int rim_body = 0;
+    int rim_body = 0, soft_sh = 0;
     if (g_pill_under && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound0 && is_quad((const vtx_t *)data) &&
         rs(self, D3DRS_ALPHABLENDENABLE) && rs(self, D3DRS_SRCBLEND) == D3DBLEND_SRCALPHA) {
         const vtx_t *q = data; DWORD dst = rs(self, D3DRS_DESTBLEND), c = q[0].c;
@@ -896,6 +896,7 @@ game:
         if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
             *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
+            soft_sh = op == D3DBLENDOP_REVSUBTRACT;   /* (a submenu triangle's shadow: soft, as the labels' are) */
         } else if (dst == D3DBLEND_ONE && !black && op != D3DBLENDOP_REVSUBTRACT) {
             float w = x1 - x0, h = y1 - y0, crop = fmaxf(1.5f, h * 0.1f);
             for (int i = 0; i < 32 && i < (int)g_nrimsh && !rim_body; i++) {
@@ -961,7 +962,23 @@ game:
         for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
-    HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    /* a submenu triangle's shadow (taken away from the scene, faint) drawn soft as the button labels' shadows are: the
+     * game puts it a sixth of its height down and right, hard edged; here it is nearer (as far as the labels' shadows
+     * are, for their size: 0.07 of it) and spread over 0.07 of its height (25 copies, each 0.08 as dark), judged beside
+     * the labels in a replay */
+    HRESULT hr;
+    if (soft_sh) {
+        const vtx_t *q0 = data; float h = fabsf(q0[2].y - q0[0].y), r = 0.07f * h, o = 0.6f * 0.17f * h;
+        vtx_t s25[4];
+        for (int p = 0; p < 25; p++) {
+            memcpy(s25, data, sizeof s25);
+            for (int i = 0; i < 4; i++) {
+                s25[i].x += (p % 5 - 2) * r * 0.5f - o; s25[i].y += (p / 5 - 2) * r * 0.5f - o;
+                DWORD a = (DWORD)((s25[i].c >> 24) * 0.08f); s25[i].c = (s25[i].c & 0xffffff) | (a << 24);
+            }
+            hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, s25, stride);
+        }
+    } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
