@@ -172,10 +172,10 @@ def alpha_fit(p, cell, pts):
 GEM_FIT = dict(TIP=(30.9, 9.97), WT=(10.95, 1.5), NOTCH=(16.2, 10.1), WB=(10.95, 18.43),
                TAIL=[(0.98, 9.97), (4.8, 5.92), (12.97, 10.1), (4.92, 14.03)])
 GEM_GROW = 0.7
-GEM_CON, GEM_LINE, GEM_BORDER, GEM_GLINT = 0.8, 0.45, 0.3, 0.6
+GEM_CON, GEM_LINE, GEM_BORDER, GEM_GLINT = 1.3, 0.45, 0.3, 0.6
 # the sweep: its direction (degrees; -90 straight up the screen), its strength, its core's width and its sides' (texels),
 # how much more the facets facing its way catch it
-SWEEP_ANG, SWEEP_AMP, SWEEP_W, SWEEP_SOFT, SWEEP_FAC = -70, 0.3, 2.0, 2.0, 0.35
+SWEEP_ANG, SWEEP_AMP, SWEEP_W, SWEEP_SOFT, SWEEP_FAC = -70, 0.18, 1.5, 1.5, 0.35
 
 def grown(pts, g):
     """the outline moved g texels outward (each corner along its mitre)"""
@@ -207,8 +207,14 @@ def game_ramp(p):
     def ramp(L):
         o = np.stack([np.interp(L, rl, rc[:, i]) for i in range(3)], -1)
         hi = np.clip((L - rl[-1]) / .15, 0, 1)[..., None]; lo = np.clip((rl[0] - L) / .2, 0, 1)[..., None]
-        return o * (1 - hi) * (1 - lo) + (rc[-1] + (1 - rc[-1]) * .7) * hi + rc[0] * .6 * lo
+        return o * (1 - hi) * (1 - lo) + rc[-1] * hi + rc[0] * .6 * lo   # (no lighter than the game's lightest)
     return ramp
+
+def game_top(p):
+    """the game's lightest cursor colour (its solid texels' brightest 3%): what the gem's light is lightened toward, not
+    white (the game's highlights are cream, never white)"""
+    g = p.astype(np.float32) / 255; px = g[g[..., 3] > g[..., 3].max() * .7][:, :3]; l = px.mean(1)
+    return px[l >= np.quantile(l, .97)].mean(0)
 
 def gem_planes(p, cell, S, glass):
     """the facets, lines, glint, (glass,) border and opacity; the colour, the opacity, the border's cover"""
@@ -225,18 +231,19 @@ def gem_planes(p, cell, S, glass):
     rgb = mean + (rgb - mean) * GEM_CON                         # the planes a little apart
     d = np.min([seg_dist(X, Y, a, b) for a, b in ridges], 0)    # the ridge and the +: a thin sharp light line
     line = np.clip((.16 - d) * S + .5, 0, 1) * sil
-    rgb = rgb + (1 - rgb) * (line * GEM_LINE)[..., None]
+    top = game_top(p)
+    rgb = rgb + (top - rgb) * (line * GEM_LINE)[..., None]
     lum = np.where(hm > .5, rgb.mean(-1), -9); iy, ix = np.unravel_index(np.argmax(lum), lum.shape)
     gx, gy = (ix + .5) / S, (iy + .5) / S                       # one small glint, where the head is brightest
     gl = np.exp(-.5 * (((X - gx) / .9) ** 2 + ((Y - gy) / .35) ** 2)) * hm
-    rgb = rgb + (1 - rgb) * (gl * GEM_GLINT)[..., None]
+    rgb = rgb + (top - rgb) * (gl * GEM_GLINT)[..., None]
     din = np.minimum(np.where(hm > .5, edge_dist(X, Y, head), 9), np.where(tm > .5, edge_dist(X, Y, tail), 9))
     fres = np.zeros_like(sil)
     if glass:
         fres = np.exp(-np.maximum(din - GEM_BORDER, 0) / .9) * sil
         dark = np.clip((mean.mean() - rgb.mean(-1)) * 6, 0, 1)
         glow = np.exp(-np.maximum(din - GEM_BORDER, 0) / 1.4) * dark * sil
-        rgb = rgb + (1 - rgb) * (fres * .22 + glow * .35)[..., None]
+        rgb = rgb + (top - rgb) * (fres * .22 + glow * .35)[..., None]
     bd = np.clip((GEM_BORDER - din) * S + .5, 0, 1) * sil       # a thin even border, the game's edge colour
     rgb = rgb * (1 - bd[..., None]) + edge_colour(p, cell) * .7 * bd[..., None]
     A = np.zeros_like(sil); cv = np.zeros_like(sil)

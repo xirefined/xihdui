@@ -74,7 +74,7 @@ PIECES = [
       [('chattab', (0, 0, 64, 20), 'art'), ('chattab', (0, 20, 22, 40), 'art')], design="its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom"),
     P('titlebutton', 'Title screen buttons', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', [('titlebutton', None, 'art')]),
     P('cursor', 'Menu cursor (six frames; faithful and crystal styles)', 'B', 'drawn', 'fitted to ' + GAME + "; the faithful style's fine detail the game's, enlarged", '', 'code',
-      [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design="crystal style: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does", decision='crystal style redrawn and accepted at 70.0 (2026-11-29)'),
+      [('cursor', None, 'art', 'cursor_faithful'), ('cursor', None, 'art')], design="crystal style: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does", decision='crystal style redrawn and accepted at 71.1 (2026-11-29)'),
     P('triangles', 'Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('icons256', (240, 80, 256, 108), 'art', 'wordtool')],   # (the picture the game gets: tools\build.py, wordtool)
       decision='fitted to the game\'s texels by the check, 93 (2026-10-28)'),
