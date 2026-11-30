@@ -9,7 +9,8 @@ are all in.
                                    each README's load block (its own line endings kept): not over a file with changes not
                                    committed, nor into a README without the markers (said)
 The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
-its source folder, DLL_DIR, by sync where one lacks it).
+its source folder, DLL_DIR, by sync where one lacks it). The suite's own repo (..\\xirefined) shares only the README's
+load block.
 A repo that isn't there is said and skipped."""
 import os, subprocess, sys
 
@@ -22,6 +23,8 @@ OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 # the DLLs' shared code (docs/PROTOCOL.md): only for the repos that build a DLL, made in its source folder
 DLL_SHARED = ('xi_chain.c', 'xi_find.h')
 DLL_DIR = {'ximap': 'dll', 'xirange': 'dll', 'xiperf': 'src', 'xiwide': 'src', 'xikeys': 'dll'}
+# repos with only the README's load block shared (the suite's own repo: no Lua files, no DLL)
+README_ONLY = ('xirefined',)
 SNIPPET = 'suite-load-snippet.md'
 
 def git(d, *a, raw=False):
@@ -78,7 +81,7 @@ def main():
     else:
         want = load_block(open(sp, 'rb').read())
         if want is None: print(f'{SNIPPET} has no load block (its markers)'); return 1
-        for r in ('xihdui',) + OTHERS:
+        for r in ('xihdui',) + OTHERS + README_ONLY:
             d = root if r == 'xihdui' else os.path.join(top, r)
             if not os.path.isdir(os.path.join(d, '.git')) and r != 'xihdui': continue
             p = os.path.join(d, 'README.md')

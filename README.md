@@ -2,6 +2,8 @@
 
 Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4.
 
+<!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
+
 ## What you get
 
 - **Names and damage numbers** in crisp letters: names readable next to walls, damage always on top
@@ -22,6 +24,12 @@ No game file is changed.
 - No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
   when you have them. Two parts have no free one: the character list's information (Mistral) and the GM sign (Georgia,
   which comes with Windows) ([docs/fonts.md](docs/fonts.md))
+- Tested with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
+- Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as below, into the Ashita folder inside the game's
+  prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
+  Linux: the same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't
+  look in Linux's or macOS's own font folders. Untested so far: macOS, Proton, `/xh build` and playing under Wine.
+  Reports are welcome.
 
 ## Install
 
@@ -57,21 +65,53 @@ Your settings are kept.
 xihdui tells you in the chat when a newer release is out (it checks GitHub at most once a day and only reads
 the version number; nothing is downloaded). `/xh update off` turns the check off.
 
-## Use
+## Commands
 
 | Command | What it does |
 |---|---|
-| `/xh` | Opens the settings |
+| `/xihdui`, `/xh` | Opens the settings |
 | `/xh status` | Says what is in HD right now |
 | `/xh on` / `/xh off` | Turns xihdui on or off |
 | `/xh sqex` | Square Enix's look |
+| `/xh uiscale <n>` | Makes the menus bigger or smaller |
 | `/xh build` | Rebuilds the HD files and reloads |
+| `/xh update off` | Turns off the daily check for a new release |
 | `/xh report` | Copies a bug report to the clipboard |
 | `/xh capture` | Records a frame, for a bug report |
 
-`/xihdui` works as well as `/xh`.
+`/xihdui` works in place of `/xh` in every command. All of them: [docs/commands.md](docs/commands.md).
 
-Every command and setting: [docs/commands.md](docs/commands.md).
+## Settings
+
+Settings are kept in `addons\xihdui\xihdui.cfg` and changed in the settings window (`/xh`); every one, with its
+default: [docs/commands.md](docs/commands.md).
+
+- **UI scale:** drag the slider on `/xh`'s General page (or `/xh uiscale 3.5`) to make the menus bigger or smaller as
+  you play. It's saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the
+  file as it was is kept beside it, ending `.xihdui-bak`).
+- **Square Enix's look:** `/xh sqex` sets everything to look closest to the game's own.
+- **HD nation flags:** optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
+
+## Works with
+
+<!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys. To load
+  them all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons`
+  (so the title screen never flickers):
+
+  ```
+  /addon load xihdui
+  /addon load imguiscale
+  /addon load xiperf
+  /addon load xiwide
+  /addon load xirange
+  /addon load ximap
+  /addon load xikeys
+  ```
+
+  On Windower, add `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and `lua load xikeys`
+  to `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
+<!-- /xirefined:load -->
 
 ## Troubleshooting
 
@@ -95,42 +135,13 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 `/addon unload xihdui`, delete `addons\xihdui`, and remove the line from your Ashita script.
 
-## Notes
-
-- Works with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
-- Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as above, into the Ashita folder inside the game's
-  prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
-  Linux: the same files as on Windows, only slower. Put your font files in `addons\xihdui\fonts`: the build doesn't
-  look in Linux's or macOS's own font folders. Untested so far: macOS, Proton, `/xh build` and playing under Wine.
-  Reports are welcome.
-- HD nation flags: optional, from fuzzyren's flag set (not included): [docs/flags.md](docs/flags.md).
-- Menus bigger or smaller, as you play: drag the UI scale slider on `/xh`'s General page (or `/xh uiscale 3.5`). It's
-  saved in your Ashita boot file when you let go (its menu resolution, `0037` and `0038`; a copy of the file as it was
-  is kept beside it, ending `.xihdui-bak`).
-<!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
-- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys. To load
-  them all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons`
-  (so the title screen never flickers):
-
-  ```
-  /addon load xihdui
-  /addon load imguiscale
-  /addon load xiperf
-  /addon load xiwide
-  /addon load xirange
-  /addon load ximap
-  /addon load xikeys
-  ```
-
-  On Windower, add `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and `lua load xikeys`
-  to `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
-<!-- /xirefined:load -->
-- Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
-
 ## Contributing
 
 Art to redo is ranked in [ASSETS.md](ASSETS.md#what-to-redo-next); `try.cmd` shows a new picture in place. For code, run
 `python tools/dev.py setup` in a clone. Both are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+How the suite's mods work together (the hook chain, the shared state, the HD files other mods read):
+[docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Credits and licence
 
@@ -138,3 +149,5 @@ MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and
 Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by sannas66 (CC BY 4.0); the
 security token, PlayOnline logo and title logo are Square Enix's. Every asset and its source: [ASSETS.md](ASSETS.md). How it
 works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+
+Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
