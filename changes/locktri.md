@@ -1,1 +1,0 @@
-- The red triangles beside "Locked" (the Target window) in the shape of the one after "Storage Options", with its black outline; their red fades from the game's at the bottom to the word's at the top.
