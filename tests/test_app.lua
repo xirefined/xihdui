@@ -188,6 +188,19 @@ t.case("Ashita's host starts the build through the DLL, never itself", function 
     t.ok(src:find('dll.xh_spawn(line, d)', 1, true), "the DLL's xh_spawn")
 end)
 
+t.case('help says what this loader has: the settings window, the update check, the clipboard', function ()
+    local function help_text() said = {}; app.command({ '/xh', 'help' }); return table.concat(said, '\n') end
+    local s = help_text()
+    t.ok(s:find('open the settings window', 1, true) and s:find('update [on', 1, true) and s:find('copied to the clipboard', 1, true), 'Ashita: all three')
+    local win, upd, rep = H.settings_window, H.update.none, H.report.file_only
+    H.settings_window, H.update.none, H.report.file_only = nil, true, true      -- (as Windower's host says)
+    s = help_text()
+    H.settings_window, H.update.none, H.report.file_only = win, upd, rep
+    t.ok(s:find('to list the settings', 1, true) and not s:find('settings window', 1, true), 'no settings window promised')
+    t.ok(not s:find('update [on', 1, true), 'no update command')
+    t.ok(not s:find('clipboard', 1, true) and s:find('saved to report.txt', 1, true), 'the report: a file only')
+end)
+
 t.case('unloaded: the DLL uninstalled, the remote file gone', function ()
     calls = {}
     app.unload()

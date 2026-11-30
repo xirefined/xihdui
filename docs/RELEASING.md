@@ -26,12 +26,14 @@ number. Main is always the next release: everything on it has passed the build, 
    lands on main.
 2. In the main folder: `python tools/release.py`. It checks main is that release and nothing private is in it, runs the
    build, tests and gates again (with the free fonts too), packs the zips, tests them as a new player gets them, and
-   writes the notes. It prints the tag and publishing steps; publishing is the maintainer's.
+   writes the notes. It prints the tag and push commands; pushing is the maintainer's.
 3. `python tools/work.py done release`.
 
 ## On GitHub
 
-Pushing the release's tag (`v0.18.0`) makes the GitHub release: `.github/workflows/release.yml` runs
+Pushing the release's tag (`v0.18.0`) makes the GitHub release. Push main, then the tag on its own
+(`git push origin main`, then `git push origin v0.18.0`): GitHub starts no workflow when more than three tags are pushed
+at once, and GitHub Desktop's Push sends every annotated tag on main with it. Nothing is drafted or attached by hand: `.github/workflows/release.yml` runs
 `bash tools/release.sh` on GitHub's runner (Ubuntu; with `XIREFINED_CI` set it makes the bundled Python there, from the
 downloads `tools/pybundle.py` checks by hash), then creates the release named `xihdui 0.18.0`, its notes that version's
 CHANGELOG section with the zips' SHA-256, the zips and `SHA256SUMS.txt` attached, marked pre-release while the

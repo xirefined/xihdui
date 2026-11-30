@@ -123,8 +123,11 @@ def main():
     np = os.path.join(OUT, f'notes-{ver}.md')
     open(np, 'w', encoding='utf-8', newline='\n').write(text + f'\nsha256 of the zip: `{h}`\nsha256 of Windower\'s zip: `{hw}`\n')
     print(f'\nready: {z} ({os.path.getsize(z) / 1e6:.1f} MB)\n       {zw} ({os.path.getsize(zw) / 1e6:.1f} MB)\n       {z}.sha256, {zw}.sha256\n       {np}')
-    print(f'\nTo publish:\n  git tag -a v{ver} -m "xihdui {ver}" {commit[:10]}\n  push main and the tag (GitHub Desktop: Push origin; tags go with it)\n'
-          f'  on GitHub: Releases, Draft a new release, tag v{ver}, paste the notes, attach the zip and its .sha256' + (', tick "pre-release"' if a.first else ''))
+    # (the tag on its own: GitHub starts no workflow for a push of more than three tags, and GitHub Desktop pushes
+    # every annotated tag on main along with it)
+    print(f'\nTo publish:\n  git tag -a v{ver} -m "xihdui {ver}" {commit[:10]}\n  git push origin main\n  git push origin v{ver}\n'
+          '  pushing the tag makes the GitHub release (.github/workflows/release.yml packs the zips there, with these notes);\n'
+          '  the files above are this PC\'s copies, to compare with')
     return 0
 
 if __name__ == '__main__': sys.exit(main())
