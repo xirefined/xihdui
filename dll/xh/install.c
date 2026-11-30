@@ -225,7 +225,9 @@ static void chain_log(const char *what) {
     fclose(f);
 }
 
+static void settle_others(void);
 EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
+    unload_settle(); settle_others();            /* (an unload asked for and not yet made: made first) */
     {                                            /* the crash recorder, its files beside the atlas (the addon's folder) */
         char dir[MAX_PATH]; snprintf(dir, sizeof dir, "%s", atlas ? atlas : "");
         char *sl = strrchr(dir, '\\'); if (sl) *sl = 0; else dir[0] = 0;
@@ -318,6 +320,41 @@ EXPORT int xh_uninstall(void) {
     chain_log(ours ? "uninstall: after (given back)" : "uninstall: after (left in, soft)");
     g_dev = NULL; g_swapped = 0;
     return ours ? 0 : 1;
+}
+
+/* --- the unload made on the thread that draws (Ashita). Ashita runs an addon's load, unload and commands on the thread
+ * the command came on while another draws (2026-11-30: a command on 42716, the game drawing on 35420), so an unhook,
+ * a texture let go or the game's texture bound again from there ran while the game was drawing. Waiting there for the
+ * next frame could hold for good: the waiting thread holds the addon's Lua, which Ashita's Present runs before the
+ * device's. So the unload is asked for and left: xihdui's own Present hook makes it after its next frame
+ * (unload_settle), with no one waiting; the DLL stays loaded (pinned) till then. An install settles one still waiting
+ * first, this copy's and any other's, so a reload's unload never comes after its load. */
+static volatile LONG g_unload_later;
+/* 0 asked (made after the next frame), -1 not installed */
+EXPORT int xh_uninstall_later(void) {
+    if (!g_dev) return -1;
+    InterlockedExchange(&g_unload_later, 1);
+    return 0;
+}
+/* an unload still waiting, made now (on the thread that draws: Present, or an install made there); 1 if one was */
+static int unload_settle(void) {
+    if (!InterlockedExchange(&g_unload_later, 0)) return 0;
+    xh_uninstall();
+    return 1;
+}
+EXPORT int xh_unload_settle(void) { return unload_settle(); }
+static void settle_others(void) {
+    HMODULE self = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)settle_others, &self);
+    HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    if (sn == INVALID_HANDLE_VALUE) return;
+    MODULEENTRY32 me = { .dwSize = sizeof me };
+    for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
+        if (me.hModule == self) continue;
+        int (__cdecl *st)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "xh_unload_settle");
+        if (st) st();
+    }
+    CloseHandle(sn);
 }
 
 /* xh_textures.bin (tools\build_textures.py): 'HDR1', u32 count; each: u32 width, height, format, u64 hash (of
