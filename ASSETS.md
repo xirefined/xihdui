@@ -217,7 +217,7 @@ Words used in the "made" column:
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
 | The blue map dot (party members, on the game's map and ximap's) | drawn | the bars' end-cap ball (`ui\hud.py` ball), in a party member's name's light cyan rather than the game ball's navy |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
-| The nations' crests (the Profile's flags) | provided | only from flag pictures the player puts in the addon's `flags` folder; none ship. Made for fuzzyren's HD flag set (below): the picture with its background and border is fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). Without a picture, the game's own crest |
+| The nations' crests (the Profile's flags, and the small crests by names) | drawn and provided | xihdui's own for five nations (`uirt\crests`, below); fuzzyren's HD flag set in their place when the player puts it in the addon's `flags` folder (none of it ships): the picture with its background and border fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). A nation with neither keeps the game's own crest |
 | The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
 | The rest of the small icon sheet (the icons not redrawn above) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
@@ -489,7 +489,12 @@ Square Enix's. MIT, as xihdui's code.
 
 ## The nations' crests
 
-Made only from flag pictures the player supplies; none ship and none are committed. They were made for fuzzyren's
-"FFXI - Vana'diel nations/factions flag & emblems HD" (https://vgen.co/fuzzyren): get them from the artist, on the
-artist's terms, and credit fuzzyren wherever you show them. `ui\crests.py` only finds each nation's picture, fits it
-to the crest's square and scales it down.
+xihdui carries its own crests for five nations (`uirt\crests`): Bastok's and Windurst's drawn in code after the game
+manual (`ui\crest_bastok.py`, `ui\crest_windurst.py`; MIT, the designs Square Enix's), Jeuno's and San d'Oria's from the
+printed PS2 game manual, Aht Urhgan's from a scan of a print (both Square Enix's). Adoulin and the Shadow Lord keep the
+game's own.
+
+The player can use fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (https://vgen.co/fuzzyren, pay what
+you want) in their place, for all seven: get it from the artist, on the artist's terms, and put it in the addon's
+`flags` folder ([docs/flags.md](docs/flags.md)). None of it ships or is committed; credit fuzzyren wherever you show
+those pictures. `ui\crests.py` finds each nation's picture, fits it to the crest's square and scales it down.
