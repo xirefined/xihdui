@@ -6,6 +6,9 @@
   while the game waited on the addon. The DLL now starts the build's window from a thread of its own, so the game never
   waits for it; if the window hasn't opened after 15 seconds, xihdui says so once and tells you to run build.cmd in the
   addon folder.
+- `/xh build`'s window no longer stops to ask about fonts, out of sight behind the game, when a part of the fonts has no
+  saved choice yet (one added since your last build): it takes the recommended font, as Enter there did, and says so.
+  build.cmd in the addon folder still asks, and `build.cmd --fonts ask` chooses them all again.
 
 ## 0.18.0 (2026-11-29)
 
