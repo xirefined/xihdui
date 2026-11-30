@@ -1,0 +1,1 @@
+- The title and character screens' buttons: no seams where the game joins a button's three pieces (the middle shaded the same all the way across).

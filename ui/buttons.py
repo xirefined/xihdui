@@ -274,15 +274,17 @@ if __name__ == '__main__':
             print('title pill, %s end: a sphere lit from (%.2f, %.2f, %.2f), diffuse power %.1f, highlight power %d, off by %.1f levels' % (side, *Ld, dk, pw, e * 255))
             lit = lambda XX: np.clip(ball_terms(*ball_normal(XX, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
             ends[side] = (lit(X), lit(np.full_like(X, cx)))           # (the sphere, and the tube: the sphere along its join)
-        f = np.clip((X - txl) / max(txr - txl, 1e-3), 0, 1); f = (f * f * (3 - 2 * f))[..., None]
-        body = ends['left'][1] * (1 - f) + ends['right'][1] * f
-        # each end's own shading eased in from its join (its change from the tube grows smoothly from nothing), so its edge's
-        # darkening starts gently: no line where it begins
+        # the middle the same all the way across (the two ends' tubes, halfway): the game draws the button in three pieces
+        # that stretch different stretches of it (the left end's piece shows the middle's right part, the middle piece its
+        # left), so anything changing across the middle shows as a seam where two pieces meet
+        body = (ends['left'][1] + ends['right'][1]) * 0.5
+        # each end: the tube, and its own sphere's change from its join eased in (it grows smoothly from nothing), so it
+        # meets the middle exactly and its edge's darkening starts gently: no line where it begins
         for side, cx in (('left', txl), ('right', txr)):
             t = np.clip(((cx - X) if side == 'left' else (X - cx)) / trad, 0, 1)
             w = np.clip(t / 0.7, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
             out = (X < cx) if side == 'left' else (X > cx)
-            body = np.where(out[..., None], ends[side][1] + (ends[side][0] - ends[side][1]) * w, body)
+            body = np.where(out[..., None], body + (ends[side][0] - ends[side][1]) * w, body)
         tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
         Image.fromarray(tout, 'RGBA').save(title[1])
         print(f'title pill: rows {ttop}..{tbot}, cols {tl}..{tr}, radius {trad:.1f}, x{TK}')
