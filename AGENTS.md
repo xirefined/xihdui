@@ -32,6 +32,8 @@ Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`
    with `main` checked out, and leave other copies alone (`python tools/work.py list`).
 2. **Describe it** in `changes/<name>.md`: lines starting `- `, as they will read in the changelog.
    Never edit `CHANGELOG.md`, `addon.version`, or the tables in `ASSETS.md` between `<!-- ... table: -->` marks: landing writes them.
+   A landing gives a build number (0.17.20.3), not a release; a release is made only when the maintainer asks
+   (`docs/RELEASING.md`).
 3. **Make the change** in the style of the code around it (comment density, names, idiom). Comments say why.
 4. **Check it** (below).
 5. **Land it.** Clone: a pull request. Maintainer's checkout: `python tools/work.py land --wait 60` after the maintainer's approval

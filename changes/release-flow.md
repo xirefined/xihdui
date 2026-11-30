@@ -1,0 +1,1 @@
+- For contributors: a landing no longer makes a version. It adds its lines under "## Unreleased" and raises the build number (0.17.20.1 after 0.17.20); `tools/work.py release` makes a release from what has landed. See docs/RELEASING.md.

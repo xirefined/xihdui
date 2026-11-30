@@ -1,6 +1,7 @@
 """A release, from main as it stands to a zip ready to publish (it publishes nothing):
   python tools/release.py            run in the main folder
-     1. main is clean, and this is it; its version is the changelog's newest, and not yet tagged
+     1. main is clean, and this is it; its version is a release's (made by tools/work.py release: three numbers, not a
+        build's four), the changelog's newest, nothing under "## Unreleased", and not yet tagged
      2. nothing private: every commit's and tag's e-mail is one that may be public, git's own setting too; no word of
         private.txt (beside the README, never committed: names, one to a line) in any file, and how often in the history
      3. every picture and font recorded; the build, the tests and the replay gate, with only the free fonts too
@@ -38,9 +39,11 @@ def state():
     d = git('status', '--porcelain', '-uno')
     if d: bad.append('changes not committed:\n' + d)
     ver = re.search(r"addon\.version\s*=\s*'([\d.]+)'", rd('addon/xihdui.lua')).group(1)
+    if not re.fullmatch(r'\d+\.\d+\.\d+', ver): bad.append(f'{ver} is a build, not a release: make one first (python tools/work.py release, in a copy)')
+    if re.search(r'^## Unreleased\n\s*- ', rd('CHANGELOG.md'), re.M): bad.append('lines under "## Unreleased" in CHANGELOG.md: make the release first (python tools/work.py release)')
     s = sections()
     if not s or s[0][0] != ver: bad.append(f'the changelog\'s newest is {s[0][0] if s else "none"}, the addon\'s {ver}')
-    if git('tag', '-l', 'v' + ver): bad.append(f'v{ver} is tagged already: land something first')
+    if git('tag', '-l', 'v' + ver): bad.append(f'v{ver} is tagged already: make the next release first (python tools/work.py release)')
     if glob.glob(os.path.join(root, 'changes', '*.md')) and [f for f in os.listdir(os.path.join(root, 'changes')) if f.lower() != 'readme.md' and f.endswith('.md')]:
         bad.append('changes\\ holds lines that never landed')
     return ver, bad

@@ -29,7 +29,7 @@ def version():
     """xihdui's version: the repo's addon\\xihdui.lua, or the release's builder\\VERSION"""
     for p in (os.path.join(root, 'addon', 'xihdui.lua'), os.path.join(root, 'VERSION')):
         if os.path.exists(p):
-            m = re.search(r"addon\.version\s*=\s*'(\d+\.\d+\.\d+)'" if p.endswith('.lua') else r'(\d+\.\d+\.\d+)', open(p, encoding='utf-8').read())
+            m = re.search(r"addon\.version\s*=\s*'(\d+(?:\.\d+){2,3})'" if p.endswith('.lua') else r'(\d+(?:\.\d+){2,3})', open(p, encoding='utf-8').read())   # (a release's three numbers, a build's four)
             if m: return m.group(1)
     return '?'
 VERSION = version()

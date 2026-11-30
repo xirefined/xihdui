@@ -51,7 +51,7 @@ To add it yourself, in a pull request:
 - its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)).
 
 `python tools/dev.py check` in a clone says if a record is missing. The tables in ASSETS.md, the changelog and the version are
-written when a change lands, so leave those.
+written when a change lands, so leave those. Changes are released together, now and then ([docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Fonts
 
