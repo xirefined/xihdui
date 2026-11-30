@@ -4,6 +4,9 @@ Each piece is measured from the game's texels and drawn again at K times, from a
   shape    a capsule (straight top and bottom, round ends of radius half its height) and the same capsule one texel
            down and right (the game's drop shadow), with exact anti-aliased edges. An end that runs off the texture
            stays open (the game joins pieces there). Height, radius and the ends' centres come from the texels.
+  ball     the round piece (the chat log's - and +, the software keyboard's keys, the title screen's config buttons)
+           is a ball of its own, lit from the upper left, which the pills' lighting can't follow: drawn as a lit sphere,
+           fitted to its own texels alone (see "the round piece" below)
   shading  the vertical gradient: the mean shade of each row over every straight stretch of every piece (the
            texture's compression dithers it; averaged, the dither goes), joined smoothly; the round ends: a smooth
            surface (a polynomial in the position within the end) fitted to all the left ends' texels, and one to the
@@ -24,8 +27,6 @@ K = 4
 BLEND = 1.4                                # rows: how much the vertical gradient is blended
 END_SOFT = 0.6                             # the ends' lighting kept (1 = the game's contrast)
 DEG = 3                                    # the lighting's polynomial degree (low: smooth, not the game's steps)
-RIM = 1.0                                  # the dark edge's width, texels (the game's: its outermost texels)
-RIM_SOFT = 0.5                             # where across the edge texel the rim starts easing into the body (0..1)
 
 def components(m):
     seen = np.zeros(m.shape, bool); out = []
@@ -142,12 +143,8 @@ if __name__ == '__main__':
     # smoothing the rows' curve (a Gaussian over rows; the top and bottom rows, the rim, are kept)
     sgr = BLEND
     idx = np.arange(len(PCr)); kk = np.exp(-0.5 * ((idx[:, None] - idx[None, :]) / sgr) ** 2); kk /= kk.sum(1, keepdims=True)
-    # (the blend is over the inner rows only: with the rim rows in it, the rows next to the rim darkened and the top
-    # faded into the edge over three texels instead of ending at the game's one-texel rim)
-    n_r = len(PCr); kk = kk[1:n_r - 1, 1:n_r - 1]; kk /= kk.sum(1, keepdims=True)
-    PC = PCr.copy(); PC[1:n_r - 1] = kk @ PCr[1:n_r - 1]
-    # the top and bottom rows are the rim's (drawn below, the same all round): the body's own curve runs on flat there
-    PC[0], PC[-1] = PC[1], PC[-2]
+    PC = kk @ PCr
+    PC[0], PC[-1] = PCr[0], PCr[-1]
     PX = np.arange(len(PC)) + 0.5
     shadowc = []
     for pc in pieces:
@@ -156,55 +153,56 @@ if __name__ == '__main__':
             for x in range(l, r):
                 if a[y, x] and capsule_sdf(np.float32(Xc[y, x]), np.float32(Yc[y, x]), pc['xl'], pc['xr'], pc['yc'], pc['rad']) >= 0: shadowc.append(RGB[y, x])
     S = np.mean(shadowc, 0).astype(np.float32)
-    # the rim: the game draws a dark edge round the outline, darkest where the light comes from (top and left) and
-    # none at the bottom right; measured as each outline texel's shade against the texel one in from it, along the
-    # outline's normal, over every piece, and fitted as a smooth function of the normal's direction. Drawn the same
-    # all round (the model drew it only where the ends' lighting ran dark: thick at the left end, hardly at the top)
-    def normal(X0, Y0, pc):
-        cx = np.clip(X0, -1e9 if pc['xl'] is None else pc['xl'], 1e9 if pc['xr'] is None else pc['xr'])
-        dx, dy = X0 - cx, Y0 - pc['yc']; rr = np.hypot(dx, dy)
-        return cx, dx, dy, rr
-    rim_s = []
-    for pc in pieces:
-        t, l, b, r = pc['box']
+    # the round piece: a lit sphere. Its colour is a smooth function of the surface's normal n = (across, down, toward
+    # the eye): ambient, a hemisphere term (lighter facing up), a side term (lighter facing left), diffuse light
+    # (Lambert, sharpened by a power), a highlight (Blinn) and the edge's darkening (in 1 - nz), per colour; the light's
+    # direction and the two powers are searched, the rest is a least-squares fit to the piece's own texels. Read no
+    # further out than the outermost texel's centre (past it the fit is a guess)
+    def ball_normal(X0, Y0, pc, rmax=None):
+        nx, ny = (X0 - pc['xl']) / pc['rad'], (Y0 - pc['yc']) / pc['rad']
+        if rmax is not None:
+            rr = np.hypot(nx, ny); sc = np.minimum(rr, rmax) / np.maximum(rr, 1e-6); nx, ny = nx * sc, ny * sc
+        return nx, ny, np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1))
+    def ball_terms(nx, ny, nz, Ld, dk, pw):
+        nd = np.clip(nx * Ld[0] + ny * Ld[1] + nz * Ld[2], 0, None) ** dk
+        H = np.array([Ld[0], Ld[1], Ld[2] + 1]); H /= np.linalg.norm(H)
+        sp = np.clip(nx * H[0] + ny * H[1] + nz * H[2], 0, None) ** pw
+        return np.stack([np.ones_like(nx), -ny, -nx, nd, sp, 1 - nz, (1 - nz) ** 2], -1)
+    ball = {}
+    for pi, pc in enumerate(pieces):
+        if pc['xl'] is None or pc['xl'] != pc['xr']: continue
+        t, l, b, r = pc['box']; smp = []
         for y in range(t, b):
             for x in range(l, r):
-                if not a[y, x]: continue
-                X0, Y0 = Xc[y, x], Yc[y, x]
-                d = capsule_sdf(np.float32(X0), np.float32(Y0), pc['xl'], pc['xr'], pc['yc'], pc['rad'])
-                if not (-1 < d < 0): continue
-                cx, dx, dy, rr = normal(X0, Y0, pc)
-                if rr < 1e-6: continue
-                nx, ny = dx / rr, dy / rr
-                xi, yi = int(np.floor(X0 - nx)), int(np.floor(Y0 - ny))
-                if not (t <= yi < b and l <= xi < r and a[yi, xi]): continue
-                if capsule_sdf(np.float32(xi + 0.5), np.float32(yi + 0.5), pc['xl'], pc['xr'], pc['yc'], pc['rad']) > -1: continue
-                rim_s.append((np.arctan2(ny, nx), L[y, x] / max(L[yi, xi], 1e-3)))
-    rim_s = np.array(rim_s, np.float64)
-    rim_terms = lambda th: np.stack([np.ones_like(th), np.cos(th), np.sin(th), np.cos(2 * th), np.sin(2 * th)], -1)
-    rim_c = np.linalg.lstsq(rim_terms(rim_s[:, 0]), np.clip(rim_s[:, 1], 0, 1.2), rcond=None)[0]
-    rim_f = lambda th: np.clip(rim_terms(th) @ rim_c, 0.2, 1.0)
-    print('rim: %d outline texels; shade at the edge, top %.2f, left %.2f, bottom %.2f, right %.2f' % (
-        len(rim_s), *rim_f(np.array([-np.pi / 2, np.pi, np.pi / 2, 0.0]))))
+                if a[y, x] and capsule_sdf(np.float32(Xc[y, x]), np.float32(Yc[y, x]), pc['xl'], pc['xr'], pc['yc'], pc['rad']) < 0:
+                    smp.append((*ball_normal(Xc[y, x], Yc[y, x], pc), *RGB[y, x]))
+        smp = np.array(smp, np.float64); best = None
+        for lx in np.linspace(-0.9, 0.9, 19):
+            for ly in np.linspace(-0.9, 0.9, 19):
+                if lx * lx + ly * ly > 0.95: continue
+                Ld = np.array([lx, ly, np.sqrt(1 - lx * lx - ly * ly)])
+                for dk in (1, 1.5, 2, 3):
+                    for pw in (2, 4, 8, 16, 32, 64):
+                        M = ball_terms(smp[:, 0], smp[:, 1], smp[:, 2], Ld, dk, pw)
+                        c_ = np.linalg.lstsq(M, smp[:, 3:], rcond=None)[0]
+                        e = np.abs(M @ c_ - smp[:, 3:]).mean()
+                        if best is None or e < best[0]: best = (e, Ld, dk, pw, c_)
+        e, Ld, dk, pw, c_ = best
+        ball[pi] = (Ld, dk, pw, c_, np.hypot(smp[:, 0], smp[:, 1]).max())
+        print('round piece: a sphere lit from (%.2f, %.2f, %.2f), diffuse power %.1f, highlight power %d, off by %.1f levels' % (*Ld, dk, pw, e * 255))
     # 3. draw at K times
     yy, xx = np.mgrid[0:H * K, 0:W * K]
     X, Y = (xx + 0.5) / K, (yy + 0.5) / K
     A = np.zeros((H * K, W * K), np.float32); Lhd = np.zeros((H * K, W * K, 3), np.float32)
-    for pc in pieces:
+    for pi, pc in enumerate(pieces):
         t, l, b, r = pc['box']
         inb = (Y >= t) & (Y < b) & (X >= l) & (X < r)
         d0 = capsule_sdf(X, Y, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
         d1 = capsule_sdf(X - 1, Y - 1, pc['xl'], pc['xr'], pc['yc'], pc['rad'])
         c0, c1 = np.clip(0.5 - d0 * K, 0, 1), np.clip(0.5 - d1 * K, 0, 1)
-        # the ends' lighting is read nearer the middle, the outline drawn in by a rim's width (scaled along the
-        # normal, smoothly), so it never runs to black at the ends' edge: the rim alone darkens the outermost texel,
-        # alike at every point of the outline
-        ncx, ndx, ndy, nrr = normal(X, Y, pc)
-        pull = (pc['rad'] - RIM) / pc['rad']
-        Xo, Yo = X, Y
-        X, Y = ncx + ndx * pull, pc['yc'] + ndy * pull
         v = np.clip((Y - pc['yc']) / pc['rad'], -1, 1)
-        f = np.ones_like(v)
+        shade = prof(np.clip(Y - pc['top'], 0, 2 * pc['rad']))
+        f = np.ones_like(shade)
         u = np.zeros_like(v)                   # across the ends: the lighting relative to the body's at that height
         if pc['xl'] is not None: u = np.where(X < pc['xl'], np.clip((X - pc['xl']) / pc['rad'], -1, 0), u)
         if pc['xr'] is not None: u = np.where(X > pc['xr'], np.clip((X - pc['xr']) / pc['rad'], 0, 1), u)
@@ -212,16 +210,14 @@ if __name__ == '__main__':
         # u eased in over the body's first half radius, so the ends' shading rounds into it
         # the vertical gradient: the game's own rows, through a monotone curve (smooth, no overshoot: no crease),
         # the ends: the smooth lighting's change from the body's at that height
-        vr = np.clip(Yo - pc['top'], 0, 2 * pc['rad'])         # the rows: where the point is
+        vr = np.clip(Y - pc['top'], 0, 2 * pc['rad'])
         prof3 = np.stack([pchip(PX, PC[:, c], vr) for c in range(3)], -1)
         g0 = g(np.zeros_like(v), v)
         ratio = g(u, v) / np.maximum(g0, 1e-3)
         body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)       # the ends' highlight and shade, gentler
-        X, Y = Xo, Yo
-        din = np.clip(-d0 / RIM, 0, 1)                                           # across the edge texel, 0 at the edge
-        e = np.clip((din - RIM_SOFT) / (1 - RIM_SOFT), 0, 1); w = 1 - e * e * (3 - 2 * e)
-        rf = rim_f(np.arctan2(ndy, ndx))
-        body = body * (1 - w * (1 - rf))[..., None]
+        if pi in ball:                                                           # the round piece: its own lit sphere
+            Ld, dk, pw, c_, rmax = ball[pi]
+            body = np.clip(ball_terms(*ball_normal(X, Y, pc, rmax), Ld, dk, pw) @ c_, 0, 1)
         cov = np.maximum(c0, c1)
         C0, C1, CV = c0[..., None], c1[..., None], cov[..., None]
         lum = np.where(C0 > 0, (body * C0 + S * C1 * (1 - C0)) / np.maximum(CV, 1e-6), S)   # the capsule over its shadow
