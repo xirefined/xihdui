@@ -383,16 +383,15 @@ def cap_fit(cap, game, sigma):
         out[..., :3] = np.clip(out[..., :3] * np.clip(g / np.maximum(o, 0.004), 0.5, 2), 0, 1)
     return out.astype(np.float32)
 
-def ball(ramp, S, d, inset=0.1, mirror=False):
+def ball(ramp, S, d, inset=0.1):
     """a gold ball d texels across (rgba at S per texel), its colours the ramp by how lit, a glint where most lit;
-    no dark outline: its edge soft, inset texels inside the square; mirror: lit the same either side of its middle (each half
-    as the left, lit one)"""
+    no dark outline: its edge soft, inset texels inside the square"""
     X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
     r = d / 2 - inset
     dx, dy = (X - d / 2) / r, (Y - d / 2) / r
     rr = np.hypot(dx, dy)
     disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
-    lit = ball_light(-np.abs(dx) if mirror else dx, dy)
+    lit = ball_light(dx, dy)
     idx = np.clip(lit * (len(ramp) - 1), 0, len(ramp) - 1)
     col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
     col = (col + np.clip((lit - 0.88) * 8, 0, 1)[..., None] * 0.25).clip(0, 1)
@@ -838,18 +837,36 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, picture=None):
     new = new * (1 - e[..., None]) + rcol * e[..., None]
     return np.dstack([new.clip(0, 1), A * opacity]).astype(np.float32)
 
+BRACKET_LIGHT = (3.0, 3.4)          # where the game's bracket balls are brightest (texels of 8): centre left, a little high
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the bars' end-cap ball, in this ball's own colours, as see-through as the game's, out
-    to its cell's edge (as thick as the game's brackets), lit the same either side of its middle, so the closing
-    bracket is the opening one mirrored (lit from the left, the closing one was the ball's shaded half, and read thinner)"""
+    one, each stretched to 4x16), lit as the game's: from where its highlight is (BRACKET_LIGHT), one small glint there in
+    a lighter shade of the ball's own colour (never white); the red one also lit along its right edge, as the game's red
+    ball is (what shows the closing bracket as thick as the opening one). In this ball's own colours, as see-through as
+    the game's, out to its cell's edge (as thick as the game's brackets)."""
     a = p.astype(np.float32) / 255
     m = a[..., 3] > 0.5 * a[..., 3].max()                 # (the game's are half see-through)
     ramp = ball_ramp(a[m][:, :3])
-    b = ball(ramp, sh.S, 8, 0.0, mirror=True)
-    b[..., 3] *= float(np.median(a[..., 3][m]))
+    red = a[m][:, 0].mean() > a[m][:, 1].mean()           # (the closing bracket's ball)
+    S, d = sh.S, 8
+    X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
+    r = d / 2; dx, dy = (X - d / 2) / r, (Y - d / 2) / r
+    disc = np.clip((1 - np.hypot(dx, dy)) * r * S / SS * 0.7 + 0.5, 0, 1)
+    nz = np.sqrt(np.clip(1 - dx * dx - dy * dy, 0, 1))
+    hx, hy = BRACKET_LIGHT
+    lx, ly = (hx - d / 2) / r, (hy - d / 2) / r; lz = np.sqrt(max(1e-6, 1 - lx * lx - ly * ly))   # (the light: the normal there)
+    lit = .25 + .75 * np.clip(dx * lx + dy * ly + nz * lz, 0, 1) ** 1.3
+    if red: lit = lit + .9 * np.clip((dx - .35) / .65, 0, 1) ** 1.5 * np.clip(1 - np.abs(dy) * 1.1, 0, 1)
+    lit = np.clip(lit, 0, 1)
+    idx = np.clip(lit * (len(ramp) - 1), 0, len(ramp) - 1)
+    col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
+    glint = np.exp(-(((X - hx) / .55) ** 2 + ((Y - hy) / .45) ** 2))
+    top = ramp[-1] + (1 - ramp[-1]) * .35
+    col = (col + (top - col) * (glint * .8)[..., None]).clip(0, 1)
+    bl = np.dstack([col, disc]).astype(np.float32)
+    bl[..., 3] *= float(np.median(a[..., 3][m]))
     sh.clear(0, 0, 8, 8)
-    sh.put(b, 0, 0)
+    sh.put(bl, 0, 0)
     return ["the auto-translate bracket's ball"]
 
 PARTY_CYAN = np.array([0x61, 0x80, 0x80]) * 2 / 255       # a party member's name (its tint c0618080, doubled)
