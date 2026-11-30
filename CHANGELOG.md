@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.12 (2026-11-29)
+
+- README: the suite's load lines list xihdui on Windower too.
+
 ## 0.17.11 (2026-11-29)
 
 - xihdui for Windower 4 can be installed: xihdui-<version>-windower.zip, extracted into the Windower folder, then build.cmd and //lua load xihdui (README: On Windower). The build finds Windower's addons\xihdui too.
