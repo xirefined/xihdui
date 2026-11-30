@@ -267,7 +267,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 2 | The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...) (`icons`) | C | 77 | always |  |
 | 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) (`nameplateicons`) | C | 83 | always |  |
 | 4 | Menu cursor (six frames) (`cursor`) | B | 71 | always | redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
-| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 82 | always | as is (2026-10-27) |
+| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 82 | always | redrawn and accepted (2026-11-29): both brackets as thick as the game's |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
 | 7 | Party MP bar (`mpbar`) | B | 86 | always | as is (2026-10-27) |
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
@@ -279,7 +279,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
 | 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
 | 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
-| 17 | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
+| 17 | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
 | 18 | Target window's red corner (`redcorner`) | B | 96 | often |  |
 | 19 | Macro palette button tile (`macrotile`) | B | 99 | often |  |
 | 20 | The equipment menu's slot tiles (`itemslot`) | B | 100 | often |  |
@@ -343,11 +343,11 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom |
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 |  |
 | B | Menu cursor (six frames) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 71 | on purpose: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does; decided: redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
-| B | Submenu triangles (the red ones beside "Locked" from them: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
+| B | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 73 | on purpose: cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border; decided: redrawn and accepted (2026-11-29) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
-| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 82 | decided: as is (2026-10-27) |
+| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | a ball lit as Square Enix's (from your install, not shipped) (its highlight where theirs is; the red one lit along its right edge), its colours a ramp from the game ball's |  | code | 82 | decided: redrawn and accepted (2026-11-29): both brackets as thick as the game's |
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
