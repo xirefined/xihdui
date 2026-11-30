@@ -50,8 +50,8 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | any, with the game |
 | One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | any, with the game |
 | Recorded captures, old build against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | any, with the game, on Windows |
-| Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game) | maintainer's |
-| A release: all of the above, the zip, its test and notes | `python tools/release.py` (`--check` first); publishes nothing | maintainer's |
+| Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game; `-Windower <folder>` into Windower's, the files `windower/MANIFEST` lists) | maintainer's |
+| A release: all of the above, the zips (Ashita's and Windower's), their test and notes | `python tools/release.py` (`--check` first); publishes nothing. Windower's zip alone: `tools\release_test.ps1 -Windower` | maintainer's |
 
 GitHub runs the Lua tests, the DLL build and the audit, and refuses game files, DLLs and unrecorded fonts.
 

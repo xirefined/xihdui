@@ -1,6 +1,9 @@
 #!/bin/bash
-# Builds xihdui's DLL (dll/build.sh, in WSL) and packs build/release/xihdui-<version>.zip for a GitHub release.
-# Extracted into an Ashita v4 folder, it lands in addons\xihdui. It holds only what may be shared:
+# Builds xihdui's DLL (dll/build.sh, in WSL) and packs build/release/xihdui-<version>.zip for a GitHub release, and
+# xihdui-<version>-windower.zip beside it. Extracted into an Ashita v4 folder (or a Windower 4 folder, the Windower
+# one), it lands in addons\xihdui. Windower's has the files windower/MANIFEST lists (its entry as xihdui.lua, its host,
+# and the Lua the two loaders share, its DLL xihdui-<version>-windower.dll) in place of Ashita's addon files and DLL;
+# the rest is the same. They hold only what may be shared:
 #   xihdui.lua, xh_app.lua, xh_host_ashita.lua, xh_cdef.lua, xh_core.lua, xh_ui.lua, xiupdate.lua, xireport.lua, xihdui-<version>.dll  the addon and its DLL (xihdui's own code, MIT)
 #   build.cmd, builder/                                             the build: its Python scripts, Kenney's Input Prompts
 #                                                                   (CC0) and the marbled glass ball (CC BY 3.0)
@@ -31,8 +34,12 @@ zip="$here/build/release/xihdui-$ver.zip"
 python3 - "$here" "$ver" "$zip" <<'EOF'
 import glob, os, sys, zipfile
 here, ver, out = sys.argv[1:]
-files = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/xh_app.lua', 'xh_app.lua'), ('addon/xh_host_ashita.lua', 'xh_host_ashita.lua'), ('addon/xh_cdef.lua', 'xh_cdef.lua'), ('addon/xh_core.lua', 'xh_core.lua'), ('addon/xh_ui.lua', 'xh_ui.lua'), ('addon/xiupdate.lua', 'xiupdate.lua'), ('addon/xireport.lua', 'xireport.lua'),
-         (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll'), ('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTRIBUTING.md', 'CONTRIBUTING.md'),
+ashita = [('addon/xihdui.lua', 'xihdui.lua'), ('addon/xh_app.lua', 'xh_app.lua'), ('addon/xh_host_ashita.lua', 'xh_host_ashita.lua'), ('addon/xh_cdef.lua', 'xh_cdef.lua'), ('addon/xh_core.lua', 'xh_core.lua'), ('addon/xh_ui.lua', 'xh_ui.lua'), ('addon/xiupdate.lua', 'xiupdate.lua'), ('addon/xireport.lua', 'xireport.lua'),
+          (f'dll/xihdui-{ver}.dll', f'xihdui-{ver}.dll')]
+# (Windower's: windower/MANIFEST's files, each by its own name in the addon folder)
+windower = [(l.strip().replace('{ver}', ver), os.path.basename(l.strip().replace('{ver}', ver)))
+            for l in open(os.path.join(here, 'windower', 'MANIFEST'), encoding='utf-8') if l.strip()]
+files = [('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTRIBUTING.md', 'CONTRIBUTING.md'),
          ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('ASSETS.md', 'ASSETS.md'),
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
@@ -57,16 +64,19 @@ for src, name in files:
 FONTS_README = ('Fonts xihdui\'s build may use without installing them: put their .ttf or .otf files here, then run\r\n'
                 'build.cmd. Nothing in this folder is ever shared; see ASSETS.md for which fonts xihdui uses.\r\n')
 banned = ('.bin', '.tex', '.npz', '.ttf', '.otf', '.ttc', '.jpg', '.log', '.dxvk-cache')
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-    for src, name in files:
-        assert (not name.lower().endswith(banned) or (src, name) in free) and '/out/' not in name and 'captures' not in name, name
-        z.write(os.path.join(here, src), 'addons/xihdui/' + name)
-    z.writestr('addons/xihdui/builder/VERSION', ver + '\n')
-    z.writestr('addons/xihdui/fonts/README.txt', FONTS_README)
-    py, npy = os.path.join(here, 'build', 'python'), 0       # (the bundled Python, tools/pybundle.py: as it was made)
-    for r, _, fs in os.walk(py):
-        for f in fs:
-            z.write(os.path.join(r, f), 'addons/xihdui/python/' + os.path.relpath(os.path.join(r, f), py).replace(os.sep, '/')); npy += 1
-print(f'{len(files) + 2} files, and {npy} of the bundled Python')
+def pack(out, own):
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for src, name in own + files:
+            assert (not name.lower().endswith(banned) or (src, name) in free) and '/out/' not in name and 'captures' not in name, name
+            z.write(os.path.join(here, src), 'addons/xihdui/' + name)
+        z.writestr('addons/xihdui/builder/VERSION', ver + '\n')
+        z.writestr('addons/xihdui/fonts/README.txt', FONTS_README)
+        py, npy = os.path.join(here, 'build', 'python'), 0       # (the bundled Python, tools/pybundle.py: as it was made)
+        for r, _, fs in os.walk(py):
+            for f in fs:
+                z.write(os.path.join(r, f), 'addons/xihdui/python/' + os.path.relpath(os.path.join(r, f), py).replace(os.sep, '/')); npy += 1
+    print(f'{os.path.basename(out)}: {len(own) + len(files) + 2} files, and {npy} of the bundled Python')
+pack(out, ashita)
+pack(out.replace('.zip', '-windower.zip'), windower)
 EOF
-echo "packed build/release/xihdui-$ver.zip"
+echo "packed build/release/xihdui-$ver.zip and xihdui-$ver-windower.zip"
