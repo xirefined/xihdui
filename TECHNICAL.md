@@ -27,6 +27,16 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 - Exports keep their `xh_` names (xirange calls `xh_targetrow`; its distance comes from its shared block,
   `Local\xirange_<pid>`, read at each Present). A crash recorder
   (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
+- **The thread that draws**: the device is not made for two threads, and neither loader runs an addon's load, unload
+  and commands on the thread that draws. Windower runs its Lua on a thread of its own; Ashita runs them on the thread
+  the command came on (2026-11-30: a command on one thread, the game drawing on another); only Ashita's `d3d_*` events
+  come on the thread that draws. So every hook, texture and bind is made there: on Windower each call into the DLL
+  waits for the next Present (`xh_render_call`, `dll\xh\host.c`); on Ashita the entry (`addon\xihdui.lua`) makes the
+  load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
+  (`xh_uninstall_later`), whose own Present hook makes it once that frame is presented. Ashita never waits for the
+  frame: its Present runs the addon's `d3d_present` (the same Lua) before the device's, so a wait would hold for good.
+  An install makes any unload still waiting first (this copy's and other copies', `xh_unload_settle`), so a reload's
+  unload never comes after its load.
 
 ## The build: what is made on the player's PC
 

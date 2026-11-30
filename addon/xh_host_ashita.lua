@@ -182,7 +182,9 @@ for _, d in ipairs({
 -- what xh_app.lua asks of Ashita: addon is the addon table (name, version, path); ui the settings window (xh_ui.lua)
 function host.make(addon, ui, imgui_module)
     imgui = imgui_module;
-    local H = { version = addon.version, dir = addon.path:gsub('[\\/]+$', ''), cmd = '/xh', reload_words = '/addon reload xihdui' };
+    local H = { version = addon.version, dir = addon.path:gsub('[\\/]+$', ''), cmd = '/xh', reload_words = '/addon reload xihdui',
+                -- (the unload made by the DLL at its next frame, on the thread that draws: xihdui.lua, xh_app.lua)
+                unload_later = true };
     H.update = require 'xiupdate';
     H.report = require 'xireport';     -- (the suite's /xh report: what an issue needs, on the clipboard)
     function H.say(msg) print(chat.header(addon.name):append(chat.message(msg))); end

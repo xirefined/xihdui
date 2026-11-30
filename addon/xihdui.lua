@@ -54,8 +54,15 @@ ashita.events.register('dinput_button', 'prompt_dinput_cb', function (e)
     if (e.button ~= nil and e.button >= 0 and e.button < 32 and (e.state or 0) ~= 0) then app.input_used(true); end
 end);
 
-ashita.events.register('load', 'load_cb', function () app.load(); end);
-ashita.events.register('unload', 'unload_cb', function () app.unload(); end);
+-- Ashita runs load, unload and commands on the thread the command came on, while another draws (2026-11-30: a command
+-- on thread 42716, the game drawing on 35420); only the d3d_* events come on the thread that draws. xihdui hooks the
+-- device, makes and lets go of textures and binds them, which must not happen while the game draws: so the load is
+-- made at the first frame after it, each command at the next frame (blocked at once, its reply a frame later), and the
+-- unload is handed to the DLL, which unhooks after its next frame (xh_uninstall_later). Never waited for here: Ashita's
+-- Present runs this Lua before the device's, so a wait for the frame would hold for good.
+local loading, queued = false, {};
+ashita.events.register('load', 'load_cb', function () loading = true; end);
+ashita.events.register('unload', 'unload_cb', function () loading = false; queued = {}; app.unload(); end);
 
 ashita.events.register('command', 'command_cb', function (e)
     local args = e.command:args();
@@ -63,7 +70,7 @@ ashita.events.register('command', 'command_cb', function (e)
     local c = args[1]:lower();
     if (c ~= '/xihdui' and c ~= '/xh') then return; end
     e.blocked = true;
-    app.command(args);
+    queued[#queued + 1] = args;
 end);
 
 -- the settings window's (xh_ui.lua) view of xihdui, made once, not every frame
@@ -78,6 +85,11 @@ ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn 
     return tonumber(require('ffi').cast('uint32_t', p));
 end
 ashita.events.register('d3d_present', 'present_cb', function ()
+    if (loading) then loading = false; app.load(); end
+    if (#queued > 0) then
+        local now = queued; queued = {};
+        for _, args in ipairs(now) do app.command(args); end
+    end
     local lib = app.lib();
     if (lib ~= nil) then
         ui_env.lib = lib;

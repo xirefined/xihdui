@@ -208,5 +208,17 @@ t.case('unloaded: the DLL uninstalled, the remote file gone', function ()
     t.eq(read(root .. '\\remote\\4242.txt'), nil, 'no longer there to take commands')
 end)
 
+t.case('unloaded on Ashita: handed to the DLL for its next frame, not unhooked from this thread', function ()
+    app.load()
+    t.ok(app.lib() ~= nil, 'loaded again')
+    calls = {}
+    H.unload_later = true
+    app.unload()
+    H.unload_later = nil
+    t.ok(called('xh_uninstall_later') ~= nil, 'asked to unload later')
+    t.eq(called('xh_uninstall'), nil, 'not unhooked here')
+    t.eq(app.lib(), nil, 'let go of')
+end)
+
 rmtree(root)
 t.done()

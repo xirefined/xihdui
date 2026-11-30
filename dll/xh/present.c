@@ -67,7 +67,7 @@ EXPORT int xh_code_image(void *img, int on) {
 
 static void chain_log_line(const char *line);
 static void run_job(void);
-static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     run_job();                                   /* (a call from Windower's thread, run here: xh/host.c) */
     cr_note(CR_PRESENT, NULL, g_frame, 0);
     { static int told; if (!told) { told = 1; char l[64]; snprintf(l, sizeof l, "first Present: thread %lu\n", (unsigned long)GetCurrentThreadId()); chain_log_line(l); } }
@@ -112,6 +112,15 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
     if (ours) { ORIG(SetTex_t, V_SETTEX)(self, 0, g_tex0); g_bound0 = g_tex0; g_swapped = 0; }
     HRESULT hr = ORIG(Present_t, V_PRESENT)(self, a, b, w, r);
     if (ours && g_active && !g_soft && !g_gone && g_dev && g_tex0 && g_bound0 == g_tex0) bind0(self);
+    return hr;
+}
+
+/* the unload asked for on another thread (Ashita's, xh_uninstall_later), made here once the frame is presented: on
+ * the thread that draws, between frames, with nothing of xihdui's below on the stack */
+static int unload_settle(void);
+static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
+    HRESULT hr = present_frame(self, a, b, w, r);
+    unload_settle();
     return hr;
 }
 
