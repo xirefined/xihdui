@@ -264,7 +264,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |
 |---|---|---|---|---|---|
 | 1 | Compass ring (`compassring`) | C | 62 | always | as is (2026-10-27) |
-| 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 77 | always |  |
+| 2 | The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...) (`icons`) | C | 77 | always |  |
 | 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) (`nameplateicons`) | C | 83 | always |  |
 | 4 | Menu cursor (six frames) (`cursor`) | B | 71 | always | redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
 | 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 82 | always | as is (2026-10-27) |
@@ -389,7 +389,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The map's other arrowheads | enlarged | Square Enix's (from your install, not shipped) |  | no | 86 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
 | C | The software keyboard's arrows and lone accents | enlarged | Square Enix's (from your install, not shipped), sharpened |  | no | enlarged only: nothing drawn to judge |  |
-| C | The rest of the icon sheets (the mentor leaf, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 77 | **under the pass mark: for review** |
+| C | The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | 77 | **under the pass mark: for review** |
 | C | The rest of each HUD sheet (the gil coin, the kana sheet, ...) | enlarged | Square Enix's (from your install, not shipped) |  | no | enlarged only: nothing drawn to judge |  |
 
 A piece with no score says how it is judged instead. "code": made by xihdui's code alone, nothing else needed.
@@ -453,7 +453,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The small nameplate icons whose icon is not drawn anew (the bazaar sack, the two shields, the hands, the sword, the sword and shield, the face), on both sheets | icons128@112,0,128,16 | 63.9 | shape 82.3%, alpha 43.1, colour 30.5 | the large drawing where the game's small cell is a separate, rougher one |
 | The small nameplate icons whose icon is not drawn anew (the bazaar sack, the two shields, the hands, the sword, the sword and shield, the face), on both sheets | icons128@32,32,48,48 | 82.5 | shape 93.9%, alpha 28.0, colour 17.5 | the large drawing where the game's small cell is a separate, rougher one |
 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) | ustatshd | 83.4 | shape 94.5%, alpha 23.6, colour 20.7 |  |
-| The rest of the icon sheets (the mentor leaf, ...) | icons128 | 76.8 | shape 90.1%, alpha 28.4, colour 24.9 |  |
+| The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...) | icons128 | 76.8 | shape 90.1%, alpha 28.4, colour 24.9 |  |
 
 <!-- end of tier table -->
 
