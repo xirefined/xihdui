@@ -724,11 +724,18 @@ game:
             g_rcaps[g_nrcap & 15][0] = fminf(q[0].x, q[1].x); g_rcaps[g_nrcap & 15][1] = q[0].y; g_rcap_frame[g_nrcap & 15] = g_frame; g_nrcap++;
         }
         if (cap) {
+            /* (their alpha the picture's alone: the game draws them unblended, so their vertex alpha never showed (the
+             * status window's EXP bar has 0x48: blended by it, its caps were mostly see-through) */
+            DWORD aop = 0, aa1 = 0;
+            IDirect3DDevice8_GetTextureStageState(self, 0, D3DTSS_ALPHAOP, &aop); IDirect3DDevice8_GetTextureStageState(self, 0, D3DTSS_ALPHAARG1, &aa1);
+            int solo = !rs(self, D3DRS_ALPHABLENDENABLE);
+            if (solo) { ORIG(SetTSS_t, V_SETTSS)(self, 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1); ORIG(SetTSS_t, V_SETTSS)(self, 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE); }
             blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
             struct saved s2 = before_draw(self);
             HRESULT hr2 = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
             after_draw(self, s2);
             blend_put(self, was);
+            if (solo) { ORIG(SetTSS_t, V_SETTSS)(self, 0, D3DTSS_ALPHAOP, aop); ORIG(SetTSS_t, V_SETTSS)(self, 0, D3DTSS_ALPHAARG1, aa1); }
             return hr2;
         }
         /* the character list's selected bar: its coloured highlight drawn from the track's rows, a pixel up and left

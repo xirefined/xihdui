@@ -27,6 +27,8 @@
    "regions": {"commands": [835, 15, 1010, 255], "help": [0, 0, 830, 42]}},
   {"name": "lsb_status", "capture": "lsb_status", "why": "the Status window (stats, EXP) and the Status submenu (the test server, 2026-10-29)",
    "regions": {"status": [0, 0, 130, 295], "submenu": [835, 15, 1010, 265], "help": [0, 0, 830, 42]}},
+  {"name": "status_exp_caps", "capture": "lsb_status", "why": "2026-11-30: the Status window's EXP bar caps drawn blended by their vertex alpha (0x48: the game draws them unblended, so it never shows), mostly see-through",
+   "regions": {"exp": [30, 274, 116, 293]}},
   {"name": "title_1440_scale18", "capture": "title_1440_scale18", "settings": ["help=../fonts/out/xh_help.bin"], "why": "0.16.0: at a UI scale under 2.5 (1.8 on a 2560x1440 screen) no menu was HD (the test server, 20261124_142701)",
    "regions": {"whole": [0, 0, 1280, 720]}},
   {"name": "help_line_spacing", "capture": "ko_help", "settings": ["help=../fonts/out/xh_help.bin", "clock=8.3333"], "why": "0.14.33: the Help line drawn whole by xihdui (the revamped scroll; the K.O. screen's, 8 frames of the test server's capture 20261101_122112) kept Square Enix's spacing whatever chatspacing said",

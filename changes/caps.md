@@ -1,0 +1,1 @@
+- The Status window's EXP bar caps are solid again, as the game's: they were drawn mostly see-through.
