@@ -1,0 +1,1 @@
+- The menu cursor's crystal style: its light is now one sheen sweeping up the stone, as the game's does, stepping evenly from frame to frame and gone past it on the game's dark frame; the facets calmer, nearer the game's. (The Blender light it used before is gone.)

@@ -591,7 +591,7 @@ def run(a):
     if hasref('cursor'):                                                 # the menu cursor's six frames: crystal, and the faithful style
         for n, style in (('cursor', 'crystal'), ('cursor_faithful', 'faithful')):              # (half a minute each: its own script's changes only)
             if only and n not in only and has(os.path.join('ui', n + '.png')): continue
-            if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor'), os.path.join(here, '..', 'ui', 'art', 'cursor_light.png')] +[f for _, _, f in drawn.get(n, [])]):
+            if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f in drawn.get(n, [])]):
                 py(uip('cursor'), ref('cursor'), U(n), style)
                 if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
         use('cursor', 'cursor'); use('extra', 'cursor')

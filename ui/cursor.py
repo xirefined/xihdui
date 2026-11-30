@@ -5,7 +5,7 @@ gradient that best fits the game's own pixels on that facet (so the glint moves 
 the game's opacity.
 Variants: faithful (as above); polished (a specular streak along the upper face and a bright rim on its top edge);
 soft (the facets' joins softened); crystal (a cut glass gem on the game's outline, its facets the game's colours frame
-by frame, with the light of the gem modelled in 3D: see gem below).
+by frame, one sheen sweeping up it as the game's does: see gem below).
 usage: cursor.py <cursor.tex> <out.png> [variant] [comparison.png]"""
 import os, sys
 import numpy as np
@@ -164,14 +164,18 @@ def alpha_fit(p, cell, pts):
 # the tail's four (the + on top). Each facet a plane in the colour fitted to the game's pixels on it, frame by frame
 # (so the light moves as the game's does), the planes a little apart; the ridge and the + a thin sharp light line; one
 # small glint; glass (its edges catching more light, less see-through there than in its middle, light coming out along
-# the far edge of the dark facets); a thin even border in the game's edge colour. Over that, 60%: the gem modelled in
-# 3D (ui/blender_cursor.py, its rendering ui/art/cursor_light.png: one frame per game frame, the light turned to match
-# it), its light in the game's colours.
+# the far edge of the dark facets); a thin even border in the game's edge colour. Over that, one sheen sweeping up the
+# stone from its lower left, as the game's does: a soft band (a flat bright core, soft falling sides), lighter on the
+# facets facing the way it goes, in the game's colours. The game's six frames put their bright band at the bottom, the
+# middle or the top (and one has none, the band gone past): sorted that way, ours step evenly from below the stone to
+# its top, and the frame with none has it past the stone.
 GEM_FIT = dict(TIP=(30.9, 9.97), WT=(10.95, 1.5), NOTCH=(16.2, 10.1), WB=(10.95, 18.43),
                TAIL=[(0.98, 9.97), (4.8, 5.92), (12.97, 10.1), (4.92, 14.03)])
 GEM_GROW = 0.7
-GEM_CON, GEM_LINE, GEM_BORDER, GEM_GLINT, GEM_MIX = 1.3, 0.45, 0.3, 0.6, 0.6
-LIGHT = os.path.join(here, 'art', 'cursor_light.png')
+GEM_CON, GEM_LINE, GEM_BORDER, GEM_GLINT = 0.8, 0.45, 0.3, 0.6
+# the sweep: its direction (degrees; -90 straight up the screen), its strength, its core's width and its sides' (texels),
+# how much more the facets facing its way catch it
+SWEEP_ANG, SWEEP_AMP, SWEEP_W, SWEEP_SOFT, SWEEP_FAC = -70, 0.3, 2.0, 2.0, 0.35
 
 def grown(pts, g):
     """the outline moved g texels outward (each corner along its mitre)"""
@@ -245,23 +249,45 @@ def gem_planes(p, cell, S, glass):
     q = lambda a: np.round(np.clip(a, 0, 1) * 255) / 255        # (each as an 8-bit picture, as the drafts were)
     return q(rgb), q(A), bd, sil, [poly(S, 0, 0, W, H, f) > .9 for f in facets]
 
+def sweep_axis():
+    return np.array([np.cos(np.radians(SWEEP_ANG)), np.sin(np.radians(SWEEP_ANG))])
+
+def sweep_positions(p):
+    """where each frame's band is along the sweep (texels): the game's frames sorted by where their bright band sits
+    (their brightest fifth of solid texels, its middle, along the sweep), stepped evenly from just below the stone to its
+    top; the one darkest overall (no band) past the stone's end"""
+    head, tail, *_ = gem_shape()
+    ax = sweep_axis(); proj = np.array(head + tail) @ ax; lo, hi = proj.min(), proj.max()
+    g = p.astype(np.float32) / 255; amax = g[..., 3].max()
+    cent, mean = [], []
+    for x, y in CELLS:
+        f = g[y:y + 21, x:x + 32]; a = f[..., 3] > amax * .7; l = f[..., :3].mean(-1)
+        ys, xs = np.nonzero((l > np.quantile(l[a], .8)) & a)
+        cent.append(np.array([xs.mean() + .5, ys.mean() + .5]) @ ax); mean.append(l[a].mean())
+    rest = int(np.argmin(mean))
+    order = sorted([i for i in range(len(CELLS)) if i != rest], key=lambda i: cent[i])
+    pos = np.zeros(len(CELLS))
+    for k, i in enumerate(order): pos[i] = lo - SWEEP_W / 2 + (hi - lo + SWEEP_W) * k / (len(order) - 1)
+    pos[rest] = hi + SWEEP_W + 2 * SWEEP_SOFT
+    return pos
+
 def gem(p, cell, S):
     W, H = 32, 21
-    b, _, _, sil, fm = gem_planes(p, cell, S, False)
-    g, A, bd, _, _ = gem_planes(p, cell, S, True)
-    # the 3D gem's light for this frame (a grey rendering), its spread scaled to the planes' on this frame
-    strip = Image.open(LIGHT).convert('RGBA')
-    fw = strip.width // len(CELLS)
-    r = strip.crop((fw * CELLS.index(cell), 0, fw * (CELLS.index(cell) + 1), strip.height))
-    if r.size != (W * S, H * S): r = r.resize((W * S, H * S), Image.LANCZOS)
-    rl = np.asarray(r, np.float32)[..., :3].mean(-1) / 255
-    bl = b.mean(-1); inside = sil > .5
-    k = bl[inside].std() / max(rl[inside].std(), 1e-3)
-    col = game_ramp(p)(bl[inside].mean() + k * (rl - rl[inside].mean()))
-    col = (col * GEM_MIX + b * (1 - GEM_MIX) + (g - b)).clip(0, 1)
-    body = ((1 - bd) * sil)[..., None]                          # (inside the border)
-    out = g * (1 - body) + col * body
-    return np.dstack([out, A]).astype(np.float32)
+    g, A, bd, sil, _ = gem_planes(p, cell, S, True)
+    head, tail, tc, facets, ridges = gem_shape()
+    X, Y = grid(S, 0, 0, W, H); ax = sweep_axis()
+    d = np.abs(X * ax[0] + Y * ax[1] - sweep_positions(p)[CELLS.index(cell)])
+    band = np.where(d < SWEEP_W / 2, 1.0, np.exp(-.5 * ((d - SWEEP_W / 2) / SWEEP_SOFT) ** 2))
+    # (the facets facing its way catch it more: the head's upper face and the tail's upper two)
+    k = [1 + SWEEP_FAC, 1 - SWEEP_FAC * .5, 1 + SWEEP_FAC * .5, 1 + SWEEP_FAC * .5, 1 - SWEEP_FAC * .5, 1 - SWEEP_FAC * .5]
+    fw = np.zeros_like(X); cv = np.zeros_like(X)
+    for f, kf in zip(facets, k):
+        m = poly(S, 0, 0, W, H, f); fw += m * kf; cv += m
+    fw = fw / np.maximum(cv, 1e-6)
+    body = (1 - bd) * sil                                       # (inside the border)
+    ramp = game_ramp(p); L = g.mean(-1)
+    out = g + (ramp(L + SWEEP_AMP * band * fw) - ramp(L)) * body[..., None]
+    return np.dstack([out.clip(0, 1), A]).astype(np.float32)
 
 def build(p, variant):
     sh = Sheet(p, K)
