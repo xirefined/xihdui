@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.1 (2026-11-30)
 
 - On Ashita, `/xh build` froze the game for good: Ashita's own hook of starting a program waited on the game's window
   while the game waited on the addon. The DLL now starts the build's window from a thread of its own, so the game never
