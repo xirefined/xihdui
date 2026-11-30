@@ -11,7 +11,7 @@ try {
         wsl -e luajit -e "assert(loadfile([[../windower/xihdui/$($f.Name)]]))"
         if ($LASTEXITCODE) { "syntax error in windower\xihdui\$($f.Name)"; $fail++ }
     }
-    foreach ($t in 'test_core.lua', 'test_ui.lua', 'test_app.lua', 'test_windower.lua', 'test_xireport.lua', 'lua51_check.lua') {
+    foreach ($t in 'test_core.lua', 'test_ui.lua', 'test_app.lua', 'test_windower.lua', 'test_xireport.lua', 'test_xiupdate.lua', 'lua51_check.lua') {
         wsl -e luajit $t
         if ($LASTEXITCODE) { $fail++ }
     }
