@@ -23,11 +23,6 @@
 - Settings, Ashita windows: a System button beside the size slider makes the size follow your system's own display
   scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's
   `/imguiscale system` (imguiscale 1.5.0.6 or later). Moving the slider sets a size of your own again.
-- On Ashita, xihdui hooks the game's graphics, makes and lets go of its pictures, and switches on and off only on the
-  thread that draws: Ashita runs an addon's load, unload and commands on another thread while the game draws, which
-  could crash the game while xihdui loaded, unloaded or took a command such as `/xh off`. Now the load is made at the
-  first frame after it, each `/xh` command at the next frame (its reply a frame later), and the unload by the DLL once
-  that frame is shown. The same fault crashed the game on Windower, fixed there in 0.17.7.
 
 ## 0.18.1 (2026-11-30)
 
@@ -48,6 +43,11 @@
 - The README, TECHNICAL.md and docs say what `/xh build` does now (no font question; the window started by the DLL),
   cover Windower (its commands, its uninstall), count three fonts with no free one, and say to push a release tag on
   its own.
+- On Ashita, xihdui hooks the game's graphics, makes and lets go of its pictures, and switches on and off only on the
+  thread that draws: Ashita runs an addon's load, unload and commands on another thread while the game draws, which
+  could crash the game while xihdui loaded, unloaded or took a command such as `/xh off`. Now the load is made at the
+  first frame after it, each `/xh` command at the next frame (its reply a frame later), and the unload by the DLL once
+  that frame is shown. The same fault crashed the game on Windower, fixed there in 0.17.7.
 
 ## 0.18.0 (2026-11-29)
 
