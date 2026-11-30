@@ -29,6 +29,7 @@ static float icon_width(IDirect3DBaseTexture8 *t, const vtx_t *q) {
 }
 EXPORT void xh_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
 
+static void tsh_ink(float x, float y, float L, float R, int dim);   /* (title.c: a title button's word, as laid out) */
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
  * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
 static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *gd) {
@@ -571,6 +572,19 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         }
         float shift = R > L ? ((g_run[0].v[0].x + g_run[n - 1].v[1].x) - (L + R)) * 0.5f : 0;
         for (int i = 0; i < n; i++) px[i] += shift;
+    }
+    /* a title screen button's word: its ink as laid out, noted on its button (title.c: the next frame's letters are moved so
+     * the word's ink is on the button's middle; the game draws a word in pieces, in no set order) */
+    if (g_canvas_pass && g_pill_under && n > 0 && gd[0] >= 0 && g_gl[gd[0]].set == SET_LABELS) {
+        float L = 1e9f, R = -1e9f, gl0 = 1e9f, gr0 = -1e9f;
+        for (int i = 0; i < n; i++) {
+            gl0 = fminf(gl0, fminf(g_run[i].v[0].x, g_run[i].v[1].x)); gr0 = fmaxf(gr0, fmaxf(g_run[i].v[0].x, g_run[i].v[1].x));
+            if (gd[i] < 0 || g_gl[gd[i]].kind == K_SPACE) continue;
+            const glyph_t *G = &g_gl[gd[i]];
+            float l = px[i] - G->ox * k * es[i];
+            L = fminf(L, l); R = fmaxf(R, l + G->fs[2] * k * es[i]);
+        }
+        if (R > L) tsh_ink((gl0 + gr0) * 0.5f, re->bl, L, R, (g_run[0].v[0].c >> 24) < 0x60);
     }
     /* the game's number after an equipment slot's word ("Ear" "1"): moved as its word was (see the label's layout) */
     if (g_canvas_pass && n == 1 && g_run[0].g >= 0 && g_gl[g_run[0].g].cp < 128 && isdigit(g_gl[g_run[0].g].cp))

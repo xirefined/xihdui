@@ -48,10 +48,22 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
  * chosen one stands out. */
 static struct { vtx_t v[4]; IDirect3DBaseTexture8 *tex; unsigned frame; } g_tsh[16];
 static int g_ntsh;
-static struct { float x0, y0, x1, y1, dx, dy; unsigned frame; } g_trow[8];   /* (each button moved: where it was, how far) */
+static struct { float x0, y0, x1, y1, dx, dy, bx0, bx1, wx0, wx1; unsigned frame; } g_trow[8];   /* (each button moved: where it
+                                                     * was, how far; bx0, bx1: its ends, moved; wx0, wx1: the game's word on it) */
+static struct { float y0, dx; unsigned frame; } g_tword[8];   /* (last frame's: how far each button's word moves to its middle) */
+static int g_ntword;
 static int g_ntrow;
 static void tsh_note(const vtx_t *q) {                         /* a button's shadow, as the game draws it */
-    if (g_ntsh && g_tsh[0].frame != g_frame) g_ntsh = g_ntrow = 0;
+    if (g_ntsh && g_tsh[0].frame != g_frame) {
+        /* (the frame before, now whole: how far each button's word is from its middle. The game draws a word's letters in no
+         * set order, so they are laid out in pieces before the last is drawn; the screen holds still, so the next frame's
+         * letters move by it. It moves the game's letters, and xihdui lays its own out on the game's: any letter spacing) */
+        g_ntword = 0;
+        for (int r = 0; r < g_ntrow && g_ntword < 8; r++)
+            if (g_trow[r].bx1 > g_trow[r].bx0 && g_trow[r].wx1 > g_trow[r].wx0)
+                g_tword[g_ntword++] = (typeof(g_tword[0])){ g_trow[r].y0, (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f, g_tsh[0].frame };
+        g_ntsh = g_ntrow = 0;
+    }
     if (g_ntsh >= 16) return;
     memcpy(g_tsh[g_ntsh].v, q, sizeof g_tsh[0].v); g_tsh[g_ntsh].tex = g_bound0; g_tsh[g_ntsh].frame = g_frame; g_ntsh++;
 }
@@ -86,12 +98,32 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
             if (fabsf(fminf(t[0].y, t[2].y) - sy) > 0.5f) continue;
             rx0 = fminf(rx0, fminf(t[0].x, t[1].x)); rx1 = fmaxf(rx1, fmaxf(t[0].x, t[1].x));
         }
-        g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, g_frame };
-        g_ntrow++;
+        g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, 1e9f, -1e9f, 1e9f, -1e9f, g_frame };
+        row = g_ntrow++;
     } else { dx = g_trow[row].dx; dy = g_trow[row].dy; }
+    g_trow[row].bx0 = fminf(g_trow[row].bx0, x0 + dx); g_trow[row].bx1 = fmaxf(g_trow[row].bx1, x0 + w + dx);
     memcpy(o, q, 4 * sizeof *o);
     for (int i = 0; i < 4; i++) { o[i].x += dx; o[i].y += dy; }
     return 1;
+}
+/* how far a button's word moves to the button's middle (row r): last frame's, from the ink as xihdui laid it out then */
+static float tsh_wdx(int r) {
+    for (int t = 0; t < g_ntword; t++)
+        if (g_frame - g_tword[t].frame <= 2 && fabsf(g_tword[t].y0 - g_trow[r].y0) < 0.5f) return g_tword[t].dx;
+    return 0;
+}
+/* a word on a title button laid out (runs.c): its ink from L to R (its middle x, its baseline y), as drawn; noted on its
+ * button, less the move it was given, for the next frame's (its dim copy left out: dim) */
+static void tsh_ink(float x, float y, float L, float R, int dim) {
+    if (dim || !g_ntrow || g_trow[0].frame != g_frame) return;
+    for (int r = 0; r < g_ntrow; r++) {
+        if (g_trow[r].frame != g_frame || g_trow[r].bx1 < g_trow[r].bx0) continue;
+        float y0 = g_trow[r].y0 + g_trow[r].dy, y1 = g_trow[r].y1 + g_trow[r].dy;
+        if (x < g_trow[r].bx0 || x > g_trow[r].bx1 || y < y0 || y > y1 + 2) continue;
+        float w = tsh_wdx(r);
+        g_trow[r].wx0 = fminf(g_trow[r].wx0, L - w); g_trow[r].wx1 = fmaxf(g_trow[r].wx1, R - w);
+        return;
+    }
 }
 /* a letter (or its shadow) on a button that was moved: moved with it */
 static int tsh_text(const vtx_t *q, vtx_t *o) {
@@ -99,8 +131,9 @@ static int tsh_text(const vtx_t *q, vtx_t *o) {
     float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
     for (int r = 0; r < g_ntrow; r++) {
         if (g_trow[r].frame != g_frame || cx < g_trow[r].x0 || cx > g_trow[r].x1 || cy < g_trow[r].y0 || cy > g_trow[r].y1) continue;
+        float wdx = tsh_wdx(r);                                  /* (last frame's move of its word to the middle) */
         memcpy(o, q, 4 * sizeof *o);
-        for (int i = 0; i < 4; i++) { o[i].x += g_trow[r].dx; o[i].y += g_trow[r].dy; }
+        for (int i = 0; i < 4; i++) { o[i].x += g_trow[r].dx + wdx; o[i].y += g_trow[r].dy; }
         return 1;
     }
     return 0;

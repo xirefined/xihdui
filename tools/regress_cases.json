@@ -98,6 +98,7 @@
   {"name": "tour_map", "capture": "tour_map", "why": "the map's marker balls and the player's arrowhead (map0), and the Square Enix ball over a GM's name, from a capture tour (the test server)", "regions": {"marker": [499.7, 157.8, 568.1, 215.7], "nameplate": [278.8, 144.9, 302.5, 168.3]}},
   {"name": "tour_equipment", "capture": "tour_equipment", "why": "the days' balls beside the clock (the equipment menu's), from a capture tour (the test server)", "regions": {"days": [86.8, 136.5, 158.9, 158.9]}},
   {"name": "ballista_score", "capture": "ballista_score", "why": "the Ballista scoreboard: the dash in the score in the small font (darker outline) off-centre between the numbers, the right crest further from the score than the left, and the Petra count low beside its stone", "regions": {"score": [15.8, 27.6, 71.0, 57.9]}},
-  {"name": "ballista_score_wide", "capture": "ballista_score_wide", "why": "a wide Ballista score (100 -99, made from the kept capture with the game's own digit draws): the right crest stayed where the game puts it, over the last digit", "regions": {"score": [15.8, 27.6, 86.8, 57.9]}}
+  {"name": "ballista_score_wide", "capture": "ballista_score_wide", "why": "a wide Ballista score (100 -99, made from the kept capture with the game's own digit draws): the right crest stayed where the game puts it, over the last digit", "regions": {"score": [15.8, 27.6, 86.8, 57.9]}},
+  {"name": "title_centred", "capture": "title_centred", "why": "2026-11-30: the title menu's buttons evenly on their shadows, and each button's word on its middle (the game's sit a little right; xihdui moves them from the frame before, so this capture has two frames)", "regions": {"buttons": [218.3, 207.8, 332.7, 288.0]}}
  ]
 }
