@@ -23,7 +23,7 @@ Code:
 
 - AI-generated or AI-upscaled art ([rules](docs/ASSET_RULES.md)).
 - Fitting a font's weight to the game's pixels: fonts keep their own weight.
-- Keys and input: see [xikeys](https://github.com/petreman/xikeys). Performance: see [xiperf](https://github.com/petreman/xiperf).
+- Keys and input: see [xikeys](https://github.com/xirefined/xikeys). Performance: see [xiperf](https://github.com/xirefined/xiperf).
 
 ## Known issues
 

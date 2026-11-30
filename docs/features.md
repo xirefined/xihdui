@@ -27,7 +27,7 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 - **Lists**: the selected row lit as far as its window goes, its outline round the item's box, counts centred on it. The equipment
   screen's slot tiles and "Storage Options". Item badges (Rare, Ex, Aug, Alt, Tmp).
 - **The Target window**: its frame, side wedges, "Locked" and its triangles, and a row for
-  [xirange](https://github.com/petreman/xirange)'s distance.
+  [xirange](https://github.com/xirefined/xirange)'s distance.
 - **The Network window**: its arrows drawn again, their rings moving smoothly; its numbers resized or hidden, its title changed,
   the window hidden, or the distance to your target shown in its place.
 - **Full macro names**, from your macro files, where the game cuts them (off by default).

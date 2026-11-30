@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        What would help most: [What to redo next](https://github.com/petreman/xihdui/blob/main/ASSETS.md#what-to-redo-next).
-        How to try a picture in place: [CONTRIBUTING.md](https://github.com/petreman/xihdui/blob/main/CONTRIBUTING.md#art).
+        What would help most: [What to redo next](https://github.com/xirefined/xihdui/blob/main/ASSETS.md#what-to-redo-next).
+        How to try a picture in place: [CONTRIBUTING.md](https://github.com/xirefined/xihdui/blob/main/CONTRIBUTING.md#art).
   - type: input
     id: piece
     attributes:

@@ -79,7 +79,7 @@ def notes(ver, since, first):
           '`/addon load xihdui` in game. It brings its own Python and free fonts. Updating: extract over the old folder, and run `build.cmd` again.', '',
           'On Windower 4: `xihdui-%s-windower.zip`, extracted into your Windower folder, then `build.cmd` the same way and `//lua load xihdui`.' % ver, '']
     if known: t += ['### Known issues', '', known.group(1).strip(), '']
-    t += ['### Reporting', '', 'Type `/xh report` and paste it into a [new issue](https://github.com/petreman/xihdui/issues/new/choose).', '']
+    t += ['### Reporting', '', 'Type `/xh report` and paste it into a [new issue](https://github.com/xirefined/xihdui/issues/new/choose).', '']
     return '\n'.join(t), len(new)
 
 def main():
