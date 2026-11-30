@@ -15,3 +15,8 @@ private.txt
 .claude/
 # the release zip (tools\release.sh)
 build/
+
+# working folders kept on this PC only: an image editor project of the game logo, and the nameplate "?" redraw's files
+# (they hold the game's own pictures, which are never published)
+research/FF11-Logo-Project/
+research/nameplate-icons/
