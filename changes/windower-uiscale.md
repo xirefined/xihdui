@@ -1,0 +1,2 @@
+- Windower: //xh uiscale keeps the UI scale for the next start too, as the UI scale of the profile the game was started with in Windower's settings.xml (that one value only; the file is copied first to settings.xml.xihdui-bak).
+- For contributors: tools\native.py keeps Windower's DLL with the rest of the build (build_all -Windower found none when the build was taken from before).

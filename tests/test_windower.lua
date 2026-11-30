@@ -24,8 +24,15 @@ write(root .. '\\xh_sheet.bin', 'x'); write(root .. '\\xh_glyphs.bin', 'x')
 local events, chat, sent = {}, {}, {}
 local mobs = { [1] = { index = 1, name = 'Tester', spawn_type = 13 }, [700] = { index = 700, name = 'Pal', spawn_type = 1 },
                [777] = { index = 777, name = 'Leech', spawn_type = 16 } }
+-- (Windower's own settings: three profiles, the game started with the second; the first is what others inherit)
+local SETTINGS = '<?xml version="1.0" encoding="utf-8"?>\r\n<settings>\r\n  <profile name="">\r\n    <uiscale>1.3</uiscale>\r\n  </profile>\r\n'
+    .. '  <profile name="LSB test server">\r\n    <executable>x</executable>\r\n    <uiscale>2</uiscale>\r\n  </profile>\r\n'
+    .. '  <profile name="Other">\r\n    <uiscale>3.8</uiscale>\r\n  </profile>\r\n</settings>\r\n'
+write(root .. '\\settings.xml', SETTINGS)
 windower = {
     addon_path = root .. '\\',
+    windower_path = root .. '/',
+    get_windower_settings = function () return { profile_name = 'LSB test server', x_res = 2560, y_res = 1440, ui_x_res = 1280, ui_y_res = 720 } end,
     register_event = function (name, f) events[name] = f end,
     add_to_chat = function (_, m) chat[#chat + 1] = m end,
     send_command = function (c) sent[#sent + 1] = c end,
@@ -46,6 +53,8 @@ local answers = {
     xh_tunes = function () return 'MENU_K 1 1\n' end,
     xh_window_size = function (b) b[0], b[1] = 2560, 1440; return 1 end,
     xh_canvas_stats = function (c) c[2], c[3], c[4] = 1, 1280, 720 end,
+    xh_uiscale_info = function (u) u[0], u[1], u[2] = 1, 1280, 720 end,
+    xh_uiscale = function () return 1 end,
 }
 local function buf(kind, n) local b = { kind = kind }; for i = 0, n - 1 do b[i] = 0 end return b end
 local module = {
@@ -93,6 +102,17 @@ t.case('commands: //xh lists the settings (no window), a setting kept, status, t
     t.eq(cmd('tune'):find('//xh tune NAME value', 1, true) ~= nil, true)
     t.eq(bound.xh_tunes, 's', 'a C string result')
     cmd('wordspace', 'on')
+end)
+
+t.case('the UI scale for the next start: this profile\'s <uiscale> in Windower\'s settings.xml, the others left alone', function ()
+    local said = cmd('uiscale', '2.5')
+    local x = read(root .. '\\settings.xml') or ''
+    t.ok(x:find('<profile name="LSB test server">\r\n    <executable>x</executable>\r\n    <uiscale>2.5</uiscale>', 1, true) ~= nil, 'written in its profile: ' .. x)
+    t.ok(x:find('<uiscale>1.3</uiscale>', 1, true) ~= nil and x:find('<uiscale>3.8</uiscale>', 1, true) ~= nil, 'the other profiles as they were')
+    t.eq(read(root .. '\\settings.xml.xihdui-bak'), SETTINGS, 'a copy of it as it was, first')
+    t.ok(said:find('saved', 1, true) ~= nil and said:find('settings.xml', 1, true) ~= nil, said)
+    chat = {}; events['addon command']('uiscale')
+    t.ok(table.concat(chat, ' '):find('Saved for the next start: 2.50', 1, true) ~= nil, 'read back for the next start (the stand-in runs at 2)')
 end)
 
 t.case('names hidden: the players from Windower\'s mob array, not yourself', function ()
