@@ -255,8 +255,9 @@ if __name__ == '__main__':
         mid = ta[:, int(txl) + 2:int(txr) - 2]
         rows = np.nonzero(mid.any(1))[0]
         rowc = np.stack([tc[r, int(txl) + 2:int(txr) - 2][mid[r]].mean(0) for r in rows])
-        k = np.array([1, 4, 6, 4, 1], np.float64); k /= k.sum()                       # (the game's banding smoothed a little)
-        rowc = np.stack([np.convolve(np.pad(rowc[:, c], 2, mode='edge'), k, 'valid') for c in range(3)], -1)
+        sg = (rows[-1] - rows[0] + 1) / 12.0                                           # (the game's steps smoothed away: no bands)
+        kk = np.exp(-0.5 * (np.arange(-int(3 * sg), int(3 * sg) + 1) / sg) ** 2); kk /= kk.sum(); pd = len(kk) // 2
+        rowc = np.stack([np.convolve(np.pad(rowc[:, c], pd, mode='edge'), kk, 'valid') for c in range(3)], -1)
         body = np.clip(np.stack([pchip(rows + 0.5, rowc[:, c], np.clip(Y, rows[0] + 0.5, rows[-1] + 0.5)) for c in range(3)], -1), 0, 1)
         for side, cx in (('left', txl), ('right', txr)):
             pcs = {'xl': cx, 'yc': tyc, 'rad': trad}
@@ -276,9 +277,10 @@ if __name__ == '__main__':
             e, Ld, dk, pw, c_ = best
             rmax = np.hypot(smp[:, 0], smp[:, 1]).max()
             print('title pill, %s end: a sphere lit from (%.2f, %.2f, %.2f), diffuse power %.1f, highlight power %d, off by %.1f levels' % (side, *Ld, dk, pw, e * 255))
-            sph = np.clip(ball_terms(*ball_normal(X, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
+            Xe = np.minimum(X, cx) if side == 'left' else np.maximum(X, cx)        # (inside the middle: the join's column)
+            sph = np.clip(ball_terms(*ball_normal(Xe, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
             t = (cx - X) / trad if side == 'left' else (X - cx) / trad          # (0 where the end begins, 1 at its tip)
-            w = np.clip((t + 0.05) / 0.3, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
+            w = np.clip((t + 0.55) / 0.85, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
             body = body * (1 - w) + sph * w
         tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
         Image.fromarray(tout, 'RGBA').save(title[1])
