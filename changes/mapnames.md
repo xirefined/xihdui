@@ -1,0 +1,1 @@
+- For contributors: ASSETS.md names the map pieces as they are: the player's red ball, the blue dot (players), the Wide Scan arrow's frames; the small red dot is checked too.

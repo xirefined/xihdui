@@ -215,7 +215,7 @@ Words used in the "made" column:
 | The rest of the nameplate icons | enlarged | the game's, enlarged smoothly |
 | Item badges (Aug, Rare, Ex, Tmp, and Alt on the second sheet) | drawn | Blender's own UV sphere (no one's art), its clear coat and lights set by `ui\blender_ball.py`, rendered by `ui\render_badges.ps1` with the game's badge letters drawn again printed under the coat; coloured from the game's badges, the game ball's dark rim round it |
 | The equipment menu's slot tiles | drawn | the game's bevel rebuilt, its greys sampled from the game's tile |
-| The blue map dot (party members, on the game's map and ximap's) | drawn | the bars' end-cap ball (`ui\hud.py` ball), in a party member's name's light cyan rather than the game ball's navy |
+| The blue map dot (players, on the map screen and ximap's map) | drawn | the bars' end-cap ball (`ui\hud.py` ball), in a party member's name's light cyan rather than the game ball's navy |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags, and the small crests by names) | drawn and provided | xihdui's own for five nations (`ui\art\crests`, below); fuzzyren's HD flag set in their place when the player puts it in the addon's `flags` folder (none of it ships): the picture with its background and border fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). A nation with neither keeps the game's own crest |
 | The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
