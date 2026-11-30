@@ -61,7 +61,8 @@ static void tsh_note(const vtx_t *q) {                         /* a button's sha
         g_ntword = 0;
         for (int r = 0; r < g_ntrow && g_ntword < 8; r++)
             if (g_trow[r].bx1 > g_trow[r].bx0 && g_trow[r].wx1 > g_trow[r].wx0)
-                g_tword[g_ntword++] = (typeof(g_tword[0])){ g_trow[r].y0, (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f, g_tsh[0].frame };
+                g_tword[g_ntword++] = (typeof(g_tword[0])){ g_trow[r].y0, (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f
+                    + TSH_WORD_K * TSH_OFF * (g_trow[r].y1 - g_trow[r].y0), g_tsh[0].frame };   /* (TSH_WORD_K: toward its shadow) */
         g_ntsh = g_ntrow = 0;
     }
     if (g_ntsh >= 16) return;
