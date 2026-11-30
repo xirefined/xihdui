@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.20 (2026-11-29)
+
+- Config's keyboard tooltip: "space" on its key is HD. Its small letters come from the text-input sheet's grid, drawn from rectangles that start where each letter does. Those weren't recognised, so the game's own were left. The grid's last row is a texel lower than its step put it, so its letters now sit on the same baseline as the row above. A new gate case covers the key on its own: in the whole tooltip the change was too small for the gate to see.
+- Letters on a key (the software keyboard's, the tooltip's "space") no longer get the soft shadow xihdui draws under the macro book's labels. The game draws its own shadow there or none, and the second one stood out below the word.
+- The software keyboard's key letters are 85% of the game's size and centred on the ball itself, which sits half a texel left of its picture's middle and three quarters of a texel up. Before, they were the game's size and centred on the picture, so they looked too big and sat right and low. New look constants KEY_SIZE, KEY_DX, KEY_DY and KEY_LINE (`/xh tune`) set their size, where their middle is, and whether they share one baseline.
+
 ## 0.17.19 (2026-11-29)
 
 - The update check, the bug-report message and every link now point at the addon's home on GitHub, github.com/xirefined/xihdui.
