@@ -206,8 +206,14 @@ def icons(p, sh):
     """the submenu triangles (and the red pair beside "Locked"): each outline its own sprite's, fitted to the game's
     texels by the native-size check (the game's two are not mirror images), drawn smooth and even (triangle)."""
     sh.a[80 * sh.K:108 * sh.K, 240 * sh.K:256 * sh.K] = 0    # (the game's, enlarged, gone: clear, black under it)
+    # (the outlines fitted to the game's take in its dark edge, 0.58 texels on the slanted sides, which the game's
+    # adding never showed: the white is what is inside it, and stays inside the cell the game draws, 243-253 by 95-107)
+    E = 0.58
     for back, top, bot, tip in ((243.16, 94.81, 107.46, (254.06, 101.15)), (252.99, 81.93, 94.51, (242.08, 88.09))):
-        triangle(sh, back, top, bot, tip, np.full(3, TRI_FILL, np.float32), TRI_ROUND)
+        d = 1 if tip[0] > back else -1
+        L = abs(tip[0] - back); hh = (bot - top) / 2; hyp = np.hypot(L, hh)
+        triangle(sh, back, top + E * hyp / L, bot - E * hyp / L, (tip[0] - d * E * hyp / hh, tip[1]),
+                 np.full(3, TRI_FILL, np.float32), TRI_ROUND)
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------
