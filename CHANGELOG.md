@@ -3,6 +3,9 @@
 ## Unreleased
 
 - For contributors: a landing no longer makes a version. It adds its lines under "## Unreleased" and raises the build number (0.17.20.1 after 0.17.20); `tools/work.py release` makes a release from what has landed. See docs/RELEASING.md.
+- For contributors: a pushed release tag makes the GitHub release (`.github/workflows/release.yml`, the same in every
+  xirefined repo, kept so by `tools/suite.py`): the zips packed on GitHub by `tools/release.sh`, their SHA-256 and the
+  changelog section as notes, marked pre-release. `tools/release.sh` packs only a release.
 
 ## 0.17.20 (2026-11-29)
 
