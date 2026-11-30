@@ -133,8 +133,14 @@ default: [docs/commands.md](docs/commands.md).
   `addons\xihdui\xihdui` or `addons\xihdui-main`), then `/xh status`.
 - **The title screen flickers from the game's logo to the HD one at start:** load xihdui earlier in your Ashita script,
   right after `/load addons` ([Install](#install), step 4).
-- **"xihdui-<version>.dll is missing" (or it won't load):** your antivirus may have removed it. Restore it and add
-  an exception for `addons\xihdui`.
+- **"xihdui could not start: xihdui-<version>.dll is not in ...":** the zip was extracted only in part. Extract the
+  whole zip over `addons\xihdui` (the DLL goes beside `xihdui.lua`), then reload.
+- **"... is there but Windows would not load it":** your antivirus may have quarantined or blocked it. Restore it, add
+  an exception for `addons\xihdui`, then reload.
+- **"xihdui's HD files are not built yet":** run `addons\xihdui\build.cmd` (or `/xh build`), then reload. After an
+  update it says **"The HD files were built by xihdui <version>"**: the same, `/xh build`.
+- **"... of the game's pictures were saved since the HD files were built":** `/xh build` adds them (the game shows some
+  pictures only while running, so xihdui saves them as it sees them).
 - **Windows warns about `build.cmd`:** the zip came from the internet. Right-click the zip, Properties, tick
   Unblock, then extract it again.
 - **The build stops:** it says why in one line. If you can't fix it, open an

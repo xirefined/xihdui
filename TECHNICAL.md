@@ -103,26 +103,35 @@ never committed.
 
 `python tools\work.py new <name>` makes a copy (a git worktree) with the built files and a link to the gate's captures;
 `work.py land` there takes a change to main: one landing at a time, main's newest merged in, the audit, the build, the
-tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too for a release) run on the result, `changes\*.md` made into the changelog under the next version, ASSETS.md's
+tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too for a release) run on the result, `changes\*.md` added to the changelog under `## Unreleased` and the build number raised (0.18.0.1, 0.18.0.2: [docs/RELEASING.md](docs/RELEASING.md)), ASSETS.md's
 tables written, and main moved on only if it is still where it was. The gate's approved images are each copy's own;
 those approved in it go to the main folder as it lands, and one approved in two places at once stops.
 
 ## Releases
 
-- `python tools\release.py`, in the main folder, does all of it: main clean and its version new, nothing private (e-mails, and
-  the words of an untracked `private.txt`), the audit, the gate, the zip, the release test, and the zip's sha256 and notes in
-  `build\release`. It publishes nothing: it prints what to do next. `--check` says what is in the way; `--first` writes a
-  first release's notes.
-- `python tools\pybundle.py` (once, on Windows) makes `build\python`: python.org's embeddable Python for 64-bit
+How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The tools:
+
+- `python tools\work.py release [--minor | --major | --version X]`, in a copy made for it, turns `## Unreleased` into
+  the release's section, sets the version in both loaders' entries and lands it.
+- `python tools\release.py`, in the main folder, does the rest: main clean and its version a release, nothing private
+  (e-mails, and the words of an untracked `private.txt`), the audit, the gate, both zips, the release test on each, and
+  their sha256 and notes in `build\release`. It publishes nothing: it prints what to do next. `--check` says what is in
+  the way; `--first` writes a first release's notes.
+- Pushing the release's tag runs `.github/workflows/release.yml` (the same in every xirefined repo): `tools/release.sh`
+  on GitHub's runner, then the GitHub release with both zips, `SHA256SUMS.txt` and the changelog section as notes,
+  marked pre-release.
+- `python tools\pybundle.py` (once; on Windows or Linux) makes `build\python`: python.org's embeddable Python for 64-bit
   Windows with numpy and Pillow unpacked into it from their PyPI wheels (their tests left out), so a player installs
   nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions and
   their sha256 are pinned in the script; numpy stays at 1.26, because numpy 2's Windows build calls a function (ucrtbase's `crealf`) that
   Wine 9.0 does not have.
-- `wsl -e bash tools/release.sh` builds the DLL and packs `build\release\xihdui-<version>.zip`: the addon, the DLL,
-  `build.cmd` and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs.
-  It refuses any .bin, .tex or capture and any font but the free ones (`fonts\free`, checked against their recorded
-  sha256), and stops if `build\python` is not made.
-- `powershell -File tools\release_test.ps1 [-Fonts <folder>] [-Python <python.exe>]` unzips it into an empty folder,
+- `wsl -e bash tools/release.sh` builds the DLLs and packs `build\release\xihdui-<version>.zip` and
+  `xihdui-<version>-windower.zip` (`windower/MANIFEST`'s files in place of Ashita's): the addon, the DLL, `build.cmd`
+  and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs. It packs only a
+  release (three numbers, nothing under `## Unreleased`), refuses any .bin, .tex or capture and any font but the free
+  ones (`fonts\free`, checked against their recorded sha256), and stops if `build\python` is not made (with
+  `XIREFINED_CI` set, as on GitHub, it makes it).
+- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>]` unzips it (`-Windower`: the Windower zip) into an empty folder,
   runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts it carries
   (`-Recommended`: this PC's fonts; `-Fonts`: more, as files), checks what it made and that the bundled Python made it, and runs the native
   tests on the result.
