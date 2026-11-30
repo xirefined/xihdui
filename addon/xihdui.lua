@@ -69,7 +69,7 @@ end);
 -- the settings window's (xh_ui.lua) view of xihdui, made once, not every frame
 local ui_env = { core = app.core, save = app.save, status = app.status, uiscale = app.uiscale, uiscale_state = app.uiscale_state,
                  uiscale_live = app.uiscale_live, uiscale_save = app.uiscale_save, imgui_state = H.imgui_state, imgui_set = H.imgui_set,
-                 version = addon.version };
+                 imgui_system = H.imgui_system, version = addon.version };
 ui_env.preview = function (text, w, h)   -- (the damage number preview, redrawn by the DLL only when something changed)
     local lib = app.lib();
     if (lib == nil) then return nil; end
