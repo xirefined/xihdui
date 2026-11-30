@@ -1,1 +1,1 @@
-- The title and character screens' buttons sit evenly on their shadows (the game spaces the shadows evenly but the buttons on whole pixels, so each sat a different way), and the chosen one stands out from the rest; no dark edge along their tops and left sides.
+- The title and character screens' buttons sit evenly: each the same way on its shadow, as evenly spaced as the shadows (the game puts the buttons on whole pixels, so each sat a different way), with no dark edge along their tops and left sides; the chosen one stands out from the rest.

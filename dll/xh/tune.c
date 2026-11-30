@@ -14,8 +14,8 @@
     X(VIEW_KEY_K,   1.5f,   "the view hint's key: a hint's size times this") \
     X(TITLEBTN_END, 1.584f, "a title-screen button's end piece: its width on a 4:3 screen, in its heights") \
     X(TITLEBTN_R,   1.056f, "a title-screen button's end piece: how much wider than tall its texels are") \
-    X(TSH_OFF,      0.075f, "a title-screen button's shadow: how far down and right of it, in its heights") \
-    X(TSH_RAISED,   0.18f,  "the chosen title-screen button's shadow: how far down and right of it, in its heights") \
+    X(TSH_OFF,      0.065f, "a title-screen button: how far up and left of its shadow it sits, in its heights") \
+    X(TSH_RAISED,   0.16f,  "the chosen title-screen button: how far up and left of its shadow it sits, in its heights") \
     X(RING_DOT,     0.8f,   "the \"random\" music's dots: their size against the game's") \
     X(RING_OPEN,    1.15f,  "the \"random\" music's ring: how open") \
     X(ICON_EDGE,    1.0f,   "an icon beside a name kept inside its own cell of the HD picture: 1 on, 0 off (as the game draws it)") \
