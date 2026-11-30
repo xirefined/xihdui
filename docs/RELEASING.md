@@ -29,6 +29,16 @@ number. Main is always the next release: everything on it has passed the build, 
    writes the notes. It prints the tag and publishing steps; publishing is the maintainer's.
 3. `python tools/work.py done release`.
 
+## On GitHub
+
+Pushing the release's tag (`v0.18.0`) makes the GitHub release: `.github/workflows/release.yml` runs
+`bash tools/release.sh` on GitHub's runner (Ubuntu; with `XIREFINED_CI` set it makes the bundled Python there, from the
+downloads `tools/pybundle.py` checks by hash), then creates the release named `xihdui 0.18.0`, its notes that version's
+CHANGELOG section with the zips' SHA-256, the zips and `SHA256SUMS.txt` attached, marked pre-release while the
+workflow's `PRERELEASE` is `'true'`. The workflow is the same file in every xirefined repo: `tools/suite.py` checks the
+others' copies against this one, and `sync` copies it. Each repo's release script packs only a release and, with
+`XIREFINED_CI` set, skips what needs the player's game.
+
 ## A fix for a released version
 
 When a fix can't wait for the next release: a branch from the release's tag (`git switch -c fix-0.17.21 v0.17.21`),

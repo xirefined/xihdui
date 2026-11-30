@@ -15,14 +15,19 @@ are all in.
 The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
 its source folder, DLL_DIR, by sync where one lacks it). The suite's own repo (..\\xirefined) shares only the README's
 load block.
+The release workflow (.github/workflows/release.yml: on a pushed tag, the repo's own release script packs the zips on
+GitHub's runner, and the pre-release is made from them) is one of the shared files; each repo has the script it runs
+(tools/release.sh, or release.sh at the top), which packs only a release, skips with XIREFINED_CI set what needs the
+player's game, and leaves its zips in build/release.
 A repo that isn't there is said and skipped."""
 import os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua')
+SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'release.yml')
 # the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
-MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua'}
+MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua',
+        'release.yml': '.github/workflows/release.yml'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 # the DLLs' shared code (docs/PROTOCOL.md): only for the repos that build a DLL, made in its source folder
 DLL_SHARED = ('xi_chain.c', 'xi_find.h')
@@ -105,7 +110,7 @@ def main():
                 if do == 'sync' and made:                 # (made where every repo keeps it: commit it there)
                     p = os.path.join(d, made); os.makedirs(os.path.dirname(p), exist_ok=True)
                     if not os.path.exists(p): open(p, 'wb').write(open(os.path.join(root, ours), 'rb').read())
-                    print(f'{r}: {made} made (' + ('include it in its DLL' if n in DLL_SHARED else 'add it to its tests') + ' and commit it there)')
+                    print(f'{r}: {made} made (' + ('include it in its DLL' if n in DLL_SHARED else 'add it to its tests' if made.startswith('tests/') else 'run its release script as the workflow does') + ' and commit it there)')
                 else: print(f'{r}: no {n}')
                 continue
             mine = text(open(os.path.join(root, ours), 'rb').read())
@@ -116,6 +121,10 @@ def main():
             p = os.path.join(d, theirs); old = open(p, 'rb').read()
             if text(old) != mine: open(p, 'wb').write(mine.replace(b'\n', b'\r\n') if b'\r\n' in old else mine)
             print(f'{r}: {theirs} copied (test and commit it there)')
+        # the release workflow runs the repo's own release script: tools/release.sh, or release.sh at the top
+        if not any(subprocess.run(['git', '-C', d, 'cat-file', '-e', f'main:{s}'], capture_output=True).returncode == 0
+                   for s in ('tools/release.sh', 'release.sh')):
+            bad += 1; print(f'{r}: no tools/release.sh (nor release.sh) on main, which .github/workflows/release.yml runs')
     # the READMEs' load block: the snippet's
     sp = os.path.join(top, SNIPPET)
     if not os.path.exists(sp): print(f'no {SNIPPET} in {top}: the READMEs\' load block not looked at'); bad += 1
