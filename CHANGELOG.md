@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
+
 ## 0.18.1 (2026-11-30)
 
 - The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
