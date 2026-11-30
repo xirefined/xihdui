@@ -1,4 +1,4 @@
-"""The small icon sheet (128x64, sixteen-texel cells: nation crests, the GM sign, the mentor leaf, the title music's
+"""The small icon sheet (128x64, sixteen-texel cells: nation crests, the GM sign, the wakaba mark, the title music's
 note in the title screen's config, the conquest map's region balls) in HD: the sheet enlarged smoothly, the music note
 (column 5, row 3) drawn again from Segoe UI Symbol's eighth note, fitted to the game's note's box, in its grey and its
 opacity, and the two plain balls (the conquest map's grey one, the tan one) the map markers' sphere in their colours.

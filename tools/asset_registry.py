@@ -257,7 +257,7 @@ PIECES = [
     P('keyboardmarks', 'The software keyboard\'s arrows and lone accents', 'C', 'enlarged', GAME + ', sharpened', '', 'no'),
     P('conquestballs', 'The conquest map\'s region balls (a grey and a tan one on the small icon sheet)', 'A', 'sphere',
       '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png'),
-    P('icons', 'The rest of the icon sheets (the mentor leaf, ...)', 'C', 'enlarged', GAME, '', 'no',
+    P('icons', 'The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...)', 'C', 'enlarged', GAME, '', 'no',
       [('icons128', None, 'art'), ('icons256', None, 'art')]),
     P('resthud', 'The rest of each HUD sheet (the gil coin, the kana sheet, ...)', 'C', 'enlarged', GAME, '', 'no'),
 ]

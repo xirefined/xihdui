@@ -219,7 +219,7 @@ Words used in the "made" column:
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags) | provided | only from flag pictures the player puts in the addon's `flags` folder; none ship. Made for fuzzyren's HD flag set (below): the picture with its background and border is fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). Without a picture, the game's own crest |
 | The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
-| The rest of the small icon sheet (the small nation crests, mentor leaf, ...) | enlarged | |
+| The rest of the small icon sheet (the icons not redrawn above) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
 
