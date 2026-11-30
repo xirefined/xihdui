@@ -18,6 +18,7 @@
 - The chosen title or character screen button pops up again on hover, its word with it as in the game; the words no longer jitter on a hovered button (their centring, a frame behind the game's own movement, is taken out).
 - The title and character screens' button words on their buttons' middles again, steadily: each button's word gets one nudge, held, so it pops with its button as in the game and never jitters (any letter spacing).
 - The title and character screens' button words back where the game puts them: the centring of 0.18.1.15 is taken out (it was seen to settle as each menu appeared).
+- The update check costs a frame almost nothing once it is done: whether the release it found is newer than yours is worked out once, when it is read or found, not every frame, and whether you are in game is asked only while there is something to say (about 2 microseconds less a frame, in each of the suite's addons).
 
 ## 0.18.1 (2026-11-30)
 
