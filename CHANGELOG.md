@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.14 (2026-11-29)
+
+- Windower: //xh uiscale keeps the UI scale for the next start too, as the UI scale of the profile the game was started with in Windower's settings.xml (that one value only; the file is copied first to settings.xml.xihdui-bak).
+- For contributors: tools\native.py keeps Windower's DLL with the rest of the build (build_all -Windower found none when the build was taken from before).
+
 ## 0.17.13 (2026-11-29)
 
 - One menu cursor: the glass gem with the sweeping sheen is the only one now, and the Menu cursor setting (`cursorstyle`) is gone. A `cursorstyle` line left in xihdui.cfg is ignored.
