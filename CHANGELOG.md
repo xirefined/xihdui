@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.6 (2026-11-29)
+
+- `docs/PROTOCOL.md`: how the suite's mods work together, written down: the hook chain, the shared state block, the HD files ximap reads, the screen-shape and target-distance exports, and which versions work together.
+- The suite's shared DLL code in two files, `dll/xi_chain.c` (the hook chain) and `dll/xi_find.h` (finding the game's code and its Direct3D device), xihdui's the master copy, kept the same in the other DLLs by `tools/suite.py`. xihdui uses them itself; its code finder no longer has a limit on a pattern's length.
+
 ## 0.17.5 (2026-11-29)
 
 - The menu cursor's crystal style redrawn: a cut glass gem on the game's own outline (narrower than before, its corners fitted to the game's six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail; each facet takes the game's colour frame by frame, so it animates as the game's does, with the light of the same gem modelled and rendered in Blender (`ui/blender_cursor.py`, its picture `ui/art/cursor_light.png` shipped ready-made).
