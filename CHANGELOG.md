@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.8 (2026-11-29)
+
+- The README in the suite's shared layout (What you get, Requirements, Install, Update, Commands, Settings, Works with, Troubleshooting, Uninstall, Contributing, Credits and licence), with a link to docs/PROTOCOL.md for contributors.
+
 ## 0.17.7 (2026-11-29)
 
 - The addon is split for a Windower build to come: what xihdui does is in xh_app.lua (plain Lua, the same on any loader), Ashita's side in xh_host_ashita.lua. Nothing changes in game.

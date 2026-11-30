@@ -1,1 +1,0 @@
-- The README in the suite's shared layout (What you get, Requirements, Install, Update, Commands, Settings, Works with, Troubleshooting, Uninstall, Contributing, Credits and licence), with a link to docs/PROTOCOL.md for contributors.
