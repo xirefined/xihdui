@@ -247,18 +247,13 @@ if __name__ == '__main__':
         # behind, so on the same background they look the same (a menu button looks brighter only by its window
         # showing through, and the window's colour is the player's choice: not made up for here)
         body = np.clip(prof3 * np.maximum(ratio, 0.05) ** END_SOFT, 0, 1)
-        # its round ends: each a lit sphere, fitted to the game's texels of that end, as the round menu button is (the game's
-        # left end has a bright ball-like highlight; drawn with the pill's own shading it read as a flat half-disc). Each
-        # blends into the straight middle over a little of the radius, so there is no seam where an end begins
+        # its round ends: each a lit sphere fitted to the game's texels of that end, as the round menu button is (the game's
+        # left end has a bright ball-like highlight; drawn with the pill's own shading it read as a flat half-disc); its middle
+        # the same light on a straight tube (each end's sphere along its join column), the left end's light turning into the
+        # right's across it. One shape: no line where an end begins, the middle never darker than the ends meeting it
         tc = tp[..., :3].astype(np.float64) / 255
         tyy, txx = np.mgrid[0:TH, 0:TW] + 0.5
-        mid = ta[:, int(txl) + 2:int(txr) - 2]
-        rows = np.nonzero(mid.any(1))[0]
-        rowc = np.stack([tc[r, int(txl) + 2:int(txr) - 2][mid[r]].mean(0) for r in rows])
-        sg = (rows[-1] - rows[0] + 1) / 12.0                                           # (the game's steps smoothed away: no bands)
-        kk = np.exp(-0.5 * (np.arange(-int(3 * sg), int(3 * sg) + 1) / sg) ** 2); kk /= kk.sum(); pd = len(kk) // 2
-        rowc = np.stack([np.convolve(np.pad(rowc[:, c], pd, mode='edge'), kk, 'valid') for c in range(3)], -1)
-        body = np.clip(np.stack([pchip(rows + 0.5, rowc[:, c], np.clip(Y, rows[0] + 0.5, rows[-1] + 0.5)) for c in range(3)], -1), 0, 1)
+        ends = {}
         for side, cx in (('left', txl), ('right', txr)):
             pcs = {'xl': cx, 'yc': tyc, 'rad': trad}
             m = ta & ((txx < cx) if side == 'left' else (txx > cx)) & (np.hypot(txx - cx, tyy - tyc) < trad - 0.5)
@@ -277,11 +272,17 @@ if __name__ == '__main__':
             e, Ld, dk, pw, c_ = best
             rmax = np.hypot(smp[:, 0], smp[:, 1]).max()
             print('title pill, %s end: a sphere lit from (%.2f, %.2f, %.2f), diffuse power %.1f, highlight power %d, off by %.1f levels' % (side, *Ld, dk, pw, e * 255))
-            Xe = np.minimum(X, cx) if side == 'left' else np.maximum(X, cx)        # (inside the middle: the join's column)
-            sph = np.clip(ball_terms(*ball_normal(Xe, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
-            t = (cx - X) / trad if side == 'left' else (X - cx) / trad          # (0 where the end begins, 1 at its tip)
-            w = np.clip((t + 1.1) / 1.8, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
-            body = body * (1 - w) + sph * w
+            lit = lambda XX: np.clip(ball_terms(*ball_normal(XX, Y, pcs, rmax), Ld, dk, pw) @ c_, 0, 1)
+            ends[side] = (lit(X), lit(np.full_like(X, cx)))           # (the sphere, and the tube: the sphere along its join)
+        f = np.clip((X - txl) / max(txr - txl, 1e-3), 0, 1); f = (f * f * (3 - 2 * f))[..., None]
+        body = ends['left'][1] * (1 - f) + ends['right'][1] * f
+        # each end's own shading eased in from its join (its change from the tube grows smoothly from nothing), so its edge's
+        # darkening starts gently: no line where it begins
+        for side, cx in (('left', txl), ('right', txr)):
+            t = np.clip(((cx - X) if side == 'left' else (X - cx)) / trad, 0, 1)
+            w = np.clip(t / 0.7, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
+            out = (X < cx) if side == 'left' else (X > cx)
+            body = np.where(out[..., None], ends[side][1] + (ends[side][0] - ends[side][1]) * w, body)
         tout = np.dstack([body * 255, cov[..., None] * 255]).round().clip(0, 255).astype(np.uint8)
         Image.fromarray(tout, 'RGBA').save(title[1])
         print(f'title pill: rows {ttop}..{tbot}, cols {tl}..{tr}, radius {trad:.1f}, x{TK}')
