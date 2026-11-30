@@ -9,8 +9,7 @@ summary; the sections before it describe each piece. How new or replacement asse
 
 - **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by
   Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
-- **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.** Tiers D and F
-  below are empty.
+- **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.**
 - **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read
   from your install, never shipped), pictures people made and licensed (credited below), measured and redrawn,
   rendered, tinted or enlarged by ordinary resampling.
