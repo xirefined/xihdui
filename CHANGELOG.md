@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.16 (2026-11-29)
+
+- The red triangles beside "Locked" (the Target window) in the shape of the one after "Storage Options", with its black outline; their red fades from the game's at the bottom to the word's at the top.
+
 ## 0.17.15 (2026-11-29)
 
 - The red flags beside the window titles and the Target window cut as gems, as the menu cursor is: two faces meeting at a ridge, the game's own reds, a thin sharp light along the ridge, edges lit as glass and a thin even border.
