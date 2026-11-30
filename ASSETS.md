@@ -11,7 +11,7 @@ summary; the sections before it describe each piece. How new or replacement asse
   Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
 - **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.**
 - **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read
-  from your install, never shipped), pictures people made and licensed (credited below), measured and redrawn,
+  from your install, never shipped), pictures people made and licensed (credited in this file's tables), measured and redrawn,
   rendered, tinted or enlarged by ordinary resampling.
 
 ## Tiers
