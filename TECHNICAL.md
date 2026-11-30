@@ -23,6 +23,12 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   game's help lines (`xh_help.bin`).
 - **State blocks**: the game's state blocks never capture xihdui's textures (`hk_CreateStateBlock`,
   `hk_CaptureStateBlock`), and `GetTexture` answers with what the game bound.
+- **Button rims**: menu buttons (the title and character screens', Config's, Yes and No, and in-game) are drawn as a black
+  shadow a few pixels down and right, then the button added onto it, so along its top and left the button is added to
+  the scene behind: a light, see-through rim. With Button shading even, a body that has such a shadow is drawn blended
+  instead (`dll\xh\draw.c`, `rim_body`). How the rim is made and how to find its draws come from portfix's research
+  ([voetre/portfix](https://github.com/voetre/portfix), MIT, docs/TECHNICAL.md "Menu button rims"); with portfix's own
+  fix loaded too, whichever sees the draw first fixes it and the other finds it fixed.
 - **The game's code**: only the Window Effect touches FFXiMain.dll's code (below).
 - Exports keep their `xh_` names (xirange calls `xh_targetrow`; its distance comes from its shared block,
   `Local\xirange_<pid>`, read at each Present). A crash recorder
