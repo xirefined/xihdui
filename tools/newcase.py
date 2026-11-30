@@ -87,7 +87,7 @@ def main():
             if os.path.exists(cap): os.rename(cap, os.path.join(t, 'old'))
             os.rename(d, cap)
 
-    dlls = sorted(glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+    dlls = sorted([d for d in glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')) if not d.endswith('-windower.dll')], key=os.path.getmtime)   # (the Ashita DLL: the replayer can't load Windower's)
     if not dlls or not os.path.exists(os.path.join(root, 'dll', 'replay_cap.exe')): stop('build first: fonts\\build_all.ps1')
     pic = os.path.join(regress.out, 'regress', 'report', f'{a.name}_now.png')
     os.makedirs(os.path.dirname(pic), exist_ok=True); run = os.path.join(regress.reg, 'run'); os.makedirs(run, exist_ok=True)

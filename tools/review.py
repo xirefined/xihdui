@@ -50,7 +50,7 @@ def game_pics(changes):
         import glob, regress, lowprio
         from PIL import Image
         from concurrent.futures import ThreadPoolExecutor
-        dlls = sorted(glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+        dlls = sorted([d for d in glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')) if not d.endswith('-windower.dll')], key=os.path.getmtime)   # (the Ashita DLL: the replayer can't load Windower's)
         cases = {c['name']: c for c in load(os.path.join(here, 'regress_cases.json'), {})['cases']}
         os.makedirs(os.path.join(regress.reg, 'run'), exist_ok=True)
         def one(key, cs):
