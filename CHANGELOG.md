@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.9 (2026-11-29)
+
+- Windower: xihdui's hooks go under ximap's, as on Ashita (they went above when xihdui loaded after ximap), and its shared state says its version (it said "windower").
+
 ## 0.17.8 (2026-11-29)
 
 - The README in the suite's shared layout (What you get, Requirements, Install, Update, Commands, Settings, Works with, Troubleshooting, Uninstall, Contributing, Credits and licence), with a link to docs/PROTOCOL.md for contributors.
