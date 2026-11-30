@@ -8,7 +8,7 @@ those xihdui saved there (tools\\game_refs.py). One in neither (a map, an item's
                               then: python tools/regress.py --dll <new.dll> --captures fonts/out/shared --base <old.dll>
   sharecap.py make [<case> ...]    (the author's: from fonts\\out\\regress\\captures) made, filled again, replayed and compared
                               with the whole capture in its regions, and the words left in it listed: READ THEM, and
-                              LOOK AT every picture (fonts\out\shared\<case>\now.png: the chat's font is not in the words), before committing"""
+                              LOOK AT every picture (fonts\\out\\shared\\<case>\now.png: the chat's font is not in the words), before committing"""
 import argparse, glob, gzip, hashlib, io, json, os, re, shutil, struct, sys
 
 here = os.path.dirname(os.path.abspath(__file__))

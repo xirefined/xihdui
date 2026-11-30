@@ -1,11 +1,11 @@
 """The green "!" of the menus' OK and Take buttons (the bars' sheet, texels 1-8 x 18-30), its shape found as the question mark's
-was (docs\CG_ICONS.md). The game's texture keeps each of its texels black, half or full green, so a shape is its shape when the
+was (docs\\CG_ICONS.md). The game's texture keeps each of its texels black, half or full green, so a shape is its shape when the
 part of every texel it covers is stored as the game's is. Of the fonts' "!", slanted, the heavy serif ones do, once the dot (an
 oval) has its own tilt: Bodoni, Latin, Garamond and Times New Roman bold, 0 texels of 84 differing; the pixels cannot tell them
 apart. Times New Roman Bold (a little emboldened) is used, the game's "?" being Times New Roman. Flat, as the game's: its
 half-green texels are only its edge. The stem is cut where the game's gap is.
-Makes ui\art\exclaim.png: how much of each point is inside, 32 a texel, texels 0-9 x 17-31 (kept in the repository: run again only
-to change it). The red "-" of Cancel and Drop beside it is drawn in ui\hud.py.
+Makes ui\art\\exclaim.png: how much of each point is inside, 32 a texel, texels 0-9 x 17-31 (kept in the repository: run again only
+to change it). The red "-" of Cancel and Drop beside it is drawn in ui\\hud.py.
 usage: exclaim.py <timesbd.ttf> <out.png>"""
 import sys
 import numpy as np
