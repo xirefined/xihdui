@@ -1,0 +1,1 @@
+- The chosen title or character screen button stands out by a deeper shadow, not by moving: when the game turns a hover on and off as the mouse nears a button's edge, it no longer jumps.

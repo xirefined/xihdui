@@ -928,7 +928,7 @@ game:
     if (tbtn) {
         const vtx_t *q = data; DWORD c = q[0].c;
         if (((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10) tsh_note(q);
-        else if (tsh_body(q, tbq)) data = tbq;
+        else if (tsh_body(self, q, tbq)) data = tbq;
     }
     if (clamp && g_pill_under && !tbtn && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
