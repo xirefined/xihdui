@@ -1,1 +1,0 @@
-- The update check, the bug-report message and every link now point at the addon's home on GitHub, github.com/xirefined/xihdui.

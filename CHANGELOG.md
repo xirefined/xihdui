@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.19 (2026-11-29)
+
+- The update check, the bug-report message and every link now point at the addon's home on GitHub, github.com/xirefined/xihdui.
+
 ## 0.17.18 (2026-11-29)
 
 - The chat log's auto-translate brackets lit as the game's: one highlight where the game's is, in the ball's own colour, and the red ball lit along its right edge, so the closing bracket is as thick as the opening one; both as thick as the game's.
