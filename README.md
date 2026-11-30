@@ -126,6 +126,10 @@ default: [docs/commands.md](docs/commands.md).
   On Windower, add `lua load xihdui`, `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and
   `lua load xikeys` to `Windower\scripts\init.txt`, in that order. imguiscale is Ashita only.
 <!-- /xirefined:load -->
+- [portfix](https://github.com/voetre/portfix) (fixes for what the PC port draws wrongly) works alongside it, on Ashita and
+  Windower, in either load order. Both take away the light rim along the top and left of the menu buttons (xihdui's
+  Button shading, `even` by default; portfix's `buttons` fix): with both on, whichever sees a button first fixes it and
+  the other leaves it be, so the two never fight. Either one alone is enough.
 
 ## Troubleshooting
 
