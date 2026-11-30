@@ -1,1 +1,0 @@
-- For contributors: ASSETS.md's "How AI was used" says where the credits are (no "below").
