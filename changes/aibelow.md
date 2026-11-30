@@ -1,1 +1,0 @@
-- For contributors: ASSETS.md's "How AI was used" reads on its own (no "below").

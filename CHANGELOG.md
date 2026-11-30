@@ -11,6 +11,7 @@
 - Each button's word on the button's middle, at any letter spacing (the game's sat a little right).
 - The title and character screens' buttons: no seams where the game joins a button's three pieces (the middle shaded the same all the way across).
 - The agreement screen's Accept and Decline: each its own button (they share a row, and were taken for one), so their words stay on them as the cursor moves between them.
+- For contributors: ASSETS.md's "How AI was used" reads on its own (no "below").
 
 ## 0.18.1 (2026-11-30)
 
