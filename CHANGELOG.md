@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 (2026-11-29)
 
 - The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
   README ("What you get"); the changes before it are in the sections below.
