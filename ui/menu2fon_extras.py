@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools'))
 from textures import load
+sys.path.insert(0, here)
 import gender_signs as gs
 
 K = 4                # HD sheet texels per game texel
