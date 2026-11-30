@@ -1,6 +1,7 @@
 /* the game's draws, as they come (hk_DPUP and the other device hooks) (a piece of xh.c, included by it) */
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
+    tsh_flush(self);
     if (g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data))
         data = dl_marks(list_bars(sel_box(target_grow(self, data))));
     /* a macro button's tile (the bars sheet's lower right 32x32 cell): where, for its name */
@@ -918,6 +919,19 @@ game:
             note_pill(q[0].x - d, q[0].y - d, q[1].x - d, q[2].y - d);
         }
     }
+    /* The title and character screens' buttons, with the shading even: the game draws each button's black shadow first, all
+     * of them evenly spaced, then the buttons on whole pixels, so each shadow lies its own distance from its button (1 to
+     * 2.4 canvas pixels, the first button raised as the chosen one is). Each shadow is held back and drawn just before its
+     * button, the same small way down and right of every one (TSH_OFF of its height), the chosen (gold) one further
+     * (TSH_RAISED), so it stands out; a shadow left with no button is drawn where the game put it (tsh_flush). */
+    int held = 0;
+    if (g_pill_under && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) &&
+        g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TITLEBTN && rs(self, D3DRS_ALPHABLENDENABLE)) {
+        const vtx_t *q = data; DWORD c = q[0].c;
+        int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
+        if (black && rs(self, D3DRS_DESTBLEND) == D3DBLEND_INVSRCALPHA) held = tsh_hold(q);
+        else if (!black) tsh_under(self, q);
+    }
     if (clamp && g_pill_under && pt == D3DPT_TRIANGLESTRIP && count == 2 && is_quad((const vtx_t *)data)) {
         const vtx_t *q = data;
         DWORD c = q[0].c;
@@ -937,7 +951,7 @@ game:
         for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
-    HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    HRESULT hr = held ? D3D_OK : ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);

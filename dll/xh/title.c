@@ -41,6 +41,74 @@ static int title_shape(const vtx_t *q, vtx_t *o) {
     return 1;
 }
 
+/* the title buttons' shadows held back (dpup): each drawn just before its button, evenly under it */
+static struct { vtx_t v[4]; IDirect3DBaseTexture8 *tex; unsigned frame; int used; } g_tsh[16];
+static int g_ntsh;
+static int tsh_hold(const vtx_t *q) {
+    if (g_ntsh && (g_tsh[0].frame != g_frame || g_tsh[0].tex != g_bound0)) g_ntsh = 0;
+    if (g_ntsh >= 16) return 0;                                    /* (no room: drawn as the game does) */
+    memcpy(g_tsh[g_ntsh].v, q, sizeof g_tsh[0].v);
+    g_tsh[g_ntsh].tex = g_bound0; g_tsh[g_ntsh].frame = g_frame; g_tsh[g_ntsh].used = 0; g_ntsh++;
+    return 1;
+}
+static void tsh_draw(IDirect3DDevice8 *d, const vtx_t *v) {
+    blend_t was = blend_set(d, D3DBLEND_INVSRCALPHA);
+    ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, v, sizeof(vtx_t));
+    blend_put(d, was);
+}
+/* a button (q): its shadow, if one was held for it (the same piece of the texture, its size, a little down and right),
+ * drawn first, TSH_OFF (TSH_RAISED for the chosen, gold one) of its height down and right of it */
+static void tsh_under(IDirect3DDevice8 *d, const vtx_t *q) {
+    if (!g_ntsh || g_tsh[0].frame != g_frame) return;
+    float x0 = fminf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
+    float u0 = fminf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), crop = fmaxf(1.5f, h * 0.1f);
+    int best = -1; float bd = 1e9f;
+    for (int i = 0; i < g_ntsh; i++) {
+        const vtx_t *s = g_tsh[i].v;
+        if (g_tsh[i].used || g_tsh[i].tex != g_bound0) continue;
+        float sx = fminf(s[0].x, s[1].x), sy = fminf(s[0].y, s[2].y), dx = sx - x0, dy = sy - y0;
+        if (fabsf(fminf(s[0].u, s[1].u) - u0) > 1e-3f || fabsf(fminf(s[0].v, s[2].v) - v0) > 1e-3f ||
+            fabsf(fabsf(s[1].x - s[0].x) - w) > crop || fabsf(fabsf(s[2].y - s[0].y) - h) > crop ||
+            dx < -0.5f || dy < -0.5f || dx > h * 0.3f || dy > h * 0.3f) continue;
+        if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = i; }
+    }
+    if (best < 0) return;
+    DWORD c = q[0].c;
+    float k = (c & 255) < ((c >> 16) & 255) ? TSH_RAISED : TSH_OFF;  /* (the chosen button is gold: less blue than red) */
+    /* the button's other pieces' shadows (the same row) moved with it and drawn now too: the game draws a button's pieces in
+     * no set order, and one drawn later would land on a piece already drawn (a dark bar across the button) */
+    const vtx_t *b = g_tsh[best].v;
+    float ddx = x0 + k * h - fminf(b[0].x, b[1].x), ddy = y0 + k * h - fminf(b[0].y, b[2].y), row = fminf(b[0].y, b[2].y);
+    for (int j = 0; j < g_ntsh; j++) {
+        if (g_tsh[j].used || g_tsh[j].tex != g_bound0 || fabsf(fminf(g_tsh[j].v[0].y, g_tsh[j].v[2].y) - row) > 0.5f) continue;
+        vtx_t v[4]; memcpy(v, g_tsh[j].v, sizeof v);
+        for (int i = 0; i < 4; i++) { v[i].x += ddx; v[i].y += ddy; }
+        g_tsh[j].used = 1;
+        tsh_draw(d, v);
+    }
+}
+/* the shadows held this frame that no button came for, drawn where the game put them, before anything else is drawn */
+static void tsh_flush(IDirect3DDevice8 *d) {
+    if (!g_ntsh) return;
+    if (g_tsh[0].frame == g_frame && g_tsh[0].tex == g_bound0) return;   /* (still the buttons' texture: their buttons may come) */
+    int any = 0;
+    for (int i = 0; i < g_ntsh; i++) any |= !g_tsh[i].used && g_tsh[i].frame == g_frame;
+    if (any) {
+        IDirect3DBaseTexture8 *t = g_tsh[0].tex;
+        DWORD mn = tss(d, D3DTSS_MINFILTER), mg = tss(d, D3DTSS_MAGFILTER), mp = tss(d, D3DTSS_MIPFILTER);
+        g_own++;
+        IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+        IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
+        ORIG(SetTex_t, V_SETTEX)(d, 0, t);
+        for (int i = 0; i < g_ntsh; i++) if (!g_tsh[i].used && g_tsh[i].frame == g_frame) tsh_draw(d, g_tsh[i].v);
+        ORIG(SetTex_t, V_SETTEX)(d, 0, g_bound0);
+        IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MINFILTER, mn); IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MAGFILTER, mg);
+        IDirect3DDevice8_SetTextureStageState(d, 0, D3DTSS_MIPFILTER, mp);
+        g_own--;
+    }
+    g_ntsh = 0;
+}
+
 /* The expansions' banners on the title screen: the game draws one for each the account has, in a column, and none for its two
  * free ones, Rhapsodies of Vana'diel (the May 2015 version) and The Voracious Resurgence (August 2020). Those are added under the
  * last (last frame's lowest), as far apart as the rest, when the game's version, as the screen shows it, has them; and the column,
