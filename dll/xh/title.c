@@ -50,7 +50,7 @@ static struct { vtx_t v[4]; IDirect3DBaseTexture8 *tex; unsigned frame; } g_tsh[
 static int g_ntsh;
 static struct { float x0, y0, x1, y1, dx, dy, bx0, bx1, wx0, wx1; unsigned frame; } g_trow[8];   /* (each button moved: where it
                                                      * was, how far; bx0, bx1: its ends, moved; wx0, wx1: the game's word on it) */
-static struct { float y0, dx; unsigned frame; } g_tword[8];   /* (last frame's: how far each button's word moves to its middle) */
+static struct { float y0, x0, dx; unsigned frame; } g_tword[8];   /* (last frame's: how far each button's word moves to its middle) */
 static int g_ntword;
 static int g_ntrow;
 static void tsh_note(const vtx_t *q) {                         /* a button's shadow, as the game draws it */
@@ -61,7 +61,7 @@ static void tsh_note(const vtx_t *q) {                         /* a button's sha
         g_ntword = 0;
         for (int r = 0; r < g_ntrow && g_ntword < 8; r++)
             if (g_trow[r].bx1 > g_trow[r].bx0 && g_trow[r].wx1 > g_trow[r].wx0)
-                g_tword[g_ntword++] = (typeof(g_tword[0])){ g_trow[r].y0, (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f
+                g_tword[g_ntword++] = (typeof(g_tword[0])){ g_trow[r].y0, g_trow[r].x0, (g_trow[r].bx0 + g_trow[r].bx1 - g_trow[r].wx0 - g_trow[r].wx1) * 0.5f
                     + TSH_WORD_K * TSH_OFF * (g_trow[r].y1 - g_trow[r].y0), g_tsh[0].frame };   /* (TSH_WORD_K: toward its shadow) */
         g_ntsh = g_ntrow = 0;
     }
@@ -74,7 +74,7 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
     float x0 = fminf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
     float dx = 0, dy = 0; int row = -1;
     for (int r = 0; r < g_ntrow && row < 0; r++)
-        if (g_trow[r].frame == g_frame && fabsf(g_trow[r].y0 - y0) < 0.5f) row = r;
+        if (g_trow[r].frame == g_frame && fabsf(g_trow[r].y0 - y0) < 0.5f && x0 + w > g_trow[r].x0 && x0 < g_trow[r].x1) row = r;
     if (row < 0) {
         float u0 = fminf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), crop = fmaxf(1.5f, h * 0.1f), bd = 1e9f;
         int best = -1;
@@ -92,12 +92,17 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
         float k = (c & 255) < ((c >> 16) & 255) ? TSH_RAISED : TSH_OFF;  /* (the chosen button is gold: less blue than red) */
         const vtx_t *s = g_tsh[best].v;
         dx = fminf(s[0].x, s[1].x) - k * h - x0; dy = fminf(s[0].y, s[2].y) - k * h - y0;
-        /* (the row: the whole button, from the leftmost to the rightmost of its shadows' pieces) */
-        float rx0 = 1e9f, rx1 = -1e9f, sy = fminf(s[0].y, s[2].y);
-        for (int i = 0; i < g_ntsh; i++) {
-            const vtx_t *t = g_tsh[i].v;
-            if (fabsf(fminf(t[0].y, t[2].y) - sy) > 0.5f) continue;
-            rx0 = fminf(rx0, fminf(t[0].x, t[1].x)); rx1 = fmaxf(rx1, fmaxf(t[0].x, t[1].x));
+        /* (the button: its shadow's pieces, those meeting end to end from the matched one; another button on the same row,
+         * Accept and Decline, is apart from it) */
+        float rx0 = fminf(s[0].x, s[1].x), rx1 = fmaxf(s[0].x, s[1].x), sy = fminf(s[0].y, s[2].y);
+        for (int grew = 1; grew; ) {
+            grew = 0;
+            for (int i = 0; i < g_ntsh; i++) {
+                const vtx_t *t = g_tsh[i].v;
+                float tx0 = fminf(t[0].x, t[1].x), tx1 = fmaxf(t[0].x, t[1].x);
+                if (fabsf(fminf(t[0].y, t[2].y) - sy) > 0.5f || tx1 < rx0 - 0.5f || tx0 > rx1 + 0.5f) continue;
+                if (tx0 < rx0 || tx1 > rx1) { rx0 = fminf(rx0, tx0); rx1 = fmaxf(rx1, tx1); grew = 1; }
+            }
         }
         g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, 1e9f, -1e9f, 1e9f, -1e9f, g_frame };
         row = g_ntrow++;
@@ -110,7 +115,8 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
 /* how far a button's word moves to the button's middle (row r): last frame's, from the ink as xihdui laid it out then */
 static float tsh_wdx(int r) {
     for (int t = 0; t < g_ntword; t++)
-        if (g_frame - g_tword[t].frame <= 2 && fabsf(g_tword[t].y0 - g_trow[r].y0) < 0.5f) return g_tword[t].dx;
+        if (g_frame - g_tword[t].frame <= 2 && fabsf(g_tword[t].y0 - g_trow[r].y0) < 0.5f && fabsf(g_tword[t].x0 - g_trow[r].x0) < 2)
+            return fabsf(g_tword[t].dx) < (g_trow[r].y1 - g_trow[r].y0) * 0.4f ? g_tword[t].dx : 0;   /* (a word moves a little, or not) */
     return 0;
 }
 /* a word on a title button laid out (runs.c): its ink from L to R (its middle x, its baseline y), as drawn; noted on its

@@ -1,0 +1,1 @@
+- The agreement screen's Accept and Decline: each its own button (they share a row, and were taken for one), so their words stay on them as the cursor moves between them.
