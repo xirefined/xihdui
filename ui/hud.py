@@ -871,7 +871,7 @@ def bracket(p, sh):
 
 PARTY_CYAN = np.array([0x61, 0x80, 0x80]) * 2 / 255       # a party member's name (its tint c0618080, doubled)
 def markblue(p, sh):
-    """the blue map dot (8x8: party members on the game's map and ximap's): the bracket's ball (as the red player
+    """the blue map dot (8x8: players on the map screen and ximap's map): the bracket's ball (as the red player
     ball), its light and shade the game ball's, in the colour of a party member's name, as see-through as the game's"""
     a = p.astype(np.float32) / 255
     m = a[..., 3] > 0.5 * a[..., 3].max()

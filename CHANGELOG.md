@@ -5,6 +5,7 @@
 - Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
 - The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
 - For contributors: ASSETS.md says xihdui carries its own crests for five nations, and fuzzyren's flags are the player's own option.
+- For contributors: ASSETS.md names the map pieces as they are: the player's red ball, the blue dot (players), the Wide Scan arrow's frames; the small red dot is checked too.
 
 ## 0.18.1 (2026-11-30)
 
