@@ -1,0 +1,1 @@
+- The submenu triangles drawn again: smooth, one even white as the buttons' letters (no stripe at the back, no dark edge), and with the button shading even, solid over their shadows (the game adds them, so the shadow showed through).

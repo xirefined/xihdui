@@ -892,10 +892,11 @@ game:
         float x0 = fminf(q[0].x, q[1].x), x1 = fmaxf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), y1 = fmaxf(q[0].y, q[2].y);
         float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
         int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
-        if (dst == D3DBLEND_INVSRCALPHA && black) {
+        DWORD op = rs(self, D3DRS_BLENDOP);
+        if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
-            *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1 };
-        } else if (dst == D3DBLEND_ONE && !black) {
+            *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
+        } else if (dst == D3DBLEND_ONE && !black && op != D3DBLENDOP_REVSUBTRACT) {
             float w = x1 - x0, h = y1 - y0, crop = fmaxf(1.5f, h * 0.1f);
             for (int i = 0; i < 32 && i < (int)g_nrimsh && !rim_body; i++) {
                 const rimshadow_t *r = &g_rimsh[i];
@@ -903,11 +904,22 @@ game:
                 rim_body = r->frame == g_frame && r->tex == g_bound0 && fabsf(r->x1 - r->x0 - w) <= crop && fabsf(r->y1 - r->y0 - h) <= crop &&
                            dx > 0 && dy > 0 && dx <= h * 0.25f && dy <= h * 0.25f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
                            fabsf(r->u1 - u1) < 0.05f && fabsf(r->v1 - v1) < 0.05f;
+                if (rim_body && r->sub) rim_body = 2;
             }
         }
     }
     blend_t rb = { 0 };
     if (rim_body) rb = blend_set(self, D3DBLEND_INVSRCALPHA);
+    /* A submenu's triangle (the white one at a button's right end) is drawn the same way, but its shadow is taken away
+     * from the scene (REVSUBTRACT) rather than drawn black, and the triangle added over it at three quarters: the shadow
+     * shows through it. With the shading even it is drawn over its shadow, solid as the button's letters are (its alpha
+     * scaled so the game's 0xC0 is whole: a fading menu still fades). */
+    vtx_t tri[4];
+    if (rim_body == 2) {
+        memcpy(tri, data, sizeof tri);
+        for (int i = 0; i < 4; i++) { DWORD a = (tri[i].c >> 24) * 4 / 3; tri[i].c = (tri[i].c & 0xffffff) | ((a > 255 ? 255 : a) << 24); }
+        data = tri;
+    }
     /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
      * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
      * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece

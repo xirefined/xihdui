@@ -21,7 +21,7 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 - **Letters**: menus, buttons, window titles, job and race abbreviations, the software keyboard, item counts. Labels fit their
   buttons at any spacing.
 - **Windows**: types 1 and 3 (background and frame), the chat window's tabs, and how fast windows open and close.
-- **Buttons, the cursor** (a cut glass gem, its light sweeping up it as the game's does) **and the submenu triangles**; button shading the game's or even (no light, see-through rim along the buttons' tops and left edges); square buttons (OK,
+- **Buttons, the cursor** (a cut glass gem, its light sweeping up it as the game's does) **and the submenu triangles**; button shading the game's or even (no light, see-through rim along the buttons' tops and left edges; the submenu triangles solid over their shadows); square buttons (OK,
   Cancel, Take, Drop) with their "!" and "-".
 - **HP, MP and TP bars** in a glass tube with metal caps; the party list's MP bar and the scroll bars to match.
 - **Lists**: the selected row lit as far as its window goes, its outline round the item's box, counts centred on it. The equipment
