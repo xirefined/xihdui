@@ -2,6 +2,8 @@
 
 ## 0.18.1 (2026-11-30)
 
+- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
+  README ("What you get"); the changes before it are in the sections below (0.18.0 was not published).
 - On Ashita, `/xh build` froze the game for good: Ashita's own hook of starting a program waited on the game's window
   while the game waited on the addon. The DLL now starts the build's window from a thread of its own, so the game never
   waits for it; if the window hasn't opened after 15 seconds, xihdui says so once and tells you to run build.cmd in the
@@ -13,8 +15,7 @@
 
 ## 0.18.0 (2026-11-29)
 
-- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
-  README ("What you get"); the changes before it are in the sections below.
+- Not published: held for testing, and released as 0.18.1.
 - For contributors: a landing no longer makes a version. It adds its lines under "## Unreleased" and raises the build number (0.17.20.1 after 0.17.20); `tools/work.py release` makes a release from what has landed. See docs/RELEASING.md.
 - For contributors: a pushed release tag makes the GitHub release (`.github/workflows/release.yml`, the same in every
   xirefined repo, kept so by `tools/suite.py`): the zips packed on GitHub by `tools/release.sh`, their SHA-256 and the
