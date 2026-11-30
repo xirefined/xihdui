@@ -1,7 +1,7 @@
 """The triangle after "Storage Options" (the equipment screen), beside the one for "Locked" in one picture (two cells of 16x16
 texels, the game's 10x12 triangle at 3, 2 in each: ui\locktri.py's first). As a letter of the words it follows: their flat fill
 (0.98: on screen the same grey), their black outline (as wide on screen) and, drawn blended by xihdui (dll/xh/draw.c), their
-opacity. At the project author's request (2026-11-24); the game's is a darker grey, drawn opaque with hard edges.
+opacity. The game's is a darker grey, drawn opaque with hard edges.
 usage: tabtri.py <locktri.png> <out.png>"""
 import sys
 import numpy as np

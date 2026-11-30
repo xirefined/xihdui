@@ -4,7 +4,6 @@ the game's own red at the bottom to the red of the word "Locked" at the top. The
 it (its texels times 0x80, 0x21, 0x21, doubled: a grey of 0.65 is the game's red, 165 42 42; 0.91 the word's, 231 59 59),
 so the picture is that grey, fading. xihdui draws it blended (dll/xh/draw.c, which knows this picture's 16x16 and where
 the game's 10x12 is in it: 3 texels right, 2 down).
-At the project author's request (2026-11-29).
 usage: locktri.py <icons256.tex> <out.png>"""
 import os, sys
 import numpy as np

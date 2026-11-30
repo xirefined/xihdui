@@ -141,7 +141,7 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 7.0, 8.0
 DIGIT_CAP = 7.3                              # the abbreviations' digits: a little taller, as the game's
-SANS_H, SANS_W, SANS_BOLD = 7.6, 0.85, 5      # (bolder: beside a title's word its strokes are as thick, the project author's wish)
+SANS_H, SANS_W, SANS_BOLD = 7.6, 0.85, 5      # (bolder: beside a title's word its strokes are as thick)
 
 def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
