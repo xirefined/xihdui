@@ -60,7 +60,8 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 - **HD nation flags**, from a flag set you supply: [flags.md](flags.md).
 - `/xh report` for a bug, `/xh capture` for something drawn wrong, and a line in the chat when a newer release is out (it can be
   turned off).
-- Works with the game's own Direct3D 8, DXVK, d3d8to9 and dgVoodoo2, and with the rest of the suite.
+- Works with the game's own Direct3D 8, DXVK, d3d8to9 and dgVoodoo2, with the rest of the suite, and with
+  [portfix](https://github.com/voetre/portfix) (their button rim fixes work together: [README](../README.md#works-with)).
 
 ## Not done
 
