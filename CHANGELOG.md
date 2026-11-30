@@ -4,13 +4,6 @@
 
 - Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
 - The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
-- The update check sees pre-releases: it asked GitHub for the latest full release only, and the suite's releases are
-  published as pre-releases, so it never told anyone of one. It now asks for the list and takes the highest version.
-- On Windower, `//xh help` no longer offers a settings window, `//xh update` or a copy on the clipboard, none of which
-  Windower has: `//xh` lists the settings, and `//xh report` saves report.txt.
-- The README, TECHNICAL.md and docs say what `/xh build` does now (no font question; the window started by the DLL),
-  cover Windower (its commands, its uninstall), count three fonts with no free one, and say to push a release tag on
-  its own.
 
 ## 0.18.1 (2026-11-30)
 
@@ -24,6 +17,13 @@
   saved choice yet (one added since your last build): it takes the recommended font, as Enter there did, and says so.
   build.cmd in the addon folder still asks, and `build.cmd --fonts ask` chooses them all again.
 - The Status window's EXP bar caps are solid again, as the game's: they were drawn mostly see-through.
+- The update check sees pre-releases: it asked GitHub for the latest full release only, and the suite's releases are
+  published as pre-releases, so it never told anyone of one. It now asks for the list and takes the highest version.
+- On Windower, `//xh help` no longer offers a settings window, `//xh update` or a copy on the clipboard, none of which
+  Windower has: `//xh` lists the settings, and `//xh report` saves report.txt.
+- The README, TECHNICAL.md and docs say what `/xh build` does now (no font question; the window started by the DLL),
+  cover Windower (its commands, its uninstall), count three fonts with no free one, and say to push a release tag on
+  its own.
 
 ## 0.18.0 (2026-11-29)
 
