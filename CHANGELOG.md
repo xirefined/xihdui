@@ -16,6 +16,7 @@
 - For contributors: ASSETS.md's "How AI was used" points to the tier table for credits.
 - The chosen title or character screen button stands out by a deeper shadow, not by moving: when the game turns a hover on and off as the mouse nears a button's edge, it no longer jumps.
 - The chosen title or character screen button pops up again on hover, its word with it as in the game; the words no longer jitter on a hovered button (their centring, a frame behind the game's own movement, is taken out).
+- The title and character screens' button words on their buttons' middles again, steadily: each button's word gets one nudge, held, so it pops with its button as in the game and never jitters (any letter spacing).
 
 ## 0.18.1 (2026-11-30)
 

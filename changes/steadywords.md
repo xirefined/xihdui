@@ -1,1 +1,0 @@
-- The title and character screens' button words on their buttons' middles again, steadily: each button's word gets one nudge, held, so it pops with its button as in the game and never jitters (any letter spacing).
