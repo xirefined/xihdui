@@ -1,1 +1,0 @@
-- The male and female signs drawn again: on the character list traced from the game's brush strokes at their true weight, with the race names' own outline; on the window titles the same two made smaller (they were Segoe UI's).
