@@ -13,8 +13,9 @@ it records every call the game makes for one frame (`addons\xihdui\captures`), w
 ## A release's build (`tools\release_test.ps1` covers it up to the game)
 
 - With no HD files in the addon folder: `/addon load xihdui` says the files are not built yet and changes nothing.
-- `/xh build`: a window opens and builds (asking only for fonts not chosen yet); when it ends xihdui says so and
-  reloads itself, now in HD. A build that fails leaves its window open and xihdui says it stopped.
+- `/xh build`: a window opens and builds without asking anything (a font part not chosen yet takes the recommended
+  font, and the window says so); the game keeps running meanwhile. When it ends xihdui says so and reloads itself, now
+  in HD. A build that fails leaves its window open and xihdui says it stopped.
 - After the first load with `xh_harvest.txt` there: open the chat log, a window of type 1 and 3 (Config), stand on
   the title screen and the character list: xihdui says it saved the game's textures (`ref\bigfont.tex`, the
   windows' pieces). `/xh build` again: the chat log and those windows then in HD.

@@ -5,7 +5,8 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
 
 ## How it works
 
-xihdui is an Ashita v4 addon (`addon\`, LuaJIT) that loads a native DLL (`dll\`, C, built with MinGW). The DLL hooks
+xihdui is an Ashita v4 and Windower 4 addon (`addon\`, LuaJIT on Ashita; `windower\xihdui\`, plain Lua 5.1, on
+Windower) that loads a native DLL (`dll\`, C, built with MinGW). The DLL hooks
 the game's Direct3D 8 device (its vtable, after checking each slot) and changes what is drawn, never a game file:
 
 - **Names and damage numbers**: the game draws them letter by letter from a 256x256 font sheet. The DLL swaps in an
@@ -34,7 +35,7 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 builder's own files are also checked by content (`<work>\builder.fingerprint`): a release's files keep the dates
 stored in its zip, so after an update every step is made again once.
 
-1. **Fonts** (`tools\fontroles.py`): thirteen roles (names, damage numbers, the menu font, window titles, the big
+1. **Fonts** (`tools\fontroles.py`): fourteen roles (names, damage numbers, the menu font, window titles, the big
    font's Latin and kana, ...). For each, the made-with font, a free alternative, another font (untested) or none.
    Fonts are found by their family and style names (Pillow), in the addon's `fonts\` folder, the PC user's and Windows'
    font folders and, last, the free ones that come with xihdui (`fonts\free`; a release's `builder\fonts\free`). A
@@ -55,8 +56,14 @@ stored in its zip, so after an update every step is made again once.
    the packing order, is one table, `tools\texture_table.py`; a build step says which of its pairs it made. A new
    picture is a row there and a step in `tools\build.py`; `fonts\out\xh_textures.txt` lists what a build packed.
 5. **Install**: the .bin files, `xh_harvest.txt` and `xh_build.txt` (the version and the fonts used) copied into
-   the addon folder. With `--from-game` (`/xh build`) it writes `xh_build_done.txt`, which the addon waits for
-   before reloading.
+   the addon folder. With `--from-game` (`/xh build`) it asks nothing (a font part with no saved choice takes the
+   recommended font) and writes `xh_build_done.txt`, which the addon waits for before reloading.
+
+`/xh build` starts `build.cmd --from-game` through the DLL (`xh_spawn`, `dll\xh\host.c`), from a thread of the DLL's
+own that the game never waits for. Called from the addon itself on Ashita, the game froze for good: Ashita hooks
+`CreateProcessA`, and its hook calls `GetWindowTextA` on the game's window, a message only the game's thread answers,
+while that thread waits in Ashita's drawing hook for a lock the addon thread holds while it runs a command.
+`xh_spawned` tells the addon when Windows would not start it, or hasn't after 15 s.
 
 `build.py --help` lists its options (`--fonts ask|saved|recommended|free`, `--force`, `--skip-fits`, `--check`).
 
@@ -76,7 +83,8 @@ itself, xihdui leaves it alone and windows open at the game's speed until a new 
 
 ## Layout
 
-- `addon/` the Ashita addon: entry point, settings model, settings window
+- `addon/` the addon: what it does on any loader, the settings model, Ashita's entry, side and settings window
+- `windower/` Windower's entry and side (`windower/xihdui/`) and `windower/MANIFEST`, the files Windower's zip gets
 - `dll/` the native part (Direct3D 8 hooks, the menu canvas), its build script, test harnesses and a capture replayer
 - `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
 - `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)

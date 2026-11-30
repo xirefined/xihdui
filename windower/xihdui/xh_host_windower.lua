@@ -58,8 +58,9 @@ function host.make(addon)
     function H.screenshot() return false; end   -- (Windower's own screenshot command crashed the game here: none taken)
     function H.load_driver() windower.send_command('lua load xitestw'); end
     -- (the update check and the report: the suite's files are Ashita's; on Windower none yet, and a report.txt of its own)
-    H.update = { start = function () end, step = function () end, command = function () return false; end };
+    H.update = { none = true, start = function () end, step = function () end, command = function () return false; end };
     H.report = {
+        file_only = true,              -- (no clipboard: said so in //xh help)
         note = function () end,
         run = function (t)
             local f = io.open(dir .. '\\report.txt', 'w');

@@ -1,6 +1,6 @@
 # xihdui
 
-Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4.
+Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4 and Windower 4.
 
 <!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
 
@@ -22,8 +22,8 @@ No game file is changed.
 
 - [Ashita v4](https://www.ashitaxi.com/), or [Windower 4](https://www.windower.net/) (see [On Windower](#on-windower))
 - No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
-  when you have them. Two parts have no free one: the character list's information (Mistral) and the GM sign (Georgia,
-  which comes with Windows) ([docs/fonts.md](docs/fonts.md))
+  when you have them. Three parts have no free one: the character list's information (Mistral), the GM sign (Georgia)
+  and the title screen's copyright line (Arial Black; both come with Windows) ([docs/fonts.md](docs/fonts.md))
 - Tested with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
 - Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as below, into the Ashita folder inside the game's
   prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
@@ -90,10 +90,11 @@ the version number; nothing is downloaded). `/xh update off` turns the check off
 | `/xh uiscale <n>` | Makes the menus bigger or smaller |
 | `/xh build` | Rebuilds the HD files and reloads |
 | `/xh update off` | Turns off the daily check for a new release |
-| `/xh report` | Copies a bug report to the clipboard |
+| `/xh report` | Copies a bug report to the clipboard (on Windower: saved to `report.txt`) |
 | `/xh capture` | Records a frame, for a bug report |
 
-`/xihdui` works in place of `/xh` in every command. All of them: [docs/commands.md](docs/commands.md).
+`/xihdui` works in place of `/xh` in every command. On Windower they're `//xh` ([On Windower](#on-windower) says what
+differs). All of them: [docs/commands.md](docs/commands.md).
 
 ## Settings
 
@@ -143,17 +144,23 @@ default: [docs/commands.md](docs/commands.md).
   pictures only while running, so xihdui saves them as it sees them).
 - **Windows warns about `build.cmd`:** the zip came from the internet. Right-click the zip, Properties, tick
   Unblock, then extract it again.
+- **"The build's window has not opened yet"** or **"Windows would not start the build"** (after `/xh build`): run
+  `addons\xihdui\build.cmd` yourself, then reload. If it happens every time, open an issue with `/xh report`.
 - **The build stops:** it says why in one line. If you can't fix it, open an
   [issue](https://github.com/xirefined/xihdui/issues) with what it printed.
 - **A problem to report:** type `/xh report`, open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose)
-  and paste it (it's on the clipboard, and in `addons\xihdui\report.txt`). It holds the versions, your graphics setup
+  and paste it (on Ashita it's on the clipboard; on both it's in `addons\xihdui\report.txt`). It holds the versions, your graphics setup
   and xihdui's state, and no paths or names. For a drawing problem, also type `/xh capture` while it's on screen, zip
   the folder it names and attach it (over 25 MB, share a link instead). A capture holds everything that was on screen,
   chat and names too, so look before you share it.
 
 ## Uninstall
 
-`/addon unload xihdui`, delete `addons\xihdui`, and remove the line from your Ashita script.
+Ashita: `/addon unload xihdui`, delete `addons\xihdui`, and remove the line from your Ashita script. Windower:
+`//lua unload xihdui`, delete `Windower\addons\xihdui`, and remove `lua load xihdui` from `Windower\scripts\init.txt`.
+
+The UI scale you set stays in the game's settings (Ashita's boot file, or Windower's `settings.xml`). To put back the
+file as it was before xihdui changed it, rename the copy beside it that ends in `.xihdui-bak`.
 
 ## Contributing
 

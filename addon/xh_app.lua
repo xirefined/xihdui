@@ -215,12 +215,17 @@ end
 
 local function help()
     local c = H.cmd;
-    say(('Type %s to open the settings window. Commands:'):format(c));
+    -- (what this loader has: Windower has no settings window, no update check, and its report is a file only)
+    say(H.settings_window ~= nil and ('Type %s to open the settings window. Commands:'):format(c)
+        or ('Type %s to list the settings. Commands:'):format(c));
     say(('%s status, %s on | off (xihdui as a whole), %s sqex (Square Enix\'s look in HD), %s reset (xihdui\'s defaults)'):format(c, c, c, c));
     say(('%s uiscale [n]: the UI scale; with a number (bigger is bigger menus), the menus change to it, and it is saved in %s'):format(c, H.scale.where_short));
     say(('%s build: builds the HD files again (with the fonts chosen last time; build.cmd in the addon folder asks again), then reloads xihdui'):format(c));
-    say(('%s update [on | off | now]: the check for a newer xihdui on GitHub (once a day; it only tells you, nothing is downloaded)'):format(c));
-    say(('%s report: what a bug report needs (versions, your graphics setup, xihdui\'s state; no paths or names), copied to the clipboard and saved to report.txt, to paste into an issue'):format(c));
+    if (not H.update.none) then
+        say(('%s update [on | off | now]: the check for a newer xihdui on GitHub (once a day; it only tells you, nothing is downloaded)'):format(c));
+    end
+    say(('%s report: what a bug report needs (versions, your graphics setup, xihdui\'s state; no paths or names), %s, for an issue'):format(c,
+        H.report.file_only and 'saved to report.txt' or 'copied to the clipboard and saved to report.txt'));
     say(('%s capture [frames]: records one frame (or up to 300, for an animation) of the screen as it is, with the text xihdui read (text.txt), for looking into a problem (captures\\<time>\\capture.txt)'):format(c));
     for _, s in ipairs(core.settings) do
         say(('%s %s <value>: %s, now %s'):format(c, s.key, s.label:lower(), s.words(core.values[s.key])));
@@ -250,7 +255,8 @@ local function report_lines()
     return lines;
 end
 
--- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
+-- The build (build.cmd, in a window of its own, with the fonts chosen last time: one not chosen yet takes the recommended
+-- font, never asked there, behind the game; build.cmd run by hand asks). When
 -- it ends it writes xh_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
 local building = false;
 local build_slow_told = false;             -- the build's window slow to open, told of

@@ -4,7 +4,7 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it is
 
-An [Ashita v4](https://www.ashitaxi.com/) addon that draws FINAL FANTASY XI's text and interface at the screen's resolution.
+An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.net/) addon that draws FINAL FANTASY XI's text and interface at the screen's resolution.
 A Lua addon loads a 32-bit DLL; the DLL hooks the game's Direct3D 8 device and changes what is drawn. **No game file is
 changed.** The HD files are built on each player's PC from their own game and fonts. Details: [TECHNICAL.md](TECHNICAL.md).
 
@@ -68,7 +68,7 @@ report's capture: `python tools/newcase.py <zip|folder|latest> --name <case> --w
 content and chat: never commit, upload or describe what people say in them.
 What the gate covers: `python tools/coverage.py` lists the registry's pieces no case draws inside a region it compares, and
 cases whose regions show no replaced picture; `--captures <stamps>` says which captures show the uncovered pieces, with
-the `newcase.py` command for each (the test server's `tools\tour.ps1` takes such captures, one in every menu).
+the `newcase.py` command for each (a test server tour that opens every menu takes such captures).
 
 **Reading a capture**: `tools/capfile.py` reads `capture.txt` (each draw: its render target, texture, vertices, box, UV) and
 `text.txt` (the runs) once for every tool, and finds the game folder, the main folder, the newest DLL and the HD files; a new

@@ -18,7 +18,7 @@ or come with Windows or Office, so they can't be included.
 | Compass letters, "Prev" and "Next" | Monotype Corsiva | with Microsoft Office | TeX Gyre Chorus |
 | Male and female signs, the music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
 
-## The two you would have to find
+## The three you would have to find
 
 These have no free font that is close. Without theirs they keep the game's own letters; everything else works. (The character
 creator's Change View hint is written in the game's letters, enlarged.)
@@ -49,6 +49,9 @@ against every font. Parts of a few letters only (the compass, the signs) are not
 | Rank letters | Nimbus Sans L Regular: 0.93 | TeX Gyre Heros Regular: 0.93 | Cascadia Mono: 0.95 |
 
 ## Choosing
+
+`/xh build` in game never asks: a part with no choice yet takes the recommended font, as Enter below does, and its
+window says so. To choose, run `build.cmd` from the addon folder.
 
 `build.cmd` shows what each part gets on your PC. Press Enter to build with that, or `c` to choose part by part: the font
 xihdui is made with, the free one, another font of yours (not tested, so it may look off), or none (the game's own
