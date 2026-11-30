@@ -14,6 +14,7 @@
 - For contributors: ASSETS.md's "How AI was used" reads on its own (no "below").
 - For contributors: ASSETS.md's "How AI was used" says where the credits are (no "below").
 - For contributors: ASSETS.md's "How AI was used" points to the tier table for credits.
+- The chosen title or character screen button stands out by a deeper shadow, not by moving: when the game turns a hover on and off as the mouse nears a button's edge, it no longer jumps.
 
 ## 0.18.1 (2026-11-30)
 
