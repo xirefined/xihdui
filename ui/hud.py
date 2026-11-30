@@ -383,15 +383,16 @@ def cap_fit(cap, game, sigma):
         out[..., :3] = np.clip(out[..., :3] * np.clip(g / np.maximum(o, 0.004), 0.5, 2), 0, 1)
     return out.astype(np.float32)
 
-def ball(ramp, S, d, inset=0.1):
+def ball(ramp, S, d, inset=0.1, mirror=False):
     """a gold ball d texels across (rgba at S per texel), its colours the ramp by how lit, a glint where most lit;
-    no dark outline: its edge soft, inset texels inside the square"""
+    no dark outline: its edge soft, inset texels inside the square; mirror: lit the same either side of its middle (each half
+    as the left, lit one)"""
     X, Y = np.meshgrid((np.arange(d * S) + 0.5) / S, (np.arange(d * S) + 0.5) / S)
     r = d / 2 - inset
     dx, dy = (X - d / 2) / r, (Y - d / 2) / r
     rr = np.hypot(dx, dy)
     disc = np.clip((1 - rr) * r * S / SS * 0.7 + 0.5, 0, 1)
-    lit = ball_light(dx, dy)
+    lit = ball_light(-np.abs(dx) if mirror else dx, dy)
     idx = np.clip(lit * (len(ramp) - 1), 0, len(ramp) - 1)
     col = np.stack([np.interp(idx, np.arange(len(ramp)), ramp[:, i]) for i in range(3)], -1)
     col = (col + np.clip((lit - 0.88) * 8, 0, 1)[..., None] * 0.25).clip(0, 1)
@@ -839,12 +840,13 @@ def sphere_ball(c, S, d, inset=0.35, colours=None, picture=None):
 
 def bracket(p, sh):
     """an auto-translate bracket's 8x8 ball (green: its left half the opening bracket; red: its right half the closing
-    one, each stretched to 4x16): the bars' end-cap ball, in this ball's own colours, as see-through as the game's, a
-    third of a texel clear of its cell's edge (drawn to it, its sides would be cut flat)"""
+    one, each stretched to 4x16): the bars' end-cap ball, in this ball's own colours, as see-through as the game's, out
+    to its cell's edge (as thick as the game's brackets), lit the same either side of its middle, so the closing
+    bracket is the opening one mirrored (lit from the left, the closing one was the ball's shaded half, and read thinner)"""
     a = p.astype(np.float32) / 255
     m = a[..., 3] > 0.5 * a[..., 3].max()                 # (the game's are half see-through)
     ramp = ball_ramp(a[m][:, :3])
-    b = ball(ramp, sh.S, 8, 0.35)
+    b = ball(ramp, sh.S, 8, 0.0, mirror=True)
     b[..., 3] *= float(np.median(a[..., 3][m]))
     sh.clear(0, 0, 8, 8)
     sh.put(b, 0, 0)

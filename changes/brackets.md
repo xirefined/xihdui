@@ -1,0 +1,1 @@
+- The chat log's auto-translate brackets: the closing one as thick as the opening one (it was the ball's shaded half, and read thinner), both as thick as the game's.
