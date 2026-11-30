@@ -16,7 +16,7 @@ or come with Windows or Office, so they can't be included.
 | Window titles, the chat tabs' words | Bookman Old Style Bold (slanted by the build) | with Microsoft Office | TeX Gyre Bonum Bold (slanted too) |
 | Job and race abbreviations | Courier New Bold | with Windows | TeX Gyre Cursor Bold |
 | Compass letters, "Prev" and "Next" | Monotype Corsiva | with Microsoft Office | TeX Gyre Chorus |
-| Male and female signs, the music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
+| The music note | Segoe UI Symbol | with Windows | Noto Sans Symbols 2 |
 
 ## The three you would have to find
 

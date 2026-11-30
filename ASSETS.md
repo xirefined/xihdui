@@ -134,6 +134,7 @@ Words used in the "made" column:
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
+| The female and male signs beside them | drawn | traced from the game's own as vector outlines (its brush strokes kept), as heavy as the Mistral race names beside them, the outline smoothed along it; grey with a dark outline as the names (`ui\gender_signs.py`) |
 | The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (Mistral's are thin and plain beside the game's brush strokes) |
 | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
@@ -151,7 +152,7 @@ Words used in the "made" column:
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) | font | Segoe UI Semibold and Nimbus Sans L Regular |
 | The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
-| Male and female signs | font | Segoe UI Symbol |
+| Male and female signs | drawn | `ui\gender_signs.py`: true shapes (a ring with a filled arrowhead at 45 degrees, a ring with a centred cross) placed and sized on the game's, at its weight |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
 | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |

@@ -1,0 +1,1 @@
+- The male and female signs drawn again: on the character list traced from the game's brush strokes, as heavy as the Mistral race names beside them; on the window titles as clean shapes at the game's weight (they were Segoe UI's).

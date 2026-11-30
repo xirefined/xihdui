@@ -1,10 +1,9 @@
 """The character list's information sheet (256x256: World, Race, Job and the name in a brush script, with the race
 names and the female and male signs drawn as pictures at its top) made again at 4x for the texture pack: the race
 names in Mistral (the font the game's script is), each fitted to the game's own box for it (the same height,
-never wider: the game samples that box), grey with a dark outline as the game's are; the two signs the game's own,
-their edges smoothed (its own signs are thin and plain beside the game's brush
-strokes). The rest of the sheet (the letters xihdui draws itself from glyph set 6, the PlayStation notices, the
-digits) is the game's, enlarged.
+never wider: the game samples that box), grey with a dark outline as the game's are; the two signs traced from the
+game's own at the race names' stroke weight in Mistral (ui\\gender_signs.py). The rest of the sheet (the letters
+xihdui draws itself from glyph set 6, the PlayStation notices, the digits) is the game's, enlarged.
 usage: charinfo_art.py <charinfo.tex> <Mistral.ttf> <out.png> [preview.png]"""
 import os, sys
 import numpy as np
@@ -12,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
 from textures import load
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ui'))
+import gender_signs as gs
 
 K = 4
 # each picture: what it says, how it is made (0 in Mistral, 1 the game's own, smoothed), its row of the sheet
@@ -82,16 +83,27 @@ if __name__ == '__main__':
     big = np.asarray(Image.fromarray(rgba, 'RGBA').resize((W * K, H * K), Image.BICUBIC), np.float32) / 255
     found = boxes(rgba[..., 3])
     if len(found) != len(WORDS): sys.exit(f'{len(found)} pictures found at the sheet\'s top, not {len(WORDS)}: not this sheet?')
+    # the race names' stroke weight in Mistral, at their size here (texels): the signs are drawn at it, so they sit with them
+    TS = 16
+    mistral = float(np.median([gs.weight(word_mask(t, mn, (b[2] - b[0] + 1) * TS, (b[3] - b[1] + 1) * TS)) / TS
+                               for (t, fi, _), b in zip(WORDS, found) if fi == 0]))
+    print(f'the race names\' stroke in Mistral: {mistral:.2f} texels')
     for (text, fi, _), box in zip(WORDS, found):
         x0, y0, x1, y1 = box
         fill, edge = colours(rgba, box)
         big[(y0 - 1) * K:(y1 + 2) * K, max(0, x0 - 1) * K:(x1 + 2) * K, 3] = 0   # (the game's, enlarged, spills past its box)
-        if fi == 1:                                      # a sign: the game's own, its edges smoothed
-            al, fm = traced(rgba, box, K)
-            X0, Y0 = (x0 - 1) * K, (y0 - 1) * K
-            big[Y0:Y0 + al.shape[0], X0:X0 + al.shape[1], :3] = edge / 255 * (1 - fm[..., None]) + fill / 255 * fm[..., None]
-            big[Y0:Y0 + al.shape[0], X0:X0 + al.shape[1], 3] = al
-            print(f'{ascii(text)}: box {box}, the game\'s, smoothed')
+        if fi == 1:                                      # a sign: traced from the game's, at Mistral's weight (ui\gender_signs.py)
+            a = rgba[y0 - 2:y1 + 3, x0 - 2:x1 + 3]
+            cov = gs.brush_sign((a[..., 3] > 127) & (a[..., :3].mean(-1) > 100), TS, mistral)
+            h, w = cov.shape[0] // TS, cov.shape[1] // TS
+            fm = cov[:h * TS, :w * TS].reshape(h * K, TS // K, w * K, TS // K).mean((1, 3))
+            ow = K * 0.9                                 # (its outline as the race names': about a texel, dark)
+            outer = np.asarray(Image.fromarray((fm * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * int(ow) + 1)), np.float32) / 255
+            outer = np.asarray(Image.fromarray((outer * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255
+            X0, Y0 = (x0 - 2) * K, (y0 - 2) * K
+            big[Y0:Y0 + fm.shape[0], X0:X0 + fm.shape[1], :3] = edge / 255 * (1 - fm[..., None]) + fill / 255 * fm[..., None]
+            big[Y0:Y0 + fm.shape[0], X0:X0 + fm.shape[1], 3] = np.maximum(outer, fm)
+            print(f'{ascii(text)}: box {box}, traced at Mistral\'s weight')
             continue
         bw, bh = (x1 - x0 + 1) * K, (y1 - y0 + 1) * K
         ow = K * 0.9                                     # the outline, about a texel wide as the game's
