@@ -1,0 +1,1 @@
+- The chosen title or character screen button pops up again on hover.

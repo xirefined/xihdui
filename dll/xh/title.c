@@ -69,7 +69,7 @@ static void tsh_note(const vtx_t *q) {                         /* a button's sha
     memcpy(g_tsh[g_ntsh].v, q, sizeof g_tsh[0].v); g_tsh[g_ntsh].tex = g_bound0; g_tsh[g_ntsh].frame = g_frame; g_ntsh++;
 }
 /* a button's piece (q): moved onto its shadow (o), as the other pieces of its row were; 0 when it has none */
-static int tsh_body(IDirect3DDevice8 *d, const vtx_t *q, vtx_t *o) {
+static int tsh_body(const vtx_t *q, vtx_t *o) {
     if (!g_ntsh || g_tsh[0].frame != g_frame) return 0;
     float x0 = fminf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), w = fabsf(q[1].x - q[0].x), h = fabsf(q[2].y - q[0].y);
     float dx = 0, dy = 0; int row = -1;
@@ -88,12 +88,10 @@ static int tsh_body(IDirect3DDevice8 *d, const vtx_t *q, vtx_t *o) {
             if (ex * ex + ey * ey < bd) { bd = ex * ex + ey * ey; best = i; }
         }
         if (best < 0 || g_ntrow >= 8) return 0;
-        /* (every button the same way on its shadow, the chosen one too: it stands out by a deeper shadow, below, never by
-         * moving, so the game turning a hover on and off as the mouse nears an edge changes its colour, nothing jumps) */
         DWORD c = q[0].c;
-        int chosen = (c & 255) < ((c >> 16) & 255);                      /* (the chosen button is gold: less blue than red) */
+        float k = (c & 255) < ((c >> 16) & 255) ? TSH_RAISED : TSH_OFF;  /* (the chosen button is gold: less blue than red) */
         const vtx_t *s = g_tsh[best].v;
-        dx = fminf(s[0].x, s[1].x) - TSH_OFF * h - x0; dy = fminf(s[0].y, s[2].y) - TSH_OFF * h - y0;
+        dx = fminf(s[0].x, s[1].x) - k * h - x0; dy = fminf(s[0].y, s[2].y) - k * h - y0;
         /* (the button: its shadow's pieces, those meeting end to end from the matched one; another button on the same row,
          * Accept and Decline, is apart from it) */
         float rx0 = fminf(s[0].x, s[1].x), rx1 = fmaxf(s[0].x, s[1].x), sy = fminf(s[0].y, s[2].y);
@@ -108,19 +106,6 @@ static int tsh_body(IDirect3DDevice8 *d, const vtx_t *q, vtx_t *o) {
         }
         g_trow[g_ntrow] = (typeof(g_trow[0])){ rx0 - h * 0.3f, y0, rx1, y0 + h, dx, dy, 1e9f, -1e9f, 1e9f, -1e9f, g_frame };
         row = g_ntrow++;
-        if (chosen && TSH_RAISED > TSH_OFF) {          /* (the deeper shadow: its own shadow again, further down and right) */
-            float e = (TSH_RAISED - TSH_OFF) * h;
-            blend_t was = blend_set(d, D3DBLEND_INVSRCALPHA);
-            for (int i = 0; i < g_ntsh; i++) {
-                const vtx_t *t = g_tsh[i].v;
-                if (g_tsh[i].tex != g_bound0 || fabsf(fminf(t[0].y, t[2].y) - sy) > 0.5f || fmaxf(t[0].x, t[1].x) < rx0 - 0.5f ||
-                    fminf(t[0].x, t[1].x) > rx1 + 0.5f) continue;
-                vtx_t v[4]; memcpy(v, t, sizeof v);
-                for (int j = 0; j < 4; j++) { v[j].x += e; v[j].y += e; }
-                ORIG(DPUP_t, V_DPUP)(d, D3DPT_TRIANGLESTRIP, 2, v, sizeof(vtx_t));
-            }
-            blend_put(d, was);
-        }
     } else { dx = g_trow[row].dx; dy = g_trow[row].dy; }
     g_trow[row].bx0 = fminf(g_trow[row].bx0, x0 + dx); g_trow[row].bx1 = fmaxf(g_trow[row].bx1, x0 + w + dx);
     memcpy(o, q, 4 * sizeof *o);
