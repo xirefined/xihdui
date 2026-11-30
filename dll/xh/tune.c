@@ -16,7 +16,11 @@
     X(TITLEBTN_R,   1.056f, "a title-screen button's end piece: how much wider than tall its texels are") \
     X(RING_DOT,     0.8f,   "the \"random\" music's dots: their size against the game's") \
     X(RING_OPEN,    1.15f,  "the \"random\" music's ring: how open") \
-    X(ICON_EDGE,    1.0f,   "an icon beside a name kept inside its own cell of the HD picture: 1 on, 0 off (as the game draws it)")
+    X(ICON_EDGE,    1.0f,   "an icon beside a name kept inside its own cell of the HD picture: 1 on, 0 off (as the game draws it)") \
+    X(KEY_SIZE,     0.85f,  "a software keyboard key's letter: its size against the game's (as big, solid white, it looked larger)") \
+    X(KEY_DX,       -0.5f,  "a software keyboard key's letter: its middle right of the key picture's, in the game's texels (the ball's own)") \
+    X(KEY_DY,       -0.75f, "a software keyboard key's letter: its middle below the key picture's, in the game's texels (the ball's own)") \
+    X(KEY_LINE,     0.0f,   "a software keyboard key's letters: 0, each one's ink on the middle; 1, on one baseline, a capital's middle there")
 
 #define X(n, v, d) static float n = v;
 TUNES(X)

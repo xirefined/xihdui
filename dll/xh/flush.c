@@ -232,13 +232,18 @@ static void flush_impl(IDirect3DDevice8 *d) {
                 if (d < 8.0f && d < bd) { bd = d; bb = g_kball[i]; }
             }
             if (bb) {
+                /* (KEY_SIZE: the letters against the game's; KEY_DX, KEY_DY: where the middle is, from the key's
+                 * picture's middle (the ball sits up and left in its sixteen texels, its shadow below it); KEY_LINE: 0,
+                 * each letter's ink on that middle; 1, all on one baseline, a capital's middle there, as typed text) */
                 const glyph_t *G = &g_gl[gd[0]]; float k = 1.0f / g_R;
-                float sh = (q[0].c >> 24) < 0x50 ? 2.0f : 0;
+                es[0] *= KEY_SIZE; ey[0] *= KEY_SIZE;
+                float sh = (q[0].c >> 24) < 0x50 ? 2.0f : 0, mx = bb[0] + KEY_DX + sh, my = bb[1] + KEY_DY + sh;
                 int cp = G->cp, low = cp == '.' || cp == ',' || cp == '\'' || cp == '"';
-                int hg = low ? cap_glyph(G->set) : -1;
-                px[0] = bb[0] + sh - (G->is[2] * 0.5f - G->ox) * k * es[0];
-                if (hg < 0) base = bb[1] + sh + (G->oy - G->is[3] * 0.5f) * k * ey[0];
-                else { const glyph_t *H = &g_gl[hg]; base = bb[1] + sh + (H->oy - H->is[3] * 0.5f) * k * ey[0]; }
+                int hg = low || KEY_LINE != 0 ? cap_glyph(G->set) : -1;
+                px[0] = mx - (G->is[2] * 0.5f - G->ox) * k * es[0];
+                float own = my + (G->oy - G->is[3] * 0.5f) * k * ey[0], line = own;
+                if (hg >= 0) { const glyph_t *H = &g_gl[hg]; line = my + (H->oy - H->is[3] * 0.5f) * k * ey[0]; }
+                base = low ? line : own + (line - own) * KEY_LINE;
                 keyed = 1;
             }
         }
@@ -539,8 +544,11 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int soft = g_canvas_pass && a0 < 0x40 && small && !(g_sq_run && a0 != 0x31), passes = soft ? 9 : 1;
         int faint = g_canvas_pass && a0 >= 0x40 && a0 < 0x60 && small;
         /* The macro book's buttons: the game draws no shadow under their labels, as it does under the command menu's
-         * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label */
-        int shadowed = !soft && g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == SET_MACRO;
+         * (a faint copy, 31808080, two pixels right and down): drawn here the same, softly, before the label. Only in
+         * a macro button: the same letters on a key (the software keyboard's, Config's keyboard tooltip's "space")
+         * have the game's own shadow or none, and a second one under them stood out below the word */
+        int shadowed = !soft && g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == SET_MACRO &&
+                       mtile_at(g_run[0].v[0].x + 0.5f, (g_run[0].v[0].y + g_run[0].v[2].y) * 0.5f) >= 0;
         if (shadowed) passes = 10;
         /* damage numbers a little nearer than names, so a name never covers the number popping up below it */
         g_nudge_extra = !g_canvas_pass && g_run[ref].g >= 0 && g_gl[g_run[ref].g].set == 1 ? 1.5f : 0.0f;

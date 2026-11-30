@@ -7,6 +7,8 @@
    "regions": {"slots": [125, 60, 292, 195], "gil": [15, 238, 125, 264]}},
   {"name": "keyboard_tooltip", "capture": "keyboard_tooltip", "why": "0.14.30: Config Misc. 2's keyboard size tooltip: the minus, [ and ] keys (set 7) recognised, not garbled (the test server)",
    "regions": {"keys": [100, 225, 425, 330]}},
+  {"name": "keyboard_tooltip_space", "capture": "keyboard_tooltip", "why": "the same tooltip's \"space\" key: its small letters (the text-input grid's, drawn from rectangles that start where each letter does) recognised and drawn HD, with no shadow of xihdui's under them; in the whole tooltip the change was too small for the gate to see",
+   "regions": {"space": [126, 306, 200, 332]}},
   {"name": "software_keyboard", "capture": "software_keyboard", "why": "0.14.30: the software keyboard: its symbols (guillemets, Enter's arrow, accents) from its own sheet, not the label sheet's (the test server)",
    "regions": {"keyboard": [10, 292, 352, 387]}},
   {"name": "widescan_crosshair", "capture": "widescan_crosshair", "why": "0.14.30: Wide Scan's crosshair: the gauge sheet's red corner redrawn down its whole arm (the test server)",
