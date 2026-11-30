@@ -1,1 +1,0 @@
-- The chosen title or character screen button pops up again on hover, its word with it as in the game; the words no longer jitter on a hovered button (their centring, a frame behind the game's own movement, is taken out).

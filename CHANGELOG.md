@@ -15,6 +15,7 @@
 - For contributors: ASSETS.md's "How AI was used" says where the credits are (no "below").
 - For contributors: ASSETS.md's "How AI was used" points to the tier table for credits.
 - The chosen title or character screen button stands out by a deeper shadow, not by moving: when the game turns a hover on and off as the mouse nears a button's edge, it no longer jumps.
+- The chosen title or character screen button pops up again on hover, its word with it as in the game; the words no longer jitter on a hovered button (their centring, a frame behind the game's own movement, is taken out).
 
 ## 0.18.1 (2026-11-30)
 
