@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.11 (2026-11-29)
+
+- xihdui for Windower 4 can be installed: xihdui-<version>-windower.zip, extracted into the Windower folder, then build.cmd and //lua load xihdui (README: On Windower). The build finds Windower's addons\xihdui too.
+- For contributors: windower/MANIFEST lists the files Windower gets; fonts\build_all.ps1 -Windower <folder> installs them; the release packs and tests both zips (tools\release_test.ps1 -Windower).
+
 ## 0.17.10 (2026-11-29)
 
 - The menu cursor's crystal style: its light is now one sheen sweeping up the stone, as the game's does, stepping evenly from frame to frame and gone past it on the game's dark frame; its highlights the game's own cream rather than white, nearer the game's colours. (The Blender light it used before is gone.)
