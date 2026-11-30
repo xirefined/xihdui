@@ -1,6 +1,6 @@
 """Everything on the window title sheet (menu2fon) besides the title letters, drawn again for HD: the PlayOnline logo
 (from a larger copy of it, ui\\art\\playonline.png), the four dots of
-"Downloading data" (and other waits), the male and female signs (drawn: ui\gender_signs.py), the two sets of rank letters
+"Downloading data" (and other waits), the male and female signs (the character list's, traced in fonts\\charinfo_art.py, made smaller), the two sets of rank letters
 (J E F G D ?) and the italic digits beside them, and the job and race abbreviations with their digits, slash and
 brackets ("[BRD99/DNC55]Mit" in the search list). The game's are pixel art: white with a dark outline, at the game's
 alpha scale (0x88 is opaque). Each is drawn from a font (the dots from geometry) at the
@@ -275,14 +275,24 @@ elif __name__ == '__main__':
             rgba, px, py = sans_digit(ch, bx) if chars[0] == '0' else fit_text(font, ch, bx, outline, squeeze=False)
             sh.put(rgba, px, py)
         done.append('%s (%s)' % (chars, os.path.basename(font)))
-    # the male and female signs: true shapes (a ring with a filled arrowhead, a ring with a cross) placed and sized on the
-    # game's, at its weight (ui\gender_signs.py)
+    # the male and female signs: the character list's (traced there: fonts\charinfo_art.py) made smaller, each
+    # fitted into the game's sign here with its outline round it
     comps = components(A, 0, 18, 114, 162)
-    if len(comps) == 2:
-        o = int(np.ceil(0.55 * S)) + 1
+    ci = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'charinfo.tex')
+    if len(comps) == 2 and os.path.exists(ci):
+        sys.path.insert(0, os.path.join(here, '..', 'fonts'))
+        import charinfo_art
+        big = {t: m for t, _, _, _, m in charinfo_art.signs(load(ci)[0], S)}
         sh.clear(114, 0, 162, 18)
-        sh.put(outlined(np.pad(gs.title_pair(S), o), 0.55), 114 - o / S, -o / S)
-        done.append('the male and female signs (drawn: ui\\gender_signs.py)')
+        o = 0.55
+        m = np.zeros((18 * S, 162 * S), np.float32)
+        for t, (a, b) in zip('\u2642\u2640', comps):                   # (male first here)
+            x0, y0, x1, y1 = ink_box(A, 0, 18, a, b)
+            m = np.maximum(m, gs.fit_into(big[t], (x0, y0, x1 - 1, y1 - 1), 162, 18, o, S))
+        m = m[:, 114 * S:]
+        p = int(np.ceil(o * S)) + 1
+        sh.put(outlined(np.pad(m, p), o), 114 - p / S, -p / S)
+        done.append('the male and female signs (the character list\'s, smaller)')
     # the four dots: discs at the game's centres and sizes, with a soft edge
     comps = components(A, 0, 18, 72, 114, thr=60)       # (the two big ones touch at their faint edges)
     if len(comps) == 4:

@@ -428,7 +428,7 @@ def run(a):
         if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
         # (the two write one picture, the second over the first: made again together)
         logo = os.path.join(here, '..', 'ui', 'art', 'playonline.png')   # (menu2fon_extras reads these two itself)
-        if stale(['menu2fon'], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev')] + art_deps):
+        if stale(['menu2fon'], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev'), ref('charinfo'), os.path.join(here, '..', 'fonts', 'charinfo_art.py')] + art_deps):
             py(uip('titles'), ref('menu2fon'), w('title_font.json'), titlespec, w('title_fit.json'), U('menu2fon'))
             py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), titlespec)     # the rest of the sheet: abbreviations, dots, signs, rank letters
             put_drawn(['menu2fon'])

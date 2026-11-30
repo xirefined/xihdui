@@ -1,58 +1,16 @@
 """The female and male signs, drawn again (numpy only).
 
-The character list's pair (charinfo, in the brush hand of its Mistral race names) is traced from the game's own: each
-sign's texels enlarged as blocks, a signed distance field of that smoothed a little (the texel steps gone, its strokes as
-thick as the game's), thickened to the stroke weight of the Mistral race names on the same sheet (measured as the sheet is
-built), and its outline smoothed along its own length (the last wiggles ironed out without thinning a stroke).
+The character list's pair (charinfo, in the brush hand of its Mistral race names) is traced from the game's own at its
+true weight: how far each texel is fill rather than outline (from its brightness between the game's two colours) is
+enlarged smoothly and cut at half (the fill's own edge, the anti-aliased texels counted for what they cover, never
+thickened), a signed distance field of that smoothed a little (the texel steps gone), and its outline smoothed along
+its own length (the last wiggles ironed out without thinning a stroke). The outline round them is added by the sheet,
+the same step as the race names' (fonts\\charinfo_art.py).
 
-The window title sheet's pair (menu2fon) is too small to trace (about 11 texels): a ring with a filled arrowhead and a
-ring with a cross, true shapes (the arrow at 45 degrees, the stem straight down the ring's middle, the bar centred on it)
-placed and sized on the game's, at its weight (a texel)."""
-import math
+The window title sheet's pair (menu2fon) is the same two signs made smaller: each fitted into the game's sign there
+(fill and outline as tall as its ink, centred on it)."""
 import numpy as np
 from PIL import Image, ImageDraw
-
-# --- shapes as distance fields (texels; negative inside) ------------------------------------------------------------
-def grid(S, x0, y0, w, h):
-    y, x = np.mgrid[0:h * S, 0:w * S]
-    return x0 + (x + 0.5) / S, y0 + (y + 0.5) / S
-
-def seg(X, Y, ax, ay, bx, by, w):
-    dx, dy = bx - ax, by - ay; L2 = max(dx * dx + dy * dy, 1e-9)
-    t = np.clip(((X - ax) * dx + (Y - ay) * dy) / L2, 0, 1)
-    return np.hypot(X - (ax + t * dx), Y - (ay + t * dy)) - w / 2
-
-def ring(X, Y, cx, cy, r, w):
-    return np.abs(np.hypot(X - cx, Y - cy) - r) - w / 2
-
-def tri(X, Y, pts):
-    (ax, ay), (bx, by), (cx, cy) = pts
-    d = np.minimum(np.minimum(seg(X, Y, ax, ay, bx, by, 0), seg(X, Y, bx, by, cx, cy, 0)), seg(X, Y, cx, cy, ax, ay, 0))
-    side = lambda px, py, qx, qy: (qx - px) * (Y - py) - (qy - py) * (X - px)
-    s1, s2, s3 = side(ax, ay, bx, by), side(bx, by, cx, cy), side(cx, cy, ax, ay)
-    inside = ((s1 >= 0) & (s2 >= 0) & (s3 >= 0)) | ((s1 <= 0) & (s2 <= 0) & (s3 <= 0))
-    return np.where(inside, -d, d)
-
-# the window title sheet's pair: fitted to the game's texels (menu2fon, texels 114-162 by 0-18) by score, 2026-11-30
-MALE = dict(cx=121.1, cy=11.9, r=2.5, w=1.0, shaft=7.9, head=4.0)     # (ring; shaft beyond it at 45 degrees; head's length)
-FEMALE = dict(cx=139.65, cy=7.25, r=2.35, w=1.0, foot=15.4, bar_y=11.4, bar=3.15)
-
-def male(X, Y, cx, cy, r, w, shaft, head):
-    a = -math.pi / 4; tx, ty = cx + (r + shaft) * math.cos(a), cy + (r + shaft) * math.sin(a)
-    ex, ey = cx + r * math.cos(a), cy + r * math.sin(a)
-    d = np.minimum(ring(X, Y, cx, cy, r, w), seg(X, Y, ex, ey, tx - head * 0.5 * math.cos(a), ty - head * 0.5 * math.sin(a), w))
-    bx, by = tx - head * math.cos(a), ty - head * math.sin(a); nx, ny = -math.sin(a), math.cos(a)
-    return np.minimum(d, tri(X, Y, [(tx, ty), (bx + nx * head * 0.55, by + ny * head * 0.55), (bx - nx * head * 0.55, by - ny * head * 0.55)]))
-
-def female(X, Y, cx, cy, r, w, foot, bar_y, bar):
-    d = np.minimum(ring(X, Y, cx, cy, r, w), seg(X, Y, cx, cy + r, cx, foot, w))
-    return np.minimum(d, seg(X, Y, cx - bar, bar_y, cx + bar, bar_y, w))
-
-def title_pair(S, x0=114, y0=0, x1=162, y1=18):
-    """the window title sheet's two signs as one fill mask at S per texel over (x0, y0)-(x1, y1)"""
-    X, Y = grid(S, x0, y0, x1 - x0, y1 - y0)
-    d = np.minimum(male(X, Y, **MALE), female(X, Y, **FEMALE))
-    return np.clip(0.5 - d * S / 1.2, 0, 1)
 
 # --- tracing (the character list's pair) ----------------------------------------------------------------------------
 def sdf(binary):
@@ -81,12 +39,6 @@ def blur(a, sigma):
     a = np.pad(a, r, mode='edge')
     a = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 1, a)
     return np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 0, a)
-
-def traced(mask, S, smooth=0.9, grow=0.0):
-    """the texels (bool) as a smooth shape at S per texel: coverage 0-1"""
-    pad = S * 2
-    d = blur(sdf(np.pad(np.repeat(np.repeat(mask, S, 0), S, 1), pad)), smooth * S)[pad:-pad, pad:-pad]
-    return np.clip(0.5 - (d - grow * S) / 1.2, 0, 1)
 
 def weight(cov):
     """a shape's stroke weight (pixels): twice the inside distance along its ridges (median)"""
@@ -135,7 +87,7 @@ def smooth_loop(pts, sigma):
     wrap = lambda v: np.convolve(np.concatenate([v[-r:], v, v[:r]]), k, 'valid')
     return np.column_stack([wrap(xs), wrap(ys)])
 
-def fill(curves, shape, ss=4):
+def fill_curves(curves, shape, ss=4):
     """closed curves filled even-odd (a ring's hole stays a hole), anti-aliased"""
     h, w = shape; im = np.zeros((h * ss, w * ss), np.uint8)
     for c in curves:
@@ -144,8 +96,31 @@ def fill(curves, shape, ss=4):
         im ^= np.asarray(m)
     return np.asarray(Image.fromarray(im).resize((w, h), Image.LANCZOS), np.float32) / 255
 
-def brush_sign(mask, S, mistral_weight, smooth=0.9, arc=1.0):
-    """a character list sign: traced, at the Mistral race names' stroke weight (texels), its outline smoothed along it"""
-    t = traced(mask, S, smooth)
-    t = traced(mask, S, smooth, (mistral_weight - weight(t) / S) / 2)
-    return fill([smooth_loop(c, arc * S) for c in loops(t - 0.5)], t.shape)
+def coverage(a, fill, edge):
+    """how much of each texel is fill (0-1): its brightness between the outline's and the fill's, opaque texels only"""
+    lum = a[..., :3].astype(np.float32).mean(-1)
+    return np.clip((lum - float(np.mean(edge))) / (float(np.mean(fill)) - float(np.mean(edge))), 0, 1) * (a[..., 3] > 127)
+
+def brush_sign(a, fill, edge, S, arc=1.0):
+    """a character list sign from the game's texels around it (RGBA): its fill at true weight, at S per texel (0-1)"""
+    c = coverage(a, fill, edge)
+    up = np.asarray(Image.fromarray((c * 255).astype(np.uint8)).resize((c.shape[1] * S, c.shape[0] * S), Image.BICUBIC), np.float32) / 255
+    pad = S * 2
+    d = blur(sdf(np.pad(up > 0.5, pad)), 0.5 * S)[pad:-pad, pad:-pad]
+    t = np.clip(0.5 - d / 1.2, 0, 1)
+    return fill_curves([smooth_loop(c_, arc * S) for c_ in loops(t - 0.5)], t.shape)
+
+def fit_into(m, box, out_w, out_h, margin, S):
+    """a fill mask m (any size) scaled to sit in box (x0, y0, x1, y1, inclusive texels) with margin texels of outline
+    round it: as tall as the box holds (never wider), centred; returns a mask out_w x out_h texels at S per texel"""
+    ys, xs = np.nonzero(m > 0.02)
+    m = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    bw, bh = box[2] - box[0] + 1 - 2 * margin, box[3] - box[1] + 1 - 2 * margin
+    k = min(bw / m.shape[1], bh / m.shape[0]) * S
+    nw, nh = max(1, round(m.shape[1] * k)), max(1, round(m.shape[0] * k))
+    small = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((nw, nh), Image.LANCZOS), np.float32) / 255
+    out = np.zeros((out_h * S, out_w * S), np.float32)
+    cx, cy = (box[0] + box[2] + 1) / 2 * S, (box[1] + box[3] + 1) / 2 * S
+    x, y = int(round(cx - nw / 2)), int(round(cy - nh / 2))
+    out[y:y + nh, x:x + nw] = small
+    return out

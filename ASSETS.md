@@ -134,8 +134,7 @@ Words used in the "made" column:
 | Window titles ("Help", "Network", ...), and their extra digits and punctuation | font | Bookman Old Style Bold, slanted, in its own widths but a narrower E and r (`fonts\titles_narrow.json`: "Ear" on the equipment slots), a quarter of a texel lower (where the game's sit) |
 | Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
-| The female and male signs beside them | drawn | traced from the game's own as vector outlines (its brush strokes kept), as heavy as the Mistral race names beside them, the outline smoothed along it; grey with a dark outline as the names (`ui\gender_signs.py`) |
-| The female and male signs beside them | enlarged | the game's own signs, their outline and their fill each enlarged with smooth edges (Mistral's are thin and plain beside the game's brush strokes) |
+| The female and male signs beside them | drawn | traced from the game's own as vector outlines at their true weight (its brush strokes kept: how much of each texel is fill, never thickened), the edge smoothed along it; grey with the race names' own outline round them, drawn by the same step (`ui\gender_signs.py`, `fonts\charinfo_art.py`) |
 | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
@@ -152,7 +151,7 @@ Words used in the "made" column:
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
 | Rank letters (J E F G D ?) | font | Segoe UI Semibold and Nimbus Sans L Regular |
 | The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
-| Male and female signs | drawn | `ui\gender_signs.py`: true shapes (a ring with a filled arrowhead at 45 degrees, a ring with a centred cross) placed and sized on the game's, at its weight |
+| Male and female signs | drawn | the character list's two signs made smaller, each fitted into the game's with its outline (`ui\menu2fon_extras.py`) |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
 | The title music's "random" ring of dots (title screen config) | game's | six of those dots, placed by xihdui on an even ring, a little smaller and apart |
 | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's, `ui\art\playonline.png`), its trademark sign left out, white with the game's dark edge |
@@ -247,7 +246,7 @@ Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts
 | Courier New Bold | Monotype | job and race abbreviations, GEO and RUN | commercial (Windows) | with Windows | TeX Gyre Cursor Bold (GUST Font License): 0.92 alike, against 0.93 (2026-11-24) |
 | Mistral | after Roger Excoffon (1953; Monotype/ITC) | character list information, the race names | commercial | with Microsoft Office; MistralMN, the same script, is used where that is missing | no close free font known: without it, keep the game's lettering (enlarged) |
 | Monotype Corsiva | Monotype | the compass letters (N E S W), "Prev" and "Next" | commercial | with Windows and Microsoft Office | TeX Gyre Chorus (GUST Font License): compass letters 94.3, against Z003's 93.4 (2026-11-24); not bundled: Z003 (URW base 35, AGPL) |
-| Segoe UI Symbol | Microsoft | the male and female signs, the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
+| Segoe UI Symbol | Microsoft | the title music's note | commercial (Windows) | with Windows | Noto Sans Symbols 2 or DejaVu Sans (free) |
 | Georgia Bold Italic | Matthew Carter (Microsoft) | the GM sign's letters | commercial (Windows) | with Windows | without it, the game's GM sign (the build and xihdui say so); free, not tried: Gelasio Bold Italic (SIL Open Font License) |
 | Arial Black | Monotype | the title screen's copyright line | commercial (Windows) | with Windows | without it, the game's letters, enlarged (the build and xihdui say so) |
 
@@ -292,9 +291,9 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 <!-- tier table: written by tools\asset_table.py -->
 
-Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
+Pieces by tier: S 0, A 33, B 50, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.17.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -309,7 +308,6 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | Character list information (name, World, Race, Job, Level, Area), the race names as pictures | font | Mistral (Monotype/ITC) | installed font | no | 95 (font) |  |
 | A | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold (Microsoft) | installed font | no | 100 (font) |  |
 | A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Bookman Old Style Bold, slanted, and Courier New Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 94 (font) |  |
-| A | Male and female signs on the window title sheet | font | Segoe UI Symbol (Microsoft) | installed font | no | on screen only, no score of its own |  |
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
 | A | The new adventurer's question mark (a nameplate icon) | drawn | Times New Roman's question mark (Monotype), outlined, its dot round, as rounded solids rendered in Blender (ui/blender_question.py; one lit by code and a flat one by ui/question_mark.py kept beside it) | font (a picture of it) | ui\art\question_cg.png, ui\art\question_drawn.png, ui\art\question_flat.png | 31 | decided: as is (2026-11-24): one picture everywhere the icon is used |
@@ -334,6 +332,8 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | on screen only, no score of its own |  |
 | B | The fraction slash (33/50) | drawn | a stroke as thick as the digits' stems |  | code | on screen only, no score of its own |  |
+| B | The female and male signs on the character list | drawn | traced from Square Enix's (from your install, not shipped) as vector outlines, at their true weight, outlined as the Mistral race names beside them |  | code | 70 | on purpose: the game's brush strokes kept (traced from how much of each texel is fill, never thickened), the edge smoothed along it, the race names' own outline round them: ui\gender_signs.py, fonts\charinfo_art.py; **under the pass mark: for review** |
+| B | Male and female signs on the window title sheet | drawn | the character list's (traced from Square Enix's (from your install, not shipped)) made smaller |  | code | 25 | on purpose: the character list's two signs made smaller (one look for both), each fitted into the game's here with its outline; the game's are rough 11-texel pixel art, so the score is low: ui\menu2fon_extras.py; **under the pass mark: for review** |
 | B | The four "Downloading data" dots | drawn | discs at the game's centres, sizes and shade |  | code | on screen only, no score of its own |  |
 | B | The title music's ring of dots | game's | the dots above, placed on an even ring by code |  | code | on screen only, no score of its own |  |
 | B | Silver trim along the top, through the titles, along the bottom | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 0 | on purpose: a bright core with a soft glow, in place of the game's three hard rows; decided: as is (2026-10-27): a little thinner than the game's |
@@ -381,7 +381,6 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | The nations' crests (the Profile's flags): the player's flag pictures, else xihdui's own (Bastok, Windurst, Jeuno, San d'Oria, Aht Urhgan) | drawn | the player's own copy of fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (vgen.co/fuzzyren) when there, fitted by ui\crests.py; else Bastok's and Windurst's drawn in code after the game manual (ui\crest_bastok.py, ui\crest_windurst.py), Jeuno's and San d'Oria's from the printed game manual (Square Enix's), Aht Urhgan's from a scan of a print (Square Enix's); the other nations the game's own crest | MIT (xihdui's own; the designs Square Enix's); the manual's Square Enix's | ui\art\crests | 85 | on purpose: the official flags as printed: their borders and colours, where the game's are simplified |
 | B | The nations' crests on the nameplate and small icon sheets (San d'Oria, Bastok, Windurst) | drawn | the same pictures as the crests (the player's flags, else xihdui's own), fitted by ui\crests.py | as the crests | ui\art\crests | 89 | on purpose: the official flags as printed, as the crests |
 | C | The Change View hint's words without Mistral (with it, in that font) | enlarged | Square Enix's (from your install, not shipped) letters on the character list's sheet, enlarged |  | no | enlarged only: nothing drawn to judge |  |
-| C | The female and male signs on the character list | enlarged | Square Enix's (from your install, not shipped) |  | no | on screen only, no score of its own |  |
 | C | Window background stripes (types 1 and 3; the title screens' overlay) | exact | Square Enix's (from your install, not shipped), repeated at 4x |  | no | 100 |  |
 | C | The small nameplate icons whose icon is not drawn anew (the bazaar sack, the two shields, the hands, the sword, the sword and shield, the face), on both sheets | enlarged | Square Enix's (from your install, not shipped): each its large cell, enlarged smoothly to the small cell's size (twice the game's small cell's detail) |  | no | 64 | on purpose: the large drawing where the game's small cell is a separate, rougher one; **under the pass mark: for review** |
 | C | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) | enlarged | Square Enix's (from your install, not shipped), enlarged smoothly |  | no | 83 | **under the pass mark: for review** |
@@ -416,6 +415,9 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The plain balls (nameplate icons, and the small icon sheet's): the pale stone ball, the white ball and bead, the white ball with a red triangle | ustatshd@32,48,48,64 | 66.0 | shape 88.2%, alpha 34.6, colour 54.2 | one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match |
 | The plain balls (nameplate icons, and the small icon sheet's): the pale stone ball, the white ball and bead, the white ball with a red triangle | icons128@64,48,80,64 | 52.9 | shape 75.6%, alpha 50.9, colour 39.8 | one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match |
 | The plain balls (nameplate icons, and the small icon sheet's): the pale stone ball, the white ball and bead, the white ball with a red triangle | icons128@32,48,48,64 | 67.2 | shape 89.1%, alpha 33.5, colour 54.1 | one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match |
+| The female and male signs on the character list | charinfo@183,29,209,61 | 70.5 | shape 84.3%, alpha 38.3, colour 16.5 | the game's brush strokes kept (traced from how much of each texel is fill, never thickened), the edge smoothed along it, the race names' own outline round them: ui\gender_signs.py, fonts\charinfo_art.py |
+| The female and male signs on the character list | charinfo@214,30,249,60 | 74.8 | shape 87.1%, alpha 34.2, colour 15.0 | the game's brush strokes kept (traced from how much of each texel is fill, never thickened), the edge smoothed along it, the race names' own outline round them: ui\gender_signs.py, fonts\charinfo_art.py |
+| Male and female signs on the window title sheet | menu2fon@114,0,162,18 | 25.1 | shape 63.6%, alpha 77.5, colour 76.5 | the character list's two signs made smaller (one look for both), each fitted into the game's here with its outline; the game's are rough 11-texel pixel art, so the score is low: ui\menu2fon_extras.py |
 | The cyan arrow of the Return button (the delivery box) | bars@19,18,32,29 | 52.1 | shape 75.8%, alpha 55.5, colour 39.4 | its width even and its edges clean where the game's is lumpy |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | icons128@32,0,48,16 | 80.0 | shape 89.4%, alpha 20.2, colour 17.7 | one picture everywhere the icon is used |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,0,32,32 | 84.5 | shape 93.9%, alpha 18.4, colour 19.2 | one ring and one face for the round three; made even and in the middle |
