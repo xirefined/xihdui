@@ -66,7 +66,7 @@ def sheet(work, c, before, path):
 
 def replay(work, cap, tex, dst):
     exe = os.path.join(root, 'dll', 'replay_cap.exe')
-    dlls = sorted(glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+    dlls = sorted([d for d in glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')) if not d.endswith('-windower.dll')], key=os.path.getmtime)   # (the Ashita DLL: the replayer can't load Windower's)
     if not os.path.exists(exe) or not dlls: sys.exit('--capture needs dll\\replay_cap.exe and a DLL: run dll/build.sh (TECHNICAL.md)')
     if os.path.isdir(cap): cap = os.path.join(cap, 'capture.txt')
     if not os.path.exists(cap): sys.exit(f'no capture in {cap}')

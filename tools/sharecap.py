@@ -106,7 +106,7 @@ def reduced(text, boxes, k, hide=()):
 def make(names):
     import regress
     os.makedirs(shared, exist_ok=True)
-    have, dll = own_textures(), max(glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+    have, dll = own_textures(), max([d for d in glob.glob(os.path.join(root, 'dll', 'xihdui-*.dll')) if not d.endswith('-windower.dll')], key=os.path.getmtime)
     tmp = os.path.join(out, 'shared'); os.makedirs(tmp, exist_ok=True); names_out = private()
     for c in json.load(open(os.path.join(here, 'regress_cases.json'), encoding='utf-8'))['cases']:
         if names and c['name'] not in names: continue

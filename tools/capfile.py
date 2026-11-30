@@ -40,7 +40,7 @@ def main_root():
 def newest_dll():
     """this copy's newest built DLL, else the main folder's"""
     for r in (root, main_root()):
-        got = sorted(glob.glob(os.path.join(r, 'dll', 'xihdui-*.dll')), key=os.path.getmtime)
+        got = sorted([d for d in glob.glob(os.path.join(r, 'dll', 'xihdui-*.dll')) if not d.endswith('-windower.dll')], key=os.path.getmtime)   # (the Ashita DLL: the replayer can't load Windower's)
         if got: return got[-1]
     raise SystemExit('no built DLL (dll\\xihdui-*.dll): build first')
 
