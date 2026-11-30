@@ -253,6 +253,7 @@ end
 -- The build (build.cmd, in a window of its own, with the fonts chosen last time: it asks for any not chosen yet). When
 -- it ends it writes xh_build_done.txt ("ok" or what went wrong); seen here once a second, xihdui then reloads.
 local building = false;
+local build_slow_told = false;             -- the build's window slow to open, told of
 local older_told = 0;                      -- times an older copy was switched off, told of
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
 -- (not os.execute: the game waits for that, and froze for good when its command did not come back)
@@ -266,17 +267,24 @@ local function start_build()
     os.remove(dir .. '\\xh_build_done.txt');
     local ok, started = pcall(run_build);
     if (not ok or not started) then warn(('The build could not be started from here: run build.cmd in the addon folder, then %s.'):format(H.reload_words)); return; end
-    building = true;
+    building, build_slow_told = true, false;
     say('Building xihdui\'s HD files in a window of their own (several minutes the first time); xihdui reloads when it is done.');
 end
 local function build_check()
     if (building) then
         local f = io.open(dir .. '\\xh_build_done.txt', 'r');
         if (f == nil) then
+            local s = H.spawned();
             -- (its window closed before it was done: not running any more)
-            if (H.spawned() == 1) then
+            if (s == 1) then
                 building = false;
                 warn(('The build\'s window was closed before it was done. Type %s build to start it again.'):format(H.cmd));
+            elseif (s == 2) then
+                building = false;
+                warn(('Windows would not start the build: run build.cmd in the addon folder, then %s.'):format(H.reload_words));
+            elseif (s == 3 and not build_slow_told) then   -- (Windows has not made it yet: it may still come)
+                build_slow_told = true;
+                warn(('The build\'s window has not opened yet. If it does not, run build.cmd in the addon folder, then %s.'):format(H.reload_words));
             end
             return;
         end
