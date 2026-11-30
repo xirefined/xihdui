@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.18 (2026-11-29)
+
+- The chat log's auto-translate brackets lit as the game's: one highlight where the game's is, in the ball's own colour, and the red ball lit along its right edge, so the closing bracket is as thick as the opening one; both as thick as the game's.
+
 ## 0.17.17 (2026-11-29)
 
 - The round button (the chat log's - and +, the software keyboard's keys, the title screen's config buttons) is drawn as a lit ball, fitted to the game's own round button: bright at the upper left, shaded toward the lower right, its edge round all the way. Before, it took the long buttons' lighting, which flattened its top. The long buttons are unchanged.

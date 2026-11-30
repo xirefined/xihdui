@@ -267,7 +267,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 2 | The rest of the icon sheets (the mentor leaf, ...) (`icons`) | C | 77 | always |  |
 | 3 | The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl) (`nameplateicons`) | C | 83 | always |  |
 | 4 | Menu cursor (six frames) (`cursor`) | B | 71 | always | redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
-| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 72 | always | as is (2026-10-27) |
+| 5 | The chat log's auto-translate brackets (a green and a red ball) (`brackets`) | B | 82 | always | as is (2026-10-27) |
 | 6 | HP/MP/TP bars: the fill, and the track (the game's glass, each row smoothed along the bar) (`barfill`) | B | 85 | always |  |
 | 7 | Party MP bar (`mpbar`) | B | 86 | always | as is (2026-10-27) |
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
@@ -294,7 +294,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 34, B 48, C 11, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.17.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-29, xihdui 0.17.18.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -347,7 +347,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 73 | on purpose: cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border; decided: redrawn and accepted (2026-11-29) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
-| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 72 | decided: as is (2026-10-27) |
+| B | The chat log's auto-translate brackets (a green and a red ball) | drawn | the bars' end-cap ball, its colours a ramp from Square Enix's (from your install, not shipped) ball |  | code | 82 | decided: as is (2026-10-27) |
 | B | The blue map dot (ximap's party members) | drawn | the bars' end-cap ball (as the red player ball), its light and shade Square Enix's (from your install, not shipped) ball |  | code | 61 | on purpose: a party member's name's light cyan (its tint c0618080), not the game ball's navy; decided: as is (2026-11-24) |
 | B | The equipment menu's slot tiles | drawn | fitted to Square Enix's (from your install, not shipped) (its bevel's greys) |  | code | 100 |  |
 | B | The GM sign (over a Game Master's name, and the small icon sheet's) | drawn | drawn anew: the game's triangle from its edges, on a red bar; Georgia Bold Italic letters outlined in dark; Square Enix's (from your install, not shipped) colours | installed font | code | 55 | decided: drawn again (2026-10-30) |
