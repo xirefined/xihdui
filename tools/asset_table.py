@@ -60,9 +60,12 @@ def table(scores, version):
 
 NSTART, NEND = '<!-- next table: written by tools\\asset_table.py -->', '<!-- end of next table -->'
 
-def next_up(scores):
-    """what to redo next: how much it is seen (1-3) times how far it is from a person's own picture (A 1, B 2, C 3),
-    more when it matches the game poorly (up to 1 more)"""
+SHOWN = 20                                   # rows in the table (tools\asset_issues.py makes an issue of each)
+SEEN_WORDS = {3: 'always', 2: 'often', 1: 'now and then'}
+
+def ranked(scores):
+    """what to redo next, most first: [(value, piece, seen 1-3, lowest match or None)]. The value: how much it is seen
+    (1-3) times how far it is from a person's own picture (A 1, B 2, C 3), more when it matches the game poorly (up to 1)"""
     seen = {i: n for n, l in SEEN.items() for i in l}
     rows = []
     for p in PIECES:
@@ -72,10 +75,14 @@ def next_up(scores):
         far = {'A': 1, 'B': 2, 'C': 3}[p['tier']] + (0 if m is None else (100 - m) / 100)
         rows.append((seen.get(p['id'], 1) * far, p, seen.get(p['id'], 1), m))
     rows.sort(key=lambda r: -r[0])
+    return rows
+
+def next_up(scores):
+    """ASSETS.md's "What to redo next": the first SHOWN of ranked()"""
     out = ['| | Piece (its name for `try.cmd`) | Tier | Match | Seen | Why it matters, or what was decided |', '|---|---|---|---|---|---|']
-    for i, (v, p, s, m) in enumerate(rows[:20], 1):
+    for i, (v, p, s, m) in enumerate(ranked(scores)[:SHOWN], 1):
         out.append('| %d | %s (`%s`) | %s | %s | %s | %s |' % (i, cell(p['piece']), p['id'], p['tier'], 'n/a' if m is None else '%.0f' % m,
-                   {3: 'always', 2: 'often', 1: 'now and then'}[s], cell(p['decision'] or p['design'] or '')))
+                   SEEN_WORDS[s], cell(p['decision'] or p['design'] or '')))
     return '\n'.join(out)
 
 def fonts():

@@ -1,47 +1,70 @@
 # Releases
 
 Changes land on main one at a time, each tested. Players get them in releases, made now and then when the maintainer
-decides, so an update notice means something worth installing.
+decides, so an update notice means something worth installing. A release is made on GitHub, from main, with one click.
 
 ## Versions
 
-- **A release** is three numbers: 0.17.21. Only `tools/work.py release` sets one.
-- **A build between releases** is the last release and a fourth number, which each landing raises: 0.17.20.1,
-  0.17.20.2, and so on. Every build's DLL has its own name (`xihdui-0.17.20.2.dll`), since a running game keeps a DLL
-  of the same name loaded.
-- They sort as numbers: 0.17.20 < 0.17.20.2 < 0.17.21. The update check compares the same way, so a build never says a
-  release is out unless a newer one is.
+- **The version in the repo is always a release's**: the last one, until the next is made. Only the release sets it;
+  no change and no pull request touches `addon.version` (either loader's entry) or CHANGELOG.md.
+- **A build between releases** is the last release and a fourth number: how many commits along main's line the build
+  is from that release (0.18.1.7). It is worked out from git when you build (`python tools/xiver.py build`), never
+  committed: `fonts\build_all.ps1` names the DLL with it (`xihdui-0.18.1.7.dll`; a running game keeps a DLL of the
+  same name loaded, so each build needs its own) and writes it into the copies it installs and into `xh_build.txt`.
+- They sort as numbers: 0.18.1 < 0.18.1.7 < 0.18.2. The update check compares the same way, so a build never says a
+  release is out unless a newer one is. The addon removes the older versions' and builds' DLLs from its folder.
 
 ## Between releases
 
-Each change says what it does for a player in `changes/<name>.md` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)). Landing it
-(`tools/work.py land`) adds those lines at the end of `## Unreleased`, at the top of CHANGELOG.md, and raises the build
-number. Main is always the next release: everything on it has passed the build, the tests and the replay gate.
+Each change says what it does for a player in a file of its own, `changes/<name>.md`
+([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)), and it stays there until a release. Two
+changes never touch the same file, so pull requests don't collide over the changelog or the version.
+
+- **A pull request** into main: the change and its `changes/` file. `.github/workflows/checks.yml` runs the tests that
+  need no game (`tools/ci.sh`) and checks the pull request leaves the version and the changelog alone
+  (`tools/xiver.py pr`). The replay gate needs the game: the maintainer runs it before a release (below).
+- **On the maintainer's PC**, a change made in a copy lands with `python tools/work.py land`: the build, the tests and
+  the replay gate run on it merged with main's newest, and the gate's pass is recorded in `tools/gate-stamp.txt` (the
+  digest of the code it passed on: `tools/gatestamp.py`).
+
+Main is always the next release. `python tools/xiver.py pending` lists what it would hold.
 
 ## Making a release
 
-1. In a copy that holds nothing else: `python tools/work.py new release`, then there
-   `python tools/work.py release` (0.17.21 after 0.17.20.x; `--minor` 0.18.0, `--major` 1.0.0, `--version 0.18.0`).
-   `## Unreleased` becomes `## 0.17.21 (<date>)`, the version is set in both loaders' entries, every check runs, and it
-   lands on main.
-2. In the main folder: `python tools/release.py`. It checks main is that release and nothing private is in it, runs the
-   build, tests and gates again (with the free fonts too), packs the zips, tests them as a new player gets them, and
-   writes the notes. It prints the tag and push commands; pushing is the maintainer's.
-3. `python tools/work.py done release`.
+1. **The gate on main as it is.** If anything came onto main without the replay gate (a pull request merged on
+   GitHub), stamp it: `python tools/work.py new gate`, then there `python tools/work.py stamp` (the build, the tests
+   and the gate on main; the new stamp lands), then `python tools/work.py done gate`. Push main.
+2. **A rehearsal** (optional, recommended): in the main folder, `python tools/release.py`. It says if anything is in the
+   way (`--check`: only that), runs the gate with only the free fonts too, then makes the release GitHub would make in a
+   throwaway copy, packs both zips there and tests each as a new player gets it (`tools/release_test.ps1`).
+3. **On GitHub**: Actions, **prepare release**, Run workflow on main: patch (0.18.1 to 0.18.2), minor (0.19.0), major
+   (1.0.0), or an exact version. "Dry run" makes and tests it without pushing anything.
 
-## On GitHub
+The workflow (`.github/workflows/prepare-release.yml`) refuses unless the gate's stamp is main's code
+(`tools/gatestamp.py check`; the docs, `changes/` and the entries' version line don't count). It gathers the change
+files into CHANGELOG.md as `## <version> (<date>)` in the order they came onto main and deletes them, sets the version
+in both entries (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on that, commits
+`<version>: release`, tags `v<version>`, and pushes both at once (nothing is pushed if main moved on meanwhile: run it
+again). Then `.github/workflows/release.yml` publishes: it packs the zips again from the tag on GitHub's runner (with
+`XIREFINED_CI` set it makes the bundled Python there, from the downloads `tools/pybundle.py` checks by hash) and
+creates the release `xihdui <version>`, its notes that version's CHANGELOG section with the zips' SHA-256, the zips and
+`SHA256SUMS.txt` attached, marked pre-release while the workflow's `PRERELEASE` is `'true'`. Nothing is drafted or
+attached by hand. Afterwards, pull main: the release commit is GitHub's.
 
-Pushing the release's tag (`v0.18.0`) makes the GitHub release. Push main, then the tag on its own
-(`git push origin main`, then `git push origin v0.18.0`): GitHub starts no workflow when more than three tags are pushed
-at once, and GitHub Desktop's Push sends every annotated tag on main with it. Nothing is drafted or attached by hand: `.github/workflows/release.yml` runs
-`bash tools/release.sh` on GitHub's runner (Ubuntu; with `XIREFINED_CI` set it makes the bundled Python there, from the
-downloads `tools/pybundle.py` checks by hash), then creates the release named `xihdui 0.18.0`, its notes that version's
-CHANGELOG section with the zips' SHA-256, the zips and `SHA256SUMS.txt` attached, marked pre-release while the
-workflow's `PRERELEASE` is `'true'`. The workflow is the same file in every xirefined repo: `tools/suite.py` checks the
-others' copies against this one, and `sync` copies it. Each repo's release script packs only a release and, with
-`XIREFINED_CI` set, skips what needs the player's game.
+If main is protected so that GitHub Actions may not push to it, give the workflow a token that may (a repository
+secret `RELEASE_TOKEN`), or let GitHub Actions bypass the rule.
+
+A release run that failed after the tag was pushed (the release itself not made): Actions, **release**, Run workflow,
+with the tag. A tag already released is left as it is.
+
+The three workflows and `tools/xiver.py` are the same files in every xirefined repo: `tools/suite.py` checks the others'
+copies against these, and `sync` copies them. Each repo's own `tools/ci.sh` and release script do the rest; the release
+script packs only a release as made (`tools/xiver.py packable`) and, with `XIREFINED_CI` set, skips what needs the
+player's game.
 
 ## A fix for a released version
 
-When a fix can't wait for the next release: a branch from the release's tag (`git switch -c fix-0.17.21 v0.17.21`),
-the fix and its `changes/` lines there, a release 0.17.22 from that branch, then the branch merged back into main.
+When a fix can't wait for the next release: a branch from the release's tag (`git switch -c fix-0.18.2 v0.18.2`), the
+fix and its `changes/` file there, then locally `python tools/xiver.py release 0.18.3`, a commit `0.18.3: release` and
+its tag `v0.18.3`, pushed (the tag on its own: `git push origin v0.18.3`, which runs `release.yml`). Then the branch is
+merged back into main, its change file already gathered.

@@ -275,12 +275,13 @@ def parts(p, sh):
         region[cy0 - y0 * K:cy1 - y0 * K, cx0 - x0 * K:cx1 - x0 * K] = img[cy0 - y0 * K:cy1 - y0 * K, cx0 - x0 * K:cx1 - x0 * K]
     # the days' balls beside the clock (the top half: eight 14x14 balls, the top row from row 1, the next from 16):
     # the glass ball (sphere_ball, below), each tinted its own day's colour
-    # (the second row is drawn from rows 16-30 and from 17-31: its balls fit both, centred on 23.5, a little smaller)
+    # (the second row is drawn from rows 16-30 and from 17-31: its balls fit both, centred on 23.5, 13 texels across: as
+    # near the top row's 13.3 as both allow)
     a = p.astype(np.float32) / 255
     for x in (0, 16, 32, 48):
         sh.clear(x, 1, x + 14, 15)
         sh.put(sphere_ball(a[1:15, x:x + 14], S, 14), x, 1)
-        b = sphere_ball(a[16:30, x:x + 14], S, 14, inset=0.85)
+        b = sphere_ball(a[16:30, x:x + 14], S, 14, inset=0.5)
         half = S // 2
         b = np.concatenate([np.zeros((half,) + b.shape[1:], np.float32), b, np.zeros((half,) + b.shape[1:], np.float32)], 0)
         sh.clear(x, 16, x + 14, 31)

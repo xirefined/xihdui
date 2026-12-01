@@ -26,7 +26,9 @@ sys.path.insert(0, here)
 def say(*a): print(*a, flush=True)
 
 def version():
-    """xihdui's version: the repo's addon\\xihdui.lua, or the release's builder\\VERSION"""
+    """xihdui's version: the build's (XI_VERSION, set by fonts\\build_all.ps1: tools\\xiver.py build), the repo's
+    addon\\xihdui.lua, or the release's builder\\VERSION"""
+    if re.fullmatch(r'\d+(\.\d+){2,3}', os.environ.get('XI_VERSION', '')): return os.environ['XI_VERSION']
     for p in (os.path.join(root, 'addon', 'xihdui.lua'), os.path.join(root, 'VERSION')):
         if os.path.exists(p):
             m = re.search(r"addon\.version\s*=\s*'(\d+(?:\.\d+){2,3})'" if p.endswith('.lua') else r'(\d+(?:\.\d+){2,3})', open(p, encoding='utf-8').read())   # (a release's three numbers, a build's four)

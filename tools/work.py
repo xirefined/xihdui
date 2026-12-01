@@ -3,22 +3,21 @@ files, and nothing waits on someone else's unfinished work.
   python tools/work.py new <name>     a copy on its own branch beside the repo (..\\xihdui-work\\<name>), with the built files
                                       and the gate's captures, so builds there are quick. Work, build and commit there
   python tools/work.py list           the copies, and what each holds
-  python tools/work.py land           (in a copy) onto main: main's newest merged in, every check, the changes\\ files'
-                                      lines added under the changelog's "## Unreleased", the next build number (0.17.20.3
-                                      after 0.17.20.2: the last release and a fourth number), ASSETS.md's tables written,
-                                      main moved on. A landing is not a release: players get versions only from release
-        --no-notes                    nothing a player would notice (no changes\\ file, no new build number)
+  python tools/work.py land           (in a copy) onto main: main's newest merged in, every check, the replay gate's stamp
+                                      (tools/gate-stamp.txt: the code it passed on) and ASSETS.md's tables written, main
+                                      moved on. The changes\\ file goes as it is (a release gathers them), and nothing
+                                      sets a version: a build's is worked out from git (tools/xiver.py build)
+        --no-notes                    nothing a player would notice (no changes\\ file)
         --quick                       without the build and the replay gate (docs only: refused if code or art changed)
         --dry-run                     everything but moving main
         --wait 60                     up to an hour for the main folder to be free, starting again if main moves on
         --as-me                       commit as this shell's own git identity, even where main's commits have another
-  python tools/work.py release       (in a copy holding nothing else, when the maintainer says) a release onto main: the
-                                      changelog's "## Unreleased" becomes "## <version> (<date>)", the version is set
-                                      (0.17.21 after 0.17.20.x), every check, main moved on; then tools/release.py packs it
-        --minor                       0.18.0 rather than 0.17.21     --major  1.0.0     --version 0.18.0   this one
+  python tools/work.py stamp         (in a copy holding nothing else) every check on main as it is, and its gate stamp
+                                      landed: for code that came onto main without the gate (a pull request merged on
+                                      GitHub), before a release
   python tools/work.py done <name>    the copy and its branch removed (only once its work is on main)
 A change says what it does in a file of its own, changes\\<anything>.md: the changelog's lines, as they will read.
-How a release is made, and why versions come only from releases: docs\\RELEASING.md.
+Releases are made on GitHub, by the "prepare release" workflow: docs\\RELEASING.md.
 The main folder is never edited: it only takes what lands, and a landing stops if someone has.
 A landing (a dry run too: it merges) commits only as the author and committer main's newest commit has, unless --as-me: a
 shell that forgot to set its identity (GIT_AUTHOR_* and GIT_COMMITTER_*) never commits as someone else."""
@@ -148,22 +147,16 @@ def alive(pid):
     if not h: return False
     c = ctypes.c_ulong(); k.GetExitCodeProcess(h, ctypes.byref(c)); k.CloseHandle(h); return c.value == 259
 
-def version(d):
-    """the addon's version, as numbers: a release's three (0.17.20), or a build's four (0.17.20.3: the 3rd after 0.17.20)"""
-    v = re.search(r"addon\.version\s*=\s*'(\d+(?:\.\d+){2,3})'", rd(os.path.join(d, 'addon', 'xihdui.lua')))
-    if not v: die("addon.version is not a release's three numbers or a build's four")
-    return tuple(int(x) for x in v.group(1).split('.'))
-def vstr(v): return '.'.join(map(str, v))
-def set_version(ver):
-    """the version in both loaders' entries"""
-    p = os.path.join(root, 'addon', 'xihdui.lua'); wr(p, re.sub(r"(addon\.version\s*=\s*')[\d.]+'", rf"\g<1>{ver}'", rd(p)))
-    p = os.path.join(root, 'windower', 'xihdui', 'xihdui.lua')   # (Windower's entry: the same version)
-    if os.path.exists(p): wr(p, re.sub(r"(_addon\.version\s*=\s*')[\d.]+'", rf"\g<1>{ver}'", rd(p)))
+STAMP = 'tools/gate-stamp.txt'
+def xiver(*a): return run(sys.executable, '-I', os.path.join(here, 'xiver.py'), *a).stdout.strip()
 
 def merge_main():
     """main's newest into this branch; the tables in ASSETS.md are written again, so theirs never conflict"""
     if not git('merge', '--no-edit', '-q', 'main', ok=True).returncode: return
     bad = git('diff', '--name-only', '--diff-filter=U').splitlines()
+    if STAMP in bad:                          # (written again after this landing's gate: main's taken meanwhile)
+        git('checkout', '--theirs', '--', STAMP); git('add', STAMP); bad.remove(STAMP)
+        if not bad: git('commit', '-q', '--no-edit'); return
     if bad == ['ASSETS.md']:
         s = rd(os.path.join(root, 'ASSETS.md')); parts = re.split(r'(?ms)^<<<<<<< .*?\n(.*?)^=======\r?\n(.*?)^>>>>>>> [^\n]*\n', s)
         rest = ''.join(p for i, p in enumerate(parts) if i % 3 != 1)          # (main's side of each)
@@ -209,7 +202,7 @@ def checks(a, changed):
     step('Python parses', sys.executable, '-m', 'compileall', '-q', 'tools', 'ui', 'fonts')
     if a.quick:
         sh = ['wsl', '-e', 'bash'] if os.name == 'nt' else ['bash']
-        step('Lua tests', *sh, 'tests/run.sh'); return
+        step('Lua tests', *sh, 'tests/run.sh'); return None
     ps = os.path.join(root, 'fonts', 'build_all.ps1')
     if os.name != 'nt': die('the build and the gate run on Windows')
     t = time.time()
@@ -219,34 +212,7 @@ def checks(a, changed):
     last = [l for l in r.stdout.splitlines() if l.startswith('regress:')]
     if not any('no region changed' in l for l in last): die(f'the replay gate did not run (no captures here?): {log}')
     print(f'  build, tests and replay gate ({time.time() - t:.0f} s): ' + '; '.join(last[-2:]))
-
-UNRELEASED = '## Unreleased'
-def changelog():
-    p = os.path.join(root, 'CHANGELOG.md'); s = rd(p); nl = '\r\n' if '\r\n' in s else '\n'
-    s = s.replace('\r\n', '\n')
-    if not s.startswith('# Changelog\n\n'): die('CHANGELOG.md does not start as it should')
-    return p, s, nl
-def unreleased(s):
-    """where "## Unreleased"'s lines are in the changelog (start, end), or None"""
-    m = re.search(r'^## Unreleased\n\n?(.*?)(?=^## |\Z)', s, re.M | re.S)
-    return (m.start(1), m.end(1)) if m else None
-def notes():
-    """changes\\*.md into the changelog, at the end of "## Unreleased" (made at the top where there is none)"""
-    fs = sorted(f for f in glob.glob(os.path.join(root, 'changes', '*.md')) if os.path.basename(f).lower() != 'readme.md')
-    text = '\n'.join(rd(f).replace('\r\n', '\n').strip() for f in fs)
-    p, s, nl = changelog(); u = unreleased(s)
-    if u:
-        a_, b_ = u; kept = s[a_:b_].strip('\n')
-        s = s[:a_] + (kept + '\n' if kept else '') + text + '\n\n' + s[b_:]
-    else: s = '# Changelog\n\n' + UNRELEASED + '\n\n' + text + '\n\n' + s[len('# Changelog\n\n'):]
-    wr(p, s.replace('\n', nl))
-    for f in fs: os.remove(f)
-def release_notes(ver):
-    """"## Unreleased" named for the release"""
-    p, s, nl = changelog(); u = unreleased(s)
-    if not u or not s[u[0]:u[1]].strip(): die('nothing under "## Unreleased" in CHANGELOG.md: nothing to release')
-    s = s.replace(UNRELEASED + '\n', f'## {ver} ({datetime.date.today()})\n', 1)
-    wr(p, s.replace('\n', nl))
+    return '; '.join(last[-2:])
 
 def change_files():
     fs = [f for f in glob.glob(os.path.join(root, 'changes', '*.md')) if os.path.basename(f).lower() != 'readme.md']
@@ -355,42 +321,38 @@ def landing(a, b, base):
         merge_main()
         M = git('rev-parse', 'main')
         changed = git('diff', '--name-only', 'main...HEAD').splitlines()
-        if a.do == 'release':
-            if changed: die('a release is made from a copy that holds nothing else: this one changes ' + ', '.join(changed[:6]))
+        if a.do == 'stamp':
+            if changed: die('the stamp is landed from a copy that holds nothing else: this one changes ' + ', '.join(changed[:6]))
         elif not changed: images_out(base); die('nothing here that is not on main')   # (images: those a landing cut short left here)
-        if any(f in ('CHANGELOG.md',) for f in changed) and not a.changelog: die('CHANGELOG.md is written as it lands: put the lines in changes\\<name>.md')
-        if git('diff', 'main...HEAD', '--', 'addon/xihdui.lua') and re.search(r'^[+-]addon\.version', git('diff', 'main...HEAD', '--', 'addon/xihdui.lua'), re.M):
-            die('addon.version is set as it lands: put main\'s back')
+        if any(f in ('CHANGELOG.md',) for f in changed) and not a.changelog: die('CHANGELOG.md is written by a release: put the lines in changes\\<name>.md')
+        if STAMP in changed: die(f'{STAMP} is written as it lands: put main\'s back')
+        if re.search(r'^[+-][ \t]*_?addon\.version', git('diff', 'main...HEAD', '--', 'addon', 'windower'), re.M) \
+                and run(sys.executable, '-I', os.path.join(here, 'xiver.py'), 'check', ok=True).returncode:
+            die('addon.version is set only by a release (on GitHub): put main\'s back')   # (back to the last release's is the one change allowed)
         fs = change_files()
+        mine = [f for f in changed if f.startswith('changes/') and f.lower() != 'changes/readme.md']
         hygiene(changed)
-        if a.do == 'land' and not fs and not a.no_notes: die('no changes\\*.md: say what changes for a player (or --no-notes)')
-        if fs and (a.no_notes or a.do == 'release'): die(('--no-notes' if a.no_notes else 'a release') + ', but there is a changes\\ file')
+        if a.do == 'land' and not mine and not a.no_notes: die('no changes\\*.md: say what changes for a player (or --no-notes)')
+        if mine and a.no_notes: die('--no-notes, but there is a changes\\ file')
         code = [f for f in changed if f.startswith(('addon/', 'dll/', 'fonts/', 'ui/', 'tools/')) and not f.endswith('.md') and f not in ('tools/work.py',)]
         if a.quick and code: die('--quick is for docs: this changes ' + ', '.join(code[:6]))
         images_in(base)
-        checks(a, changed)
+        gate = checks(a, changed)
         ready = git('rev-parse', 'HEAD')
-        cur = version(root); rel = cur[:3]; title = a.title or b.replace('-', ' ')
-        if a.do == 'release':                        # a release: the version is the maintainer's choice, after the last one
-            mj, mi, pt = rel
-            ver = a.version or (f'{mj + 1}.0.0' if a.major else f'{mj}.{mi + 1}.0' if a.minor else f'{mj}.{mi}.{pt + 1}')
-            if not re.fullmatch(r'\d+\.\d+\.\d+', ver): die(f'{ver}: a release is three numbers')
-            if tuple(map(int, ver.split('.'))) <= rel: die(f'{ver} is not after {vstr(rel)}')
-            title = 'release'
-        else:                                        # a landing: the last release and the next build number
-            ver = vstr(rel + ((cur[3] if len(cur) > 3 else 0) + 1,))
-        new_ver = a.do == 'release' or not a.no_notes
+        title = a.title or ('replay gate passed on main' if a.do == 'stamp' else b.replace('-', ' '))
         try:
-            if a.do == 'release': release_notes(ver); set_version(ver)
-            elif new_ver: notes(); set_version(ver)
+            if gate: run(sys.executable, '-I', os.path.join(here, 'gatestamp.py'), 'write', '--result', gate)
             sj = os.path.join(root, OUT, 'assetcheck', 'scores.json')
-            if os.path.exists(sj): run(sys.executable, '-I', os.path.join(here, 'asset_table.py'), os.path.join(root, 'ASSETS.md'), sj, vstr(version(root)))
+            if os.path.exists(sj): run(sys.executable, '-I', os.path.join(here, 'asset_table.py'), os.path.join(root, 'ASSETS.md'), sj, xiver('build'))
             run(sys.executable, '-I', os.path.join(here, 'assetaudit.py'))
-            if dirty(root): git('add', '-u'); git('commit', '-q', '-m', (f'{ver}: {title}' if new_ver else title) + (f'\n\n{a.trailer}' if a.trailer else ''))
+            if a.do == 'stamp' and not git('status', '--porcelain', '--', STAMP):
+                git('reset', '-q', '--hard', start); print('main\'s stamp is its code\'s already: nothing to land'); return True
+            if git('status', '--porcelain', '--', STAMP): git('add', STAMP)
+            if dirty(root): git('add', '-u'); git('commit', '-q', '-m', title + (f'\n\n{a.trailer}' if a.trailer else ''))
         except SystemExit:                                # (what was being written taken back: the copy as it was committed)
             git('reset', '-q', '--hard', ready); raise
         if a.dry_run:
-            print(f'a dry run: {ver if new_ver else "no new build number"} is ready on {b}; main is not moved'); git('reset', '-q', '--hard', start); return True
+            print(f'a dry run: ready on {b} ({git("log", "-1", "--format=%h %s")}); main is not moved'); git('reset', '-q', '--hard', start); return True
         if dirty(base) and a.wait and git('rev-parse', 'main') == M:
             print('the main folder was edited meanwhile: waiting for it'); settle(base, a)
         if git('rev-parse', 'main') != M or dirty(base):
@@ -400,14 +362,12 @@ def landing(a, b, base):
         if git('merge', '--ff-only', '-q', b, cwd=base, ok=True).returncode:
             git('reset', '-q', '--hard', ready); die(f'main would not move on: a file in its folder is in the way ({base})')
         images_out(base)
-    print(f'landed on main: {git("log", "-1", "--format=%h %s", "main")}\n  install it from the main folder: {os.path.join(base, "fonts", "build_all.ps1")} -Install'
-          + ('\n  then, in the main folder: python tools/release.py (the zip, its notes and the tag commands)' if a.do == 'release' else ''))
+    print(f'landed on main: {git("log", "-1", "--format=%h %s", "main")}\n  install it from the main folder: {os.path.join(base, "fonts", "build_all.ps1")} -Install')
     return True
 
 def main():
     ap = argparse.ArgumentParser(description='A copy for each change, and one way onto main (the file says more).')
-    ap.add_argument('do', choices=['new', 'list', 'land', 'release', 'done']); ap.add_argument('name', nargs='?')
-    ap.add_argument('--minor', action='store_true'); ap.add_argument('--major', action='store_true'); ap.add_argument('--version')
+    ap.add_argument('do', choices=['new', 'list', 'land', 'stamp', 'release', 'done']); ap.add_argument('name', nargs='?')
     ap.add_argument('--no-notes', action='store_true')
     ap.add_argument('--quick', action='store_true'); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--title')
     ap.add_argument('--wait', type=int, default=0, help='minutes to wait for the main folder, and try again if main moves on'); ap.add_argument('--still', type=int, default=30, help=argparse.SUPPRESS)
@@ -415,8 +375,9 @@ def main():
     ap.add_argument('--trailer', help='a last line for the landing commit'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--as-me', action='store_true', help="commit as this shell's own git identity, whoever main's commits are by")
     a = ap.parse_args()
-    if a.do == 'land' and (a.minor or a.major or a.version): die('a landing gets a build number; versions come from a release (work.py release --minor)')
-    if a.do == 'release' and (a.no_notes or a.quick): die('a release runs every check, and is all notes')
-    {'new': new, 'list': list_, 'land': land, 'release': land, 'done': done}[a.do](a)
+    if a.do == 'release': die('releases are made on GitHub: Actions, "prepare release", Run workflow (docs\\RELEASING.md);'
+                              ' python tools/release.py says first if anything is in the way')
+    if a.do == 'stamp' and (a.no_notes or a.quick): die('the stamp is every check, the gate too')
+    {'new': new, 'list': list_, 'land': land, 'stamp': land, 'done': done}[a.do](a)
 
 if __name__ == '__main__': main()

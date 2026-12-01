@@ -1,30 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
-- The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
-- For contributors: ASSETS.md says xihdui carries its own crests for five nations, and fuzzyren's flags are the player's own option.
-- For contributors: ASSETS.md names the map pieces as they are: the player's red ball, the blue dot (players), the Wide Scan arrow's frames; the small red dot is checked too.
-- The title and character screens' buttons sit evenly: each the same way on its shadow, as evenly spaced as the shadows (the game puts the buttons on whole pixels, so each sat a different way), with no dark edge along their tops and left sides; the chosen one stands out from the rest.
-- Their round ends drawn as lit balls fitted to the game's own, as the round menu button is (they read as flat half-discs), one smooth shape with the middle.
-- Each button's word on the button's middle, at any letter spacing (the game's sat a little right).
-- The title and character screens' buttons: no seams where the game joins a button's three pieces (the middle shaded the same all the way across).
-- The agreement screen's Accept and Decline: each its own button (they share a row, and were taken for one), so their words stay on them as the cursor moves between them.
-- For contributors: ASSETS.md's "How AI was used" reads on its own (no "below").
-- For contributors: ASSETS.md's "How AI was used" says where the credits are (no "below").
-- For contributors: ASSETS.md's "How AI was used" points to the tier table for credits.
-- The chosen title or character screen button stands out by a deeper shadow, not by moving: when the game turns a hover on and off as the mouse nears a button's edge, it no longer jumps.
-- The chosen title or character screen button pops up again on hover, its word with it as in the game; the words no longer jitter on a hovered button (their centring, a frame behind the game's own movement, is taken out).
-- The title and character screens' button words on their buttons' middles again, steadily: each button's word gets one nudge, held, so it pops with its button as in the game and never jitters (any letter spacing).
-- The title and character screens' button words back where the game puts them: the centring of 0.18.1.15 is taken out (it was seen to settle as each menu appeared).
-- The update check costs a frame almost nothing once it is done: whether the release it found is newer than yours is worked out once, when it is read or found, not every frame, and whether you are in game is asked only while there is something to say (about 2 microseconds less a frame, in each of the suite's addons).
-- The male and female signs drawn again: on the character list traced from the game's brush strokes at their true weight, with the race names' own outline; on the window titles the same two made smaller (they were Segoe UI's).
-- Settings, Ashita windows: a System button beside the size slider makes the size follow your system's own display
-  scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's
-  `/imguiscale system` (imguiscale 1.5.0.6 or later). Moving the slider sets a size of your own again.
-- The submenu triangles drawn again: smooth, slightly rounded corners, one even white as the buttons' letters (no stripe at the back, no dark edge). With the button shading even they are solid over their shadows (the game adds them, so the shadow showed through), and the shadow is soft and near, as the letters' are.
-
 ## 0.18.1 (2026-11-30)
 
 - The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
@@ -49,6 +24,10 @@
   could crash the game while xihdui loaded, unloaded or took a command such as `/xh off`. Now the load is made at the
   first frame after it, each `/xh` command at the next frame (its reply a frame later), and the unload by the DLL once
   that frame is shown. The same fault crashed the game on Windower, fixed there in 0.17.7.
+- The "Downloading data..." marks dim on both sides together, at the game's own pace (each mark 133 ms, a 0.67 s cycle)
+  at any frame rate. The left side had followed the game's count of frames, so with TrueFPS (or Windower at 60) it ran
+  up to five times too fast and out of step with the right.
+- A capture notes each frame's time (`F <ms>`), so an animation's real pace can be read from it.
 
 ## 0.18.0 (2026-11-29)
 

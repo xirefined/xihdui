@@ -30,7 +30,8 @@ everything on screen, chat and names too: look before you share. It is never add
 
 ## Art
 
-Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next).
+Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). Many have an issue of their own
+(label `asset`) saying what "done" means: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
@@ -50,8 +51,9 @@ To add it yourself, in a pull request:
   licence in `PIECES`,
 - its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)).
 
-`python tools/dev.py check` in a clone says if a record is missing. The tables in ASSETS.md, the changelog and the version are
-written when a change lands, so leave those. Changes are released together, now and then ([docs/RELEASING.md](docs/RELEASING.md)).
+`python tools/dev.py check` in a clone says if a record is missing. Leave the tables in ASSETS.md (written when a change
+lands), and the changelog and the version (a release writes them, from the `changes/` files): a pull request that
+touches either is refused. Changes are released together, now and then ([docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Fonts
 

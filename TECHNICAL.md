@@ -3,6 +3,54 @@
 How xihdui works, how it is built and tested. For installing and using it, see [README.md](README.md); for every
 asset's source, licence and score, [ASSETS.md](ASSETS.md).
 
+## Map
+
+### Contents
+
+- [How it works](#how-it-works): what the DLL changes in the game's drawing, and on which thread.
+- [The build](#the-build-what-is-made-on-the-players-pc): how `build.cmd` makes the HD files on the player's PC.
+- [Building from source](#building-from-source): the full build, for contributors.
+- [Landing a change](#landing-a-change): how a change gets onto main.
+- [Releases](#releases): the release tools and workflows.
+- [Finding the game's code](#finding-the-games-code): byte patterns instead of addresses.
+- [Tests](#tests): what each test checks.
+
+### Where things are
+
+- `addon/` the addon: what it does on any loader, the settings model, Ashita's entry, side and settings window
+- `windower/` Windower's entry and side (`windower/xihdui/`) and `windower/MANIFEST`, the files Windower's zip gets
+- `dll/` the native part: `xh.c` and `dll/xh/*.c` (the device hooks, drawing, textures, letters, the Help line, the
+  title screen), `canvas.c` (the 4x menu canvas), `uiscale.c` (the UI scale while the game runs), `crashrec.c` (the
+  crash recorder), `xi_find.h` and `xi_chain.c` (the suite's shared code), its build script, test harnesses and a
+  capture replayer (`replay_cap.c`)
+- `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
+- `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
+- `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`, `texture_table.py`), the texture
+  packer, the Help line index, capture and asset checks, the release scripts and their tests, the remote control
+  script (`remote.ps1`: the addon reads its commands only where its `remote\` folder exists, which the script makes;
+  a player's install has none)
+- `changes/` what each change waiting for a release says in the changelog
+- `captures/` recorded screens that can be shared: the game's calls only (`tools/sharecap.py`)
+- `tests/` the addon's tests (LuaJIT) and the in-game checklist
+- `docs/` how assets are made and judged, and how the suite's mods talk (`PROTOCOL.md`); `research/` notes from
+  investigations
+
+### Invariants
+
+- **Invariant:** no game file is changed. The HD files are built on the player's PC from their own game, and nothing
+  of the game's is committed (`tools/ci.sh` refuses .tex, .bin, .dat and the like).
+- **Invariant:** every hook, texture and bind is made on the thread that draws: on Windower through `xh_render_call`,
+  on Ashita at a `d3d_present` ([How it works](#how-it-works), last point). Making one straight from a command or a
+  load breaks this.
+- **Invariant:** the game's code is found by its bytes, never at a fixed address (`ffx_find`, `dll\xh\gamecode.c`;
+  `xh_code_find` for the UI scale). Where a pattern is missing or found twice, that feature does nothing. Only the
+  Window Effect's speed changes the game's code.
+- **Invariant:** the game's state blocks never capture xihdui's textures, and `GetTexture` answers with what the game
+  bound.
+- **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua`, `tools/xiver.py`, the workflows,
+  `xi_find.h`, `xi_chain.c`, the README's load block) are changed here and copied to the other mods by
+  `tools/suite.py`. `python tools/suite.py check` names any copy that differs.
+
 ## How it works
 
 xihdui is an Ashita v4 and Windower 4 addon (`addon\`, LuaJIT on Ashita; `windower\xihdui\`, plain Lua 5.1, on
@@ -97,20 +145,6 @@ for installed fonts only in Windows' font folders, so put font files in the addo
 (see "Finding the game's code"), so it survives an update that only moves that code; if an update changes the code
 itself, xihdui leaves it alone and windows open at the game's speed until a new version.
 
-## Layout
-
-- `addon/` the addon: what it does on any loader, the settings model, Ashita's entry, side and settings window
-- `windower/` Windower's entry and side (`windower/xihdui/`) and `windower/MANIFEST`, the files Windower's zip gets
-- `dll/` the native part (Direct3D 8 hooks, the menu canvas), its build script, test harnesses and a capture replayer
-- `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
-- `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
-- `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`), the texture packer, the Help line
-  index, capture and asset checks, the release script and its tests, the remote control script (`remote.ps1`: the
-  addon reads its commands only where its `remote\` folder exists, which the script makes; a player's install has none)
-- `captures/` recorded screens that can be shared: the game's calls only (`tools/sharecap.py`)
-- `tests/` the addon's tests (LuaJIT) and the in-game checklist
-- `docs/` how assets are made and judged; `research/` notes from investigations
-
 ## Building from source
 
 A contributor's way is `python tools/dev.py setup`, then `check` and `install` ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)): it needs
@@ -127,23 +161,28 @@ never committed.
 
 `python tools\work.py new <name>` makes a copy (a git worktree) with the built files and a link to the gate's captures;
 `work.py land` there takes a change to main: one landing at a time, main's newest merged in, the audit, the build, the
-tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too for a release) run on the result, `changes\*.md` added to the changelog under `## Unreleased` and the build number raised (0.18.0.1, 0.18.0.2: [docs/RELEASING.md](docs/RELEASING.md)), ASSETS.md's
-tables written, and main moved on only if it is still where it was. The gate's approved images are each copy's own;
+tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too for a release) run on the result, the gate's pass recorded (`tools\gate-stamp.txt`, the digest of the code it passed on: `tools\gatestamp.py`), ASSETS.md's
+tables written, and main moved on only if it is still where it was. The `changes\` file goes as it is, and no version
+is set: a build's (0.18.1.7) comes from git, `tools\xiver.py build` ([docs/RELEASING.md](docs/RELEASING.md)). The gate's approved images are each copy's own;
 those approved in it go to the main folder as it lands, and one approved in two places at once stops.
 
 ## Releases
 
 How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The tools:
 
-- `python tools\work.py release [--minor | --major | --version X]`, in a copy made for it, turns `## Unreleased` into
-  the release's section, sets the version in both loaders' entries and lands it.
-- `python tools\release.py`, in the main folder, does the rest: main clean and its version a release, nothing private
-  (e-mails, and the words of an untracked `private.txt`), the audit, the gate, both zips, the release test on each, and
-  their sha256 and notes in `build\release`. It publishes nothing: it prints what to do next. `--check` says what is in
-  the way; `--first` writes a first release's notes.
-- Pushing the release's tag runs `.github/workflows/release.yml` (the same in every xirefined repo): `tools/release.sh`
-  on GitHub's runner, then the GitHub release with both zips, `SHA256SUMS.txt` and the changelog section as notes,
-  marked pre-release.
+- `tools/xiver.py` (the same in every xirefined repo): the version (`current`; `build`, a build's from git), the change
+  files waiting (`pending`), and the release made in the files (`release X`: `changes/*.md` gathered into CHANGELOG.md
+  as `## X (date)`, X set in both loaders' entries).
+- `.github/workflows/prepare-release.yml` (Actions, **prepare release**, Run workflow): the release made from main on
+  GitHub's runner, once `tools/gatestamp.py check` says the gate passed on main's code; `tools/ci.sh` and
+  `tools/release.sh` run on it, then its commit and tag `vX` are pushed and `release.yml` makes the GitHub release with
+  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release.
+- `python tools\work.py stamp`, in a copy holding nothing else: the build, the tests and the gate on main as it is, and
+  its stamp landed (for code merged on GitHub).
+- `python tools\release.py`, in the main folder, before a release: main clean, the gate's stamp main's code, nothing
+  private (e-mails, and the words of an untracked `private.txt`), the gate with the free fonts too, then a rehearsal in
+  a throwaway copy: the release GitHub would make, both zips, the release test on each. It publishes nothing. `--check`
+  says what is in the way; `--bump minor` (major, a version) rehearses that release.
 - `python tools\pybundle.py` (once; on Windows or Linux) makes `build\python`: python.org's embeddable Python for 64-bit
   Windows with numpy and Pillow unpacked into it from their PyPI wheels (their tests left out), so a player installs
   nothing. `build.cmd` uses it before any installed Python (`XIHDUI_PYTHON` overrides both). The versions and
@@ -152,7 +191,7 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
 - `wsl -e bash tools/release.sh` builds the DLLs and packs `build\release\xihdui-<version>.zip` and
   `xihdui-<version>-windower.zip` (`windower/MANIFEST`'s files in place of Ashita's): the addon, the DLL, `build.cmd`
   and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs. It packs only a
-  release (three numbers, nothing under `## Unreleased`), refuses any .bin, .tex or capture and any font but the free
+  release as made (`tools/xiver.py packable`: nothing waiting in `changes/`), refuses any .bin, .tex or capture and any font but the free
   ones (`fonts\free`, checked against their recorded sha256), and stops if `build\python` is not made (with
   `XIREFINED_CI` set, as on GitHub, it makes it).
 - `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>]` unzips it (`-Windower`: the Windower zip) into an empty folder,
