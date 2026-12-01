@@ -137,7 +137,7 @@ Type `/xihdui` or `/xh` on Ashita, `//xh` on Windower.
 | Command | What it does |
 |---|---|
 | `/xh` | Opens the settings window |
-| `/xh status` | Says what is in HD right now |
+| `/xh status` | Says the build running and when it loaded, then what is in HD right now |
 | `/xh on` / `/xh off` | Turns xihdui on or off |
 | `/xh sqex` | Sets everything to look closest to Square Enix's own |
 | `/xh uiscale <n>` | Makes the menus bigger or smaller |
