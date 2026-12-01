@@ -57,8 +57,9 @@ try {
     # 5. the replay regression gate (tools\regress.py): the captures in out\regress replayed through this build, with
     # the default settings and yours, against the approved images; a changed region stops the build here
     if (Test-Path out\regress\captures) {
-        # (ximap's newest installed DLL, for the cases replayed with ximap over xihdui: the suite as loaded)
-        $xm = Get-ChildItem "$game\ashita\addons\ximap\ximap-*.dll" -ErrorAction SilentlyContinue | Sort-Object { [version]($_.BaseName -replace '^ximap-', '') } | Select-Object -Last 1
+        # (ximap's newest installed DLL, for the cases replayed with ximap over xihdui: the suite as loaded; by each part of
+        # its version as a number, however many parts it has: a test build's ximap-0.31.0.5.3 stopped [version])
+        $xm = Get-ChildItem "$game\ashita\addons\ximap\ximap-*.dll" -ErrorAction SilentlyContinue | Sort-Object { (($_.BaseName -replace '^ximap-', '') -split '\.' | ForEach-Object { '{0:D6}' -f [int]($_ -replace '\D', '') }) -join '.' } | Select-Object -Last 1
         $xa = if ($xm) { @('--ximap', $xm.FullName) } else { @() }
         $xa += @('--cells', $(if ($Free) { 'free,1440,1080' } else { '1440,1080' }))
         if ($Cases) { $xa += @('--only', $Cases); "the replay gate: only $Cases (a full build before committing)" }
