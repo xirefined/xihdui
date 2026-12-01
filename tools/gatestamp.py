@@ -57,7 +57,11 @@ def check(rev):
     if s['digest'].strip() != d:
         what = ''
         if s.get('commit') and subprocess.run(['git', '-C', ROOT, 'cat-file', '-e', s['commit'].strip() + '^{commit}'], capture_output=True).returncode == 0:
-            ch = [f for f in git('diff', '--name-only', s['commit'].strip(), rev).splitlines() if gated(f)]
+            def body(r, f):
+                b = subprocess.run(['git', '-C', ROOT, 'show', f'{r}:{f}'], capture_output=True)
+                return VLINE.sub(rb'\1\3', b.stdout) if b.returncode == 0 else None
+            ch = [f for f in git('diff', '--name-only', s['commit'].strip(), rev).splitlines()   # (not an entry whose version alone changed)
+                  if gated(f) and body(s['commit'].strip(), f) != body(rev, f)]
             what = f' ({len(ch)} file(s) changed since {s["commit"].strip()}: {", ".join(ch[:6])})' if ch else ''
         return (f'the code at {rev} is not what the replay gate last passed on{what}: the maintainer runs the gate on it'
                 ' (python tools/work.py new gate, then there: python tools/work.py stamp) and pushes main')
