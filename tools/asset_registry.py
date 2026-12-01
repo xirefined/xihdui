@@ -82,7 +82,7 @@ PIECES = [
       [('cursor', None, 'art')], design="a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does", decision='redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29'),
     P('triangles', 'Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only)', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('icons256', (240, 80, 256, 108), 'art', 'wordtool')],   # (the picture the game gets: tools\build.py, wordtool)
-      decision='fitted to the game\'s texels by the check, 93 (2026-10-28)'),
+      design='one even fill with soft edges and slightly rounded corners (0.15 texels), no dark edge or back column: as the buttons\' letters beside it (the game\'s shading dropped); with the shading even the DLL draws it solid over its shadow, and that shadow soft and as near as the letters\''),
     P('flags', 'Red flags beside the target window and the menus', 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('parts', (39, 35, 60, 47), 'art'), ('parts', (35, 49, 62, 62), 'art')], design="cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border", decision='redrawn and accepted (2026-11-29)'),
     P('wedges', 'Target window\'s side wedges', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,

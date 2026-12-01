@@ -1,8 +1,8 @@
 """HUD pieces in HD, drawn again from what each is (not enlarged): each sheet is first enlarged smoothly (whatever
 on it is not redrawn keeps its look), then the pieces xihdui knows are drawn over it from shapes fitted to the game's
 pixels, in the game's colours:
-  icons    the white triangles in menu buttons that open a submenu (those beside "Locked": ui\\locktri.py): a clean
-           triangle with the game's back stripe and dark edge
+  icons    the white triangles in menu buttons that open a submenu (those beside "Locked": ui\\locktri.py): a smooth
+           triangle, one even white as the buttons' letters (no back stripe, no dark edge), its corners a little round
   parts    the red flags on either side of the target window: a flat one and a shaded cone
   bracket  the chat log's auto-translate brackets (a green and a red ball, half of each drawn): the bars' cap ball
   netarrow the network window's arrows: their heads (two brightnesses) and the shaft pieces they scroll
@@ -167,34 +167,54 @@ def poly_aa(S, x0, y0, w, h, pts, n=4):
     m = poly(S * n, x0, y0, w, h, pts)
     return m.reshape(h * S, n, w * S, n).mean((1, 3))
 
-def triangle(sh, p, back, top, bot, tip, edge, edge_k, col_w, col_k):
-    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y), as the game's: its fill,
-    a dark edge `edge` texels wide on the slanted sides (edge_k times the fill: the game's half-covered texels, over
-    black), and a darker column col_w texels either side of the back (col_k times the fill). Hard edged, at the HD
-    sheet's own texels: the game draws these unblended, alpha tested at 0, so a soft edge's every texel shows whole."""
-    K = sh.K; x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
+TRI_ROUND = 0.15    # its corners' radius (texels)
+TRI_FILL = 1.0      # white, as the letters beside it
+
+def triangle(sh, back, top, bot, tip, fill, rnd):
+    """a triangle with its back edge at x = back (from top to bot) and its tip at tip (x, y): one even fill, its
+    corners rounded by rnd texels, its edge anti-aliased (drawn 8 times finer). No dark edge and no back column: it
+    sits with the buttons' letters, and the game draws its shadow (the same picture, down and right) itself."""
+    K, n = sh.K, 8
+    back = round(back * K) / K                     # (the back edge on a pixel's edge: a part-covered column showed as a grey line)
+    x0, x1 = int(min(back, tip[0])) - 1, int(max(back, tip[0])) + 2; y0, y1 = int(top) - 1, int(bot) + 2
     W, H = x1 - x0, y1 - y0
-    d = 1 if tip[0] > back else -1
-    L = abs(tip[0] - back); hh = (bot - top) / 2; hyp = np.hypot(L, hh)
-    out = poly_aa(K, x0, y0, W, H, [(back, top), tip, (back, bot)])
-    inner = poly_aa(K, x0, y0, W, H, [(back, top + edge * hyp / L), (tip[0] - d * edge * hyp / hh, tip[1]), (back, bot - edge * hyp / L)])
-    X, _ = grid(K, x0, y0, W, H)
-    ix0, ix1 = (int(back) + 2, int(back) + 6) if d > 0 else (int(back) - 6, int(back) - 2)   # the fill, clear of the edges
-    fill = mean_rgb(p, ix0, int(top + hh) - 2, ix1, int(top + hh) + 2)
-    col = (np.abs(X - back) < col_w)[..., None]
-    rgb = np.where((inner >= 0.5)[..., None], np.where(col, fill * col_k, fill), fill * edge_k)
-    r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]                   # (its own texels only: the pair's boxes share a row)
-    m = out >= 0.5
-    r[m] = np.dstack([rgb, np.ones(m.shape, np.float32)])[m]
+    P = np.array([(back, top), tip, (back, bot)], np.float64)
+    L = [np.hypot(*(P[(i + 2) % 3] - P[(i + 1) % 3])) for i in range(3)]      # (each side, opposite its corner)
+    inc = (P * np.array(L)[:, None]).sum(0) / sum(L)                              # the incentre
+    s_ = sum(L) / 2; area = abs(np.cross(P[1] - P[0], P[2] - P[0])) / 2; ir = area / s_
+    Q = inc + (P - inc) * (1 - rnd / ir)                                          # (the triangle drawn in by rnd)
+    X, Y = grid(K * n, x0, y0, W, H)
+    d = np.full(X.shape, -1e9)
+    for i in range(3):                                                            # signed distance to the inner one
+        ax, ay = Q[i]; bx, by = Q[(i + 1) % 3]; ex, ey = bx - ax, by - ay
+        nx, ny = ey, -ex; ln = np.hypot(nx, ny); nx, ny = nx / ln, ny / ln
+        if (inc[0] - ax) * nx + (inc[1] - ay) * ny > 0: nx, ny = -nx, -ny
+        d = np.maximum(d, (X - ax) * nx + (Y - ay) * ny)
+    outside = d > 0                                                               # (round the corners: the true distance)
+    if rnd > 0:
+        dd = np.full(X.shape, 1e9)
+        for i in range(3):
+            ax, ay = Q[i]; bx, by = Q[(i + 1) % 3]; ex, ey = bx - ax, by - ay
+            t = np.clip(((X - ax) * ex + (Y - ay) * ey) / (ex * ex + ey * ey), 0, 1)
+            dd = np.minimum(dd, np.hypot(X - ax - t * ex, Y - ay - t * ey))
+        d = np.where(outside, dd, d)
+    cov = (d <= rnd).astype(np.float32).reshape(H * K, n, W * K, n).mean((1, 3))
+    r = sh.a[y0 * K:y1 * K, x0 * K:x1 * K]                   # (its own texels: the pair's boxes share a row)
+    r[..., 3] = np.maximum(r[..., 3], cov)
+    r[..., :3] = fill                              # (its colour under the clear texels round it too: a filtered edge stays white)
 
 def icons(p, sh):
-    """the submenu triangles (and the red pair beside "Locked"), fitted to the game's texels by the native-size check
-    (tools\assetcheck.py's score, searched over the outline and the shading: 94.4 and 93.9, from 69.5 and 76.5). Each
-    outline is its own sprite's (the game's two are not mirror images); the shading is the pair's, so they match."""
-    shade = dict(edge=0.58, edge_k=0.0, col_w=0.56, col_k=0.30)
+    """the submenu triangles (and the red pair beside "Locked"): each outline its own sprite's, fitted to the game's
+    texels by the native-size check (the game's two are not mirror images), drawn smooth and even (triangle)."""
     sh.a[80 * sh.K:108 * sh.K, 240 * sh.K:256 * sh.K] = 0    # (the game's, enlarged, gone: clear, black under it)
-    triangle(sh, p, 243.16, 94.81, 107.46, (254.06, 101.15), **shade)   # right
-    triangle(sh, p, 252.99, 81.93, 94.51, (242.08, 88.09), **shade)     # left
+    # (the outlines fitted to the game's take in its dark edge, 0.58 texels on the slanted sides, which the game's
+    # adding never showed: the white is what is inside it, and stays inside the cell the game draws, 243-253 by 95-107)
+    E = 0.58
+    for back, top, bot, tip in ((243.16, 94.81, 107.46, (254.06, 101.15)), (252.99, 81.93, 94.51, (242.08, 88.09))):
+        d = 1 if tip[0] > back else -1
+        L = abs(tip[0] - back); hh = (bot - top) / 2; hyp = np.hypot(L, hh)
+        triangle(sh, back, top + E * hyp / L, bot - E * hyp / L, (tip[0] - d * E * hyp / hh, tip[1]),
+                 np.full(3, TRI_FILL, np.float32), TRI_ROUND)
     return ['the submenu triangles']
 
 # --- flags (the parts sheet) ---------------------------------------------------------------------------------------

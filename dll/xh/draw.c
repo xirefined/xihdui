@@ -885,17 +885,23 @@ game:
      * a tenth of its height less: the Config window's), from the same corner of its texture, the shadow down and right of
      * it by a quarter of its height at most. With portfix's own fix loaded too it is the same either way round: drawn
      * before it, portfix finds the body blended already and leaves it; after it, so does this. */
-    int rim_body = 0;
+    int rim_body = 0, soft_sh = 0;
     if (g_pill_under && g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound0 && is_quad((const vtx_t *)data) &&
         rs(self, D3DRS_ALPHABLENDENABLE) && rs(self, D3DRS_SRCBLEND) == D3DBLEND_SRCALPHA) {
         const vtx_t *q = data; DWORD dst = rs(self, D3DRS_DESTBLEND), c = q[0].c;
         float x0 = fminf(q[0].x, q[1].x), x1 = fmaxf(q[0].x, q[1].x), y0 = fminf(q[0].y, q[2].y), y1 = fmaxf(q[0].y, q[2].y);
         float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
         int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
-        if (dst == D3DBLEND_INVSRCALPHA && black) {
+        DWORD op = rs(self, D3DRS_BLENDOP);
+        /* (a submenu triangle: the icon sheet's cells 243-253 by 95-107, or 82-94 for the one pointing left; the software
+         * keyboard's icons are shadowed the same way and keep the game's look) */
+        int tri = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 256 && fabsf(u0 * 256 - 243) < 0.6f &&
+                  fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f);
+        if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT && tri)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
-            *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1 };
-        } else if (dst == D3DBLEND_ONE && !black) {
+            *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
+            soft_sh = op == D3DBLENDOP_REVSUBTRACT;   /* (a submenu triangle's shadow: soft, as the labels' are) */
+        } else if (dst == D3DBLEND_ONE && !black && op != D3DBLENDOP_REVSUBTRACT) {
             float w = x1 - x0, h = y1 - y0, crop = fmaxf(1.5f, h * 0.1f);
             for (int i = 0; i < 32 && i < (int)g_nrimsh && !rim_body; i++) {
                 const rimshadow_t *r = &g_rimsh[i];
@@ -903,11 +909,22 @@ game:
                 rim_body = r->frame == g_frame && r->tex == g_bound0 && fabsf(r->x1 - r->x0 - w) <= crop && fabsf(r->y1 - r->y0 - h) <= crop &&
                            dx > 0 && dy > 0 && dx <= h * 0.25f && dy <= h * 0.25f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
                            fabsf(r->u1 - u1) < 0.05f && fabsf(r->v1 - v1) < 0.05f;
+                if (rim_body && r->sub) rim_body = 2;
             }
         }
     }
     blend_t rb = { 0 };
     if (rim_body) rb = blend_set(self, D3DBLEND_INVSRCALPHA);
+    /* A submenu's triangle (the white one at a button's right end) is drawn the same way, but its shadow is taken away
+     * from the scene (REVSUBTRACT) rather than drawn black, and the triangle added over it at three quarters: the shadow
+     * shows through it. With the shading even it is drawn over its shadow, solid as the button's letters are (its alpha
+     * scaled so the game's 0xC0 is whole: a fading menu still fades). */
+    vtx_t tri[4];
+    if (rim_body == 2) {
+        memcpy(tri, data, sizeof tri);
+        for (int i = 0; i < 4; i++) { DWORD a = (tri[i].c >> 24) * 4 / 3; tri[i].c = (tri[i].c & 0xffffff) | ((a > 255 ? 255 : a) << 24); }
+        data = tri;
+    }
     /* A button's drop shadow: the game draws the pill first nearly black, 2 pixels down and right, then the pill
      * itself over it, not quite opaque: where the shadow is not under it (its top 2 pixels, its left 2) the pill
      * shows lighter, a sharp band. In HD the shadow copy also reaches up and left under the whole pill (the piece
@@ -949,7 +966,28 @@ game:
         for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
-    HRESULT hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    /* a submenu triangle's shadow drawn soft as the button labels' shadows are: where the game puts it (2 of its pixels
+     * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
+     * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
+    HRESULT hr;
+    if (soft_sh) {
+        const float TR = 1.2f, TA = 0.022f;              /* (a disc 1.2 of the game's pixels round; each copy 0.022 opaque: judged beside the labels) */
+        const vtx_t *q0 = data; float px = fabsf(q0[2].y - q0[0].y) / 12.0f, r = TR * px;   /* (its cell: 12 of the game's pixels tall) */
+        DWORD fade = q0[0].c >> 24, a = (DWORD)(TA * 255 * fade / 0x31 + 0.5f);   /* (the game's 0x31: a menu fading fades it) */
+        if (a > 255) a = 255;
+        blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
+        g_own++; IDirect3DDevice8_SetRenderState(self, D3DRS_BLENDOP, D3DBLENDOP_ADD); g_own--;
+        vtx_t sc[4];
+        for (int j = -3; j <= 3; j++) for (int k = -3; k <= 3; k++) {
+            float dx = k / 3.0f, dy = j / 3.0f;
+            if (dx * dx + dy * dy > 1.0001f) continue;
+            memcpy(sc, data, sizeof sc);
+            for (int i = 0; i < 4; i++) { sc[i].x += dx * r; sc[i].y += dy * r; sc[i].c = a << 24; }
+            hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, sc, stride);
+        }
+        g_own++; IDirect3DDevice8_SetRenderState(self, D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT); g_own--;
+        blend_put(self, was);
+    } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
     if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
