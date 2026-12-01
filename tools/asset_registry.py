@@ -23,9 +23,23 @@ METAL = '"Metal ball" by sannas66 (its shape; material and lights by xihdui), re
 CRESTS = [('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'), ('acre', 'ahturhgan'),
           ('adcre', 'adoulin'), ('mcre', 'shadowlord')]   # (the nations' crest textures: tools\build.py, ui\crests.py)
 
-def P(id, piece, tier, made, sources, licence, repo, check=None, design='', decision=''):
+def P(id, piece, tier, made, sources, licence, repo, check=None, design='', decision='', same=False):
     return dict(id=id, piece=piece, tier=tier, made=made, sources=sources, licence=licence, repo=repo, check=check,
-                design=design, decision=decision)
+                design=design, decision=decision, same=same)
+
+# A nameplate icon not drawn anew: its large cell (32 texels) on the nameplate sheet, and its small cell (16) on that sheet and
+# on the small icon sheet, made from the large one (ui\icons128.py, FROM_LARGE). same: one drawn picture serves all three
+# (tools\pieces.py), the small ones as see-through as the game's small cell.
+SMALL_FROM_LARGE = "its small cells that large cell made small (twice the game's small cell's detail)"
+def NP(id, piece, large, small):
+    (x, y), (a, b) = large, small
+    return P(id, piece + ' (a nameplate icon, large and small)', 'C', 'enlarged', GAME + ': its large cell enlarged smoothly; ' + SMALL_FROM_LARGE, '', 'no',
+             [('ustatshd', (x, y, x + 32, y + 32), 'art'), ('ustatshd', (a, b, a + 16, b + 16), 'art'), ('icons128', (a, b, a + 16, b + 16), 'art')],
+             design="its small cells the large drawing made small, where the game's are a separate, rougher one", same=True)
+def SM(id, piece, small):
+    a, b = small
+    return P(id, piece + ' (a small nameplate icon: the game has no large one)', 'C', 'enlarged', GAME, '', 'no',
+             [('ustatshd', (a, b, a + 16, b + 16), 'art'), ('icons128', (a, b, a + 16, b + 16), 'art')], same=True)
 
 PIECES = [
     # --- text: the glyph atlas (xihdui draws these letters itself; checked by fonts\fit_glyphs.py and fit_small.py)
@@ -196,11 +210,16 @@ PIECES = [
       [('ustatshd', (128, 64, 160, 96), 'art'), ('ustatshd', (64, 32, 80, 48), 'art'), ('ustatshd', (0, 32, 16, 48), 'art'), ('ustatshd', (64, 48, 80, 64), 'art'), ('ustatshd', (32, 48, 48, 64), 'art'),
        ('icons128', (64, 48, 80, 64), 'art'), ('icons128', (32, 48, 48, 64), 'art')],
       design="one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match"),
-    P('smallfromlarge', 'The small nameplate icons whose icon is not drawn anew (the bazaar sack, the two shields, the hands, the sword, the sword and shield, the face), on both sheets', 'C', 'enlarged',
-      GAME + ": each its large cell, enlarged smoothly to the small cell's size (twice the game's small cell's detail)", '', 'no',
-      [('ustatshd', (48, 16, 64, 32), 'art'), ('ustatshd', (64, 16, 80, 32), 'art'), ('ustatshd', (80, 16, 96, 32), 'art'), ('ustatshd', (32, 16, 48, 32), 'art'), ('ustatshd', (112, 0, 128, 16), 'art'), ('ustatshd', (32, 32, 48, 48), 'art'), ('ustatshd', (48, 32, 64, 48), 'art'), ('icons128', (48, 16, 64, 32), 'art'), ('icons128', (64, 16, 80, 32), 'art'), ('icons128', (80, 16, 96, 32), 'art'), ('icons128', (32, 16, 48, 32), 'art'), ('icons128', (112, 0, 128, 16), 'art'), ('icons128', (32, 32, 48, 48), 'art'), ('icons128', (48, 32, 64, 48), 'art')],
-      design="the large drawing where the game's small cell is a separate, rougher one"),
-    P('nameplateicons', 'The rest of the nameplate icons (all but the GM sign, the question mark, the "!" orbs, the "i", the three dots, the star, the Square Enix ball, the blue sphere, the two arrows, the M globe, the wakaba mark, the red status ball, the petal, snowflake and moon, the red and blue banners, the three flags, the plain balls, the chest and the linkpearl)', 'C', 'enlarged', GAME + ', enlarged smoothly', '', 'no', [('ustatshd', None, 'art')]),
+    # the nameplate icons not drawn anew, one piece each (named by their look where what they mean is not confirmed)
+    NP('sackicon', 'The bazaar sack', (32, 96), (48, 16)),
+    NP('handsicon', 'The two hands', (32, 64), (32, 16)),
+    NP('shieldgreen', 'The green shield with a lion', (160, 32), (64, 16)),
+    NP('shieldblue', 'The blue shield with a dragon', (192, 32), (80, 16)),
+    NP('swordshield', 'The sword and shield', (128, 96), (32, 32)),
+    NP('swordicon', 'The sword', (64, 128), (112, 0)),
+    NP('faceicon', 'The horned face', (160, 96), (48, 32)),
+    SM('gemicon', 'The orange gem', (96, 16)),
+    SM('ringicon', 'The grey ring', (112, 32)),
     P('dayballs', 'The days\' balls beside the clock', 'A', 'sphere', '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours',
       'CC BY 3.0', 'ui\\art\\sphere.png', [('parts', (0, 0, 64, 31), 'art')], decision='as is (2026-10-27): not exact; from a human-made picture'),
     P('prevnext', '"Prev" and "Next"', 'A', 'font', 'Monotype Corsiva (Monotype)', 'installed font', 'no', [('parts', (0, 34, 40, 64), 'place')]),
@@ -263,9 +282,11 @@ PIECES = [
     P('keyboardmarks', 'The software keyboard\'s arrows and lone accents', 'C', 'enlarged', GAME + ', sharpened', '', 'no'),
     P('conquestballs', 'The conquest map\'s region balls (a grey and a tan one on the small icon sheet)', 'A', 'sphere',
       '"Green Sphere 2 PNG" by clipartcotttage; ' + GAME + ' balls\' colours', 'CC BY 3.0', 'ui\\art\\sphere.png'),
-    P('icons', 'The rest of the icon sheets (the icons not redrawn: the coin pouch, the shields, ...)', 'C', 'enlarged', GAME, '', 'no',
-      [('icons128', None, 'art'), ('icons256', None, 'art')]),
-    P('resthud', 'The rest of each HUD sheet (the gil coin, the kana sheet, ...)', 'C', 'enlarged', GAME, '', 'no'),
+    P('icons', 'The rest of the icon sheets, as a whole (each icon on them is a piece of its own; left: the music note\'s copy on the nameplate sheet, the text-input sheet\'s plain shapes)', 'C', 'enlarged', GAME, '', 'no',
+      [('ustatshd', None, 'art'), ('icons128', None, 'art'), ('icons256', None, 'art')]),
+    P('gilcoin', 'The gold coin beside Current Gil', 'C', 'enlarged', GAME + ": the Gil item's icon (from the game's item file), enlarged", '', 'no',
+      [('bars', (32, 16, 48, 32), 'art', 'bars_track')], design="the Gil item's own icon in the sheet's small coin's place: more detail than the sheet's coin"),
+    P('resthud', 'The rest of each HUD sheet (the kana sheet, ...)', 'C', 'enlarged', GAME, '', 'no'),
 ]
 
 # Every font the build renders from: who made it, what it draws, its licence, how to get it, and a free alternative
@@ -392,9 +413,9 @@ JUDGED = {'names': FIT, 'damage': FIT, 'labels': FIT, 'wintitles': FIT, 'undersc
 
 # How much a player sees of it: 3 always or nearly (the HUD, every menu), 2 often, 1 now and then. Claude's judgement
 # (2026-11-24), for the list of what to redo next (ASSETS.md); argue with it in an issue.
-SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'nameplateicons', 'dayballs', 'compassring', 'icons', 'brackets'],
+SEEN = {3: ['trim', 'corners', 'stripes', 'buttons', 'cursor', 'barfill', 'barcaps', 'mpbar', 'dayballs', 'compassring', 'brackets'],
         2: ['triangles', 'flags', 'wedges', 'redcorner', 'itemslot', 'badges', 'scrollball', 'scrollbar', 'netarrow', 'maparrow', 'mapballs', 'markblue',
-            'compassdot', 'macrotile', 'banners', 'resthud', 'tabtri', 'exclaim']}
+            'compassdot', 'macrotile', 'banners', 'resthud', 'tabtri', 'exclaim', 'sackicon', 'gilcoin']}
 # Pieces no one is asked to redo: plain shapes with nothing to draw better, or deliberately as they are.
 SETTLED = {'stripes': 'exact', 'sides': 'deliberately empty', 'ellipsis': 'plain', 'slash': 'plain', 'dots': 'plain', 'ringdots': 'plain',
            'helpline': 'timing', 'slant': 'plain', 'underline': 'plain', 'signs_ci': 'letters', 'viewwords': 'letters', 'keyboardmarks': 'letters',

@@ -401,7 +401,7 @@ def run(a):
     import pieces
     drawn = pieces.drawn()
     def isfile(x): return isinstance(x, str) and os.path.isfile(x if os.path.isabs(x) else os.path.join(fontsdir, x))
-    def drawn_files(stems): return [f for n in stems for _, _, f in drawn.get(n, [])]
+    def drawn_files(stems): return [f for n in stems for _, _, f, _ in drawn.get(n, [])]
     def stale(stems, ins): return bool(only and only & set(stems)) or not fresh([U(n) for n in stems], ins + drawn_files(stems))
     def put_drawn(stems):
         for n in stems:
@@ -600,7 +600,7 @@ def run(a):
     if hasref('cursor'):                                                 # the menu cursor's six frames (half a minute)
         n = 'cursor'
         if not (only and n not in only and has(os.path.join('ui', n + '.png'))):
-            if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f in drawn.get(n, [])]):
+            if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f, _ in drawn.get(n, [])]):
                 py(uip('cursor'), ref('cursor'), U(n))
                 if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
         use('cursor', 'cursor')

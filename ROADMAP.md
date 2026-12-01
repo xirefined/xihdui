@@ -5,7 +5,7 @@ Current features: [docs/features.md](docs/features.md). Art to redo, ranked: [AS
 ## Wanted
 
 Art:
-- Hand-drawn compass ring (`compassring`), nameplate icons (`nameplateicons`), menu cursor (`cursor`), bar end caps (`barcaps`) and
+- Hand-drawn compass ring (`compassring`), the nameplate icons still enlarged (`sackicon`, `handsicon`, `shieldgreen` and the rest: `try.cmd --list`), menu cursor (`cursor`), bar end caps (`barcaps`) and
   red flags (`flags`).
 - A free font close to Mistral (the character list's script), and one for the GM sign (Gelasio Bold Italic is untested).
 - A closer free symbol for the music note (`musicnote`).

@@ -130,11 +130,12 @@ source line (inlined callers too) and that version's code, from the build's twin
   a higher tier, or be voted in.
 - **Everything is recorded:** maker, source, licence and tier in `tools/asset_registry.py` (`PIECES`, `ART`, `FONTS`, `BUNDLED`). A
   piece with no score says in `JUDGED` how it is judged. CC BY credit goes in every piece that uses the source.
-- **Pictures drawn by a person** go in `ui/art/pieces/<piece>.png`; the build puts them in place.
+- **Pictures drawn by a person** go in `ui/art/pieces/<piece>.png`; the build puts them in place (a piece in several places has
+  `<piece>.1.png`, `.2`...; one whose places are one picture, `same` in the registry, takes one `<piece>.png` for all).
 - A font keeps its own weight. Light (upper left), colours and edges match the game's; no shading is invented.
 - Report the score before and after. A lower score is allowed when it is intended and stated.
 - An issue for each piece to redo: `python tools/asset_issues.py` writes them into `out/issues/` from the registry and the ranking
-  (one a row of "What to redo next", its bundled rows one an icon), with `gh` commands and the pinned issue's body. It posts
+  (one a row of "What to redo next", then every tier C piece; never the rest of a sheet as a whole), with `gh` commands and the pinned issue's body. It posts
   nothing, and puts no picture of the game's in an issue: that is the maintainer's call (the files mark where).
 
 ## Docs: part of every change

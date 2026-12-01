@@ -154,7 +154,8 @@ def main():
         if not os.path.exists(a.mine): sys.exit(f'{a.mine} not found')
         pl = pieces.places(p)
         if not pl: sys.exit(f"{p['piece']} is made of letters: it takes a font, not a picture (build.cmd --fonts ask)")
-        if len(pl) > 1 and not nth: sys.exit(f"{name} has {len(pl)} pictures: say which, " + ', '.join(f'{name}.{i} ({t} {r or "whole"})' for i, (t, h, r) in enumerate(pl, 1)))
+        if p.get('same') and nth: sys.exit(f"{name} is one picture in all its {len(pl)} places: try.py {name} --with it")
+        if len(pl) > 1 and not nth and not p.get('same'): sys.exit(f"{name} has {len(pl)} pictures: say which, " + ', '.join(f'{name}.{i} ({t} {r or "whole"})' for i, (t, h, r) in enumerate(pl, 1)))
     hds = sorted({c[3] if len(c) > 3 else c[0] for c in p['check']})
     before = {label(c): score(work, c) for c in p['check']}
     tex, keep = os.path.join(work, 'xh_textures.bin'), os.path.join(work, 'try')

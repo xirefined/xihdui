@@ -1,8 +1,8 @@
 """GitHub issues for the art still to redo, one Markdown file each, written to out\\issues\\ (never committed; nothing is posted).
   - ASSETS.md's "What to redo next", in its order (tools\\asset_table.py's ranking): one issue a row. A row with a decision
     ("as is", "accepted") is labelled "nice to have": a higher tier is still welcome.
-  - Its bundled rows (the rest of the icon sheets, of the nameplate icons, of each HUD sheet) split one issue an icon
-    (SPLIT below: what each is and its cells), and the tier C pieces after the table.
+  - Then every tier C piece after the table (the nameplate icons not drawn anew, one piece each, among them). Never the
+    rest of a sheet as a whole (BUNDLES): what is on it that matters is a piece of its own.
   - One umbrella issue each for what is not started (UMBRELLAS): its pieces are split out once a style is agreed.
   - Never: pieces drawn from fonts, plain shapes (asset_registry.SETTLED), pictures of Square Enix's provided as they are.
 Each file is the issue's body, its title and labels in comments at the top, so `gh issue create --body-file` takes it as it
@@ -12,7 +12,7 @@ issue unless the maintainer decides so: the file has a marked slot for it (<!-- 
 Also written: commands.txt (the labels, then one `gh issue create` a file, in order) and pinned.md (the body of the pinned
 issue "Art that needs a hand", linking each by its title).
 Re-run after a piece lands: issued.json remembers each piece's tier when its file was first written, so a piece now of a
-higher tier (a split icon: drawn by a piece of its own) has its file marked done, and commands.txt says to close it.
+higher tier has its file marked done, and commands.txt says to close it.
 usage: asset_issues.py [--out out\\issues] [--work fonts\\out]   (the build's work folder: its ref\\, ui\\ and scores)"""
 import argparse, json, os, re, sys, urllib.parse
 
@@ -25,34 +25,18 @@ from asset_table import ranked, SHOWN, SEEN_WORDS
 REPO = 'xirefined/xihdui'
 BLOB = 'https://github.com/%s/blob/main/' % REPO
 ORDER = 'SABCDF'
-BUNDLES = ('icons', 'nameplateicons', 'resthud', 'smallfromlarge')     # rows split into SPLIT's icons, never issued whole
+BUNDLES = ('icons', 'resthud')                    # the rest of a sheet as a whole: never issued
 
 # Where each piece shows (one label each): nameplate, menu, hud, map, title. A piece not here: hud.
 WHERE = {'cursor': 'menu', 'buttons': 'menu', 'badges': 'menu', 'scrollbar': 'menu', 'triangles': 'menu', 'itemslot': 'menu',
-         'maparrow': 'map', 'markblue': 'map', 'mapgems': 'map', 'mapheads': 'map', 'mapballs': 'map'}
-
-# The bundled rows, one icon each: (file name, what it is on screen, label, seen, the bundle, its cells [(sheet, box)], notes).
-# Boxes in the game's texels on its sheet. A nameplate icon's large cell (32 texels, ustatshd) is the drawing; its small
-# cells (16) are made from it (ui\icons128.py, FROM_LARGE), so one drawing serves all of them.
-def _np(slug, what, seen, large, smalls, notes=''):
-    x, y = large
-    cells = [('ustatshd', (x, y, x + 32, y + 32))] + [(s, (a, b, a + 16, b + 16)) for a, b in smalls for s in ('ustatshd', 'icons128')]
-    return (slug, what, 'nameplate', seen, 'nameplateicons', cells, notes)
-SPLIT = [
-    _np('sack', 'the bazaar sack (a nameplate icon: a player with a bazaar open)', 'often', (32, 96), [(48, 16)]),
-    _np('hands', 'the two hands (a nameplate icon)', 'now and then', (32, 64), [(32, 16)]),
-    _np('shieldgreen', 'the green shield with a lion (a nameplate icon)', 'now and then', (160, 32), [(64, 16)]),
-    _np('shieldblue', 'the blue shield with a dragon (a nameplate icon)', 'now and then', (192, 32), [(80, 16)]),
-    _np('swordshield', 'the sword and shield (a nameplate icon)', 'now and then', (128, 96), [(32, 32)]),
-    _np('sword', 'the sword (a nameplate icon)', 'now and then', (64, 128), [(112, 0)]),
-    _np('face', 'the horned face (a nameplate icon)', 'now and then', (160, 96), [(48, 32)]),
-    ('gem', 'the orange gem (a small nameplate icon)', 'nameplate', 'now and then', 'icons',
-     [('ustatshd', (96, 16, 112, 32)), ('icons128', (96, 16, 112, 32))], 'Small only: the game has no large cell for it.'),
-    ('ring', 'the grey ring (a small nameplate icon)', 'nameplate', 'now and then', 'icons',
-     [('ustatshd', (112, 32, 128, 48)), ('icons128', (112, 32, 128, 48))], 'Small only: the game has no large cell for it.'),
-    ('gilcoin', 'the gold coin beside Current Gil', 'menu', 'often', 'resthud', [('bars', (32, 16, 48, 32))],
-     "Today the game's Gil item icon (from its item file), enlarged. The coin under an amount's G is another picture."),
-]
+         'maparrow': 'map', 'markblue': 'map', 'mapgems': 'map', 'mapheads': 'map', 'mapballs': 'map', 'gilcoin': 'menu',
+         'sackicon': 'nameplate', 'handsicon': 'nameplate', 'shieldgreen': 'nameplate', 'shieldblue': 'nameplate',
+         'swordshield': 'nameplate', 'swordicon': 'nameplate', 'faceicon': 'nameplate', 'gemicon': 'nameplate', 'ringicon': 'nameplate'}
+# Small and on their own: a good first issue.
+GOOD = {'sackicon', 'handsicon', 'shieldgreen', 'shieldblue', 'swordshield', 'swordicon', 'faceicon', 'gemicon', 'ringicon', 'gilcoin'}
+# More to say in an issue than the registry says.
+NOTES = {'sackicon': 'Shown over a player with a bazaar open.',
+         'gilcoin': "The coin under an amount's G is another picture."}
 # Left on the HUD sheets, enlarged, where it shows not yet found (listed in the pinned issue, not issued): (sheet, box, what)
 UNPLACED = [('bars', (48, 16, 64, 32), 'an orange strip'), ('scroll', (0, 0, 32, 48), 'a blue silhouette of a person'),
             ('maparrow', (0, 8, 20, 32), 'a grey arrowhead'), ('mesicon', (0, 48, 64, 64), 'four small icons: a "?" ball, an arrow, an envelope, an "m" bubble'),
@@ -71,9 +55,9 @@ UMBRELLAS = [
      "built (one picture, or a background and markers), here, before anyone draws."),
 ]
 
-def title_of(p):
-    """a piece's name for a title: no explanation in brackets, lower case unless it starts with capitals (HP/MP/TP)"""
-    t = re.sub(r'\s*\(.*\)$', '', p['piece'])
+def title_of(p, whole=False):
+    """a piece's name for a title: no explanation in brackets (whole: with it), lower case unless it starts with capitals (HP/MP/TP)"""
+    t = p['piece'] if whole else re.sub(r'\s*\(.*\)$', '', p['piece'])
     return t[0].lower() + t[1:] if t[1:2].islower() else t
 
 def box(sheet, r, size):
@@ -127,29 +111,11 @@ def picture(crops, path):
     out.save(path)
     return True
 
-def try_names(cells):
-    """[(cell, try.cmd name or None)]: a cell is a picture of its own in try.cmd when a piece checks exactly that box"""
-    import pieces
-    got = []
-    for sheet, r in cells:
-        name = None
-        for p in PIECES:
-            pl = pieces.places(p)
-            for i, (tex, hd, rect) in enumerate(pl, 1):
-                if tex == sheet and rect == r: name = p['id'] if len(pl) == 1 else '%s.%d' % (p['id'], i)
-        got.append(((sheet, r), name))
-    return got
-
-def drawn_by(cells):
-    """the pieces (not the bundles) that check one of these cells: a split icon drawn by its own piece is done"""
-    return sorted({p['id'] for p in PIECES if p['id'] not in BUNDLES for c in p['check'] or [] if c[2] == 'art'
-                   for s, r in cells if c[0] == s and c[1] == r})
-
 def game_slot(enlarged):
     return ("<!-- GAME PICTURE: the maintainer's call. Either a small crop of the game's own picture here (Square Enix's: never "
             "shipped)%s, or nothing, and the words after this stay. -->" % (", or %s (xihdui's enlargement of it)" % enlarged if enlarged else ''))
 
-def body(t, labels, what, seen, tier, match, pic, cells, try_line, notes, b, tried_note=''):
+def body(t, labels, what, seen, tier, match, pic, cells, try_line, notes, b, same=False):
     """an issue's Markdown in the agreed format (title and labels as comments: GitHub shows neither)"""
     sizes = []
     for (sheet, hd), r in cells:
@@ -171,16 +137,18 @@ def body(t, labels, what, seen, tier, match, pic, cells, try_line, notes, b, tri
          '- Made at a higher tier than now (S: drawn by a person; A: from a human-made source). No AI-generated or AI-upscaled pictures.',
          '- A transparent PNG, the subject inside the same cell as the game\'s, so it lines up with the game\'s layout:']
     L += ['  - ' + s for s in sizes]
-    if len(sizes) > 1 and cells[0][1] and cells[0][1][2] - cells[0][1][0] == 32:
-        L.append('  - One drawing serves them all: the large cell is the drawing; the small ones are made from it.')
+    if same and len(sizes) > 1:
+        L.append('  - One drawing serves %s: it is put in each cell, resized%s.' % (
+            'them all' if len(sizes) > 2 else 'both', " (draw it at the large cell's size; the small ones as see-through as the game's)"
+            if cells[0][1] and cells[0][1][2] - cells[0][1][0] > cells[-1][1][2] - cells[-1][1][0] else ''))
     L += ['- Matches the game\'s colours and shading at the game\'s size: `tools\\assetcheck.py` scores it at or above %s, and it looks '
           'right on screen.' % ('today\'s %.0f' % match if match is not None else 'the pass mark (%d)' % PASS),
           '- Licensed CC0 or CC BY 4.0 (your own work), with the name to credit.', '',
           '### How to try it', '', try_line, '',
           'Send it here (the PNG, your source file if you have one, the name to credit and the licence), or in a pull request: '
           '[CONTRIBUTING.md](%sCONTRIBUTING.md#art). Say here first that you are on it, so two people don\'t draw the same one.' % BLOB]
-    if notes or tried_note:
-        L += ['', '### Notes', ''] + ['- ' + n for n in (notes, tried_note) if n]
+    if notes:
+        L += ['', '### Notes', '', '- ' + notes]
     return '\n'.join(L) + '\n'
 
 def main():
@@ -199,7 +167,6 @@ def main():
         if f != 'issued.json': os.remove(os.path.join(a.out, f))
     ij = os.path.join(a.out, 'issued.json')
     issued = json.load(open(ij, encoding='utf-8')) if os.path.exists(ij) else {}
-    by_id = {p['id']: p for p in PIECES}
     issues = []                                       # (file, title, labels, done note or '')
 
     def add(slug, t, labels, text, done):
@@ -212,49 +179,26 @@ def main():
     rows = ranked(b.scores)
     order = [r for r in rows[:SHOWN]] + [r for r in rows[SHOWN:] if r[1]['tier'] == 'C' and r[1]['id'] not in BUNDLES]
     for v, p, s, m in order:
-        if p['id'] in BUNDLES:
-            for slug, what, where, seen, bundle, cells, notes in SPLIT:
-                if bundle != p['id']: continue
-                cells2 = [((sh, None), r) for sh, r in cells]
-                tn = try_names(cells)
-                own = [n for _, n in tn if n]
-                n0 = '%02d-%s' % (len(issues) + 1, slug)
-                pic = n0 + '-enlarged.png' if picture([b.crop(sh, r) for sh, r in cells], os.path.join(a.out, n0 + '-enlarged.png')) else None
-                sc = [x for x in (b.score(sh, r) for sh, r in cells) if x is not None]
-                match = min(sc) if sc else None
-                if own:
-                    tl = ('`try.cmd %s --with your.png` shows a picture in that cell in place, next to the game\'s and today\'s, with its '
-                          'score (each of %s the same way). The large cell has no name of its own in `try.cmd` yet: it is part of `%s`, '
-                          'so `try.cmd %s` shows the whole sheet; send the drawing and it is put in place for you.' % (own[0], ', '.join('`%s`' % o for o in own), bundle, bundle))
-                else:
-                    tl = ('This icon has no name of its own in `try.cmd` yet: it is part of `%s`%s. Send the drawing and it is put in place '
-                          'for you.' % (bundle, ', and `try.cmd %s` shows its sheet' % bundle if by_id[bundle]['check'] else ''))
-                key = 'icon:' + slug
-                drawn = drawn_by(cells)
-                issued.setdefault(key, 'C')
-                done = 'drawn by %s now' % ', '.join('`%s`' % d for d in drawn) if drawn else ''
-                t = 'Redraw: %s (%s: %s)' % (re.sub(r'\s*\(.*\)$', '', what), bundle, slug)
-                labels = ['asset', 'help wanted', 'good first issue', where]
-                add(slug, t, labels, body(t, labels, what, seen, 'C', match, pic, cells2, tl, notes, b), done)
-            continue
+        if p['id'] in BUNDLES: continue
         cells = [((c[0], c[3] if len(c) > 3 else None), c[1]) for c in p['check'] or [] if c[2] == 'art']
         n0 = '%02d-%s' % (len(issues) + 1, p['id'])
         f = n0 + ('-enlarged' if p['tier'] == 'C' else '') + '.png'
         pic = f if cells and picture([b.crop(sh, r, hd) for (sh, hd), r in cells[:6]], os.path.join(a.out, f)) else None
         import pieces
         pl = pieces.places(p)
-        tl = ('`try.cmd %s --with your.png` shows yours in place, next to the game\'s and today\'s, with its score%s; `--install` puts '
-              'it in your game to see on screen.' % (p['id'] if len(pl) <= 1 else p['id'] + '.1',
-                                                     '' if len(pl) <= 1 else ' (it has %d pictures: `try.cmd %s` names them)' % (len(pl), p['id'])))
+        one = len(pl) <= 1 or p.get('same')
+        tl = ('`try.cmd %s --with your.png` shows yours in place%s, next to the game\'s and today\'s, with its score%s; `--install` puts '
+              'it in your game to see on screen.' % (p['id'] if one else p['id'] + '.1', (' (in both its cells)' if len(pl) == 2 else ' (in all %d of its cells)' % len(pl)) if len(pl) > 1 and one else '',
+                                                     '' if one else ' (it has %d pictures: `try.cmd %s` names them)' % (len(pl), p['id'])))
         nice = bool(p['decision'])
-        labels = ['asset', 'help wanted'] + (['nice to have'] if nice else []) + [WHERE.get(p['id'], 'hud')]
+        labels = ['asset', 'help wanted'] + (['good first issue'] if p['id'] in GOOD else []) + (['nice to have'] if nice else []) + [WHERE.get(p['id'], 'hud')]
         was = issued.setdefault('piece:' + p['id'], p['tier'])
         done = 'now tier %s (was %s)' % (p['tier'], was) if ORDER.index(p['tier']) < ORDER.index(was) else ''
-        notes = []
+        notes = [NOTES[p['id']]] if p['id'] in NOTES else []
         if p['decision']: notes.append('Decided: %s. A higher tier is still welcome.' % p['decision'])
         if p['design']: notes.append('On purpose today: %s.' % p['design'])
         t = 'Redraw: %s (%s)' % (title_of(p), p['id'])
-        add(p['id'], t, labels, body(t, labels, title_of(p), SEEN_WORDS[s], p['tier'], m, pic, cells, tl, ' '.join(notes), b), done)
+        add(p['id'], t, labels, body(t, labels, title_of(p, True), SEEN_WORDS[s], p['tier'], m, pic, cells, tl, ' '.join(notes), b, p.get('same')), done)
     for slug, t, where, what, text in UMBRELLAS:
         labels = ['asset', 'help wanted', where]
         add(slug, t, labels, '\n'.join(['<!-- title: %s -->' % t, '<!-- labels: %s -->' % ', '.join(labels), '', '### What it is', '', what, '',

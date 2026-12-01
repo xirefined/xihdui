@@ -1,0 +1,1 @@
+- For contributors: each nameplate icon still enlarged (the bazaar sack, the hands, the two shields, the sword, the sword and shield, the face, the gem and the ring) and the coin beside Current Gil is a piece of its own, with its own score and `try.cmd` name; one drawing of a nameplate icon goes in its large cell and both small ones.
