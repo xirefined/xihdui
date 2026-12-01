@@ -185,7 +185,8 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
 - `.github/workflows/prepare-release.yml` (Actions, **prepare release**, Run workflow): the release made from main on
   GitHub's runner, once `tools/gatestamp.py check` says the gate passed on main's code; `tools/ci.sh` and
   `tools/release.sh` run on it, then its commit and tag `vX` are pushed and `release.yml` makes the GitHub release with
-  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release.
+  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release. `release.yml` checks the stamp and
+  runs `tools/ci.sh` itself too, so a tag pushed by hand is held to the same.
 - `python tools\work.py stamp`, in a copy holding nothing else: the build, the tests and the gate on main as it is, and
   its stamp landed (for code merged on GitHub).
 - `python tools\release.py`, in the main folder, before a release: main clean, the gate's stamp main's code, nothing

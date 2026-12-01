@@ -1,0 +1,2 @@
+- For contributors: a release tag pushed by hand gets the same checks as one made by "prepare release" (the replay gate's stamp and tools/ci.sh), and a draft a failed release run left is made again.
+- For contributors: in a clone without the release's tag, a build's number counts from the commit that set the version, never from one that only reads it (which gave a test build the release's own DLL name).

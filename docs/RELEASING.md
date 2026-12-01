@@ -45,7 +45,8 @@ The workflow (`.github/workflows/prepare-release.yml`) refuses unless the gate's
 files into CHANGELOG.md as `## <version> (<date>)` in the order they came onto main and deletes them, sets the version
 in both entries (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on that, commits
 `<version>: release`, tags `v<version>`, and pushes both at once (nothing is pushed if main moved on meanwhile: run it
-again). Then `.github/workflows/release.yml` publishes: it packs the zips again from the tag on GitHub's runner (with
+again). Then `.github/workflows/release.yml` publishes: it checks the tag's code as this workflow did (the gate's stamp
+and `tools/ci.sh`, so a tag pushed by hand gets the same checks), packs the zips again from the tag on GitHub's runner (with
 `XIREFINED_CI` set it makes the bundled Python there, from the downloads `tools/pybundle.py` checks by hash) and
 creates the release `xihdui <version>`, its notes that version's CHANGELOG section with the zips' SHA-256, the zips and
 `SHA256SUMS.txt` attached, marked pre-release while the workflow's `PRERELEASE` is `'true'`. Nothing is drafted or
@@ -55,7 +56,7 @@ If main is protected so that GitHub Actions may not push to it, give the workflo
 secret `RELEASE_TOKEN`), or let GitHub Actions bypass the rule.
 
 A release run that failed after the tag was pushed (the release itself not made): Actions, **release**, Run workflow,
-with the tag. A tag already released is left as it is.
+with the tag. A tag already released is left as it is; a draft that a failed run left is deleted and made again.
 
 The three workflows and `tools/xiver.py` are the same files in every xirefined repo: `tools/suite.py` checks the others'
 copies against these, and `sync` copies them. Each repo's own `tools/ci.sh` and release script do the rest; the release
@@ -65,6 +66,10 @@ player's game.
 ## A fix for a released version
 
 When a fix can't wait for the next release: a branch from the release's tag (`git switch -c fix-0.18.2 v0.18.2`), the
-fix and its `changes/` file there, then locally `python tools/xiver.py release 0.18.3`, a commit `0.18.3: release` and
-its tag `v0.18.3`, pushed (the tag on its own: `git push origin v0.18.3`, which runs `release.yml`). Then the branch is
-merged back into main, its change file already gathered.
+fix and its `changes/` file there. Then the replay gate on the fix, in that folder: `fonts\build_all.ps1`, then
+`python tools/gatestamp.py write --result "<its last regress: line>"` and a commit of `tools/gate-stamp.txt`
+(`release.yml` refuses a tag whose code isn't the stamp's, and runs `tools/ci.sh` on it). Then locally
+`python tools/xiver.py release 0.18.3`, a commit `0.18.3: release` and its tag `v0.18.3`, pushed (the tag on its own:
+`git push origin v0.18.3`, which runs `release.yml`). Then the branch is merged back into main (main's
+`tools/gate-stamp.txt` kept), its change file already gathered. Main's code has changed with it, so main needs the
+gate's stamp again before its next release (step 1 above).
