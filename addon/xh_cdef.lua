@@ -12,6 +12,7 @@ cdef.text = [[
     const char* xh_tunes(void);
     int xh_install(void* dev, const char* atlas, const char* glyphs);
     int xh_uninstall(void);
+    int xh_uninstall_later(void);
     void xh_config(int swap, int top, int mips, float nudge);
     void xh_style(int set, int sqex, float tracking, float size);
     void xh_active(int on);

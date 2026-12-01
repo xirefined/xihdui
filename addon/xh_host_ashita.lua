@@ -173,6 +173,8 @@ local function imgui_state()
     return { loaded = imgui_seen, now = ok and type(v) == 'number' and v or 1 };
 end
 local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
+-- follow the system's own display scale, as imguiscale reads it (Windows' display setting, or Wine's dpi); 1.5.0.6+
+local function imgui_system() AshitaCore:GetChatManager():QueueCommand(-1, '/imguiscale system'); end
 
 for _, d in ipairs({
     'uint32_t GetCurrentProcessId(void);',
@@ -182,7 +184,9 @@ for _, d in ipairs({
 -- what xh_app.lua asks of Ashita: addon is the addon table (name, version, path); ui the settings window (xh_ui.lua)
 function host.make(addon, ui, imgui_module)
     imgui = imgui_module;
-    local H = { version = addon.version, dir = addon.path:gsub('[\\/]+$', ''), cmd = '/xh', reload_words = '/addon reload xihdui' };
+    local H = { version = addon.version, dir = addon.path:gsub('[\\/]+$', ''), cmd = '/xh', reload_words = '/addon reload xihdui',
+                -- (the unload made by the DLL at its next frame, on the thread that draws: xihdui.lua, xh_app.lua)
+                unload_later = true };
     H.update = require 'xiupdate';
     H.report = require 'xireport';     -- (the suite's /xh report: what an issue needs, on the clipboard)
     function H.say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
@@ -243,7 +247,7 @@ function host.make(addon, ui, imgui_module)
         return { im.loaded and ('Ashita windows: imguiscale, %.2f.'):format(im.now) or 'Ashita windows: imguiscale is not loaded.' };
     end
     function H.settings_window() ui.open[1] = not ui.open[1]; end
-    H.imgui_state, H.imgui_set = imgui_state, imgui_set;
+    H.imgui_state, H.imgui_set, H.imgui_system = imgui_state, imgui_set, imgui_system;
     return H;
 end
 

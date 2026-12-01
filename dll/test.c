@@ -741,6 +741,28 @@ int main(int argc, char **argv) {
         }
     }
 
+    {   /* Ashita: the unload asked for from a thread other than the one drawing, made by xihdui's own Present after the
+         * next frame; an install (a reload's load) settles one still waiting first */
+        int (*later)(void) = (void *)GetProcAddress(m, "xh_uninstall_later");
+        CHECK(later != NULL, "unload later: exported");
+        if (later) {
+            CHECK(later() == 0 && vt[15] != present && vt[61] != setTex, "unload later: asked, still hooked till the next frame");
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) != (IDirect3DBaseTexture8 *)font, "unload later: still drawing in HD meanwhile");
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            CHECK(vt[15] == present && vt[61] == setTex, "unload later: unhooked after the frame");
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "unload later: the game's own sheet after it");
+            CHECK(later() == -1, "unload later: refused when not installed");
+            CHECK(install(dev, argv[2], argv[3]) == 0, "unload later: installed again");
+            CHECK(later() == 0 && install(dev, argv[2], argv[3]) == 0, "unload later: a load while one waits settles it and installs (not 'still running')");
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(vt[15] != present && bound(dev) != (IDirect3DBaseTexture8 *)font, "unload later: still on frames after (the settled unload not made again)");
+        }
+    }
+
     /* another hook installed after xihdui: uninstall leaves it in place, and installing again must not loop */
     dummy_install(dev);
     int r = uninstall();

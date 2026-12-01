@@ -456,6 +456,8 @@ function app.unload()
     if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     H.remote_gone();
     if (lib == nil) then return; end
+    -- (Ashita: unloaded on a thread other than the one drawing; the DLL unhooks after its next frame, on that one)
+    if (H.unload_later and lib.xh_uninstall_later() == 0) then lib = nil; return; end
     if (lib.xh_uninstall() == 1) then
         -- another addon hooked the game's graphics after xihdui: unhooking would cut it out, so xihdui stays in place,
         -- doing nothing, until it is loaded again
