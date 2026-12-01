@@ -63,6 +63,7 @@ TEXTURES = [
     ('scroll',     'scroll',      'scroll',          'the scroll bars'),
     ('markers',    'markers',     'markers',         "the map's markers"),
     ('',           'maparrow',    'maparrow',        "the map's arrow"),
+    ('extra',      'maparrow',    'maparrow_player', "the player's map point (the sheet's bottom left cell tinted red: dll/xh/draw.c)"),
     ('dup',        'at_open',     'at_open',         "the chat's bracket ball (the compass dot's texture)"),
     ('',           'at_close',    'at_close',        ''),
     ('',           'markblue',    'markblue',        ''),

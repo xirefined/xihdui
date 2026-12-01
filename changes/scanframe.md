@@ -1,0 +1,1 @@
+- The Wide Scan tracking arrow no longer flashes dark: all six of its frames are the menu cursor's head, and the player's red map point is a picture of its own (it was drawn in one of the frames' cells).

@@ -966,6 +966,17 @@ game:
         for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
+    /* the map's player point: the arrow sheet's bottom left cell (texels 1-21, 41-64) tinted red (0x803141). The same
+     * cell is a frame of the Wide Scan arrow, tinted blue: drawn here from the sheet's other picture, the point in the
+     * ball's red (ui/hud.py maparrow_player), so the sheet's own can be the frame it is in the animation */
+    IDirect3DBaseTexture8 *pointpic = NULL;
+    if (!faded && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].extra && g_repl[g_bound_repl].w == 64 &&
+        g_repl[g_bound_repl].h == 64 && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && stride == sizeof(vtx_t) && nv >= 4 && nv <= 6) {
+        const vtx_t *q = data; float u0 = q[0].u, v0 = q[0].v;
+        for (UINT i = 1; i < nv; i++) { u0 = fminf(u0, q[i].u); v0 = fminf(v0, q[i].v); }
+        if ((q[0].c & 0xffffff) == 0x803141 && fabsf(u0 * 64 - 1) < 0.6f && fabsf(v0 * 64 - 41) < 0.6f)
+            ORIG(SetTex_t, V_SETTEX)(self, 0, pointpic = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra);
+    }
     /* a submenu triangle's shadow drawn soft as the button labels' shadows are: where the game puts it (2 of its pixels
      * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
      * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
@@ -990,7 +1001,7 @@ game:
     } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
-    if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    if (faded || pointpic) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);
     if (clamp) {

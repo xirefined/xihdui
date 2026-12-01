@@ -1021,39 +1021,46 @@ def cursor_heads(cursor_tex, K):
     return dict(bands=[frames[i] for i in order], rest=frames[rest], lo=float(np.quantile(l, .03)), hi=float(np.quantile(l, .97)),
                 amed=float(np.median(allp[:, 3])))
 
-def maparrow(p, sh):
-    """the map's arrowheads' sheet (64x64, six arrowheads; the game draws the player's marker's point from the bottom
-    left one, tinted red, about a third opaque, so it showed paler than its ball; the other five are the Wide Scan
-    tracking arrow's frames, tinted blue): each drawn as the menu cursor's head (arrow_gem), its light the game's. The
-    player's opaque, its colour the one the game's tint (0x803141, doubled) turns into the player ball's red, so it reads
-    as the ball's point (the game's is a third opaque, paler than its ball); the Wide Scan frames in the game's own
-    colours and opacity"""
-    a = p.astype(np.float32) / 255
+def player_red(base_ref):
+    """the colour the game's tint for the player's point (0x803141, doubled) turns into the player ball's red"""
     tint = np.array([0x80, 0x31, 0x41], np.float32) / 255 * 2
-    mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
+    mk = load(os.path.join(os.path.dirname(os.path.abspath(base_ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
     red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
-    base = np.clip(red / tint, 0, 1)
-    # the Wide Scan frames: the menu cursor's head itself, frame by frame (ui\cursor.py), turned to point down, in its own
-    # colours (the game's blue tint makes it blue), so it animates as the cursor does. The game's frames sorted by where their bright band sits
-    # (from the tip up), the darkest the band gone past; the cursor's the same way (its sweep), paired in that order
-    scan = [c for c in ARROW_CELLS if c != (1, 41)]
-    bands = [arrow_band(a, x, y) for x, y in scan]
+    return np.clip(red / tint, 0, 1)
+
+def maparrow(p, sh):
+    """the map's arrowheads' sheet (64x64): the six frames of the Wide Scan tracking arrow (tinted blue). The game also
+    draws the player's marker's point from the bottom left one, tinted red: that is a picture of its own here
+    (maparrow_player, which xihdui and ximap draw it from), so this one is a frame as the others are (as the player's
+    red point it showed as a dark frame in the animation). Each frame the menu cursor's head itself, frame by frame
+    (ui\\cursor.py), turned to point down, in its own colours (the game's blue tint makes it blue), so it animates as the
+    cursor does: the game's six frames sorted by where their bright band sits (from the tip up), the darkest the band
+    gone past, and the cursor's six the same way (its sweep), paired in that order"""
+    a = p.astype(np.float32) / 255
+    bands = [arrow_band(a, x, y) for x, y in ARROW_CELLS]
     rest = int(np.argmin([b[1] for b in bands]))
-    order = sorted([i for i in range(len(scan)) if i != rest], key=lambda i: -bands[i][0])
+    order = sorted([i for i in range(len(ARROW_CELLS)) if i != rest], key=lambda i: -bands[i][0])
     heads = cursor_heads(os.path.join(os.path.dirname(os.path.abspath(ref)), 'cursor.tex'), sh.K)
-    sol = a[a[..., 3] > a[..., 3].max() * 0.7]; sol = sol[np.argsort(sol[..., :3].mean(-1))]   # (the arrows' colours, dark to light)
+    sol = a[a[..., 3] > a[..., 3].max() * 0.7]
     amed = float(np.median(sol[:, 3]))
-    for x, y in ARROW_CELLS:
+    K = sh.K
+    for i, (x, y) in enumerate(ARROW_CELLS):
         sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
-        if (x, y) == (1, 41): sh.put(arrow_gem(a, x, y, sh.S, base), x - 1, y - 1); continue
-        i = scan.index((x, y))
         h = heads['rest'] if i == rest else heads['bands'][round(order.index(i) * (len(heads['bands']) - 1) / (len(order) - 1))]
-        K = sh.K
         hd = np.asarray(Image.fromarray((h * 255).astype(np.uint8), 'RGBA').resize((ARROW_W * K, ARROW_H * K), Image.LANCZOS), np.float32) / 255
-        rgb = hd[..., :3]                                               # (the cursor's own colours: the game's blue tint makes them blue)
         A = np.clip(hd[..., 3] * amed / max(heads['amed'], 1e-3), 0, 1)
-        sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([rgb, A])
-    return ["the map's arrowheads, as the cursor's head: the player's opaque in the ball's red, the Wide Scan frames"]
+        sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([hd[..., :3], A])   # (the cursor's own colours)
+    return ["the Wide Scan arrow's six frames, as the cursor's head"]
+
+def maparrow_player(p, sh):
+    """the player's map point, a picture of its own (the sheet's size, the point in the bottom left cell, where the game
+    draws it from; the rest clear): cut as the menu cursor's head is (arrow_gem), its light the game's, opaque, its colour
+    the one the game's red tint turns into the player ball's red (the game's is a third opaque, paler than its ball)"""
+    a = p.astype(np.float32) / 255
+    sh.a[:] = 0
+    sh.put(arrow_gem(a, 1, 41, sh.S, player_red(ref)), 0, 40)
+    return ["the player's map point, opaque in the ball's red"]
+
 def slant(p, sh):
     """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
     0-29 a line down at 45 degrees, three texels across (dark, light, dark), its rows 30-31 a level piece (light over
@@ -1078,7 +1085,7 @@ def slant(p, sh):
 
 KINDS = {'bracket': (bracket, 8), 'icons': (icons, 4), 'parts': (parts, 8), 'netarrow': (netarrow, 8), 'bars': (bars, 8),
          'compassring': (compassring_sharp, 8), 'compassring_drawn': (compassring, 8), 'compassdot': (compassdot, 8), 'itemslot': (itemslot, 8), 'markblue': (markblue, 8), 'scroll': (scroll, 8), 'bars_track': (bars_track, 8), 'scroll_track': (scroll_track, 8),
-         'bars_track_grey': (lambda p, sh: bars_track(p, sh, True), 8), 'scroll_track_grey': (lambda p, sh: scroll_track(p, sh, True), 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8),
+         'bars_track_grey': (lambda p, sh: bars_track(p, sh, True), 8), 'scroll_track_grey': (lambda p, sh: scroll_track(p, sh, True), 8), 'markers': (markers, 8), 'maparrow': (maparrow, 8), 'maparrow_player': (maparrow_player, 8),
          'slant': (slant, 8)}
 
 if __name__ == '__main__':
