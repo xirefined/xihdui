@@ -6,10 +6,13 @@
   fonts     every font in fonts\\free (a release's free fonts) is in BUNDLED with its sha256, its licence's text beside it
   docs      ASSETS.md's tier table and font table list the registry's pieces (with their tiers) and fonts, no more and
             no fewer (tools\\asset_table.py writes them); every piece with no check says in JUDGED how it is judged
+  shared    nothing committed that must not be shared: no game file, DLL, program or log, no font outside fonts\\free,
+            and no picture, scan or archive outside ui\\art, ui\\prompts and fonts\\free but those ELSEWHERE names
+            (tools\\ci.sh runs it)
 Prints each problem and exits 4 when there is one. tools\\release.sh runs art, fonts and docs; tools\\build.py --check runs
 textures with the names it packed.
-usage: assetaudit.py [art] [fonts] [docs] [textures name ...]   (no argument: art, fonts and docs)"""
-import fnmatch, glob, os, re, sys
+usage: assetaudit.py [art] [fonts] [docs] [shared] [textures name ...]   (no argument: art, fonts and docs)"""
+import fnmatch, glob, os, re, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, '..'))
 sys.path.insert(0, here)
@@ -55,6 +58,31 @@ def art():
                 bad.append('art: piece %r uses %s, but ART does not name it among that file\'s pieces' % (p['id'], src))
     return bad
 
+# never committed: the game's files and what is made from them, programs, logs, fonts but the free ones
+NEVER = re.compile(r'\.(tex|bin|dat|dll|exe|npz|bmp|log|ttc)$', re.I)
+# pictures, scans and archives: only in the art folders (each recorded: art), or here with why
+PICTURE = re.compile(r'\.(png|jpe?g|gif|webp|bmp|tga|dds|tiff?|ico|svg|psd|xcf|kra|afphoto|pdf|zip|7z|rar|gz|tgz|xz|bz2|tar)$', re.I)
+ART_DIRS = ('ui/art/', 'ui/prompts/', 'fonts/free/')
+ELSEWHERE = {
+    'captures/*.txt.gz': "the replay gate's shared screens: recorded draws and text runs, no picture of the game (tools/sharecap.py)",
+    'research/nameplate_hyphen_atlas.png': "the nameplate font's letters as xihdui's build draws them",
+    'research/nameplate_hyphen.png': "a replay's cut: xihdui's nameplate letters over the Target window's background",
+}
+
+def shared():
+    r = subprocess.run(['git', '-C', root, 'ls-files'], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode: return ['shared: not a git checkout: what is committed could not be read']
+    bad = []
+    for f in r.stdout.splitlines():
+        if NEVER.search(f): bad.append('shared: %s must not be committed (a game file, program or log)' % f)
+        elif re.search(r'\.(ttf|otf)$', f, re.I) and not f.startswith('fonts/free/'): bad.append('shared: %s: a font outside fonts/free' % f)
+        elif PICTURE.search(f) and not f.startswith(ART_DIRS) and not any(fnmatch.fnmatch(f, p) for p in ELSEWHERE):
+            bad.append('shared: %s: a picture, scan or archive outside ui/art, ui/prompts and fonts/free (one that may be '
+                       'shared goes in ELSEWHERE, tools/assetaudit.py, with why)' % f)
+    for p in ELSEWHERE:
+        if not any(fnmatch.fnmatch(f, p) for f in r.stdout.splitlines()): bad.append('shared: ELSEWHERE names %s, but no such file' % p)
+    return bad
+
 def judged():
     return ['judged: piece %r has no check and JUDGED does not say how it is judged' % p['id']
             for p in PIECES if not p['check'] and p['id'] not in JUDGED]
@@ -89,6 +117,7 @@ if __name__ == '__main__':
     if 'art' in args: bad += art()
     if 'fonts' in args: bad += fonts()
     if 'docs' in args: bad += judged() + docs()
+    if 'shared' in args: bad += shared()
     if 'textures' in args: bad += textures(args[args.index('textures') + 1:])
     for b in bad: print(b)
     print('assetaudit: %s' % ('%d problem%s' % (len(bad), '' if len(bad) == 1 else 's') if bad else 'everything recorded'))
