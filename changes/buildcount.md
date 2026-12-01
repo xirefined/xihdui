@@ -1,0 +1,1 @@
+- For contributors: a build's fourth number counts every commit since the release, so it only grows on main (it used to follow main's first-parent line, which a landing can route through its branch: two builds were both .72, and one went from .76 to .67).

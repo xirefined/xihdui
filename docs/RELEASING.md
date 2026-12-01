@@ -7,8 +7,8 @@ decides, so an update notice means something worth installing. A release is made
 
 - **The version in the repo is always a release's**: the last one, until the next is made. Only the release sets it;
   no change and no pull request touches `addon.version` (either loader's entry) or CHANGELOG.md.
-- **A build between releases** is the last release and a fourth number: how many commits along main's line the build
-  is from that release (0.18.1.7). It is worked out from git when you build (`python tools/xiver.py build`), never
+- **A build between releases** is the last release and a fourth number: how many commits the build has since that
+  release, merged branches' too (0.18.1.7), so it only ever grows on main. It is worked out from git when you build (`python tools/xiver.py build`), never
   committed: `fonts\build_all.ps1` names the DLL with it (`xihdui-0.18.1.7.dll`; a running game keeps a DLL of the
   same name loaded, so each build needs its own) and writes it into the copies it installs and into `xh_build.txt`.
 - They sort as numbers: 0.18.1 < 0.18.1.7 < 0.18.2. The update check compares the same way, so a build never says a
