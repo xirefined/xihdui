@@ -157,6 +157,15 @@ put `$game = '<your game folder>'` in a `local.ps1` beside the README (never com
 fonts again, `-Force` rebuilds everything, `-SkipFits` reuses the fits (not after a font changed). Everything built stays in `fonts\out` and is
 never committed.
 
+Windower's build goes into `<Windower folder>\addons\xihdui` (the files `windower\MANIFEST` lists, and the HD files).
+With `$windower_dir = '<your Windower folder>'` in `local.ps1`, `-Install` installs both loaders from the one run;
+`-AshitaOnly` installs Ashita's alone. `-Windower <folder>` names the folder in the command: alone it installs
+Windower's only, with `-Install` both. Install both from one run, never two: the build's version comes from git
+(`tools\xiver.py build`), and a commit landing between two runs names the second's files with another. (Not
+`$windower`: PowerShell's names ignore case, so it would be the scripts' own `-Windower`; the build stops and says so.)
+The first line of `/xh status` (`//xh status` on Windower) is the build running and when it loaded: check it after the
+reload.
+
 ## Landing a change
 
 `python tools\work.py new <name>` makes a copy (a git worktree) with the built files and a link to the gate's captures;

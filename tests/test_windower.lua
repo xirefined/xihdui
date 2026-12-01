@@ -98,6 +98,7 @@ t.case('commands: //xh lists the settings (no window), a setting kept, status, t
     cmd('wordspace', 'off')
     t.ok((read(root .. '\\xihdui.cfg') or ''):find('wordspace=off', 1, true) ~= nil, 'kept in xihdui.cfg')
     chat = {}; events['addon command']('status')
+    t.ok((chat[1] or ''):find('xihdui ' .. _addon.version .. ' running, loaded at ', 1, true) ~= nil, 'the build first: ' .. tostring(chat[1]))
     t.ok(table.concat(chat, ' '):find('UI scale 2.00', 1, true) ~= nil, 'the scale from the DLL\'s window size')
     t.eq(cmd('tune'):find('//xh tune NAME value', 1, true) ~= nil, true)
     t.eq(bound.xh_tunes, 's', 'a C string result')

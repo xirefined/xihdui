@@ -1,0 +1,3 @@
+- `/xh status` (`//xh status` on Windower) starts with the build running and when it loaded.
+- For contributors: `fonts\build_all.ps1 -Install` installs Windower's build too, from the same run and with the same version, when `local.ps1` sets `$windower_dir` (`-AshitaOnly`: Ashita's alone); it stops before building when the Windower folder has no `addons` folder.
+- For contributors: AGENTS.md and CONTRIBUTING.md: facts about the game are read from it and say where they came from, a picture of a fix is of the build that has it (`/xh status`), and a sheet cell with more than one use is checked against each.
