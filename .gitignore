@@ -15,6 +15,8 @@ private.txt
 .claude/
 # the release zip (tools\release.sh)
 build/
+# GitHub issues for the art to redo (tools\asset_issues.py), for the maintainer to post
+out/
 
 # working folders kept on this PC only: an image editor project of the game logo, and the nameplate "?" redraw's files
 # (they hold the game's own pictures, which are never published)
