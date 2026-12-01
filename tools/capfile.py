@@ -6,6 +6,7 @@ capture.txt (written by dll\\xh\\capture.c): a line a call. Those read here:
   G <w> <h> <n>                          the render target drawn on from here
   T <stage> <texture> <w> <h> <format>   a texture bound (stage 0: the one a draw shows)
   U <prim> <count> <stride> <fvf> <n> <words...>   a draw from the game's own vertices (floats as hex words)
+  (not read here: F <ms>, a frame presented, that many ms after xihdui started; a bare F in older captures)
 text.txt: a line a run of text xihdui read: frame, kind (screen, menu), x, y, baseline, glyph set, the words."""
 import glob, os, re
 import numpy as np

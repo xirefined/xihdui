@@ -255,26 +255,34 @@ static const vtx_t *sel_box(const vtx_t *q) {
     return moved;
 }
 
-/* "Downloading data…"'s four marks (the title sheet's texels 73-113, rows 1-16, drawn mirrored, widest first): the
- * game dims the last for four frames, then the one before it for four, then none for twelve, counting its own frames,
- * so at TrueFPS's 120 a second they ran four times as fast as at the game's own 30 (its frame-rate divisor of 2).
- * Dimmed here by the clock instead: the same twenty-step cycle at the game's 30 steps a second (0.67 s). */
+/* "Downloading data…"'s marks: four each side of the words (the title sheet's texels 73-113, rows 1-16; the right
+ * side's drawn mirrored), the widest nearest the words. The game dims one mark on both sides at once, the outermost
+ * first, for four of its frames each, then none for four (a twenty-frame cycle), counting the frames it draws: at its
+ * own 30 a second (frame-rate divisor 2) a 0.67 s cycle, and faster wherever it draws more (TrueFPS, Windower's
+ * divisor 1). Dimmed here by the clock instead, at the game's own 30 steps a second, both sides from one step a frame
+ * (the left side had been left to the game's count: the two sides ran apart). */
+#define DL_STEPS 30                         /* the steps a second: the game's own frames a second */
 static int g_paced = 1;                     /* 0: the game's own dimming, as captured (replays: the same picture each run) */
 EXPORT void xh_paced(int on) { g_paced = on ? 1 : 0; }
+/* the mark dimmed now (0 the outermost, 3 the widest; 4: none), the same for every draw of a frame */
+static int dl_dimmed(void) {
+    static unsigned frame = ~0u; static int dim;
+    if (frame != g_frame) { frame = g_frame; dim = (int)((int64_t)(now_ms() * DL_STEPS / 1000) % 20) / 4; }
+    return dim;
+}
 static const vtx_t *dl_marks(const vtx_t *q) {
     static vtx_t paced[4];
     if (!g_paced) return q;
     float u0 = fminf(q[0].u, q[1].u) * 256, u1 = fmaxf(q[0].u, q[1].u) * 256, v0 = fminf(q[0].v, q[2].v) * 256, v1 = fmaxf(q[0].v, q[2].v) * 256;
-    if (q[0].u <= q[1].u || fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
-    static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the last drawn first) */
+    if (fabsf(v0 - 1) > 0.05f || fabsf(v1 - 16) > 0.05f || u0 < 72.5f || u1 > 113.5f || !g_tex0) return q;
+    static const float starts[4] = { 73, 79, 87, 98 };         /* (the marks by their cells: the outermost first) */
     int mark = -1;
     for (int i = 0; i < 4; i++) if (fabsf(u0 - starts[i]) < 0.05f) mark = i;
     if (mark < 0) return q;
     D3DSURFACE_DESC td;
     if (IDirect3DBaseTexture8_GetType(g_tex0) != D3DRTYPE_TEXTURE || FAILED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) ||
         td.Width != 256 || td.Height != 256) return q;
-    int step = (int)((int64_t)(now_ms() * 30 / 1000) % 20);
-    DWORD rgb = step / 4 == mark ? 0x616161 : 0x808080;
+    DWORD rgb = dl_dimmed() == mark ? 0x616161 : 0x808080;
     memcpy(paced, q, sizeof paced);
     for (int i = 0; i < 4; i++) paced[i].c = (paced[i].c & 0xff000000) | rgb;
     return paced;

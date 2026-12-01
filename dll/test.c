@@ -35,6 +35,23 @@ static IDirect3DBaseTexture8 *game_view(IDirect3DDevice8 *d) {
     return t;
 }
 
+/* "Downloading data…"'s marks as xihdui passes them on: a hook under it (in place before it installs) noting, for
+ * each side, which mark is drawn dimmed (4: none) and how many marks were drawn this frame */
+typedef HRESULT(__stdcall *dDPUP_t)(IDirect3DDevice8 *, D3DPRIMITIVETYPE, UINT, const void *, UINT);
+static void *m_dpup; static int m_dim[2], m_drawn;
+static HRESULT __stdcall m_DPUP(IDirect3DDevice8 *s, D3DPRIMITIVETYPE p, UINT c, const void *d, UINT st) {
+    const struct { float x, y, z, rhw; DWORD c; float u, v; } *q = d;
+    if (p == D3DPT_TRIANGLESTRIP && c == 2 && st == 28 && fabsf(fminf(q[0].v, q[2].v) * 256 - 1) < 0.05f && fabsf(fmaxf(q[0].v, q[2].v) * 256 - 16) < 0.05f) {
+        static const float starts[4] = { 73, 79, 87, 98 };
+        float u0 = fminf(q[0].u, q[1].u) * 256;
+        for (int i = 0; i < 4; i++) if (fabsf(u0 - starts[i]) < 0.05f) {
+            m_drawn++;
+            if ((q[0].c & 0xffffff) == 0x616161) m_dim[q[0].u > q[1].u] = i;
+        }
+    }
+    return ((dDPUP_t)m_dpup)(s, p, c, d, st);
+}
+
 /* a stand-in for another addon hooking the same slots after xihdui (as Ashita, hdnames or anything else could) */
 typedef HRESULT(__stdcall *dSetTex_t)(IDirect3DDevice8 *, DWORD, IDirect3DBaseTexture8 *);
 typedef HRESULT(__stdcall *dPresent_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
@@ -1068,6 +1085,75 @@ int main(int argc, char **argv) {
         IDirect3DSurface8_Release(cvs); IDirect3DTexture8_Release(cv); IDirect3DSurface8_Release(bb3); IDirect3DSurface8_Release(zs3);
         remove(path);
         IDirect3DTexture8_Release(g2);
+    }
+
+    /* "Downloading data…"'s marks, four each side of the words (the right side's drawn mirrored): the game dims one
+     * at a time, the same on both sides, for four of the frames it draws each, then none for four, so wherever it
+     * draws more than its own 30 a second (TrueFPS; Windower at 60) they run faster. Drawn here as the game draws them
+     * at 30, 60, 120 and 240 frames a second (a clock stepped by the frame, xh_fakeclock): xihdui passes them on dimmed
+     * by the clock, each mark 133 ms in turn (four frames at 30), the two sides the same in every frame. (0.18.1: the
+     * left side was left to the game's count, and ran apart from the right) */
+    {
+        void (*fakeclock)(double) = (void *)GetProcAddress(m, "xh_fakeclock");
+        void **mv = *(void ***)dev; DWORD old;
+        m_dpup = mv[72]; VirtualProtect(&mv[72], 4, PAGE_EXECUTE_READWRITE, &old); mv[72] = (void *)m_DPUP; VirtualProtect(&mv[72], 4, old, &old);
+        CHECK(fakeclock && install(dev, argv[2], argv[3]) == 0, "marks: installed over a hook that notes them");
+        IDirect3DTexture8 *cv = NULL, *sheet = NULL; IDirect3DSurface8 *cvs = NULL, *bb4 = NULL, *zs4 = NULL; D3DSURFACE_DESC bd;
+        IDirect3DDevice8_CreateTexture(dev, 320, 180, 1, D3DUSAGE_RENDERTARGET, dm.Format, D3DPOOL_DEFAULT, &cv);
+        IDirect3DTexture8_GetSurfaceLevel(cv, 0, &cvs);
+        IDirect3DDevice8_CreateTexture(dev, 256, 256, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &sheet);
+        IDirect3DDevice8_GetRenderTarget(dev, &bb4); IDirect3DDevice8_GetDepthStencilSurface(dev, &zs4);
+        IDirect3DSurface8_GetDesc(bb4, &bd);
+        IDirect3DDevice8_SetVertexShader(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        typedef struct { float x, y, z, rhw; DWORD c; float u, v; } mv_t;
+        float W = (float)bd.Width, H = (float)bd.Height;
+        mv_t comp[4] = { { 0, 0, 0, 1, 0xffffffff, 0, 0 }, { W, 0, 0, 1, 0xffffffff, 1, 0 }, { 0, H, 0, 1, 0xffffffff, 0, 1 }, { W, H, 0, 1, 0xffffffff, 1, 1 } };
+        static const float cell[4][2] = { { 73, 78 }, { 79, 86 }, { 87, 97 }, { 98, 113 } };   /* (the cells' edges, in texels) */
+        const double rates[4] = { 1000 / 30.0, 1000 / 60.0, 1000 / 120.0, 1000 / 240.0 };
+        int game = 0;                                /* the game's own count of the frames it drew */
+        for (int r = 0; r < 4 && fakeclock; r++) {
+            fakeclock(rates[r]);
+            int frames = (int)(2000 / rates[r]) + 4, unseen = 0, apart = 0, order = 0, whole = 0, last = -1, len = 0, begun = 0;
+            double worst = 0;
+            for (int fr = 0; fr < frames; fr++, game++) {
+                m_dim[0] = m_dim[1] = 4; m_drawn = 0;
+                IDirect3DDevice8_SetRenderTarget(dev, cvs, NULL);
+                IDirect3DDevice8_BeginScene(dev);
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)sheet);
+                for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++) {
+                    float x0 = side ? 280.0f - 20 * i : 20.0f + 20 * i, x1 = x0 + cell[i][1] - cell[i][0], a = cell[i][0] / 256, b = cell[i][1] / 256;
+                    if (side) { float t = a; a = b; b = t; }        /* (mirrored: the cell's right edge on the left) */
+                    DWORD c = (game / 4) % 5 == i ? 0xc0616161 : 0xc0808080;
+                    mv_t mk[4] = { { x0, 10, 0, 1, c, a, 1 / 256.0f }, { x1, 10, 0, 1, c, b, 1 / 256.0f }, { x0, 25, 0, 1, c, a, 16 / 256.0f }, { x1, 25, 0, 1, c, b, 16 / 256.0f } };
+                    IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, mk, sizeof mk[0]);
+                }
+                IDirect3DDevice8_EndScene(dev);
+                IDirect3DDevice8_SetRenderTarget(dev, bb4, zs4);
+                IDirect3DDevice8_BeginScene(dev);
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)cv);
+                IDirect3DDevice8_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, comp, sizeof comp[0]);
+                IDirect3DDevice8_EndScene(dev);
+                IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+                if (fr < 2) continue;                /* (the first frames find the canvas) */
+                if (m_drawn != 8) unseen++;
+                if (m_dim[0] != m_dim[1]) apart++;
+                int d = m_dim[0];
+                if (last < 0) { last = d; len = 1; continue; }
+                if (d == last) { len++; continue; }
+                if (d != (last + 1) % 5) order++;
+                if (begun) { whole++; worst = fmax(worst, fabs(len * rates[r] - 400 / 3.0)); }   /* (the first run seen only in part) */
+                begun = 1; last = d; len = 1;
+            }
+            CHECK(!unseen && !apart && !order && whole >= 10 && worst <= rates[r] + 0.01,
+                  "marks at %.0f frames a second: both sides the same in every frame (%d apart, %d without all eight), each mark 133 ms in turn (%d whole, furthest off %.1f ms, %d out of turn)",
+                  1000 / rates[r], apart, unseen, whole, worst, order);
+        }
+        if (fakeclock) fakeclock(0);
+        IDirect3DDevice8_SetTexture(dev, 0, NULL);
+        CHECK(uninstall() == 0, "marks: uninstall");
+        VirtualProtect(&mv[72], 4, PAGE_EXECUTE_READWRITE, &old); mv[72] = m_dpup; VirtualProtect(&mv[72], 4, old, &old);
+        IDirect3DSurface8_Release(cvs); IDirect3DTexture8_Release(cv); IDirect3DTexture8_Release(sheet);
+        IDirect3DSurface8_Release(bb4); if (zs4) IDirect3DSurface8_Release(zs4);
     }
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
