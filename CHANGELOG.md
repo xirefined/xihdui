@@ -24,6 +24,10 @@
   could crash the game while xihdui loaded, unloaded or took a command such as `/xh off`. Now the load is made at the
   first frame after it, each `/xh` command at the next frame (its reply a frame later), and the unload by the DLL once
   that frame is shown. The same fault crashed the game on Windower, fixed there in 0.17.7.
+- The "Downloading data..." marks dim on both sides together, at the game's own pace (each mark 133 ms, a 0.67 s cycle)
+  at any frame rate. The left side had followed the game's count of frames, so with TrueFPS (or Windower at 60) it ran
+  up to five times too fast and out of step with the right.
+- A capture notes each frame's time (`F <ms>`), so an animation's real pace can be read from it.
 
 ## 0.18.0 (2026-11-29)
 
