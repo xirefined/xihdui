@@ -1000,26 +1000,27 @@ def arrow_gem(a, x, y, S, base=None, coefs=None, sweep=None):
     A = sil if base is not None else sil * float(np.median(sub[..., 3][solid]))
     return np.dstack([rgb.clip(0, 1), A]).astype(np.float32)
 
+# the order the game plays each animation in (read live, ximap's /xm status, 2026-12-01): the cursor's frames by their
+# cells' top left, the Wide Scan arrow's by its cells (ARROW_CELLS: top row left to right, then the bottom row). Both cycle
+CURSOR_PLAY = [(0, 22), (0, 43), (32, 1), (32, 22), (32, 43), (0, 1)]
+ARROW_PLAY = ARROW_CELLS
+
 def cursor_heads(cursor_tex, K):
-    """the menu cursor's head, from each of its HD frames (ui\\cursor.py's), turned to point down, at K per texel: its
-    frames with the sheen on it, lowest first, and the one with the sheen gone past; and its solid texels' brightness
-    range and opacity"""
+    """the menu cursor's head from each of its HD frames (ui\\cursor.py's), turned to point down, in the order the game
+    plays them (CURSOR_PLAY); and its solid texels' opacity"""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import cursor
     p, _ = load(cursor_tex)
     cs = cursor.build(p).a                                              # (at cursor.K a texel)
     k = cursor.K
-    pos = cursor.sweep_positions(p); rest = int(np.argmax(pos))
     head = cursor.gem_shape()[0]
     hm = poly(k, 0, 0, 32, 21, cursor.grown(head, 0.3))[:, 9 * k:]   # (its head alone, the tail's point left out)
     def cut(c):
         f = cs[c[1] * k:(c[1] + 21) * k, (c[0] + 9) * k:(c[0] + 32) * k].copy(); f[..., 3] *= hm
         return np.rot90(f, -1)                                          # (its barbs to its tip, pointing down)
-    frames = [cut(c) for c in cursor.CELLS]
-    order = sorted([i for i in range(len(frames)) if i != rest], key=lambda i: pos[i])
-    allp = np.concatenate([f[f[..., 3] > 0.5] for f in frames]); l = allp[:, :3].mean(-1)
-    return dict(bands=[frames[i] for i in order], rest=frames[rest], lo=float(np.quantile(l, .03)), hi=float(np.quantile(l, .97)),
-                amed=float(np.median(allp[:, 3])))
+    frames = [cut(c) for c in CURSOR_PLAY]
+    allp = np.concatenate([f[f[..., 3] > 0.5] for f in frames])
+    return dict(frames=frames, amed=float(np.median(allp[:, 3])))
 
 def player_red(base_ref):
     """the colour the game's tint for the player's point (0x803141, doubled) turns into the player ball's red"""
@@ -1032,25 +1033,20 @@ def maparrow(p, sh):
     """the map's arrowheads' sheet (64x64): the six frames of the Wide Scan tracking arrow (tinted blue). The game also
     draws the player's marker's point from the bottom left one, tinted red: that is a picture of its own here
     (maparrow_player, which xihdui and ximap draw it from), so this one is a frame as the others are (as the player's
-    red point it showed as a dark frame in the animation). Each frame the menu cursor's head itself, frame by frame
-    (ui\\cursor.py), turned to point down, in its own colours (the game's blue tint makes it blue), so it animates as the
-    cursor does: the game's six frames sorted by where their bright band sits (from the tip up), the darkest the band
-    gone past, and the cursor's six the same way (its sweep), paired in that order"""
+    red point it showed as a dark frame in the animation). Each frame the menu cursor's head itself (ui\\cursor.py),
+    turned to point down, in its own colours (the game's blue tint makes it blue): the arrow's frame at each step of the
+    game's play the cursor's frame at the same step (CURSOR_PLAY, ARROW_PLAY), so it animates as the cursor does"""
     a = p.astype(np.float32) / 255
-    bands = [arrow_band(a, x, y) for x, y in ARROW_CELLS]
-    rest = int(np.argmin([b[1] for b in bands]))
-    order = sorted([i for i in range(len(ARROW_CELLS)) if i != rest], key=lambda i: -bands[i][0])
     heads = cursor_heads(os.path.join(os.path.dirname(os.path.abspath(ref)), 'cursor.tex'), sh.K)
     sol = a[a[..., 3] > a[..., 3].max() * 0.7]
     amed = float(np.median(sol[:, 3]))
     K = sh.K
-    for i, (x, y) in enumerate(ARROW_CELLS):
+    for (x, y), h in zip(ARROW_PLAY, heads['frames']):
         sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
-        h = heads['rest'] if i == rest else heads['bands'][round(order.index(i) * (len(heads['bands']) - 1) / (len(order) - 1))]
         hd = np.asarray(Image.fromarray((h * 255).astype(np.uint8), 'RGBA').resize((ARROW_W * K, ARROW_H * K), Image.LANCZOS), np.float32) / 255
         A = np.clip(hd[..., 3] * amed / max(heads['amed'], 1e-3), 0, 1)
         sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([hd[..., :3], A])   # (the cursor's own colours)
-    return ["the Wide Scan arrow's six frames, as the cursor's head"]
+    return ["the Wide Scan arrow's six frames, as the cursor's head, in the game's play order"]
 
 def maparrow_player(p, sh):
     """the player's map point, a picture of its own (the sheet's size, the point in the bottom left cell, where the game

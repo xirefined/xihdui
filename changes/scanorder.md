@@ -1,0 +1,1 @@
+- The Wide Scan tracking arrow steps through the menu cursor's frames in the order the game plays both (it jumped: the frames were paired by a guess).
