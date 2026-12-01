@@ -107,6 +107,9 @@ source line (inlined callers too) and that version's code, from the build's twin
 - **Pictures drawn by a person** go in `ui/art/pieces/<piece>.png`; the build puts them in place.
 - A font keeps its own weight. Light (upper left), colours and edges match the game's; no shading is invented.
 - Report the score before and after. A lower score is allowed when it is intended and stated.
+- An issue for each piece to redo: `python tools/asset_issues.py` writes them into `out/issues/` from the registry and the ranking
+  (one a row of "What to redo next", its bundled rows one an icon), with `gh` commands and the pinned issue's body. It posts
+  nothing, and puts no picture of the game's in an issue: that is the maintainer's call (the files mark where).
 
 ## Never
 

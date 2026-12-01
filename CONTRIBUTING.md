@@ -30,7 +30,8 @@ everything on screen, chat and names too: look before you share. It is never add
 
 ## Art
 
-Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next).
+Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). Many have an issue of their own
+(label `asset`) saying what "done" means: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
