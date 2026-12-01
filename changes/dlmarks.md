@@ -1,2 +1,0 @@
-- The "Downloading data..." marks dim on both sides together, at the game's own pace (each mark 133 ms, a 0.67 s cycle) at any frame rate. The left side had followed the game's count of frames, so with TrueFPS (or Windower at 60) it ran up to five times too fast and out of step with the right.
-- A capture notes each frame's time (`F <ms>`), so an animation's real pace can be read from it.
