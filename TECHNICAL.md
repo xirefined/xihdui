@@ -46,7 +46,9 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
   `xh_code_find` for the UI scale). Where a pattern is missing or found twice, that feature does nothing. Only the
   Window Effect's speed changes the game's code.
 - **Invariant:** the game's state blocks never capture xihdui's textures, and `GetTexture` answers with what the game
-  bound.
+  bound. Nothing xihdui has let go of stays noted as bound on stage 0: an install, an uninstall, a Reset and a texture
+  pack loaded again each go through `stage0_reset` (`dll\xh\states.c`), as the state block hooks bind back what is
+  noted there.
 - **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua`, `tools/xiver.py`, the workflows,
   `xi_find.h`, `xi_chain.c`, the README's load block) are changed here and copied to the other mods by
   `tools/suite.py`. `python tools/suite.py check` names any copy that differs.

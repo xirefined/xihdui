@@ -236,7 +236,6 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
         FILE *t = fopen(cl, "rb"); if (t) { fclose(t); snprintf(g_chainlog, sizeof g_chainlog, "%s", cl); } else g_chainlog[0] = 0;
     }
     if (g_dev) return -1;
-    g_gone = 0;
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_install, &self);
@@ -244,12 +243,15 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     int e = load_atlas(atlas);
     if (!e && glyphs) e = load_glyphs(glyphs);
     if (e) { release_textures(); g_dev = NULL; return e; }
+    /* (only now: a copy uninstalled whose files then fail to load stays gone, its hooks passing through, for a caller
+     * still holding one) */
+    int was_gone = g_gone; g_gone = 0;
     retire_others();                               /* (only now: files that fail to load leave the older copy running) */
     IDirect3DSurface8 *s = NULL;
     if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(g_dev, 0, D3DBACKBUFFER_TYPE_MONO, &s)) && s) { g_bb_w = surface_width(s); IDirect3DSurface8_Release(s); }
     if (SUCCEEDED(IDirect3DDevice8_GetRenderTarget(g_dev, &s)) && s) { g_rt_full = surface_width(s) >= g_bb_w; IDirect3DSurface8_Release(s); }
     neg_clear();
-    set_tex0(NULL); g_font = NULL; g_swapped = 0;
+    set_tex0(NULL); stage0_reset(NULL); g_font = NULL;
     /* After a soft uninstall our hooks are still in the chain (under another hook): patching again would loop
      * (ours -> theirs -> ours ...). They just start working again. */
     if (g_soft && *(void ***)g_dev == g_vtbl) {
@@ -267,7 +269,7 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     /* (its Reset hook lets xihdui drop what it holds before a Reset: without it, a held DEFAULT-pool texture would make
      * Reset fail and leave the device lost, so xihdui does not run without it) */
     int ce = xh_canvas_install(g_dev);
-    if (ce && ce != -1) { release_textures(); g_dev = NULL; return -8; }
+    if (ce && ce != -1) { release_textures(); g_dev = NULL; g_gone = was_gone; return -8; }
     xh_canvas_enable(g_active && g_canvas_on);   /* (xihdui off across a reload: the canvas stays off) */
     g_soft = 0;
     patch(V_GETTEX, hk_GetTexture); patch(V_APPLYSB, hk_ApplyStateBlock); patch(V_CAPTURESB, hk_CaptureStateBlock); patch(V_CREATESB, hk_CreateStateBlock); patch(V_SETPS, hk_SetPixelShader);
@@ -310,7 +312,7 @@ EXPORT int xh_uninstall(void) {
     release_textures();                  /* first: a rebind through our own (still chained) hook must not swap again */
     g_swapped = 0;
     if (rebind) IDirect3DDevice8_SetTexture(g_dev, 0, g_tex0);   /* still held (set_tex0), so still alive */
-    set_tex0(NULL);
+    set_tex0(NULL); stage0_reset(NULL);          /* (nothing of ours noted as bound: the next install starts clean) */
     if (g_font) { IDirect3DBaseTexture8_Release(g_font); g_font = NULL; }
     if (g_log) { fclose(g_log); g_log = NULL; }
     if (g_cap) { fclose(g_cap); g_cap = NULL; }
@@ -357,37 +359,45 @@ static void settle_others(void) {
     CloseHandle(sn);
 }
 
-/* xh_textures.bin (tools\build_textures.py): 'HDR1', u32 count; each: u32 width, height, format, u64 hash (of
- * the game's texture, see tex_hash), u32 HD width, height, levels, then each level's BGRA rows (or,
- * with levels' 0x100 set, one level of DXT5 blocks). Returns the number
- * loaded, or a negative error. Optional: without it nothing else is replaced. */
+/* xh_textures.bin (tools\build_textures.py): 'HDR1' or 'HDR2', u32 count; each: u32 width, height, format, u64 hash (of
+ * the game's texture, see tex_hash), (HDR2: i32 text, what the picture is: a letter sheet 0-63, or a TEXT_ kind), u32
+ * HD width, height, levels, then each level's BGRA rows (or, with levels' 0x100 set, one level of DXT5 blocks). Returns
+ * the number loaded, or a negative error: then none is kept (a pack read in part would leave some pictures HD while the
+ * addon says the game's own are used). Optional: without it nothing else is replaced. */
+static int textures_failed(FILE *f, IDirect3DTexture8 *t, int e) {
+    if (t) IDirect3DTexture8_Release(t);
+    fclose(f);
+    stage0_reset(g_dev); rcache_release(); free_repl();
+    return e;
+}
 EXPORT int xh_textures(const char *path) {
     if (!g_dev) return -1;
+    stage0_reset(g_dev);                           /* (first: a replacement bound now is let go of below) */
     rcache_release();
     free_repl();
     FILE *f = fopen(path, "rb");
     if (!f) return -2;
     char magic[4]; uint32_t n;
-    if (fread(magic, 1, 4, f) != 4 || (memcmp(magic, "HDR1", 4) && memcmp(magic, "HDR2", 4)) || fread(&n, 4, 1, f) != 1 || n > MAXREPL) { fclose(f); return -3; }
+    if (fread(magic, 1, 4, f) != 4 || (memcmp(magic, "HDR1", 4) && memcmp(magic, "HDR2", 4)) || fread(&n, 4, 1, f) != 1 || n > MAXREPL) return textures_failed(f, NULL, -3);
     int v2 = !memcmp(magic, "HDR2", 4);
     for (uint32_t i = 0; i < n; i++) {
         uint32_t a[3], b[3]; uint64_t h; int32_t text = -1;
         /* (levels with 0x100 set: one level of DXT5 blocks, a large picture that would not fit uncompressed, the big
          * font's sheet at 2x) */
-        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || (v2 && fread(&text, 4, 1, f) != 1) || fread(b, 4, 3, f) != 3) { fclose(f); return -3; }
+        if (fread(a, 4, 3, f) != 3 || fread(&h, 8, 1, f) != 1 || (v2 && fread(&text, 4, 1, f) != 1) || fread(b, 4, 3, f) != 3) return textures_failed(f, NULL, -3);
         int dxt = (b[2] & 0x100) != 0;
         if (dxt) b[2] = 1;
-        if (!b[0] || !b[1] || b[0] > 8192 || b[1] > 8192 || !b[2] || b[2] > 14 || (dxt && ((b[0] | b[1]) & 3))) { fclose(f); return -3; }
+        if (!b[0] || !b[1] || b[0] > 8192 || b[1] > 8192 || !b[2] || b[2] > 14 || (dxt && ((b[0] | b[1]) & 3))) return textures_failed(f, NULL, -3);
         IDirect3DTexture8 *t = NULL;
-        if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, b[0], b[1], b[2], 0, dxt ? D3DFMT_DXT5 : D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t))) { fclose(f); return -4; }
+        if (FAILED(IDirect3DDevice8_CreateTexture(g_dev, b[0], b[1], b[2], 0, dxt ? D3DFMT_DXT5 : D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t))) return textures_failed(f, NULL, -4);
         for (uint32_t l = 0; l < b[2]; l++) {
             uint32_t lw = b[0] >> l ? b[0] >> l : 1, lh = b[1] >> l ? b[1] >> l : 1;
             D3DLOCKED_RECT lr; size_t got = 0, want = dxt ? (size_t)(lw / 4) * (lh / 4) : (size_t)lw * lh;
-            if (FAILED(IDirect3DTexture8_LockRect(t, l, &lr, NULL, 0))) { IDirect3DTexture8_Release(t); fclose(f); return -5; }
+            if (FAILED(IDirect3DTexture8_LockRect(t, l, &lr, NULL, 0))) return textures_failed(f, t, -5);
             if (dxt) for (uint32_t y = 0; y < lh / 4; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 16, lw / 4, f);   /* (rows of blocks) */
             else for (uint32_t y = 0; y < lh; y++) got += fread((uint8_t *)lr.pBits + y * lr.Pitch, 4, lw, f);
             IDirect3DTexture8_UnlockRect(t, l);
-            if (got != want) { IDirect3DTexture8_Release(t); fclose(f); return -6; }
+            if (got != want) return textures_failed(f, t, -6);
         }
         if (text == TEXT_FADED || text == TEXT_EXTRA) {   /* the faded copy (or other picture) of the entry with the same key before it */
             int j = g_nrepl - 1;

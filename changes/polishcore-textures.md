@@ -1,0 +1,2 @@
+- A crash that could follow reloading xihdui, `/xh build` or switching away from a full-screen game and back is fixed: xihdui could put a picture it had already let go of back on screen (most likely with DXVK).
+- When `xh_textures.bin` can be read only in part, none of it is used (some pictures were HD while xihdui said the game's own are used).

@@ -130,7 +130,8 @@ static HRESULT __stdcall hk_Present(IDirect3DDevice8 *self, const RECT *a, const
 void xh_before_reset(void) {
     release_run(g_nrun); g_nrun = 0; g_run_dir = 0; g_npend = 0; g_run_sort = 0; g_ndg = g_ndv = 0;
     if (g_have_cand) { IDirect3DBaseTexture8_Release(g_cand_tex); g_cand_tex = NULL; g_have_cand = 0; }
-    set_tex0(NULL); g_swapped = 0; g_canvas_pass = 0; g_rt_full = 1;   /* Reset clears the device's state */
+    /* Reset clears the device's state: stage 0 holds nothing after it (and what it held may be freed with it) */
+    set_tex0(NULL); stage0_reset(NULL); g_canvas_pass = 0; g_rt_full = 1;
 }
 void xh_after_reset(UINT bb_w) { if (bb_w) g_bb_w = bb_w; }
 

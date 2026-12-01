@@ -7,6 +7,16 @@ static void set_tex0(IDirect3DBaseTexture8 *t) {
     if (g_tex0) rel(g_tex0);
     g_tex0 = t;
 }
+/* Stage 0 noted as holding the game's own texture (g_tex0), nothing of xihdui's; with a device, the game's really bound
+ * there again first. Every path that lets go of a texture xihdui binds, or after which stage 0 no longer holds what was
+ * noted (an unhook, a Reset), comes through here: the state block hooks and the draws that bind another texture for a
+ * moment bind g_bound0 again after, and a g_bound0 left pointing at a texture let go of bound freed memory there (an
+ * uninstall and install, as a same-version reload makes, or a Reset, then a state block captured: DXVK's d3d8 crashed
+ * on it). d NULL: the device's stage 0 is not touched (already given back, or cleared by a Reset). */
+static void stage0_reset(IDirect3DDevice8 *d) {
+    if (d && g_bound0 != g_tex0 && (g_orig[V_SETTEX] || g_left[V_SETTEX])) ORIG(SetTex_t, V_SETTEX)(d, 0, g_tex0);
+    g_bound0 = g_tex0; g_swapped = 0; g_text_set = g_bound_repl = -1;
+}
 
 int xh_canvas_recording(void);                    /* canvas.c: the game is recording a state block */
 static HRESULT __stdcall hk_SetTexture(IDirect3DDevice8 *self, DWORD stage, IDirect3DBaseTexture8 *tex) {
