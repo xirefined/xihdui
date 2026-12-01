@@ -70,7 +70,8 @@ python tools/dev.py setup
 ```
 
 It lists what this PC has and what is missing, with the command that gets it, makes the HD files for the first time (2 to 10
-minutes) and keeps how things are drawn now, to compare with. Run it again until it says Ready.
+minutes) and keeps how things are drawn now, to compare with. Run it again until it says Ready. Ashita or Windower installed
+outside the game's folder: `python tools/dev.py setup --addon "<its addons\xihdui folder>"` (it's remembered).
 
 | You need | For |
 |---|---|
@@ -90,12 +91,16 @@ else point it there).
    - The addon (`addon/`, Lua) needs nothing built.
    - The art scripts (`ui/`, `fonts/`, Python): `tools\try.cmd <piece>` remakes one piece in seconds.
    - The DLL (`dll/`, C): `dev.py check` compiles it.
-2. **Check it:** `python tools/dev.py check` (about a minute). It runs what GitHub will, makes the HD files, and draws 33 of the
+2. **Check it:** `python tools/dev.py check` (about a minute). It runs what GitHub runs on a pull request (`tools/ci.sh`, through
+   WSL on Windows, and the version and change-file checks; without WSL's compiler and LuaJIT, the steps that need neither, and
+   it says which it left to GitHub), makes the HD files, and draws 33 of the
    project's own screens the way they were and the way they are now: each that differs is named, with a picture of old, new and
    the difference. Those screens are in `captures/` as the game's calls only, with no game art, chat or player names; the art is
    taken from your game.
-3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui`. It replaces the xihdui you have. Your settings
-   are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
+3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui` (Windower: `//lua reload xihdui`; a Windower
+   folder gets Windower's files). It replaces the xihdui you have. Your settings are kept, and extracting the release over it
+   and running `build.cmd` goes back. Its DLL is named by your commit's build number (`xihdui-0.18.1.7.dll`), because a
+   running game keeps a DLL of the same name loaded: installing again without a new commit, restart the game (it says so). [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
    only the game can show. The first line of `/xh status` is the build running and when it loaded: check it before you take
    a picture or video of your change, so it shows the build that has it.
    - **Facts about the game come from the game:** frame orders and times, which cell or texture a draw uses, tints,
