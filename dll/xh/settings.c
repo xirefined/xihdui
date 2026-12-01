@@ -37,6 +37,7 @@ EXPORT void xh_hdart(int on) {
         g_hdart = on;
         if (g_tex0) bind0(g_dev);                 /* (the game's texture, or its replacement, bound now) */
     } else g_hdart = on;
+    if (g_dev) state_write(g_active);             /* (others told: ximap's HD points follow it) */
 }
 
 /* swap: use the HD sheet; top: 0 normal depth test, 1 nudge names `nudge` world units toward the camera, 2 always

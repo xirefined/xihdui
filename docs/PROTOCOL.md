@@ -81,7 +81,7 @@ uninstalled or replaced by a newer one writes `live` 0.
 | Offset | Type | Field | Meaning |
 |---|---|---|---|
 | 0 | u32 | `abi` | 1; changes only if a field changes meaning |
-| 4 | u32 | `size` | the structure's size as written (52 today) |
+| 4 | u32 | `size` | the structure's size as written (56 today; 52 before `hdart`) |
 | 8 | u32 | `seq` | odd while it is being written |
 | 12 | u32 | `live` | 1: xihdui installed, on and drawing; 0 otherwise |
 | 16 | u32 | `frame` | xihdui's frame count (moves while `live`) |
@@ -90,6 +90,7 @@ uninstalled or replaced by a newer one writes `live` 0.
 | 28 | i32 | `wfx_n` | the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) |
 | 32 | i32 | `wfx_steps_per_tick` | xihdui's steps per 60 Hz tick while `wfx_xh`, else 0 |
 | 36 | char[16] | `version` | xihdui's version, from its file name ("0.17.5") |
+| 52 | u32 | `hdart` | 1: xihdui's HD pictures are shown (`live`, and its HD art on); 0: the game's own. An addon drawing with xihdui's pack (ximap's map points) uses it only while this is 1 |
 
 Read it as a seqlock: read `seq`, copy the fields, read `seq` again, and use the copy only when both reads are the same
 even number. Fields are only ever added at the end (`size` grows); read only what `size` covers. ximap reads it to open

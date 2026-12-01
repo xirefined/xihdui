@@ -16,6 +16,8 @@ typedef struct {
     int32_t wfx_n;           /* the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) */
     int32_t wfx_steps_per_tick;   /* WFX_M while wfx_xh, else 0 */
     char version[16];        /* xihdui's version, from its file name ("0.12.3") */
+    uint32_t hdart;          /* 1: xihdui's HD pictures shown (live, and its HD art on); 0: the game's own (ximap draws its
+                              * map's points from xihdui's pack only then) */
 } xh_state_t;
 static xh_state_t *g_st; static HANDLE g_st_map; static char g_st_ver[16];
 static void state_write(int live) {
@@ -40,6 +42,7 @@ static void state_write(int live) {
     g_st->winspeed = g_wfx_speed; g_st->wfx_xh = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
     g_st->wfx_steps_per_tick = live && g_wfx_on ? WFX_M : 0;
     if (live) memcpy(g_st->version, g_st_ver, sizeof g_st_ver);
+    g_st->hdart = live && g_hdart;
     MemoryBarrier(); g_st->seq = q + 1;
 }
 
