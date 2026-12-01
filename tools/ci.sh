@@ -14,6 +14,7 @@ step 'Every picture and font recorded'; python3 -I tools/assetaudit.py art fonts
 step 'Python parses'; python3 -m compileall -q tools ui fonts
 step "The gate's cases and the recorded scores are valid"
 python3 -c "import json; json.load(open('tools/regress_cases.json')); json.load(open('tools/asset_scores.json'))"
+step 'The docs agree with the repo'; python3 -I tools/docscheck.py
 step 'Nothing that must not be shared'
 bad=$(git ls-files | grep -iE '\.(tex|bin|dat|dll|exe|npz|bmp|log|ttc)$' ; git ls-files | grep -iE '\.(ttf|otf)$' | grep -v '^fonts/free/' || true)
 if [ -n "$bad" ]; then echo "$bad"; exit 1; fi

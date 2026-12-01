@@ -227,6 +227,9 @@ or a pattern is there twice.
 
 ## Tests
 
+- `tools/docscheck.py` (the same in every xirefined repo): the docs against the repo. Links and anchors, the
+  commands the code answers against those the docs name, and `docs/commands.md` against `tools/gen_commands.lua`
+  (whose `check` writes nothing). `tools/ci.sh` runs it, and `.claude/settings.json` as Claude Code stops.
 - `dll\test.exe` (names, damage numbers, relayout, state blocks, Reset) and `dll\test_canvas.exe` (the 4x canvas):
   native harnesses on a real device in a hidden window. `build_all.ps1` runs them on Windows' Direct3D 8 and the
   game's DXVK.

@@ -26,11 +26,11 @@ import os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'xiver.py', 'test_xiver.py',
+SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'xiver.py', 'test_xiver.py', 'docscheck.py',
           'checks.yml', 'prepare-release.yml', 'release.yml')
 # the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
 MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua',
-        'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py',
+        'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py', 'docscheck.py': 'tools/docscheck.py',
         'checks.yml': '.github/workflows/checks.yml', 'prepare-release.yml': '.github/workflows/prepare-release.yml',
         'release.yml': '.github/workflows/release.yml'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')

@@ -67,6 +67,7 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 | The gate on main as it is, its stamp landed (code merged on GitHub, before a release) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
 | Before a release: what is in the way, and a rehearsal (the gate with the free fonts, the release GitHub would make, both zips and their test) | `python tools/release.py` (`--check` first); publishes nothing. Windower's zip alone: `tools\release_test.ps1 -Windower` | maintainer's |
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | any |
+| The docs against the code (links, commands, `docs/commands.md`) | `python tools/docscheck.py` | any |
 
 GitHub runs `tools/ci.sh` (the Lua tests, the DLL build, the audit; it refuses game files, DLLs and unrecorded fonts) on
 every push and pull request, and refuses a pull request that sets a version or edits CHANGELOG.md.
@@ -140,6 +141,11 @@ sentences, "you", plain words, and no one's name, path or PC; "the maintainer" w
 
 Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every
 hit. Then say in your report which docs you changed, or why none needed it.
+
+`python3 tools/docscheck.py` checks what a script can: every relative link and #anchor, every command the code
+answers named in the docs and every documented command still in the code, and `docs/commands.md` as `tools/gen_commands.lua` makes it. `tools/ci.sh` runs it
+on every pull request, and `.claude/settings.json` runs it when Claude Code stops, after a change: it hands back any
+fault once. A command left out of the docs on purpose goes in its `undocumented` list, with why.
 
 ## Never
 

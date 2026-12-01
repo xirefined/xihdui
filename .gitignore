@@ -12,7 +12,8 @@ dll/dxvk/
 local.ps1
 # this person's names, looked for before a release (tools\release.py)
 private.txt
-.claude/
+.claude/*
+!.claude/settings.json
 # the release zip (tools\release.sh)
 build/
 # GitHub issues for the art to redo (tools\asset_issues.py), for the maintainer to post

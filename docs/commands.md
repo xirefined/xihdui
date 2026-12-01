@@ -63,7 +63,7 @@ only (no clipboard), and there is no `update` (no check for a newer release). Se
 | `chatspacing`: Spacing of the chat log and Help line | a number from -5 to 10, or sqex for Square Enix's spacing | `sqex` (Square Enix's original) |
 | `wordspace`: Split run-together words (experimental) | on or off | `off` (off) |
 | `glyphs`: Menu symbols | game (Square Enix's symbols, like the tall +) or natural (the font's own, like a square +) | `game` (Square Enix's (a tall +, a flat /, a long dash)) |
-| `pills`: Button shading | even (the shadow under the whole button) or game (the game's: its top shows lighter) | `even` (even) |
+| `pills`: Button shading | even (no light rim along a button's top and left) or game (the game's: a light, see-through rim there) | `even` (even (no light rim)) |
 | `winspeed`: Window animation speed | a number from 0.5 to 4 (times the game's speed; 1 is the game's) | `1` (the game's) |
 | `macronames`: Full macro names | on or off | `off` (as the game cuts them) |
 | `banners`: Rhapsodies and Resurgence banners | on or off | `on` (shown on the title screen, under the game's) |

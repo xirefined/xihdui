@@ -1,5 +1,7 @@
 -- Writes docs\commands.md from the addon's own settings table (addon\xh_core.lua), so the list of settings can't
 -- drift from the code. Run from tools\ with LuaJIT (in WSL: wsl -e luajit gen_commands.lua), after changing a setting.
+-- `luajit gen_commands.lua check` writes nothing: it exits 1 if docs\commands.md is not what it would write
+-- (tools/docscheck.py runs it).
 package.path = '../addon/?.lua;' .. package.path
 local core = require 'xh_core'
 
@@ -52,7 +54,15 @@ for _, s in ipairs(core.settings) do
     w(('| `%s`: %s | %s | %s |'):format(s.key, s.label, allowed, default))
 end
 w()
+local made = table.concat(out, '\n')
+if (arg[1] == 'check') then
+    local f = io.open('../docs/commands.md', 'rb')
+    local have = f and f:read('*a'):gsub('\r\n', '\n') or ''
+    if (f) then f:close(); end
+    if (have ~= made) then print('docs/commands.md differs from what gen_commands.lua makes: run it'); os.exit(1); end
+    print('docs/commands.md is as the code makes it'); os.exit(0)
+end
 local f = assert(io.open('../docs/commands.md', 'w'))
-f:write(table.concat(out, '\n'))
+f:write(made)
 f:close()
 print(('docs/commands.md: %d settings'):format(#core.settings))
