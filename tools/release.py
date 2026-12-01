@@ -80,7 +80,8 @@ def rehearse(ver):
         env = {k: v for k, v in os.environ.items() if k != 'XI_VERSION'}
         for w in ([], ['-Windower']):
             print('the zip' + (" (Windower's)" if w else '') + ', unpacked and built as a new player would')
-            t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(REH, 'tools', 'release_test.ps1'), *w, ok=True, cwd=REH, env=env)
+            t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(REH, 'tools', 'release_test.ps1'), *w,
+                    '-Compare', os.path.join(root, 'fonts', 'out', 'free', 'xh_textures.txt'), ok=True, cwd=REH, env=env)   # (held to the free-fonts build just made)
             if t.returncode or 'release test passed' not in t.stdout: sys.exit('release: the release test failed\n' + t.stdout[-2500:] + t.stderr[-800:])
         out = os.path.join(REH, 'build', 'release')
         return [(f, os.path.getsize(os.path.join(out, f))) for f in sorted(os.listdir(out)) if f.endswith('.zip')], xiver('notes', ver, cwd=REH).stdout
