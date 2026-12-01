@@ -155,12 +155,15 @@ local function uiscale()
 end
 
 -- What is in HD right now, in plain sentences (for /xh status and the bottom of the settings window).
+local loaded_at = nil;                           -- (the time app.load ran: the status's first line)
 local function status()
     if (lib == nil) then return { 'xihdui is not running.' }; end
     local s, c = H.doubles(11), H.doubles(24);
     lib.xh_stats(s);
     lib.xh_canvas_stats(c);
-    local lines = {};
+    -- (first, the build running and since when: a picture or video of a fix is checked against the build that has it,
+    -- and a build installed without a reload is still the old one)
+    local lines = { ('xihdui %s running, loaded at %s'):format(H.version, loaded_at or '?') };
     if (s[0] == 1) then
         lines[#lines + 1] = ('The game\'s font sheet is drawn in HD; %d names and numbers laid out so far.'):format(s[9]);
     else
@@ -384,6 +387,7 @@ local function tune_command(name, value)
 end
 
 function app.load()
+    loaded_at = os.date('%H:%M:%S');
     update.start('xirefined/xihdui');
     step('load'); remove_old_dlls(); step('old DLLs removed');
     local l, why = H.load_dll(dir .. '\\' .. dllname);

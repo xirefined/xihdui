@@ -45,7 +45,21 @@ Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`
    `<!-- ... table: -->` marks: a release writes the first two, a landing the others. A build's version (0.18.1.7) comes
    from git, never a commit; a release is made only when the maintainer asks, on GitHub (`docs/RELEASING.md`).
 3. **Make the change** in the style of the code around it (comment density, names, idiom). Comments say why.
-4. **Check it** (below).
+4. **Check it** (below). State what was checked and what could not be.
+   - **Facts about the game come from the game, never a guess:** frame orders and times, which cell or texture a draw
+     uses, tints, offsets, what a value does while you turn or zone. Read them from it (a capture, `/xh capture`, through
+     the replayer: `tools/probe.py`, `tools/capfile.py`; `/xh status`; a log of the value each frame on the test server)
+     before building on them, and say where each came from. Not measurable yet? Say so and measure first; don't ship a
+     guess as a fact.
+   - **A picture or video of a fix is of the build that has it:** the first line of `/xh status` (`//xh status` on
+     Windower) is the build running and when it loaded. Reload after installing, and check that before asking anyone to
+     look.
+   - **A sheet cell with more than one use** is checked against every use before it is changed: two of xihdui's own
+     pieces (`tools/probe.py` and the Catalogue list the registry's pieces checked on a cell), or another addon that draws
+     it too (ximap draws cells of the game's sheets from xihdui's HD pictures: its `XM_HDPACK=<xh_textures.bin>
+     python tests\test_layout.py` tries a pack before it is installed, and the gate replays its cases with ximap over
+     xihdui). The tracking arrow's cell 1,41-21,64, for one, is ximap's red arrow and a frame of the game's blue Wide
+     Scan arrow.
 5. **Land it.** Clone: a pull request. Maintainer's checkout: `python tools/work.py land --wait 60` after the maintainer's approval
    of anything visible, then `python tools/work.py done <name>` from the main folder.
 
@@ -63,7 +77,7 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | any, with the game |
 | One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | any, with the game |
 | Recorded captures, old build against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | any, with the game, on Windows |
-| Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game; `-Windower <folder>` into Windower's, the files `windower/MANIFEST` lists) | maintainer's |
+| Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game, and into Windower's too when `local.ps1` sets `$windower_dir`; `-AshitaOnly`: Ashita's alone; `-Windower <folder>` into that Windower's, the files `windower/MANIFEST` lists). Install both loaders from one run, never two: the version comes from git, and a commit landing in between names the second run's files with another | maintainer's |
 | The gate on main as it is, its stamp landed (code merged on GitHub, before a release) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
 | Before a release: what is in the way, and a rehearsal (the gate with the free fonts, the release GitHub would make, both zips and their test) | `python tools/release.py` (`--check` first); publishes nothing. Windower's zip alone: `tools\release_test.ps1 -Windower` | maintainer's |
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | any |

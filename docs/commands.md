@@ -11,7 +11,7 @@ only (no clipboard), and there is no `update` (no check for a newer release). Se
 | Command | What it does |
 |---|---|
 | `/xh` | Opens the settings window |
-| `/xh status` | Says what is in HD right now, and every setting |
+| `/xh status` | Says the build running and when it loaded, then what is in HD right now, and every setting |
 | `/xh uiscale` | Says the UI scale (how big the menus are) |
 | `/xh uiscale <n>` | Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file |
 | `/xh help` | Lists every setting and its values |

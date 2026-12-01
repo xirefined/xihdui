@@ -5,7 +5,9 @@
 #                                   the fonts, the step before), so a build after a small change takes a minute or two
 #   .\build_all.ps1 -Force          every step again (the fits take about six minutes)
 #   .\build_all.ps1 -SkipFits       reuse the fits in out\ even if out of date (never after a font changed, nor to install)
-#   .\build_all.ps1 -Install        also copy the DLL, the addon and the HD files into the game's addons\xihdui folder
+#   .\build_all.ps1 -Install        also copy the DLL, the addon and the HD files into the game's addons\xihdui folder;
+#                                   with $windower_dir in local.ps1, Windower's too, from this same run (below)
+#   .\build_all.ps1 -AshitaOnly     -Install, into Ashita's alone (even with $windower_dir in local.ps1)
 #   .\build_all.ps1 -Fonts ask      choose the fonts again (tools\fontroles.py; kept in out\fonts.json)
 #   .\build_all.ps1 -Cases a,b      while testing one thing: the replay gate runs only these cases (tools\regress_cases.json),
 #                                   and approved images are not taken; a full build (no -Cases) before committing
@@ -13,17 +15,33 @@
 #   .\build_all.ps1 -Version 0.18.1.7  name the build so (by default this checkout's: tools\xiver.py build)
 #   .\build_all.ps1 -Reload         after -Install, reload xihdui in every open game (tools\remote.ps1 -Game all)
 #   .\build_all.ps1 -Windower <dir> also copy Windower's build into <dir>\addons\xihdui (the files windower\MANIFEST
-#                                   lists, and the HD files): //lua reload xihdui in game
+#                                   lists, and the HD files): //lua reload xihdui in game. With -Install: both
+# Both loaders are installed from one run, never two: the build's version comes from git, and a commit landing between
+# two runs names the second's files with another (ximap's install did so, 2026-12-01). local.ps1's Windower folder is
+# $windower_dir, not $windower: PowerShell's names ignore case, so that would be this script's -Windower (and
+# tools\release_test.ps1's -Windower switch).
 # (XIHDUI_TIMES=1: how long each step of tools\build.py takes)
 # Inputs: the game's DAT files (read only), the textures the DLL saved from the game's memory (addons\xihdui\ref), the
 # fonts chosen. Outputs: out\ (fits, previews, ref\, ui\, the .bin files): local only, never committed (they are made
 # from the game's files and from fonts).
-param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload, [switch]$Free, [string]$Windower = '')
+param([switch]$SkipFits, [switch]$Install, [switch]$Force, [string]$Version = '', [string]$Fonts = 'saved', [string]$Cases = '', [switch]$Reload, [switch]$Free, [string]$Windower = '', [switch]$AshitaOnly)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 # where the game is: C:\Games\FFXI unless local.ps1 (beside this repo's README, never committed) sets $game
 $game = 'C:\Games\FFXI'
+$windower_dir = ''                               # (local.ps1's Windower folder, if it has one)
+$windowerArg = $Windower
 if (Test-Path (Join-Path $here '..\local.ps1')) { . (Join-Path $here '..\local.ps1') }
+if ($Windower -ne $windowerArg) { throw 'local.ps1 sets $windower: name it $windower_dir (PowerShell''s names ignore case: $windower is this script''s -Windower)' }
+if ($AshitaOnly) {
+    if ($Windower) { throw '-AshitaOnly and -Windower: one or the other' }
+    $Install = $true
+}
+# (-Install with local.ps1's Windower folder: both loaders, from this run, with one build and one version)
+elseif ($Install -and -not $Windower -and $windower_dir) { $Windower = $windower_dir }
+if ($Windower -and -not (Test-Path (Join-Path $Windower 'addons'))) {   # (before the build, not after it: a wrong folder stops here)
+    throw "$Windower is not Windower's folder (no addons folder in it): -Windower <folder>, or `$windower_dir in local.ps1 (-AshitaOnly: Ashita's alone)"
+}
 $dat = "$game\SquareEnix\FINAL FANTASY XI\ROM\119\51.DAT"
 $addon = "$game\ashita\addons\xihdui"
 $root = (Resolve-Path (Join-Path $here '..')).Path
@@ -43,6 +61,7 @@ try {
     # committed: tools\xiver.py build. It names the DLL and goes into the copies installed and xh_build.txt)
     if (-not $Version) { $Version = "$(python -I (Join-Path $root 'tools\xiver.py') build)".Trim(); if ($LASTEXITCODE -or -not $Version) { throw 'tools\xiver.py build failed' } }
     $env:XI_VERSION = $Version
+    if ($Install -and $Windower) { "installing into Ashita and Windower, one build: $Version" }
     # (the DLL at the same time, in the background: tools\native.py)
     $cc = Start-Process python -ArgumentList '-I', ('"' + (Join-Path $root 'tools\native.py') + '"'), 'compile', $Version -NoNewWindow -PassThru -RedirectStandardOutput out\compile.log -RedirectStandardError out\compile.err.log
     [void]$cc.Handle

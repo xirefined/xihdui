@@ -96,10 +96,19 @@ else point it there).
    taken from your game.
 3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui`. It replaces the xihdui you have. Your settings
    are kept, and extracting the release over it and running `build.cmd` goes back. [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
-   only the game can show.
+   only the game can show. The first line of `/xh status` is the build running and when it loaded: check it before you take
+   a picture or video of your change, so it shows the build that has it.
+   - **Facts about the game come from the game:** frame orders and times, which cell or texture a draw uses, tints,
+     offsets, what a value does while you turn or zone. Read them (a capture through `tools/probe.py`, `/xh status`, a log
+     on a test server) and say in the pull request where each came from; one you couldn't measure, say so.
+   - **A sheet cell with more than one use** (two of xihdui's pieces, or another addon such as ximap that draws it too) is
+     checked against every use before it is changed.
 4. **Describe the change** in a file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)), as it will read in the changelog.
 5. **Open a pull request.** Say how it was checked, and attach the pictures of what changed. GitHub compiles and tests it; the
    maintainer runs it against the full set of recorded screens and merges it.
+
+The maintainer's full build installs with `fonts\build_all.ps1 -Install`: Ashita's and, when `local.ps1` sets
+`$windower_dir`, Windower's from the same run, with one version (`-AshitaOnly`: Ashita's alone; [TECHNICAL.md](TECHNICAL.md)).
 
 After pulling main's newest, and before your own change, `python tools/dev.py check` then `python tools/dev.py base`: "before" is
 then the newest main.

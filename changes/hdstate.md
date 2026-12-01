@@ -1,0 +1,1 @@
+- Other addons are told whether xihdui's HD pictures are showing (its shared state's new `hdart`), so ximap can draw its map's points the game's way while xihdui or its HD art is off.
