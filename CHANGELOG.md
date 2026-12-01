@@ -2,8 +2,7 @@
 
 ## 0.18.1 (2026-11-30)
 
-- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
-  README ("What you get"); the changes before it are in the sections below (0.18.0 was not published).
+- Not published: held for testing, and released with the next.
 - On Ashita, `/xh build` froze the game for good: Ashita's own hook of starting a program waited on the game's window
   while the game waited on the addon. The DLL now starts the build's window from a thread of its own, so the game never
   waits for it; if the window hasn't opened after 15 seconds, xihdui says so once and tells you to run build.cmd in the
