@@ -1,6 +1,8 @@
 **What this changes, and why**
 
 - [ ] What changes for a player is in a file in `changes/` (not CHANGELOG.md)
+- [ ] The docs say the new thing wherever they state what changed: the README, docs/commands.md (made by
+      `tools/gen_commands.lua`), docs/features.md, TECHNICAL.md (AGENTS.md has the list); `tools/ci.sh` checks links and commands
 
 **How it was checked** (`python tools/dev.py check`, in game, `try.cmd`, your captures)
 
