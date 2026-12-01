@@ -23,6 +23,7 @@
 - Settings, Ashita windows: a System button beside the size slider makes the size follow your system's own display
   scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's
   `/imguiscale system` (imguiscale 1.5.0.6 or later). Moving the slider sets a size of your own again.
+- The submenu triangles drawn again: smooth, slightly rounded corners, one even white as the buttons' letters (no stripe at the back, no dark edge). With the button shading even they are solid over their shadows (the game adds them, so the shadow showed through), and the shadow is soft and near, as the letters' are.
 
 ## 0.18.1 (2026-11-30)
 

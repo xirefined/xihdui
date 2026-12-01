@@ -272,13 +272,13 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 8 | Menu buttons (pills) (`buttons`) | B | 95 | always |  |
 | 9 | The rest of each HUD sheet (the gil coin, the kana sheet, ...) (`resthud`) | C | n/a | often |  |
 | 10 | The map's player arrowhead (the point of the player's marker) (`maparrow`) | B | 32 | often | as is (2026-10-27): easier to see on the map |
-| 11 | The blue map dot (players, on the map screen and ximap's map) (`markblue`) | B | 61 | often | as is (2026-11-24) |
-| 12 | Red flags beside the target window and the menus (`flags`) | B | 73 | often | redrawn and accepted (2026-11-29) |
-| 13 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
-| 14 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
-| 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
-| 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
-| 17 | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) (`triangles`) | B | 93 | often | fitted to the game's texels by the check, 93 (2026-10-28) |
+| 11 | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) (`triangles`) | B | 40 | often | one even fill with soft edges and slightly rounded corners (0.15 texels), no dark edge or back column: as the buttons' letters beside it (the game's shading dropped); with the shading even the DLL draws it solid over its shadow, and that shadow soft and as near as the letters' |
+| 12 | The blue map dot (players, on the map screen and ximap's map) (`markblue`) | B | 61 | often | as is (2026-11-24) |
+| 13 | Red flags beside the target window and the menus (`flags`) | B | 73 | often | redrawn and accepted (2026-11-29) |
+| 14 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
+| 15 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
+| 16 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
+| 17 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
 | 18 | Target window's red corner (`redcorner`) | B | 96 | often |  |
 | 19 | Macro palette button tile (`macrotile`) | B | 99 | often |  |
 | 20 | The equipment menu's slot tiles (`itemslot`) | B | 100 | often |  |
@@ -293,7 +293,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 33, B 50, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-11-30, xihdui 0.18.1.20.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-01, xihdui 0.18.1.21.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -343,7 +343,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | B | Chat window's tabs | drawn | fitted to Square Enix's (from your install, not shipped); the rest of its sheet as it was, enlarged |  | code | 95 | on purpose: its rim drawn freely: one even bevel, a soft grey edge in place of the game's nearly black corners, right side and bottom |
 | B | Title screen buttons | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 97 |  |
 | B | Menu cursor (six frames) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 71 | on purpose: a cut glass gem on the game's outline (its corners fitted to the six frames), its facets reaching a thin even border, a ridge down the head and a + on the tail, each facet the game's colour frame by frame, one sheen sweeping up it as the game's does; decided: redrawn and accepted at 71.1 (2026-11-29); the only style since 2026-11-29 |
-| B | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 93 | decided: fitted to the game's texels by the check, 93 (2026-10-28) |
+| B | Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 40 | on purpose: one even fill with soft edges and slightly rounded corners (0.15 texels), no dark edge or back column: as the buttons' letters beside it (the game's shading dropped); with the shading even the DLL draws it solid over its shadow, and that shadow soft and as near as the letters'; **under the pass mark: for review** |
 | B | Red flags beside the target window and the menus | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | 73 | on purpose: cut as gems as the menu cursor is: two faces either side of a ridge, each the game's colour, a thin sharp light along the ridge, edges lit as glass, a thin even dark red border; decided: redrawn and accepted (2026-11-29) |
 | B | Target window's side wedges | drawn | fitted to Square Enix's (from your install, not shipped) |  | code | on screen only, no score of its own | on purpose: drawn for the shape the game stretches its small flag to (its colour at the join the window frame's): judged in the replayer against the game's Target window |
 | B | The triangle after "Storage Options" | drawn | its shape the one in Square Enix's (from your install, not shipped), drawn in code as a letter is |  | code | on screen only, no score of its own | on purpose: as a letter of the words it follows: their fill, outline and opacity |
@@ -418,6 +418,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The female and male signs on the character list | charinfo@183,29,209,61 | 70.5 | shape 84.3%, alpha 38.3, colour 16.5 | the game's brush strokes kept (traced from how much of each texel is fill, never thickened), the edge smoothed along it, the race names' own outline round them: ui\gender_signs.py, fonts\charinfo_art.py |
 | The female and male signs on the character list | charinfo@214,30,249,60 | 74.8 | shape 87.1%, alpha 34.2, colour 15.0 | the game's brush strokes kept (traced from how much of each texel is fill, never thickened), the edge smoothed along it, the race names' own outline round them: ui\gender_signs.py, fonts\charinfo_art.py |
 | Male and female signs on the window title sheet | menu2fon@114,0,162,18 | 25.1 | shape 63.6%, alpha 77.5, colour 76.5 | the character list's two signs made smaller (one look for both), each fitted into the game's here with its outline; the game's are rough 11-texel pixel art, so the score is low: ui\menu2fon_extras.py |
+| Submenu triangles (the red ones beside "Locked" are a picture of their own: ui/locktri.py, on screen only) | wordtool@240,80,256,108 | 40.4 | shape 79.9%, alpha 54.4, colour 103.3 | one even fill with soft edges and slightly rounded corners (0.15 texels), no dark edge or back column: as the buttons' letters beside it (the game's shading dropped); with the shading even the DLL draws it solid over its shadow, and that shadow soft and as near as the letters' |
 | The cyan arrow of the Return button (the delivery box) | bars@19,18,32,29 | 52.1 | shape 75.8%, alpha 55.5, colour 39.4 | its width even and its edges clean where the game's is lumpy |
 | The three blue dots (a nameplate icon, and the small icon sheet's) | icons128@32,0,48,16 | 80.0 | shape 89.4%, alpha 20.2, colour 17.7 | one picture everywhere the icon is used |
 | The Friend List's online status (Online, Away, Invisible) and its page | msgicon@0,0,32,32 | 84.5 | shape 93.9%, alpha 18.4, colour 19.2 | one ring and one face for the round three; made even and in the middle |
