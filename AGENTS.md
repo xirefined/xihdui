@@ -10,12 +10,22 @@ changed.** The HD files are built on each player's PC from their own game and fo
 
 | Folder | Contents |
 |---|---|
-| `addon/` | Lua: what xihdui does, on any loader (`xh_app.lua`, plain Lua 5.1: no ffi, no Ashita), settings (`xh_core.lua`, plain too), the DLL's exports declared once for both loaders (`xh_cdef.lua`), Ashita's side (`xh_host_ashita.lua`: the DLL through ffi, chat, the boot file), window (`xh_ui.lua`, imgui), Ashita's entry and events (`xihdui.lua`). Windower's entry and side are in `windower/xihdui/` (no ffi: the DLL is its Lua module, `dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`; every call made on the game's render thread; every setting a command). `xiupdate.lua`, `xireport.lua` (and its test) and `tests/lua51_check.lua` (the Windower files `windower/MANIFEST` lists, in plain Lua 5.1; none listed yet) are the same files in all the suite's addons, and so are `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, and the three workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-request rules; `prepare-release.yml`: a release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips: docs/RELEASING.md): after changing one here, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every README, `check` says which differ |
+| `addon/` | Lua: what xihdui does on any loader (`xh_app.lua`, plain Lua 5.1: no ffi, no Ashita), settings (`xh_core.lua`, plain too), the DLL's exports declared once for both loaders (`xh_cdef.lua`), Ashita's side (`xh_host_ashita.lua`: the DLL through ffi, chat, the boot file), window (`xh_ui.lua`, imgui), Ashita's entry and events (`xihdui.lua`) |
+| `windower/xihdui/` | Windower's entry and side. No ffi: the DLL is its Lua module (`dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`); every call is made on the game's render thread; every setting is a command |
 | `dll/` | C: `xh.c` (text and textures; its pieces in `dll/xh/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, replay gate, landing and release; `dev.py` is the contributor's entry point |
 | `captures/` | 33 of the gate's screens without game art, chat or player names (`tools/sharecap.py`) |
 | `docs/`, `research/` | rules and findings; read before repeating an investigation |
+
+**Shared with the suite.** These are the same file in all seven addons, changed here first: `addon/xiupdate.lua`,
+`addon/xireport.lua` and its test, `tests/lua51_check.lua` (the Windower files `windower/MANIFEST` lists, in plain Lua
+5.1), `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, and the three
+workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-request rules; `prepare-release.yml`: a
+release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md).
+After changing one, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to
+`<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every
+README, and `check` says which differ.
 
 Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`xh_*`), the shared state (`Local\xh_state_<pid>`,
 `xh_state_t`), the HD files (`xh_*.bin`), the source folder `dll/xh/` and the addon's `xh_*.lua`.
@@ -39,7 +49,8 @@ Its internal prefix is `xh_` (its short command's letters): the DLL's exports (`
 5. **Land it.** Clone: a pull request. Maintainer's checkout: `python tools/work.py land --wait 60` after the maintainer's approval
    of anything visible, then `python tools/work.py done <name>` from the main folder.
 
-A change to a command, a check or a rule goes into this file and CONTRIBUTING.md in the same change.
+A change to a command, a check or a rule goes into this file and CONTRIBUTING.md in the same change (and see
+[Docs: part of every change](#docs-part-of-every-change)).
 
 ## Checks
 
@@ -110,6 +121,25 @@ source line (inlined callers too) and that version's code, from the build's twin
 - An issue for each piece to redo: `python tools/asset_issues.py` writes them into `out/issues/` from the registry and the ranking
   (one a row of "What to redo next", its bundled rows one an icon), with `gh` commands and the pinned issue's body. It posts
   nothing, and puts no picture of the game's in an issue: that is the maintainer's call (the files mark where).
+
+## Docs: part of every change
+
+A change isn't done until every doc that states what it changed says the new thing. The docs are public: short
+sentences, "you", plain words, and no one's name, path or PC; "the maintainer" where a role is needed.
+
+| When you change | Also update |
+|---|---|
+| A command, its arguments or its reply | `docs/commands.md` (its settings part is made by `tools/gen_commands.lua`: run it, don't edit by hand); the README's Commands table if listed there; the reply or help text in the code |
+| A setting or its default | `docs/commands.md` (made by `tools/gen_commands.lua`); the README's Settings if it names it; its tooltip in the settings window |
+| Anything a player sees or does differently | a `changes/<name>.md` line, and the README section that describes it |
+| A feature added, changed or removed | `docs/features.md`, and the README's What you get if it's big enough to be there |
+| A message the addon prints | the README's Troubleshooting, if it quotes the message |
+| A file, folder, build or test command | TECHNICAL.md (its Map and build section), CONTRIBUTING.md's steps, this file's Checks |
+| How it works (threads, hooks, the game's code) | TECHNICAL.md, and its Invariants if one changes |
+| Something only on Ashita, or only on Windower | say which, wherever the fact is stated |
+
+Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every
+hit. Then say in your report which docs you changed, or why none needed it.
 
 ## Never
 
