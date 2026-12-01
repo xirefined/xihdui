@@ -8,25 +8,30 @@ are all in.
   python tools/suite.py sync       copies xihdui's files over the others' that differ, and writes the snippet in place of
                                    each README's load block (its own line endings kept): not over a file with changes not
                                    committed, nor into a README without the markers (said)
-  python tools/suite.py versions   every addon on the release flow (docs/RELEASING.md), as on each main: CHANGELOG.md starts
-                                   "# Changelog"; the version is the newest released section's, with nothing under
-                                   "## Unreleased", or that and one more number (a build), with lines under it; Ashita's
-                                   and Windower's entries say the same (exit 1 when any differs)
+  python tools/suite.py versions   every addon on the release flow (docs/RELEASING.md), as in its folder: its own
+                                   tools/xiver.py check (the entries agree, the version is the changelog's newest release,
+                                   no "## Unreleased", the change files as they should be), its change files waiting and
+                                   the build it would make now (exit 1 when any is off the flow)
 The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
 its source folder, DLL_DIR, by sync where one lacks it). The suite's own repo (..\\xirefined) shares only the README's
 load block.
-The release workflow (.github/workflows/release.yml: on a pushed tag, the repo's own release script packs the zips on
-GitHub's runner, and the pre-release is made from them) is one of the shared files; each repo has the script it runs
-(tools/release.sh, or release.sh at the top), which packs only a release, skips with XIREFINED_CI set what needs the
-player's game, and leaves its zips in build/release.
+The release flow's files are shared too: tools/xiver.py (the version, the change files, the changelog) and its tests,
+and the workflows: checks.yml (every push and pull request: the repo's own tools/ci.sh, and a pull request leaves the
+version and the changelog to the release), prepare-release.yml (a release made on demand from GitHub) and release.yml
+(the GitHub release for its tag). Each repo has the scripts they run: tools/ci.sh (its tests that run without the game)
+and its release script (tools/release.sh, or release.sh at the top), which packs only a release as made, skips with
+XIREFINED_CI set what needs the player's game, and leaves its zips in build/release.
 A repo that isn't there is said and skipped."""
 import os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'release.yml')
+SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'xiver.py', 'test_xiver.py',
+          'checks.yml', 'prepare-release.yml', 'release.yml')
 # the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
 MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua',
+        'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py',
+        'checks.yml': '.github/workflows/checks.yml', 'prepare-release.yml': '.github/workflows/prepare-release.yml',
         'release.yml': '.github/workflows/release.yml'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 # the DLLs' shared code (docs/PROTOCOL.md): only for the repos that build a DLL, made in its source folder
@@ -59,38 +64,20 @@ def load_block(b):
     return b[s[0]:s[1]] if s else None
 
 def versions():
-    """each addon's version and changelog on its main, against the release flow: the number of faults"""
-    import re
+    """each addon's version and change files, against the release flow (its own tools/xiver.py): the number of faults"""
     top, bad = home(), 0
     for r in ('xihdui',) + OTHERS:
         d = root if r == 'xihdui' else os.path.join(top, r)
         if not os.path.isdir(os.path.join(d, '.git')) and r != 'xihdui': print(f'{r}: not here'); continue
-        ref = 'HEAD' if r == 'xihdui' else 'main'          # (xihdui: this copy, as it will land; the others: their main)
-        def say(s):
-            nonlocal bad; bad += 1; print(f'{r}: {s}')
-        cl = text(git(d, 'show', f'{ref}:CHANGELOG.md', raw=True)).decode('utf-8', 'replace')
-        if not cl.startswith('# Changelog\n\n'): say('CHANGELOG.md does not start "# Changelog" and a blank line'); continue
-        rel = re.search(r'^## (\d+(?:\.\d+)+)(?: \(|\n)', cl, re.M)
-        un = re.search(r'^## Unreleased\n(.*?)(?=^## |\Z)', cl, re.M | re.S)
-        lines = bool(un and re.search(r'^- ', un.group(1), re.M))
-        if un and cl.find('## Unreleased') > (rel.start() if rel else len(cl)): say('"## Unreleased" is not the first section')
-        vs = {}
-        for pat, who in ((r"^\s*addon\.version\s*=\s*'([^']+)'", 'Ashita'), (r"^\s*_addon\.version\s*=\s*'([^']+)'", 'Windower')):
-            out = git(d, 'grep', '-h', '-E', pat.replace(r'\s', '[[:space:]]').replace("'", "'"), ref, '--', '*.lua')
-            for line in out.splitlines():
-                m = re.search(pat, line.split(':', 1)[-1] if line.startswith(ref + ':') else line)
-                if m: vs.setdefault(who, set()).add(m.group(1))
-        allv = set().union(*vs.values()) if vs else set()
-        if len(allv) != 1: say(f'its entries give {", ".join(sorted(allv)) or "no version"} ({", ".join(f"{k}: {sorted(v)}" for k, v in vs.items())})'); continue
-        v = allv.pop()
-        if not rel: say(f'{v}, but no released section in CHANGELOG.md'); continue
-        last = rel.group(1)
-        if v == last:
-            if lines: say(f'{v} is the last release, but there are lines under "## Unreleased": the first change after it is {last}.1')
-        elif re.fullmatch(re.escape(last) + r'\.\d+', v):
-            if not lines: say(f'{v} is a build after {last}, but nothing is under "## Unreleased"')
-        else: say(f'{v} is neither the last release ({last}) nor a build after it ({last}.<n>)')
-        print(f'{r}: {v}' + (f' (a build after {last}; lines waiting for the next release)' if v != last else ' (a release)'))
+        x = os.path.join(d, 'tools', 'xiver.py')
+        if not os.path.exists(x): bad += 1; print(f'{r}: no tools/xiver.py (python tools/suite.py sync)'); continue
+        def xv(*a): return subprocess.run([sys.executable, '-I', x] + list(a), capture_output=True, text=True, encoding='utf-8', errors='replace')
+        c = xv('check')
+        if c.returncode:
+            bad += 1
+            for l in (c.stdout + c.stderr).strip().splitlines(): print(f'{r}: ' + l.replace('xiver: ', ''))
+            continue
+        print(f'{r}: ' + c.stdout.strip())
     print('versions: every addon on the release flow' if not bad else f'versions: {bad} to fix')
     return bad
 
@@ -121,7 +108,9 @@ def main():
             p = os.path.join(d, theirs); old = open(p, 'rb').read()
             if text(old) != mine: open(p, 'wb').write(mine.replace(b'\n', b'\r\n') if b'\r\n' in old else mine)
             print(f'{r}: {theirs} copied (test and commit it there)')
-        # the release workflow runs the repo's own release script: tools/release.sh, or release.sh at the top
+        # the workflows run the repo's own scripts: tools/ci.sh, and tools/release.sh (or release.sh at the top)
+        if subprocess.run(['git', '-C', d, 'cat-file', '-e', 'main:tools/ci.sh'], capture_output=True).returncode:
+            bad += 1; print(f'{r}: no tools/ci.sh on main, which .github/workflows/checks.yml and prepare-release.yml run')
         if not any(subprocess.run(['git', '-C', d, 'cat-file', '-e', f'main:{s}'], capture_output=True).returncode == 0
                    for s in ('tools/release.sh', 'release.sh')):
             bad += 1; print(f'{r}: no tools/release.sh (nor release.sh) on main, which .github/workflows/release.yml runs')

@@ -25,16 +25,10 @@
 #   bash tools/release.sh
 set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
-ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/addon/xihdui.lua")"
-# Only a release is packed (three numbers, made by tools/work.py release), with nothing left under "## Unreleased"
-echo "$ver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not packed: $ver is a build, not a release (docs/RELEASING.md)"; exit 1; }
-python3 - "$here/CHANGELOG.md" "$ver" <<'EOF' || exit 1
-import re, sys
-t = open(sys.argv[1], encoding='utf-8').read().replace('\r\n', '\n')
-u = re.search(r'^## Unreleased\n(.*?)(?=^## |\Z)', t, re.M | re.S)
-if u and u.group(1).strip(): sys.exit('not packed: CHANGELOG.md has lines under "## Unreleased"')
-if not re.search(r'^## %s \(' % re.escape(sys.argv[2]), t, re.M): sys.exit('not packed: CHANGELOG.md has no "## %s (date)" section' % sys.argv[2])
-EOF
+ver="$(python3 "$here/tools/xiver.py" current)"
+# Only a release as made is packed (by the "prepare release" workflow: docs/RELEASING.md): nothing waiting in changes/,
+# and the changelog's newest section this version's
+python3 "$here/tools/xiver.py" packable || exit 1
 python3 "$here/tools/assetaudit.py" art fonts docs      # (every picture and font shipped recorded, ASSETS.md in step: else no zip)
 bash "$here/dll/build.sh" "$ver"
 # (on GitHub's runner, .github/workflows/release.yml, the release makes the bundled Python itself; its downloads are
@@ -56,7 +50,7 @@ files = [('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTR
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch')}
+clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch', 'xiver', 'test_xiver', 'gatestamp')}
 for pat in ('fonts/*.py', 'fonts/*.json', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*', 'ui/art/pieces/*.png', 'tools/asset_scores.json'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
               for p in sorted(glob.glob(os.path.join(here, pat))) if os.path.basename(p) not in clone_only]

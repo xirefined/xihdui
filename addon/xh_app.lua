@@ -56,8 +56,9 @@ local boot_frames = 0;
 
 -- Older DLLs are deleted once nothing holds them (a still-loaded one fails to delete, and goes next launch).
 -- (the folder's xihdui-*.dll but this one; where the folder cannot be listed, every version up to this one's minor,
--- 0.0.0 to 0.<minor>.199, and the builds after this one's release, <release>.1 to .199 (a build between releases is the
--- last release and a fourth number). The loader's own: Windower's are xihdui-<version>-windower.dll, H.dll_suffix)
+-- 0.0.0 to 0.<minor>.199, and the builds after this one's release, <release>.1 to .999 (a build between releases is the
+-- last release and a fourth number, the commits since it: tools/xiver.py). The loader's own: Windower's are
+-- xihdui-<version>-windower.dll, H.dll_suffix)
 local function remove_old_dlls()
     local files = H.files(dir);
     if (type(files) == 'table' and #files > 0) then
@@ -76,7 +77,7 @@ local function remove_old_dlls()
         end
     end
     local release = H.version:match('^(%d+%.%d+%.%d+)') or H.version;
-    for n = 1, 199 do
+    for n = 1, 999 do
         local v = ('%s.%d'):format(release, n);
         if (v ~= H.version) then os.remove(('%s\\xihdui-%s%s.dll'):format(dir, v, H.dll_suffix or '')); end
     end
