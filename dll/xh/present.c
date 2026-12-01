@@ -79,7 +79,7 @@ static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *
     wfx_frame();
     macro_frame();
     state_write(1);
-    cap("F\n");
+    cap("F %.2f\n", now_ms());                  /* (the frame's time: an animation's real pace, read from a capture) */
     if (g_netnum_frame == g_frame) { memcpy(g_netnum_prev, g_netnum, sizeof g_netnum_prev); g_netnum_prev_frame = g_frame; }
     net_frame();
     {                                            /* performance: this frame's times into the running averages */
