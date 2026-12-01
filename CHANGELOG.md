@@ -24,6 +24,9 @@
   scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's
   `/imguiscale system` (imguiscale 1.5.0.6 or later). Moving the slider sets a size of your own again.
 - The submenu triangles drawn again: smooth, slightly rounded corners, one even white as the buttons' letters (no stripe at the back, no dark edge). With the button shading even they are solid over their shadows (the game adds them, so the shadow showed through), and the shadow is soft and near, as the letters' are.
+- The README says plainly what is not HD yet (the status icons, the campaign map, the pieces only enlarged), and has a Fonts section: the free fonts it comes with, how close they are, the fonts its look was made with (some commercial), the three parts that keep the game's letters without theirs, licences, and adding a font later.
+- For contributors: `tools/asset_issues.py` writes a GitHub issue for each piece of art to redo (the bundled rows one an icon, with each one's size and cell), the `gh` commands to post them and the pinned issue's body; it posts nothing.
+- The second row of the days' balls (Lightsday to Lightningday) as large as their cells allow, near the first row's size (they were drawn smaller).
 
 ## 0.18.1 (2026-11-30)
 

@@ -276,9 +276,9 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 | 12 | The blue map dot (players, on the map screen and ximap's map) (`markblue`) | B | 61 | often | as is (2026-11-24) |
 | 13 | Red flags beside the target window and the menus (`flags`) | B | 73 | often | redrawn and accepted (2026-11-29) |
 | 14 | Item badges (Aug, Rare, Ex, Tmp; and Alt) (`badges`) | B | 79 | often | as is (2026-11-24) |
-| 15 | The days' balls beside the clock (`dayballs`) | A | 54 | always | as is (2026-10-27): not exact; from a human-made picture |
-| 16 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
-| 17 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
+| 15 | Compass dot (`compassdot`) | B | 85 | often | as is (2026-10-27) |
+| 16 | Scroll bar: thumb, its ends, and the track (the game's glass, each column smoothed along it) (`scrollbar`) | B | 88 | often | as is (2026-10-27) |
+| 17 | The days' balls beside the clock (`dayballs`) | A | 59 | always | as is (2026-10-27): not exact; from a human-made picture |
 | 18 | Target window's red corner (`redcorner`) | B | 96 | often |  |
 | 19 | Macro palette button tile (`macrotile`) | B | 99 | often |  |
 | 20 | The equipment menu's slot tiles (`itemslot`) | B | 100 | often |  |
@@ -293,7 +293,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 33, B 50, C 10, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-01, xihdui 0.18.1.21.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-01, xihdui 0.18.1.23.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -317,7 +317,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The nameplates' blue sphere (and the small icon sheet's) | provided | PlayOnline's sphere from its wallpaper, read from the player's PlayOnline (ui/pol_icons.py): its lines and light, turned as the game's, on the game's blue |  | no | 75 | on purpose: its lines as PlayOnline draws them; the game's colours; **under the pass mark: for review** |
 | A | The warning triangle (the game's messages) | provided | PlayOnline's warning triangle from its help pictures, read from the player's PlayOnline (ui/pol_icons.py), in the game's triangle's place |  | no | 74 | on purpose: a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness; kept 4 texels in from the game's triangle, where the game stops drawing its texture (its corners were cut there); decided: as is, inset (2026-11-29) |
 | A | The plain balls (nameplate icons, and the small icon sheet's): the pale stone ball, the white ball and bead, the white ball with a red triangle | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); in Square Enix's (from your install, not shipped) balls' colours (ui/ball_icons.py): the pale one with a granite mottle drawn by code and the game ball's own light and shade; the red triangle the GM sign's | CC BY 4.0 | code, ui\art\metal_ball.png | 53 | on purpose: one soft ball where the game's are rough and dithered; the triangle the GM sign's, so the two reds match; **under the pass mark: for review** |
-| A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 54 | decided: as is (2026-10-27): not exact; from a human-made picture |
+| A | The days' balls beside the clock | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 59 | decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | "Prev" and "Next" | font | Monotype Corsiva (Monotype) | installed font | no | 86 (font) |  |
 | A | The map's marker balls (the player's red ball, the small red dot, four coloured balls) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | 60 | on purpose: drawn upright (their light never turns); decided: as is (2026-10-27): not exact; from a human-made picture |
 | A | Bar end caps | render | "Metal ball" by sannas66 (its shape; material and lights by xihdui), rendered in Blender (ui\blender_ball.py); Square Enix's (from your install, not shipped) cap's colours | CC BY 4.0 | ui\art\metal_ball.png | 71 | decided: as is (2026-10-27) |

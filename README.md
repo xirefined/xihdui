@@ -7,7 +7,8 @@ Sharp, high-resolution text and interface for FINAL FANTASY XI on Ashita v4 and 
 ## What you get
 
 - **Names and damage numbers** in crisp letters: names readable next to walls, damage always on top
-- **Menus, windows, buttons, bars, the cursor, the compass and the title screens** drawn at your screen's resolution
+- **Menus, windows, buttons, bars, the cursor and the title screens** redrawn at your screen's resolution (some of their
+  pictures are still the game's own, enlarged: [Not everything is HD yet](#not-everything-is-hd-yet))
 - **The chat log and Help line** in sharp letters (Japanese too); the Help line scrolls smoothly
 - **Menus bigger or smaller as you play**, with a slider
 - **Menu hints for your controller** (Xbox, PlayStation or Switch) or your keyboard (no numeric keypad?
@@ -18,12 +19,40 @@ Everything it does: [docs/features.md](docs/features.md).
 
 No game file is changed.
 
+## Not everything is HD yet
+
+xihdui is a preview (a pre-release): much of the interface is redrawn, not all of it. These are still the game's own
+pictures:
+
+- the status icons (their HD version is paused),
+- the campaign map (not started),
+- the pieces that are only enlarged (tier C in [ASSETS.md](ASSETS.md#tier-table)), among them the compass ring and several
+  nameplate, menu and map icons.
+
+What is left, the most seen first: [What to redo next](ASSETS.md#what-to-redo-next). Help is welcome: a picture you draw
+can be tried in place in seconds, no programming needed ([CONTRIBUTING.md](CONTRIBUTING.md#art)).
+<!-- pinned issue: link "Art that needs a hand" here once it is posted -->
+
+## Fonts
+
+xihdui draws the game's letters again from fonts, on your PC.
+
+- **It comes with free fonts, so it works without any.** They come close: each part's free font is within 0.03 of
+  the font it was made with, letter by letter against the game's (1 being the same; [docs/fonts.md](docs/fonts.md#how-close-they-are)).
+- **The look it was made for, and any screenshots, use the fonts listed in [docs/fonts.md](docs/fonts.md).** Some of
+  them are commercial (Helvetica Condensed Oblique, FOT-Rodin Pro DB) or come with Windows or Microsoft Office, so
+  xihdui can't include them. When your PC has one, the build uses it instead of the free one, on its own.
+- **Three parts keep the game's own letters without their font**, as no free one is close: the character list's
+  information (Mistral, with Office), the GM sign (Georgia Bold Italic, with Windows) and the title screen's copyright
+  line (Arial Black, with Windows).
+- **A font you add needs your own licence for it.** xihdui only reads it from your PC.
+- **To add one later**, install it (or put its .ttf or .otf file in `addons\xihdui\fonts`), then run
+  `build.cmd --fonts ask`.
+
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/), or [Windower 4](https://www.windower.net/) (see [On Windower](#on-windower))
-- No fonts needed: free ones come with it. The fonts it was made with look closest to the game, and are used instead
-  when you have them. Three parts have no free one: the character list's information (Mistral), the GM sign (Georgia)
-  and the title screen's copyright line (Arial Black; both come with Windows) ([docs/fonts.md](docs/fonts.md))
+- No fonts needed: free ones come with it ([Fonts](#fonts))
 - Tested with the game's own graphics and with DXVK, d3d8to9 and dgVoodoo2.
 - Linux, Steam Deck and macOS (Wine, Proton or CrossOver): install as below, into the Ashita folder inside the game's
   prefix, and run `build.cmd` there (`wine cmd /c build.cmd` in the prefix). The build was tested under Wine 9.0 on
