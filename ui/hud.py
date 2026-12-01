@@ -973,18 +973,13 @@ def arrow_gem(a, x, y, S, base=None):
 def maparrow(p, sh):
     """the map's arrowheads' sheet (64x64, six arrowheads; the game draws the player's marker's point from the bottom
     left one, tinted red, about a third opaque, so it showed paler than its ball; the other five are the Wide Scan
-    tracking arrow's frames, tinted blue): each drawn as the menu cursor's head (arrow_gem). The player's opaque, its
-    colour the one the game's tint (0x803141, doubled) turns into the player ball's red, its light the game's; the Wide
-    Scan frames in the game's own colours, light and opacity"""
+    tracking arrow's frames, tinted blue): each drawn as the menu cursor's head (arrow_gem), in the game's own colours,
+    light and opacity (the game's tint makes the player's the pale red it is)"""
     a = p.astype(np.float32) / 255
-    tint = np.array([0x80, 0x31, 0x41], np.float32) / 255 * 2
-    mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
-    red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
-    base = np.clip(red / tint, 0, 1)
     for x, y in ARROW_CELLS:
         sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
-        sh.put(arrow_gem(a, x, y, sh.S, base if (x, y) == (1, 41) else None), x - 1, y - 1)
-    return ["the map's arrowheads, as the cursor's head: the player's opaque in the ball's red, the Wide Scan frames"]
+        sh.put(arrow_gem(a, x, y, sh.S), x - 1, y - 1)
+    return ["the map's arrowheads, as the cursor's head: the player's and the Wide Scan frames"]
 def slant(p, sh):
     """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
     0-29 a line down at 45 degrees, three texels across (dark, light, dark), its rows 30-31 a level piece (light over
