@@ -893,7 +893,11 @@ game:
         float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
         int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
         DWORD op = rs(self, D3DRS_BLENDOP);
-        if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT)) {
+        /* (a submenu triangle: the icon sheet's cells 243-253 by 95-107, or 82-94 for the one pointing left; the software
+         * keyboard's icons are shadowed the same way and keep the game's look) */
+        int tri = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 256 && fabsf(u0 * 256 - 243) < 0.6f &&
+                  fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f);
+        if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT && tri)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
             *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
             soft_sh = op == D3DBLENDOP_REVSUBTRACT;   /* (a submenu triangle's shadow: soft, as the labels' are) */
@@ -962,22 +966,27 @@ game:
         for (UINT i = 1; i < nv && !faded; i++) if ((q[i].c >> 24) != (q[0].c >> 24)) faded = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].faded;
         if (faded) ORIG(SetTex_t, V_SETTEX)(self, 0, faded);
     }
-    /* a submenu triangle's shadow (taken away from the scene, faint) drawn soft as the button labels' shadows are: the
-     * game puts it a sixth of its height down and right, hard edged; here it is nearer (as far as the labels' shadows
-     * are, for their size: 0.07 of it) and spread over 0.07 of its height (25 copies, each 0.08 as dark), judged beside
-     * the labels in a replay */
+    /* a submenu triangle's shadow drawn soft as the button labels' shadows are: where the game puts it (2 of its pixels
+     * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
+     * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
     HRESULT hr;
     if (soft_sh) {
-        const vtx_t *q0 = data; float h = fabsf(q0[2].y - q0[0].y), r = 0.07f * h, o = 0.6f * 0.17f * h;
-        vtx_t s25[4];
-        for (int p = 0; p < 25; p++) {
-            memcpy(s25, data, sizeof s25);
-            for (int i = 0; i < 4; i++) {
-                s25[i].x += (p % 5 - 2) * r * 0.5f - o; s25[i].y += (p / 5 - 2) * r * 0.5f - o;
-                DWORD a = (DWORD)((s25[i].c >> 24) * 0.08f); s25[i].c = (s25[i].c & 0xffffff) | (a << 24);
-            }
-            hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, s25, stride);
+        const float TR = 1.2f, TA = 0.022f;              /* (a disc 1.2 of the game's pixels round; each copy 0.022 opaque: judged beside the labels) */
+        const vtx_t *q0 = data; float px = fabsf(q0[2].y - q0[0].y) / 12.0f, r = TR * px;   /* (its cell: 12 of the game's pixels tall) */
+        DWORD fade = q0[0].c >> 24, a = (DWORD)(TA * 255 * fade / 0x31 + 0.5f);   /* (the game's 0x31: a menu fading fades it) */
+        if (a > 255) a = 255;
+        blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
+        g_own++; IDirect3DDevice8_SetRenderState(self, D3DRS_BLENDOP, D3DBLENDOP_ADD); g_own--;
+        vtx_t sc[4];
+        for (int j = -3; j <= 3; j++) for (int k = -3; k <= 3; k++) {
+            float dx = k / 3.0f, dy = j / 3.0f;
+            if (dx * dx + dy * dy > 1.0001f) continue;
+            memcpy(sc, data, sizeof sc);
+            for (int i = 0; i < 4; i++) { sc[i].x += dx * r; sc[i].y += dy * r; sc[i].c = a << 24; }
+            hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, sc, stride);
         }
+        g_own++; IDirect3DDevice8_SetRenderState(self, D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT); g_own--;
+        blend_put(self, was);
     } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
