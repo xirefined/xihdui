@@ -1,0 +1,1 @@
+- The map's arrowheads drawn again as the menu cursor's head is (a cut gem pointing down): the player's, opaque in the ball's red, and the Wide Scan tracking arrow's frames, each lit as the game's.

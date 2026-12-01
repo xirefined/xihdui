@@ -916,26 +916,75 @@ def markers(p, sh):
     redo(48, 21, 6, a[16:32, 32:48])                    # (in the red ball's colours: too few texels of its own)
     return ["the map markers' balls"]
 
+# The map's arrowheads drawn as the menu cursor's head is (ui\cursor.py): a cut gem, turned to point down: two faces either
+# side of a ridge from the notch to the tip, each face's colour a plane fitted to the game's own light on it (frame by
+# frame: the Wide Scan arrow's frames keep their light), a thin sharp light line on the ridge, glass edges catching a
+# little more light, a thin even darker border. The corners are the game's (each arrowhead 20 x 23 texels: its barbs at
+# its top corners, its notch at the top's middle, its tip below it)
+ARROW_CELLS = [(1, 9), (22, 9), (43, 9), (1, 41), (22, 41), (43, 41)]   # (each one's top left; the player's is (1, 41))
+ARROW_W, ARROW_H, ARROW_NOTCH, ARROW_TIP_X = 20, 23, 5, 10              # (texels: its size, the notch's depth, the tip's column)
+ARROW_LINE, ARROW_BORDER, ARROW_GLASS = 0.45, 0.3, 0.22
+
+def arrow_shape(x, y):
+    bl, br = (x, y), (x + ARROW_W, y)
+    tip, notch = (x + ARROW_TIP_X + 0.5, y + ARROW_H), (x + ARROW_TIP_X + 0.5, y + ARROW_NOTCH)
+    return [bl, notch, br, tip], [[bl, notch, tip], [notch, br, tip]], (notch, tip)
+
+def arrow_gem(a, x, y, S, base=None):
+    """one arrowhead at S per texel over its 22 x 25 box from (x - 1, y - 1): the game's light on each face (a plane of
+    its colour), in base's colour (its brightness the game's, gently) when given, else the game's own colours"""
+    bx, by, W, H = x - 1, y - 1, ARROW_W + 2, ARROW_H + 2
+    out, faces, ridge = arrow_shape(x, y)
+    X, Y = grid(S, bx, by, W, H)
+    tx, ty = np.meshgrid(np.arange(bx, bx + W) + 0.5, np.arange(by, by + H) + 0.5)
+    sub = np.pad(a, ((2, 2), (2, 2), (0, 0)))[by + 2:by + 2 + H, bx + 2:bx + 2 + W]   # (the bottom row's box passes the sheet's edge)
+    solid = sub[..., 3] > sub[..., 3].max() * 0.7
+    sil = poly(S, bx, by, W, H, out)
+    lum_all = sub[..., :3].mean(-1)[solid]; med = float(np.median(lum_all))
+    rgb = np.zeros(X.shape + (3,), np.float32); cov = np.zeros(X.shape, np.float32)
+    for f in faces:
+        m = poly(S, bx, by, W, H, f)
+        mt = poly(4, bx, by, W, H, f).reshape(H, 4, W, 4).mean((1, 3)) > 0.95
+        ok = mt & solid
+        M = np.stack([np.ones(ok.sum()), tx[ok], ty[ok]], 1)
+        coef = np.linalg.lstsq(M, sub[..., :3][ok], rcond=None)[0]
+        c = np.stack([np.ones_like(X), X, Y], -1) @ coef
+        if base is not None: c = base * np.clip(c.mean(-1, keepdims=True) / max(med, 1e-3), 0.8, 1.2)
+        rgb += c * m[..., None]; cov += m
+    rgb = rgb / np.maximum(cov, 1e-6)[..., None]
+    top = (base * 1.25 if base is not None else sub[..., :3][solid][lum_all >= np.quantile(lum_all, .97)].mean(0)).clip(0, 1)
+    edge = (base * 0.55 if base is not None else sub[..., :3][(sub[..., 3] > 0) & ~solid].mean(0) if ((sub[..., 3] > 0) & ~solid).any() else rgb.mean((0, 1)) * .55)
+    d = np.hypot(*(lambda p0, p1: (lambda t: (X - (p0[0] + t * (p1[0] - p0[0])), Y - (p0[1] + t * (p1[1] - p0[1]))))(
+        np.clip(((X - p0[0]) * (p1[0] - p0[0]) + (Y - p0[1]) * (p1[1] - p0[1])) / ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2), 0, 1)))(*ridge))
+    line = np.clip((.16 - d) * S + .5, 0, 1) * sil
+    rgb = rgb + (top - rgb) * (line * ARROW_LINE)[..., None]
+    din = np.full(X.shape, 9.0)
+    for i in range(4):
+        p0, p1 = out[i], out[(i + 1) % 4]
+        t = np.clip(((X - p0[0]) * (p1[0] - p0[0]) + (Y - p0[1]) * (p1[1] - p0[1])) / ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2), 0, 1)
+        din = np.minimum(din, np.hypot(X - p0[0] - t * (p1[0] - p0[0]), Y - p0[1] - t * (p1[1] - p0[1])))
+    fres = np.exp(-np.maximum(din - ARROW_BORDER, 0) / .9) * sil
+    rgb = rgb + (top - rgb) * (fres * ARROW_GLASS)[..., None]
+    bd = np.clip((ARROW_BORDER - din) * S + .5, 0, 1) * sil
+    rgb = rgb * (1 - bd[..., None]) + np.asarray(edge, np.float32) * bd[..., None]
+    A = sil if base is not None else sil * float(np.median(sub[..., 3][solid]))
+    return np.dstack([rgb.clip(0, 1), A]).astype(np.float32)
+
 def maparrow(p, sh):
     """the map's arrowheads' sheet (64x64, six arrowheads; the game draws the player's marker's point from the bottom
-    left one, tinted red, about a third opaque, so it showed paler than its ball): that one redrawn opaque, its shape
-    the game's (soft edged), its colour the one the game's tint (0x803141, doubled) turns into the player ball's red,
-    shaded as the game's; the other five as the game's, enlarged"""
+    left one, tinted red, about a third opaque, so it showed paler than its ball; the other five are the Wide Scan
+    tracking arrow's frames, tinted blue): each drawn as the menu cursor's head (arrow_gem). The player's opaque, its
+    colour the one the game's tint (0x803141, doubled) turns into the player ball's red, its light the game's; the Wide
+    Scan frames in the game's own colours, light and opacity"""
     a = p.astype(np.float32) / 255
-    x0, y0, x1, y1 = 0, 40, 22, 64
-    c = a[y0:y1, x0:x1]
-    sub = sh.a[y0 * sh.K:y1 * sh.K, x0 * sh.K:x1 * sh.K]
-    top = float(np.percentile(c[..., 3][c[..., 3] > 0], 50))
-    A = np.clip(sub[..., 3] / max(top, 1e-3), 0, 1)
     tint = np.array([0x80, 0x31, 0x41], np.float32) / 255 * 2
     mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
     red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
     base = np.clip(red / tint, 0, 1)
-    lum = sub[..., :3].mean(-1)
-    med = float(np.median(lum[A > 0.5])) if (A > 0.5).any() else 1
-    shade = np.clip(lum / max(med, 1e-3), 0.8, 1.2)                  # (the game's light and shade, gently)
-    sh.a[y0 * sh.K:y1 * sh.K, x0 * sh.K:x1 * sh.K] = np.dstack([np.clip(base[None, None, :] * shade[..., None], 0, 1), A])
-    return ["the player's map arrowhead, opaque, the ball's red"]
+    for x, y in ARROW_CELLS:
+        sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
+        sh.put(arrow_gem(a, x, y, sh.S, base if (x, y) == (1, 41) else None), x - 1, y - 1)
+    return ["the map's arrowheads, as the cursor's head: the player's opaque in the ball's red, the Wide Scan frames"]
 def slant(p, sh):
     """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
     0-29 a line down at 45 degrees, three texels across (dark, light, dark), its rows 30-31 a level piece (light over
