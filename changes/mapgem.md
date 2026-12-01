@@ -1,0 +1,2 @@
+- The map's arrowheads drawn again as the menu cursor's head is (a cut gem pointing down), each lit as the game's: the player's still opaque in the ball's red, and the Wide Scan tracking arrow's frames.
+- The build finds ximap's newest DLL whatever its version looks like (a test build named ximap-0.31.0.5.3 stopped the replay gate).
