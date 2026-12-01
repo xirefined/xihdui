@@ -1,0 +1,1 @@
+- The second row of the days' balls (Lightsday to Lightningday) as large as their cells allow, near the first row's size (they were drawn smaller).
