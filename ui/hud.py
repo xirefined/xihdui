@@ -930,9 +930,35 @@ def arrow_shape(x, y):
     tip, notch = (x + ARROW_TIP_X + 0.5, y + ARROW_H), (x + ARROW_TIP_X + 0.5, y + ARROW_NOTCH)
     return [bl, notch, br, tip], [[bl, notch, tip], [notch, br, tip]], (notch, tip)
 
-def arrow_gem(a, x, y, S, base=None):
+ARROW_SWEEP_W, ARROW_SWEEP_SOFT, ARROW_SWEEP_AMP = 2.5, 2.5, 0.45     # (the Wide Scan arrow's sheen: core, sides (texels), strength)
+
+def arrow_fit(a, x, y):
+    """each face's colour plane (rgb = c0 + c1 x + c2 y, x and y from the arrowhead's top left), fitted to the game's
+    solid texels on it"""
+    bx, by, W, H = x - 1, y - 1, ARROW_W + 2, ARROW_H + 2
+    _, faces, _ = arrow_shape(x, y)
+    tx, ty = np.meshgrid(np.arange(bx, bx + W) + 0.5, np.arange(by, by + H) + 0.5)
+    sub = np.pad(a, ((2, 2), (2, 2), (0, 0)))[by + 2:by + 2 + H, bx + 2:bx + 2 + W]
+    solid = sub[..., 3] > sub[..., 3].max() * 0.7
+    out = []
+    for f in faces:
+        ok = (poly(4, bx, by, W, H, f).reshape(H, 4, W, 4).mean((1, 3)) > 0.95) & solid
+        M = np.stack([np.ones(ok.sum()), tx[ok] - x, ty[ok] - y], 1)
+        out.append(np.linalg.lstsq(M, sub[..., :3][ok], rcond=None)[0])
+    return out
+
+def arrow_band(a, x, y):
+    """where the game's bright band sits on one of its frames (texels down from its top: the middle of its brightest
+    fifth of solid texels), and how light the frame is overall"""
+    f = a[y:y + ARROW_H, x:x + ARROW_W]; s = f[..., 3] > f[..., 3].max() * 0.7; l = f[..., :3].mean(-1)
+    ys, _ = np.nonzero((l > np.quantile(l[s], .8)) & s)
+    return ys.mean() + 0.5, float(l[s].mean())
+
+def arrow_gem(a, x, y, S, base=None, coefs=None, sweep=None):
     """one arrowhead at S per texel over its 22 x 25 box from (x - 1, y - 1): the game's light on each face (a plane of
-    its colour), in base's colour (its brightness the game's, gently) when given, else the game's own colours"""
+    its colour; coefs: given planes instead, the Wide Scan frames' shared ones), in base's colour (its brightness the
+    game's, gently) when given, else the game's own colours; sweep: where a sheen band crosses it (texels down from its
+    top), lightening it toward its lightest"""
     bx, by, W, H = x - 1, y - 1, ARROW_W + 2, ARROW_H + 2
     out, faces, ridge = arrow_shape(x, y)
     X, Y = grid(S, bx, by, W, H)
@@ -946,13 +972,16 @@ def arrow_gem(a, x, y, S, base=None):
         m = poly(S, bx, by, W, H, f)
         mt = poly(4, bx, by, W, H, f).reshape(H, 4, W, 4).mean((1, 3)) > 0.95
         ok = mt & solid
-        M = np.stack([np.ones(ok.sum()), tx[ok], ty[ok]], 1)
-        coef = np.linalg.lstsq(M, sub[..., :3][ok], rcond=None)[0]
-        c = np.stack([np.ones_like(X), X, Y], -1) @ coef
+        coef = coefs[faces.index(f)] if coefs is not None else np.linalg.lstsq(np.stack([np.ones(ok.sum()), tx[ok] - x, ty[ok] - y], 1), sub[..., :3][ok], rcond=None)[0]
+        c = np.stack([np.ones_like(X), X - x, Y - y], -1) @ coef
         if base is not None: c = base * np.clip(c.mean(-1, keepdims=True) / max(med, 1e-3), 0.8, 1.2)
         rgb += c * m[..., None]; cov += m
     rgb = rgb / np.maximum(cov, 1e-6)[..., None]
     top = (base * 1.25 if base is not None else sub[..., :3][solid][lum_all >= np.quantile(lum_all, .97)].mean(0)).clip(0, 1)
+    if sweep is not None:                                       # (the sheen: a flat core, soft falling sides)
+        d = np.abs((Y - y) - sweep)
+        band = np.where(d < ARROW_SWEEP_W / 2, 1.0, np.exp(-.5 * ((d - ARROW_SWEEP_W / 2) / ARROW_SWEEP_SOFT) ** 2))
+        rgb = rgb + (top - rgb) * (band * ARROW_SWEEP_AMP)[..., None]
     edge = (base * 0.55 if base is not None else sub[..., :3][(sub[..., 3] > 0) & ~solid].mean(0) if ((sub[..., 3] > 0) & ~solid).any() else rgb.mean((0, 1)) * .55)
     d = np.hypot(*(lambda p0, p1: (lambda t: (X - (p0[0] + t * (p1[0] - p0[0])), Y - (p0[1] + t * (p1[1] - p0[1]))))(
         np.clip(((X - p0[0]) * (p1[0] - p0[0]) + (Y - p0[1]) * (p1[1] - p0[1])) / ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2), 0, 1)))(*ridge))
@@ -982,9 +1011,23 @@ def maparrow(p, sh):
     mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
     red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
     base = np.clip(red / tint, 0, 1)
+    # the Wide Scan frames as the cursor's: one stone (each face the frames' mean light) and a sheen climbing it from its
+    # tip, frame by frame; the game's frames sorted by where their bright band sits, its darkest the band gone past
+    # (drawn from each frame's own light, the darkest one flashed dark as the arrow animated)
+    scan = [c for c in ARROW_CELLS if c != (1, 41)]
+    fits = [arrow_fit(a, x, y) for x, y in scan]
+    shared = [np.mean([f[i] for f in fits], 0) for i in range(2)]
+    bands = [arrow_band(a, x, y) for x, y in scan]
+    rest = int(np.argmin([b[1] for b in bands]))
+    order = sorted([i for i in range(len(scan)) if i != rest], key=lambda i: -bands[i][0])
+    pos = {}
+    for k, i in enumerate(order):
+        pos[scan[i]] = ARROW_H + ARROW_SWEEP_W / 2 - (ARROW_H + ARROW_SWEEP_W) * k / (len(order) - 1)
+    pos[scan[rest]] = -ARROW_SWEEP_W - 3 * ARROW_SWEEP_SOFT
     for x, y in ARROW_CELLS:
         sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
-        sh.put(arrow_gem(a, x, y, sh.S, base if (x, y) == (1, 41) else None), x - 1, y - 1)
+        if (x, y) == (1, 41): sh.put(arrow_gem(a, x, y, sh.S, base), x - 1, y - 1)
+        else: sh.put(arrow_gem(a, x, y, sh.S, coefs=shared, sweep=pos[(x, y)]), x - 1, y - 1)
     return ["the map's arrowheads, as the cursor's head: the player's opaque in the ball's red, the Wide Scan frames"]
 def slant(p, sh):
     """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
