@@ -1003,6 +1003,7 @@ def cursor_heads(cursor_tex, K):
     """the menu cursor's head, from each of its HD frames (ui\\cursor.py's), turned to point down, at K per texel: its
     frames with the sheen on it, lowest first, and the one with the sheen gone past; and its solid texels' brightness
     range and opacity"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import cursor
     p, _ = load(cursor_tex)
     cs = cursor.build(p).a                                              # (at cursor.K a texel)
