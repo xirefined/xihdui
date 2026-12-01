@@ -999,6 +999,26 @@ def arrow_gem(a, x, y, S, base=None, coefs=None, sweep=None):
     A = sil if base is not None else sil * float(np.median(sub[..., 3][solid]))
     return np.dstack([rgb.clip(0, 1), A]).astype(np.float32)
 
+def cursor_heads(cursor_tex, K):
+    """the menu cursor's head, from each of its HD frames (ui\\cursor.py's), turned to point down, at K per texel: its
+    frames with the sheen on it, lowest first, and the one with the sheen gone past; and its solid texels' brightness
+    range and opacity"""
+    import cursor
+    p, _ = load(cursor_tex)
+    cs = cursor.build(p).a                                              # (at cursor.K a texel)
+    k = cursor.K
+    pos = cursor.sweep_positions(p); rest = int(np.argmax(pos))
+    head = cursor.gem_shape()[0]
+    hm = poly(k, 0, 0, 32, 21, cursor.grown(head, 0.3))[:, 9 * k:]   # (its head alone, the tail's point left out)
+    def cut(c):
+        f = cs[c[1] * k:(c[1] + 21) * k, (c[0] + 9) * k:(c[0] + 32) * k].copy(); f[..., 3] *= hm
+        return np.rot90(f, -1)                                          # (its barbs to its tip, pointing down)
+    frames = [cut(c) for c in cursor.CELLS]
+    order = sorted([i for i in range(len(frames)) if i != rest], key=lambda i: pos[i])
+    allp = np.concatenate([f[f[..., 3] > 0.5] for f in frames]); l = allp[:, :3].mean(-1)
+    return dict(bands=[frames[i] for i in order], rest=frames[rest], lo=float(np.quantile(l, .03)), hi=float(np.quantile(l, .97)),
+                amed=float(np.median(allp[:, 3])))
+
 def maparrow(p, sh):
     """the map's arrowheads' sheet (64x64, six arrowheads; the game draws the player's marker's point from the bottom
     left one, tinted red, about a third opaque, so it showed paler than its ball; the other five are the Wide Scan
@@ -1011,23 +1031,26 @@ def maparrow(p, sh):
     mk = load(os.path.join(os.path.dirname(os.path.abspath(ref)), 'markers.tex'))[0].astype(np.float32) / 255   # (beside this sheet's)
     red = mk[16:32, 32:48]; red = np.median(red[red[..., 3] > 0.5][:, :3], 0)   # (the player ball's red, as drawn)
     base = np.clip(red / tint, 0, 1)
-    # the Wide Scan frames as the cursor's: one stone (each face the frames' mean light) and a sheen climbing it from its
-    # tip, frame by frame; the game's frames sorted by where their bright band sits, its darkest the band gone past
-    # (drawn from each frame's own light, the darkest one flashed dark as the arrow animated)
+    # the Wide Scan frames: the menu cursor's head itself, frame by frame (ui\cursor.py), turned to point down, in its own
+    # colours (the game's blue tint makes it blue), so it animates as the cursor does. The game's frames sorted by where their bright band sits
+    # (from the tip up), the darkest the band gone past; the cursor's the same way (its sweep), paired in that order
     scan = [c for c in ARROW_CELLS if c != (1, 41)]
-    fits = [arrow_fit(a, x, y) for x, y in scan]
-    shared = [np.mean([f[i] for f in fits], 0) for i in range(2)]
     bands = [arrow_band(a, x, y) for x, y in scan]
     rest = int(np.argmin([b[1] for b in bands]))
     order = sorted([i for i in range(len(scan)) if i != rest], key=lambda i: -bands[i][0])
-    pos = {}
-    for k, i in enumerate(order):
-        pos[scan[i]] = ARROW_H + ARROW_SWEEP_W / 2 - (ARROW_H + ARROW_SWEEP_W) * k / (len(order) - 1)
-    pos[scan[rest]] = -ARROW_SWEEP_W - 3 * ARROW_SWEEP_SOFT
+    heads = cursor_heads(os.path.join(os.path.dirname(os.path.abspath(ref)), 'cursor.tex'), sh.K)
+    sol = a[a[..., 3] > a[..., 3].max() * 0.7]; sol = sol[np.argsort(sol[..., :3].mean(-1))]   # (the arrows' colours, dark to light)
+    amed = float(np.median(sol[:, 3]))
     for x, y in ARROW_CELLS:
         sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
-        if (x, y) == (1, 41): sh.put(arrow_gem(a, x, y, sh.S, base), x - 1, y - 1)
-        else: sh.put(arrow_gem(a, x, y, sh.S, coefs=shared, sweep=pos[(x, y)]), x - 1, y - 1)
+        if (x, y) == (1, 41): sh.put(arrow_gem(a, x, y, sh.S, base), x - 1, y - 1); continue
+        i = scan.index((x, y))
+        h = heads['rest'] if i == rest else heads['bands'][round(order.index(i) * (len(heads['bands']) - 1) / (len(order) - 1))]
+        K = sh.K
+        hd = np.asarray(Image.fromarray((h * 255).astype(np.uint8), 'RGBA').resize((ARROW_W * K, ARROW_H * K), Image.LANCZOS), np.float32) / 255
+        rgb = hd[..., :3]                                               # (the cursor's own colours: the game's blue tint makes them blue)
+        A = np.clip(hd[..., 3] * amed / max(heads['amed'], 1e-3), 0, 1)
+        sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([rgb, A])
     return ["the map's arrowheads, as the cursor's head: the player's opaque in the ball's red, the Wide Scan frames"]
 def slant(p, sh):
     """the character creator's slanted line (32x32, "slant": from the name's box down to the guide's name): its rows
