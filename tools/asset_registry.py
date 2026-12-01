@@ -215,7 +215,7 @@ PIECES = [
     P('slant', "The character creator's slanted line (the name's box to the guide's name)", 'B', 'drawn', 'fitted to ' + GAME, '', 'code',
       [('slant', (0, 0, 32, 30), 'art')], design="anti-aliased, the game's dark edges and light core; its unused level piece hard edged, so it never bleeds in"),
     P('maparrow', 'The map\'s player arrowhead (the point of the player\'s marker)', 'B', 'drawn', 'the menu cursor\'s head, on the game\'s corners and light, ' + GAME, '', 'code',
-      [('maparrow', (0, 40, 22, 64), 'art')], design='cut as the menu cursor\'s head is (two faces either side of a ridge, a thin light line on it, glass edges, a thin border), turned to point down; the game\'s colours, light and opacity (its tint makes it the pale red it is)'),
+      [('maparrow', (0, 40, 22, 64), 'art')], design='cut as the menu cursor\'s head is (two faces either side of a ridge, a thin light line on it, glass edges, a thin border), turned to point down, its light the game\'s; opaque and the ball\'s red (the game\'s is a third opaque, paler than its ball): easier to see on the map'),
     P('mapheads', 'The Wide Scan tracking arrow\'s frames (the map\'s other arrowheads)', 'B', 'drawn', 'the menu cursor\'s head, on the game\'s corners and light, ' + GAME, '', 'code',
       [('maparrow', (22, 0, 64, 64), 'art')], design='cut as the player\'s arrowhead is, each frame\'s faces in the game\'s own light on them (the frames keep their shimmer), the game\'s colours and opacity'),
     P('netarrow', 'Network arrows', 'B', 'drawn', 'fitted to ' + GAME, '', 'code', None,
