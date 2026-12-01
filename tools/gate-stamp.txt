@@ -1,5 +1,5 @@
 # The replay gate passed on this code (tools/gatestamp.py). A release made on GitHub needs its code to be this.
-digest 70d9124ff6d64c400359bdf58570bc981bd50264adc7b6f7e03893c9a139c276
-commit d3b00de
+digest 5799d79728bbef5510ebdd249c565e99ca10524841751f9aab91a7eecd0dbc6a
+commit 89355e3
 date 2026-12-01
-result regress: 216 replays (216 done before) of 59 cases in 10 s; regress: no region changed
+result regress: 216 replays (208 done before) of 59 cases in 20 s; regress: no region changed
