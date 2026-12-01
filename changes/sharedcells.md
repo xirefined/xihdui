@@ -1,0 +1,1 @@
+- The game sheet cells with more than one use are listed in docs/PROTOCOL.md (section 8), each checked in every use before it changes; the build runs ximap's arrow check on each new pack.

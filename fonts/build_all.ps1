@@ -71,6 +71,19 @@ try {
         if ($LASTEXITCODE) { throw 'the replay regression gate failed: see fonts\out\regress\report' }
     }
     else { 'the replay gate: no captures in out\regress\captures, so nothing was replayed (your own: CONTRIBUTING.md)' }
+    # 6. ximap's arrow check on this pack: ximap draws its red point from xihdui's pack, from a cell the Wide Scan arrow
+    # also uses (docs\PROTOCOL.md section 8); a pack that breaks it stops the build here. ximap checked out beside
+    # xihdui (or beside its work copies' folder) is used; without it, or a version of it that can run this check alone,
+    # it is skipped with a line saying so
+    $xmt = @((Join-Path (Split-Path $root) 'ximap'), (Join-Path (Split-Path (Split-Path $root)) 'ximap')) | ForEach-Object { Join-Path $_ 'tests\test_layout.py' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $xmt) { "ximap's arrow check: skipped (ximap is not checked out beside xihdui)" }
+    elseif (-not (Select-String -Path $xmt -Pattern '--only' -SimpleMatch -Quiet)) { "ximap's arrow check: skipped (this ximap's tests\test_layout.py cannot run it alone: --only)" }
+    else {
+        $env:XM_HDPACK = (Resolve-Path out\xh_textures.bin).Path
+        python -I $xmt --only point_red
+        $code = $LASTEXITCODE; Remove-Item Env:XM_HDPACK
+        if ($code) { throw "ximap's arrow check failed on this pack (its red point): see the lines above" }
+    }
     if ($Install) {
         New-Item -ItemType Directory -Force $addon | Out-Null
         # (the same version again, loaded by the open game: a loaded DLL can be renamed, not overwritten; moved aside,

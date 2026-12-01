@@ -183,3 +183,28 @@ the newest one's `xh_targetrow`.
 
 Older versions still load beside newer ones. Where one side lacks an export, the other falls back to working alone,
 described in each section above.
+
+## 8. Game sheet cells with more than one use
+
+A cell of a game texture can be drawn for more than one thing, in more than one tint, by the game, by xihdui or by
+ximap. xihdui's picture of that cell is what every one of them gets (ximap reads xihdui's pack: section 4), so it has
+to look right in each use. A cell listed here is changed only after it is checked in each use (`docs/ASSET_RULES.md`).
+This is the master table for the suite; ximap's side is in its `TECHNICAL.md` ("The game's sheets ximap draws").
+
+Tints are the vertex colour as ARGB hex. On screen the game doubles them: colour = texel × tint × 2 / 255, and the same
+for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
+
+| Sheet | Cell | Uses (who draws it) | Tint | xihdui's picture | Source |
+|---|---|---|---|---|---|
+| maparrow (64x64) | 1,41-21,64 | the player's point on the map screen (the game) and on ximap's map (`draw_player`) | `803141`, alpha 66, 8a or 0c | its own: the sheet's extra, `maparrow_player` (the DLL binds it for this cell with this tint; ximap reads the extra) | capture scan, 303 captures, 2026-12-01; ximap `TECHNICAL.md` |
+| maparrow | 1,41-21,64 | the Wide Scan tracking arrow's 4th frame (the game's compass, ximap's `draw_track`) | `c02080f0` | the sheet's own cell: a frame of the cursor-head animation | ximap `/xm status`, read live, 2026-12-01 |
+| maparrow | 1,9-21,32; 22,9-42,32; 43,9-63,32; 22,41-42,64; 43,41-63,64 | the Wide Scan arrow's frames 1-3, 5, 6, in that play order with 1,41-21,64 as the 4th, about 100 ms each | `c02080f0` (`2080a0` also seen) | the sheet's own | ximap `/xm status`, 2026-12-01; capture scan |
+| cursor (64x64) | six frames: 0,22-32,42; 0,43-32,63; 32,1-64,21; 32,22-64,42; 32,43-64,63; 0,1-32,21 (play order, about 65 ms each) | the menu cursor (the game); the target's cursor on ximap's map; the Wide Scan arrow's frames are made from these, step for step (`ui/hud.py` `CURSOR_PLAY`) | `808080` (ximap); `c02080a0` seen once in the game's | the sheet's own | ximap `/xm status`, 2026-12-01; capture scan |
+| markers (64x64) | 32,16-48,32 | the player's ball on the map screen (the game); ximap's ball (`ballx`) | `808080` | the sheet's own | ximap `TECHNICAL.md`; capture scan |
+| parts (64x64) | the days' balls, 16-texel cells, 0,0-64,31 | the clock's day ball (the game); the day's orb under ximap's map | `808080`; ximap `61808080` | the sheet's own | ximap `TECHNICAL.md`; `tour_equipment` capture |
+| icons256 / wordtool (256x256, one texture) | 243,95-253,107 | the submenu triangle on a menu button (white, its shadow a faint copy taken away from the scene); the triangle after "Storage Options" (grey); the red triangles beside "Locked" | `c0808080` (shadow `31808080`); `802121` for "Locked" | the sheet's own; "Storage Options" and "Locked" from pictures of their own (`tabtri`, `locktri`) | probe of capture 20261026_213136; capture scan |
+| icons256 / wordtool | 243,82-253,94 | the triangle pointing left; the other "Locked" one | `c0808080`; `802121` | the sheet's own; "Locked" its own picture | capture scan |
+| icons256 / wordtool | the whole sheet | the software keyboard's and macro buttons' letters (glyph set 7) and the icons | `808080` | one picture for both (`tools/build.py`: the letters' sheet with the icons' triangles) | `tools/build.py` |
+
+A use not listed here is not known not to exist: before changing a cell, look for its draws in captures
+(`tools/probe.py`, or a scan of all captures) and add what turns up.

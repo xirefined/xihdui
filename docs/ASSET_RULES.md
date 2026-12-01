@@ -62,6 +62,13 @@ are in [ASSETS.md](../ASSETS.md).
   is also the title letters' sheet; the chat's green bracket ball is the compass dot): the DLL uses only the first
   picture for a texture. The packer stops on a second main picture for one texture (`dup:` marks a known one), and a
   piece's check names the picture that is shipped.
+- **A cell with more than one use is checked in each.** A cell the game, xihdui or ximap draws for more than one thing
+  (in another tint, or as a frame of an animation) is listed in `docs/PROTOCOL.md` section 8. Its new picture is checked
+  in every use listed there before it is shown (a replay of each, its tint applied) and the table kept up to date. The
+  map's arrowhead was the player's point and a frame of the Wide Scan arrow: changed for one, it broke the other.
+- **ximap's arrow is checked against every new pack.** The build runs ximap's arrow check on the pack it made
+  (`XM_HDPACK=<pack> python ..\ximap\tests\test_layout.py --only point_red`): it fails on a pack that breaks
+  ximap's red point. Skipped, with a line saying so, when ximap is not checked out beside xihdui.
 - **Trade-offs are raised early.** Where a piece cannot match the game without one (accuracy against a pair matching, a
   sharp edge against the game's stepped one), the choices and their scores are put up for review before it is finished.
 
