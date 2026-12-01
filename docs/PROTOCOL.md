@@ -150,7 +150,7 @@ reshape the same thing.
 
 | Export | DLL | Answer |
 |---|---|---|
-| `int xh_shapes(const char *what)` | xihdui | 1 while xihdui gives `what` its true shape itself: `"title"` (the title screen's pictures, with HD art, on a screen that is not 4:3) or `"glyphs"` (text in its letters' own proportions); 0 otherwise, also for unknown names |
+| `int xh_shapes(const char *what)` | xihdui | 1 while xihdui gives `what` its true shape itself: `"title"` (the title screen's pictures, with HD art, on a screen that is not 4:3) or `"glyphs"` (text in its letters' own proportions); 0 otherwise, also for unknown names and while xihdui is off or unloaded |
 | `float xw_aspect(void)` | xiwide | the screen shape xiwide projects the scene for; 0 while it is off |
 | `int xw_shapes(const char *what)` | xiwide | 1 for what xiwide reshapes now (`"3d"`), 0 otherwise |
 

@@ -1,0 +1,1 @@
+- With xihdui unloaded, xiwide again gives the title screen and names their true shape (xihdui still said it was doing it).

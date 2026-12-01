@@ -780,6 +780,26 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* the same copy uninstalled and installed again (a same-version reload, /xh build), then a state block made and
+     * captured before the game binds stage 0 again: the state block hooks bind back what they note as bound, which
+     * must not be the old install's HD sheet (let go of: DXVK's d3d8 crashed on it). The old sheet is kept alive here,
+     * so a fault shows as a failed check, not a crash */
+    {
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        IDirect3DBaseTexture8 *old = bound(dev);
+        if (old) IDirect3DBaseTexture8_AddRef(old);
+        CHECK(old && old != (IDirect3DBaseTexture8 *)font && uninstall() == 0 && install(dev, argv[2], argv[3]) == 0,
+              "reinstalled while the HD sheet was bound");
+        DWORD sb = 0;
+        IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &sb);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "a state block made first: the game's sheet still bound, not the old HD sheet (%p, old %p)",
+              (void *)bound(dev), (void *)old);
+        if (sb) IDirect3DDevice8_CaptureStateBlock(dev, sb);
+        CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "and one captured (%p)", (void *)bound(dev));
+        if (sb) IDirect3DDevice8_DeleteStateBlock(dev, sb);
+        if (old) IDirect3DBaseTexture8_Release(old);
+    }
+
     /* another hook installed after xihdui: uninstall leaves it in place, and installing again must not loop */
     dummy_install(dev);
     int r = uninstall();
@@ -869,6 +889,14 @@ int main(int argc, char **argv) {
     pp.BackBufferWidth = 960; pp.BackBufferHeight = 540;
     hr = IDirect3DDevice8_Reset(dev, &pp);
     CHECK(SUCCEEDED(hr), "Reset to 960x540 (%#lx)", (unsigned long)hr);
+    {   /* (Reset cleared stage 0: a state block made and captured before the game binds it again binds nothing back,
+         * not the HD sheet bound before the Reset, nor a texture freed with it) */
+        DWORD sb = 0;
+        IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &sb);
+        if (sb) IDirect3DDevice8_CaptureStateBlock(dev, sb);
+        CHECK(sb && bound(dev) == NULL, "after Reset: a state block made and captured first binds nothing on stage 0 (%p)", (void *)bound(dev));
+        if (sb) IDirect3DDevice8_DeleteStateBlock(dev, sb);
+    }
     IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
     CHECK(bound(dev) == hd, "after Reset: the sheet on the smaller back buffer is still swapped");
     if (bound(dev) != hd) { stats(s); printf("      bound %p hd %p font %p; found %g swaps %g checked %g rejected %g rt full %g bb %g\n", (void *)bound(dev), (void *)hd, (void *)font, s[0], s[1], s[3], s[4], s[5], s[6]); }
@@ -876,6 +904,13 @@ int main(int argc, char **argv) {
     r = uninstall();
     CHECK(r == 0, "uninstall (%d)", r);
     CHECK(vt[61] == setTex && vt[15] == present, "vtable restored");
+    {   /* uninstalled (the DLL stays loaded): it gives nothing its true shape, so xiwide does it */
+        int (*shapes)(const char *) = (void *)GetProcAddress(m, "xh_shapes");
+        void (*shape)(int) = (void *)GetProcAddress(m, "xh_shape");
+        if (shape) shape(1);
+        CHECK(shapes && shapes("glyphs") == 0 && shapes("title") == 0, "xh_shapes once uninstalled: 0");
+        if (shape) shape(0);
+    }
     CHECK(bound(dev) == (IDirect3DBaseTexture8 *)font, "game's sheet bound again after uninstall");
     CHECK(install(dev, argv[2], argv[3]) == 0 && uninstall() == 0, "install again and uninstall");
 
@@ -1056,6 +1091,26 @@ int main(int argc, char **argv) {
                 CHECK(game_view(dev) == (IDirect3DBaseTexture8 *)g1, "GetTexture answers with the game's own");
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
                 CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g2, "same size, other content: left alone");
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
+                /* the pack loaded again while its replacement is bound: the game's own bound in its place first, so
+                 * nothing is left noted as bound that was let go of (a state block made then binds it back) */
+                IDirect3DBaseTexture8 *r1 = bound(dev);
+                if (r1) IDirect3DBaseTexture8_AddRef(r1);   /* (kept alive here: a fault fails a check, not crashes) */
+                int nr2 = textures(path);
+                CHECK(nr2 == 1 && bound(dev) == (IDirect3DBaseTexture8 *)g1, "the pack loaded again: the game's texture bound while it was (%d, %p)", nr2, (void *)bound(dev));
+                DWORD sb = 0;
+                IDirect3DDevice8_CreateStateBlock(dev, D3DSBT_ALL, &sb);
+                CHECK(bound(dev) != r1, "and a state block made then does not bind the old replacement back");
+                if (sb) IDirect3DDevice8_DeleteStateBlock(dev, sb);
+                if (r1) IDirect3DBaseTexture8_Release(r1);
+                /* a pack read in part (its second entry missing): refused, and none of it kept */
+                char part[MAX_PATH]; snprintf(part, sizeof part, "%s.part.bin", argv[3]);
+                uint32_t two = 2;
+                int np = write_variant(path, part, 4, &two, 4, 0) ? textures(part) : -100;
+                IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
+                CHECK(np < 0 && np != -100 && bound(dev) == (IDirect3DBaseTexture8 *)g1, "a pack read in part: refused (%d), none of it used", np);
+                remove(part);
+                CHECK(textures(path) == 1, "the whole pack loaded again");
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
                 IDirect3DDevice8_EndScene(dev);
                 break;                           /* g1 stays bound, replaced, for the lifetime check below */

@@ -194,7 +194,7 @@ EXPORT void xh_shape(int on) { g_true_shape = on ? 1 : 0; }
  * that is not 4:3); "glyphs", text in its letters' own proportions (the shape setting). 1 while xihdui does it, else 0
  * (an unknown name too). Cheap: a few comparisons, no draw consulted */
 EXPORT int xh_shapes(const char *what) {
-    if (!what || !g_active) return 0;
+    if (!what || !g_dev || !g_active || g_soft) return 0;   /* (uninstalled, the DLL left loaded: it does nothing) */
     if (!strcmp(what, "title")) return g_hdart && fabsf(title_stretch(xh_screen_aspect()) - 1) >= 0.01f;
     if (!strcmp(what, "glyphs")) return g_true_shape;
     return 0;
