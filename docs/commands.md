@@ -12,7 +12,7 @@ only (no clipboard; xihdui's version and state, without the system's versions an
 | Command | What it does |
 |---|---|
 | `/xh` | Opens the settings window |
-| `/xh status` | Says the build running and when it loaded, then what is in HD right now, and every setting |
+| `/xh status` | Says the build running and when it loaded, then whether names and menus are drawn in HD (and the menus' size), and every setting |
 | `/xh uiscale` | Says the UI scale (how big the menus are) |
 | `/xh uiscale <n>` | Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file |
 | `/xh help` | Lists every setting and its values |
