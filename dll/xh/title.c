@@ -100,7 +100,7 @@ static int tsh_body(const vtx_t *q, vtx_t *o) {
 }
 /* a letter (or its shadow) on a button that was moved: moved with it */
 static int tsh_text(const vtx_t *q, vtx_t *o) {
-    if (!g_ntrow || g_trow[0].frame != g_frame || g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TITLEBTN) return 0;
+    if (!g_ntrow || g_trow[0].frame != g_frame || (g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_TITLEBTN)) return 0;
     float cx = (q[0].x + q[1].x) * 0.5f, cy = (q[0].y + q[2].y) * 0.5f;
     for (int r = 0; r < g_ntrow; r++) {
         if (g_trow[r].frame != g_frame || cx < g_trow[r].x0 || cx > g_trow[r].x1 || cy < g_trow[r].y0 || cy > g_trow[r].y1) continue;

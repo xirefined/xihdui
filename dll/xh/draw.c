@@ -980,7 +980,7 @@ game:
     /* a submenu triangle's shadow drawn soft as the button labels' shadows are: where the game puts it (2 of its pixels
      * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
      * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
-    HRESULT hr;
+    HRESULT hr = D3D_OK;                         /* (set by every pass; the first always runs) */
     if (soft_sh) {
         const float TR = 1.2f, TA = 0.022f;              /* (a disc 1.2 of the game's pixels round; each copy 0.022 opaque: judged beside the labels) */
         const vtx_t *q0 = data; float px = fabsf(q0[2].y - q0[0].y) / 12.0f, r = TR * px;   /* (its cell: 12 of the game's pixels tall) */
