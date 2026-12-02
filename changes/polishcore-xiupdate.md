@@ -1,0 +1,1 @@
+- The update check switched off and on again waits for the next loading screen, as it should, instead of starting at once in game (a short hitch); switched off during a check, it lets go of the connection at once.

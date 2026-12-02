@@ -134,6 +134,19 @@ packet({ id = 0x000A })
 frames(u, 5)
 check(starts == 0, 'checked within the day: none started, even zoning')
 
+-- A zone-in seen once does not start every later check at once in game: switched off and on again (due, the last
+-- check failed), the next waits for the next loading screen
+game.active, game.id = 1, 1
+u = load(nil)
+packet({ id = 0x000A })
+frames(u, 1)
+command(u, 'off'); command(u, 'on')
+frames(u, 5)
+check(starts == 1, ('on again, in game: no check until the next zone (%d started)'):format(starts))
+packet({ id = 0x000A })
+frames(u, 1)
+check(starts == 2, 'and one at the next loading screen')
+
 -- Switched off: nothing at all, a newer one known or not
 u = load(cfg('v9.0', 0, false))
 p, r = frames(u, 30)
