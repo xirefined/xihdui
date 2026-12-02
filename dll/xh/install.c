@@ -136,20 +136,31 @@ static void release_textures(void) {
  * the Window Effect's code given back), so only this copy draws and a reload is as good as a restart. g_old_stuck:
  * how many could not be (from before 0.11.0). */
 static int g_old_stuck;
-static void retire_others(void) {
+/* fn(module) for every other module loaded that exports `name` (the other xihdui copies). The list of modules is a
+ * snapshot, which Windows may refuse while a module is being loaded (ERROR_BAD_LENGTH: Microsoft's advice is to try
+ * again); refused, the other copies were left as they were (an old one still drawing beside this one) */
+static void each_other_copy(const char *name, void (*fn)(HMODULE m, FARPROC f)) {
     HMODULE self = NULL;
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)retire_others, &self);
-    g_old_stuck = 0;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)each_other_copy, &self);
     HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    for (int tries = 1; sn == INVALID_HANDLE_VALUE && GetLastError() == ERROR_BAD_LENGTH && tries < 20; tries++) {
+        Sleep(1);
+        sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    }
     if (sn == INVALID_HANDLE_VALUE) return;
     MODULEENTRY32 me = { .dwSize = sizeof me };
     for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
-        if (me.hModule == self || !GetProcAddress(me.hModule, "xh_install")) continue;
-        void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(me.hModule, "xh_active");
-        if (act) act(0); else g_old_stuck++;
+        FARPROC f = me.hModule == self ? NULL : GetProcAddress(me.hModule, name);
+        if (f) fn(me.hModule, f);
     }
     CloseHandle(sn);
 }
+static void retire_one(HMODULE m, FARPROC f) {
+    (void)f;
+    void (__cdecl *act)(int) = (void (__cdecl *)(int))(void *)GetProcAddress(m, "xh_active");
+    if (act) act(0); else g_old_stuck++;
+}
+static void retire_others(void) { g_old_stuck = 0; each_other_copy("xh_install", retire_one); }
 /* this copy, left in a chain as a pass-through when it was unloaded: out of it now where the hooks above can be
  * asked (a newer copy calls it on the old ones once it is installed: then the hook above is often the newer copy's).
  * Returns how many slots still pass through here. */
@@ -168,19 +179,8 @@ EXPORT int xh_resplice(void) {
     return left + canvas_resplice(slot_held);
 }
 /* every other xihdui copy asked to leave the chains it was left in (those from 0.12.8 on: older ones cannot be) */
-static void resplice_others(void) {
-    HMODULE self = NULL;
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)resplice_others, &self);
-    HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
-    if (sn == INVALID_HANDLE_VALUE) return;
-    MODULEENTRY32 me = { .dwSize = sizeof me };
-    for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
-        if (me.hModule == self) continue;
-        int (__cdecl *rs)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "xh_resplice");
-        if (rs) rs();
-    }
-    CloseHandle(sn);
-}
+static void call_int_void(HMODULE m, FARPROC f) { (void)m; ((int (__cdecl *)(void))(void *)f)(); }
+static void resplice_others(void) { each_other_copy("xh_resplice", call_int_void); }
 /* how many older xihdui copies are still drawing (from before 0.11.0: only a restart stops them) */
 EXPORT int xh_old_copies(void) { return g_old_stuck; }
 
@@ -353,19 +353,7 @@ static int unload_settle(void) {
     return 1;
 }
 EXPORT int xh_unload_settle(void) { return unload_settle(); }
-static void settle_others(void) {
-    HMODULE self = NULL;
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)settle_others, &self);
-    HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
-    if (sn == INVALID_HANDLE_VALUE) return;
-    MODULEENTRY32 me = { .dwSize = sizeof me };
-    for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
-        if (me.hModule == self) continue;
-        int (__cdecl *st)(void) = (int (__cdecl *)(void))(void *)GetProcAddress(me.hModule, "xh_unload_settle");
-        if (st) st();
-    }
-    CloseHandle(sn);
-}
+static void settle_others(void) { each_other_copy("xh_unload_settle", call_int_void); }
 
 /* xh_textures.bin (tools\build_textures.py): 'HDR1' or 'HDR2', u32 count; each: u32 width, height, format, u64 hash (of
  * the game's texture, see tex_hash), (HDR2: i32 text, what the picture is: a letter sheet 0-63, or a TEXT_ kind), u32
