@@ -115,8 +115,9 @@ xihdui draws the game's letters again from fonts, on your PC.
   list's information (Mistral, with Office), the GM sign (Georgia Bold Italic, with Windows) and the title screen's
   copyright line (Arial Black, with Windows).
 - **A font you add needs your own licence for it.** xihdui only reads it from your PC.
-- **To add a font later**, install it (or put its .ttf or .otf file in `addons\xihdui\fonts`), then run
-  `build.cmd --fonts ask`.
+- **To add a font later**, install it (or put its .ttf or .otf file in `addons\xihdui\fonts`), then type `/xh build`
+  (or run `build.cmd`): a part that kept the game's letters or the free font only because it was missing takes it. To
+  choose part by part, run `build.cmd --fonts ask`.
 
 ## Update
 

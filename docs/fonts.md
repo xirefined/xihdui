@@ -60,8 +60,9 @@ letters).
 ## Adding a font later
 
 Install it as usual (right-click the file, Install), or put its .ttf or .otf file in `addons\xihdui\fonts`. The file's
-name doesn't matter: fonts are known by the name inside them. Then run `build.cmd --fonts ask` (a plain `build.cmd`
-keeps your last choices, and says when a font xihdui is made with has turned up).
+name doesn't matter: fonts are known by the name inside them. Then type `/xh build` or run `build.cmd`: a part that had
+the game's own letters or the free font only because this font was missing takes it. A part where you chose otherwise
+keeps your choice; `build.cmd --fonts ask` chooses again, part by part.
 
 When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had
 chosen the free font, one of your own or none for that part.

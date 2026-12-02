@@ -1,0 +1,2 @@
+- A font installed after a build that had to do without it (the GM sign's Georgia Bold Italic, the copyright line's Arial Black, or the font a part's free one stands in for) is used at the next `/xh build`, as xihdui's message says; one you turned down stays turned down.
+- `/xh build` never waits, unseen, on a question in its window: when it can't find the game or Python's libraries are missing, it stops and says how to go on.

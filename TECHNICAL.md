@@ -127,7 +127,9 @@ stored in its zip, so after an update every step is made again once.
    picture is a row there and a step in `tools\build.py`; `fonts\out\xh_textures.txt` lists what a build packed.
 5. **Install**: the .bin files, `xh_harvest.txt` and `xh_build.txt` (the version and the fonts used) copied into
    the addon folder. With `--from-game` (`/xh build`) it asks nothing (a font part with no saved choice takes the
-   recommended font) and writes `xh_build_done.txt`, which the addon waits for before reloading.
+   recommended font; a game not found or Python's libraries missing stop it, saying how) and writes
+   `xh_build_done.txt`, which the addon waits for before reloading. A part that had none or the free font for want of
+   a better one (not declined) takes the better one once it is on the PC.
 
 `/xh build` starts `build.cmd --from-game` through the DLL (`xh_spawn`, `dll\xh\host.c`), from a thread of the DLL's
 own that the game never waits for. Called from the addon itself on Ashita, the game froze for good: Ashita hooks

@@ -36,14 +36,15 @@ def version():
     return '?'
 VERSION = version()
 
-def need_libraries():
-    """numpy and Pillow, offered to be installed with pip when missing"""
+def need_libraries(ask=True):
+    """numpy and Pillow, offered to be installed with pip when missing (ask False: /xh build's window, behind the game,
+    where no one sees a question: said, in the game's chat, instead)"""
     try:
         import numpy, PIL
         return
     except ImportError: pass
     say('The build needs two Python libraries, numpy and Pillow, which are not installed.')
-    if sys.stdin.isatty() and input('Install them now (python -m pip install numpy pillow)? [y/N] ').strip().lower() == 'y':
+    if ask and sys.stdin.isatty() and input('Install them now (python -m pip install numpy pillow)? [y/N] ').strip().lower() == 'y':
         if subprocess.run([sys.executable, '-m', 'pip', 'install', 'numpy', 'pillow']).returncode == 0: return
     raise SystemExit('install them with: python -m pip install numpy pillow')
 
@@ -76,10 +77,11 @@ def addon_folder(game):
     for d in (os.path.join(game, 'ashita', 'addons', 'xihdui'), os.path.join(game, 'addons', 'xihdui'), os.path.join(game, 'windower', 'addons', 'xihdui')):
         if os.path.isdir(d): return d
 
-def find_game(given, addon, work):
+def find_game(given, addon, work, ask=True):
     """the game folder: given; else the one this addon folder is in (<game>\\ashita\\addons\\xihdui, Windower's
     <game>\\windower\\addons\\xihdui, or <game>\\addons\\xihdui as HorizonXI's); else local.ps1 beside the repo's README ($game = '...'); else the answer
-    given before (<work>\\game.txt); else the registry's; else ask, and keep the answer"""
+    given before (<work>\\game.txt); else the registry's; else ask, and keep the answer (ask False: /xh build's window,
+    where no one sees a question: the build stops and says how, in the game's chat)"""
     if given: return game_folder(given) or given
     for up in ((os.path.join('..', '..', '..'), os.path.join('..', '..')) if addon else ()):
         g = os.path.abspath(os.path.join(addon, up))
@@ -95,7 +97,7 @@ def find_game(given, addon, work):
     for p in registry_games():
         g = game_folder(p)
         if g: return g
-    if sys.stdin.isatty():
+    if ask and sys.stdin.isatty():
         try: g = input('Where is the game? (the folder with SquareEnix in it): ').strip().strip('"')
         except EOFError: g = ''
         if game_folder(g):
@@ -149,9 +151,16 @@ def choose_fonts(saved_path, mode, extra_dirs, ask=True):
     chosen = {}
     ask_all = mode == 'ask'
     auto = mode in ('recommended', 'free') or not sys.stdin.isatty() or (not ask and mode != 'ask')
+    def better_now(r):
+        """a part that took none or the free font for want of a better one (never declined it): the made-with font, or
+        for none the free one, on this PC now (installed since): chosen again, as the in-game message says"""
+        old = saved[r.key]
+        if old.get('declined') or old['kind'] not in ('none', 'alternative'): return False
+        if fontroles.find(r.keys, found): return True
+        return old['kind'] == 'none' and bool(r.alt) and bool(fontroles.find(r.alt_keys, found))
     kept = lambda r: mode == 'saved' and r.key in saved and (saved[r.key]['kind'] == 'none' or os.path.exists(saved[r.key].get('path') or '')) and not (
         # (xihdui is made with another font here since: chosen again, where that one is on this PC)
-        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) != fontroles.name_of(fontroles.find(r.keys, found)))
+        saved[r.key]['kind'] == 'made-with' and fontroles.find(r.keys, found) and fontroles.name_of(saved[r.key]['path']) != fontroles.name_of(fontroles.find(r.keys, found))) and not better_now(r)
     if not all(kept(r) for r in fontroles.ROLES):
         explain_fonts(found, extra_dirs, mode)
         if not ask and mode != 'ask': say('\n(started from the game: building with these; build.cmd --fonts ask chooses them part by part)')
@@ -162,11 +171,6 @@ def choose_fonts(saved_path, mode, extra_dirs, ask=True):
         if not auto:
             say('\nFor each part: the font xihdui is made with, the free one, another font of yours (not tested: it may look')
             say('wrong), or none (the game\'s own letters).')
-    else:                                          # (a build with the saved choice: a font installed since is told of)
-        for r in fontroles.ROLES:
-            p = fontroles.find(r.keys, found)
-            if p and saved[r.key]['kind'] in ('alternative', 'none') and not saved[r.key].get('declined'):
-                say(f'{r.font} is on this PC now: run build.cmd --fonts ask to use it ({r.draws})')
     for r in fontroles.ROLES:
         mine, alt = fontroles.find(r.keys, found), (fontroles.find(r.alt_keys, found) if r.alt else None)
         rec = ('made-with', mine) if mine else ('alternative', alt) if alt else None
@@ -287,7 +291,7 @@ class Build:
 def run(a):
     addon = os.path.abspath(a.install) if a.install else None
     a.work = os.path.abspath(a.work)
-    a.game = find_game(a.game, addon, a.work)
+    a.game = find_game(a.game, addon, a.work, ask=not a.from_game)
     if not is_game(a.game): raise SystemExit(f'the game is not in {a.game} (no SquareEnix\\FINAL FANTASY XI\\ROM\\119\\51.DAT)')
     os.makedirs(a.work, exist_ok=True)
     extra = [d for d in (os.path.join(addon, 'fonts') if addon else None, os.path.join(a.work, 'extfonts')) if d and os.path.isdir(d)]
@@ -686,7 +690,7 @@ if __name__ == '__main__':
     a = ap.parse_args()
     result = 'ok'
     try:
-        need_libraries()
+        need_libraries(ask=not a.from_game)
         global fontroles, game_refs, lowprio
         import fontroles, game_refs, lowprio
         lowprio.lower()
