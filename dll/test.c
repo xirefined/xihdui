@@ -814,6 +814,48 @@ int main(int argc, char **argv) {
     hd = bound(dev);                     /* the reinstall made a new HD sheet */
     dummy_uninstall();
 
+    /* left in under another hook (unloaded under it), then another copy installed: the old copy's canvas lets go of
+     * what it held and only passes calls on (it went on finding the menus' canvas beside the new copy's); loaded again,
+     * it works where its hooks still are, its own above its canvas's, and nothing calls itself */
+    {
+        void (*cstats)(double *) = (void *)GetProcAddress(m, "xh_canvas_stats");
+        void (*active1)(int) = (void *)GetProcAddress(m, "xh_active");
+        char tmp[MAX_PATH], two[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
+        snprintf(two, sizeof two, "%sxihdui-test-soft.dll", tmp);
+        double cs[24] = { 0 };
+        dummy_install(dev);
+        CHECK(uninstall() == 1, "soft copy: left in under another hook");
+        HMODULE m2 = CopyFileA(argv[1], two, FALSE) ? LoadLibraryA(two) : NULL;
+        CHECK(m2 && m2 != m && cstats && active1, "soft copy: another copy loaded");
+        if (m2 && m2 != m && cstats && active1) {
+            int (*install2)(void *, const char *, const char *) = (void *)GetProcAddress(m2, "xh_install");
+            int (*uninstall2)(void) = (void *)GetProcAddress(m2, "xh_uninstall");
+            void *(*bound2)(DWORD) = (void *)GetProcAddress(m2, "xh_debug_bound");
+            cstats(cs);
+            CHECK(cs[0] == 1, "soft copy: its canvas still in (only switched off) before (%g)", cs[0]);
+            CHECK(install2(dev, argv[2], argv[3]) == 0, "soft copy: the other copy installed");
+            cstats(cs);
+            CHECK(cs[0] == 0 && cs[2] == 0, "soft copy: its canvas lets go once the other copy is in (active %g, canvas held %g)", cs[0], cs[2]);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(bound2 && bound2(0) != (void *)font && bound2(0) != NULL, "soft copy: the other copy swaps the sheet");
+            CHECK(uninstall2() == 0, "soft copy: the other copy uninstalled");
+            CHECK(install(dev, argv[2], argv[3]) == 0, "soft copy: loaded again");
+            active1(1);                                  /* (the other copy switched it off as it installed) */
+            cstats(cs);
+            t_dev = dev;
+            HANDLE th = CreateThread(NULL, 0, present_thread, NULL, 0, NULL);
+            int done = WaitForSingleObject(th, 3000) == WAIT_OBJECT_0;
+            CHECK(done, "soft copy: a frame presented, no hook calling itself");
+            if (!done) { printf("hung: stopping here\n"); fflush(stdout); ExitProcess(2); }
+            CloseHandle(th);
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+            CHECK(cs[0] == 1 && bound(dev) != (IDirect3DBaseTexture8 *)font && bound(dev) != NULL, "soft copy: its canvas in again (%g), and it swaps the sheet", cs[0]);
+        }
+        dummy_uninstall();
+        IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)font);
+        hd = bound(dev);
+    }
+
     /* the same under a hook that speaks the chain protocol: xihdui leaves its chains altogether (both its own hooks and
      * the canvas's), the other hook then calls the device straight; installed again, xihdui works */
     {

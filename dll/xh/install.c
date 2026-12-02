@@ -153,7 +153,10 @@ static void retire_others(void) {
 /* this copy, left in a chain as a pass-through when it was unloaded: out of it now where the hooks above can be
  * asked (a newer copy calls it on the old ones once it is installed: then the hook above is often the newer copy's).
  * Returns how many slots still pass through here. */
-int canvas_resplice(void);
+int canvas_resplice(int (*held)(int slot));
+int canvas_sleep(void);
+/* this copy's hook for a vtable slot still in its chain (the canvas's hook for that slot stays under it) */
+static int slot_held(int slot) { return slot >= 0 && slot < V_COUNT && g_orig[slot] != NULL; }
 EXPORT int xh_resplice(void) {
     if (!g_vtbl || !g_soft) return 0;
     int left = 0;
@@ -161,7 +164,8 @@ EXPORT int xh_resplice(void) {
         if (!g_orig[i]) continue;
         if (xh_splice_out(g_vtbl, i, g_hookfn[i], g_orig[i])) { g_left[i] = g_orig[i]; g_orig[i] = NULL; } else left++;
     }
-    return left + canvas_resplice();
+    canvas_sleep();                              /* (another copy is installed: this one's canvas only passes calls on) */
+    return left + canvas_resplice(slot_held);
 }
 /* every other xihdui copy asked to leave the chains it was left in (those from 0.12.8 on: older ones cannot be) */
 static void resplice_others(void) {
@@ -255,6 +259,10 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     /* After a soft uninstall our hooks are still in the chain (under another hook): patching again would loop
      * (ours -> theirs -> ours ...). They just start working again. */
     if (g_soft && *(void ***)g_dev == g_vtbl) {
+        /* (its canvas, let go of while another copy was installed (xh_resplice): working again first, where its hooks
+         * still are, and on top where they were taken out, so this copy's own go above them) */
+        int ce = xh_canvas_install(g_dev);
+        if (ce && ce != -1) { release_textures(); g_dev = NULL; g_gone = was_gone; return -8; }
         g_soft = 0;
         /* (the slots it left cleanly, spliced out, get its hooks again, on top; the rest are still in their chains) */
         for (int i = 0; i < V_COUNT; i++) if (g_hookfn[i] && !g_orig[i]) patch(i, g_hookfn[i]);

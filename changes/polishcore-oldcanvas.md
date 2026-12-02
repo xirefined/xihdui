@@ -1,0 +1,1 @@
+- After reloading xihdui into a newer version while another graphics addon sits above it, the old version's menu canvas stops working beside the new one's (it went on watching and holding the menus' pictures).
