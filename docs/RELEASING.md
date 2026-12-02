@@ -44,8 +44,9 @@ Main is always the next release. `python tools/xiver.py pending` lists what it w
    <xihdui-X-windower.zip>`, Ashita's zip beside it) builds and tests exactly those on Windows.
 
 The workflow (`.github/workflows/prepare-release.yml`) refuses unless the gate's stamp is main's code
-and records the free fonts' gate and a rehearsal (`tools/gatestamp.py check --release`; the docs, `changes/` and the
-entries' version line don't count). It gathers the change
+(`tools/gatestamp.py check`; the docs, `changes/` and the entries' version line don't count). Before a release,
+`python tools/work.py stamp` can also record the gate with only the free fonts and a rehearsal of both zips, as a new
+player gets them (`check --release` then passes); it isn't required. It gathers the change
 files into CHANGELOG.md as `## <version> (<date>)` in the order they came onto main and deletes them, sets the version
 in both entries (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on that, commits
 `<version>: release`, tags `v<version>`, and pushes both at once (nothing is pushed if main moved on meanwhile: run it
