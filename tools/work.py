@@ -334,7 +334,9 @@ def landing(a, b, base):
         hygiene(changed)
         if a.do == 'land' and not mine and not a.no_notes: die('no changes\\*.md: say what changes for a player (or --no-notes)')
         if mine and a.no_notes: die('--no-notes, but there is a changes\\ file')
-        code = [f for f in changed if f.startswith(('addon/', 'dll/', 'fonts/', 'ui/', 'tools/')) and not f.endswith('.md') and f not in ('tools/work.py',)]
+        # (code: whatever the gate's stamp covers, windower/, tests/ and captures/ too: tools/gatestamp.py)
+        sys.path.insert(0, here); from gatestamp import gated
+        code = [f for f in changed if gated(f) and f not in ('tools/work.py',)]
         if a.quick and code: die('--quick is for docs: this changes ' + ', '.join(code[:6]))
         images_in(base)
         gate = checks(a, changed)
