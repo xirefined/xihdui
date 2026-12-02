@@ -11,6 +11,9 @@ decides, so an update notice means something worth installing. A release is made
   release, merged branches' too (0.18.1.7), so it only ever grows on main. It is worked out from git when you build (`python tools/xiver.py build`), never
   committed: `fonts\build_all.ps1` names the DLL with it (`xihdui-0.18.1.7.dll`; a running game keeps a DLL of the
   same name loaded, so each build needs its own) and writes it into the copies it installs and into `xh_build.txt`.
+  Without the release's tag (a clone without tags, or tags deleted) the fourth number counts every commit in the
+  history instead, so it still only grows and stays above any build counted from a tag (`git fetch --tags` gives the
+  release's own count).
 - They sort as numbers: 0.18.1 < 0.18.1.7 < 0.18.2. The update check compares the same way, so a build never says a
   release is out unless a newer one is. The addon removes the older versions' and builds' DLLs from its folder.
 
