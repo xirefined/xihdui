@@ -231,6 +231,13 @@ render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each includ
   put in a second time: it keeps one "next", and put in again it would call round the chain it is already in (ximap
   0.31.0.3 crashed at boot that way). The slot is changed by compare-and-swap, and the DLL is pinned once the hook has
   gone in.
+- **A hook cut out.** A hook of another DLL or program that is placed without compare-and-swap (it read the slot just
+  before the boot hook went in, and wrote itself in just after) cuts the boot hook out of the chain while it is still
+  marked in; so does a hook over it that stops calling down. So the header has 32 boot hooks, each with its own "next":
+  a call not taken in 0.5 s while none of its hooks is on top puts a fresh one on top, and the one waited on in vain
+  is not counted on until it runs again. None is ever put in twice. Hooks placed on the render thread by the suite's
+  DLLs read and write the slot without compare-and-swap too (`xi_chain_place`, ximap's install and restack), so a
+  boot hook going in from a Lua thread at that moment is what this covers.
 - **Walks stop at it.** The boot hook does not answer `xi_chain_next`, so a walk of the chain (section 1) ends there,
   as at any hook of a DLL without the protocol. It is on top for at most a frame unless another hook goes over it.
 - **No frame.** A call is never made on the caller's thread. With no frame in time (a minimised window, a loading
