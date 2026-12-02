@@ -4,7 +4,8 @@
 * (xh_host_windower.lua). Every setting is a command:
 *   //xh                     the settings, as they are
 *   //xh status              what is in HD right now
-*   //xh <setting> <value>   changes one setting (//xh help lists them); remembered in xihdui.cfg
+*   //xh status all          that, then the counters and every setting, as //xh report has them
+*   //xh <setting> <value>   changes one setting (docs/commands.md lists them); remembered in xihdui.cfg
 *   //xh uiscale [n]         the UI scale while the game runs (the one it starts with is Windower's own setting)
 *   //xh sqex | reset        Square Enix's look in HD | xihdui's defaults
 *   //xh on | off            HD text on or off
@@ -12,7 +13,7 @@
 --]]
 
 _addon.name     = 'xihdui';
-_addon.author   = 'petreman';
+_addon.author   = 'xirefined';
 _addon.version  = '0.18.1';
 _addon.commands = { 'xihdui', 'xh' };
 

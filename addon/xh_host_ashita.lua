@@ -125,7 +125,8 @@ end
 -- as it was (<file>.xihdui-bak, the first time); nil when written, else what to say
 local function boot_write(file, mw, mh)
     local _, text = read_ini(file);
-    if (text == nil) then return ('%s could not be read.'):fmt(file); end
+    local name = file:match('[^\\/]+$') or file;   -- (said in chat: the file's name, no path)
+    if (text == nil) then return ('Couldn\'t read %s, so the UI scale was not saved.'):fmt(name); end
     local bak = file .. '.xihdui-bak';
     local e = io.open(bak, 'rb');
     if (e ~= nil) then e:close() else local b = io.open(bak, 'wb'); if (b ~= nil) then b:write(text); b:close(); end end
@@ -154,7 +155,7 @@ local function boot_write(file, mw, mh)
         for k, v in pairs({ ['0037'] = mw, ['0038'] = mh }) do if (not done[k]) then out[#out + 1] = ('\r\n%s = %d\r\n'):fmt(k, v); done[k] = true; end end
     end
     local f = io.open(file, 'wb');
-    if (f == nil) then return ('%s could not be written (is it read-only?).'):fmt(file); end
+    if (f == nil) then return ('Couldn\'t write %s. Is it read-only?'):fmt(name); end
     f:write(table.concat(out)); f:close();
     return nil;
 end
@@ -238,7 +239,7 @@ function host.make(addon, ui, imgui_module)
     H.scale = {
         where = 'your Ashita boot file (its menu resolution, 0037 and 0038)',
         where_short = 'your Ashita boot file',
-        not_found = 'Your Ashita boot file could not be found, so the UI scale was not saved.',
+        not_found = 'Couldn\'t find your Ashita boot file, so the UI scale was not saved.',
         file = boot_file,
         width = function (file) local ini = read_ini(file); return ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0; end,
         write = boot_write,

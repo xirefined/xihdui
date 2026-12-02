@@ -54,8 +54,9 @@ function host.make(addon)
     -- (unload_later: the unload asks the DLL to unhook at its next frame, on the thread that draws, no one waiting)
     local H = { version = addon.version, dir = dir, cmd = '//xh', reload_words = '//lua reload xihdui', dll_suffix = '-windower',
                 unload_later = true };
-    function H.say(msg) windower.add_to_chat(207, 'xihdui: ' .. msg); end
-    function H.warn(msg) windower.add_to_chat(167, 'xihdui: ' .. msg); end
+    -- ("[xihdui] ", as every addon of the suite starts its lines; a problem in Windower's red)
+    function H.say(msg) windower.add_to_chat(207, '[xihdui] ' .. msg); end
+    function H.warn(msg) windower.add_to_chat(167, '[xihdui] ' .. msg); end
     H.caution = H.warn;
     function H.reload() windower.send_command('lua reload xihdui'); end
     function H.screenshot() return false; end   -- (Windower's own screenshot command crashed the game here: none taken)
@@ -67,11 +68,11 @@ function host.make(addon)
         note = function () end,
         run = function (t)
             local f = io.open(dir .. '\\report.txt', 'w');
-            if (f == nil) then return 'Could not write report.txt.'; end
+            if (f == nil) then return 'Couldn\'t write report.txt.'; end
             f:write(('%s %s (Windower)\n'):format(t.name, t.version));
             for _, l in ipairs(t.lines or {}) do f:write(l, '\n'); end
             f:close();
-            return 'What a bug report needs is in Windower\\addons\\xihdui\\report.txt (no names in it). Attach it to the issue.';
+            return 'Report saved to report.txt in the addon folder. Attach it to a new issue: it holds no names.';
         end,
     };
     function H.load_dll(path) return load_module(path); end
@@ -132,7 +133,7 @@ function host.make(addon)
     H.scale = {
         where = 'Windower\'s settings (the UI scale of this profile, as its launcher sets it)',
         where_short = 'Windower\'s settings (this profile\'s UI scale)',
-        not_found = 'Windower\'s settings.xml could not be found, so the UI scale was not saved for the next start.',
+        not_found = 'Couldn\'t find Windower\'s settings.xml, so the UI scale was not saved for the next start.',
         file = function ()
             local p = (windower.windower_path or ''):gsub('/', '\\'):gsub('\\+$', '') .. '\\settings.xml';
             local t = read_all(p);
@@ -149,14 +150,15 @@ function host.make(addon)
         end,
         write = function (file, mw, mh)
             local t = read_all(file);
-            if (t == nil) then return ('%s could not be read.'):format(file); end
+            local fname = file:match('[^\\/]+$') or file;   -- (said in chat: the file's name, no path)
+            if (t == nil) then return ('Couldn\'t read %s, so the UI scale was not saved.'):format(fname); end
             local w = windower.get_windower_settings();
             local scale = (w and w.x_res and mw > 0) and w.x_res / mw or nil;
-            if (scale == nil) then return 'The window\'s size could not be read, so the UI scale was not saved.'; end
+            if (scale == nil) then return 'Couldn\'t read the window\'s size, so the UI scale was not saved.'; end
             local name = profile();
             local o, c = profile_span(t, name);
             if (o == nil) then name = ''; o, c = profile_span(t, ''); end
-            if (o == nil) then return ('%s has no profile %q, so the UI scale was not saved.'):format(file, profile()); end
+            if (o == nil) then return ('%s has no profile %q, so the UI scale was not saved.'):format(fname, profile()); end
             local bak = file .. '.xihdui-bak';
             local e = io.open(bak, 'rb');
             if (e ~= nil) then e:close() else local b = io.open(bak, 'wb'); if (b ~= nil) then b:write(t); b:close(); end end
@@ -169,7 +171,7 @@ function host.make(addon)
                 nb = body:gsub('%s*$', '') .. nl .. ind .. '<uiscale>' .. v .. '</uiscale>' .. nl .. (body:match('\n([ \t]*)$') or '  ');
             end
             local f = io.open(file, 'wb');
-            if (f == nil) then return ('%s could not be written (is it read-only?).'):format(file); end
+            if (f == nil) then return ('Couldn\'t write %s. Is it read-only?'):format(fname); end
             f:write(t:sub(1, o), nb, t:sub(c)); f:close();
             return nil;
         end,

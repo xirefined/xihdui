@@ -1,0 +1,4 @@
+- xihdui's chat messages are shorter and say what to type. Loading says one line, such as "[xihdui] 0.18.1 on. /xh for settings.", and more only when something is wrong.
+- `/xh status` is the build line and at most five short lines: names and menus in HD, the UI scale, anything not working. `/xh status all` adds the details a bug report needs and every setting, as `/xh report` holds them.
+- `/xh help` (and a word `/xh` doesn't know) says the main commands in one line; the README's Commands lists them all.
+- On Windower, xihdui's lines start "[xihdui] ", as the suite's other addons do.

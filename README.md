@@ -85,8 +85,8 @@ programming ([CONTRIBUTING.md](CONTRIBUTING.md#art)).
 5. In game, type `/addon load xihdui`.
 6. Check it works: `/xh status` says which build is running, and whether names and menus are drawn in HD yet.
 7. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
-   Play for a minute, and open the chat log and a few menus. When xihdui says **"xihdui saved N of the game's
-   textures it can only get while the game runs"**, type `/xh build`. When it's done, xihdui reloads, and the chat log
+   Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that
+   show only while it runs"**, type `/xh build`. When it's done, xihdui reloads, and the chat log
    is HD too.
 
 Optional: to load it every time, add `/addon load xihdui` to your Ashita script. That's the `.txt` file in Ashita's
@@ -121,8 +121,8 @@ Optional: to load it every time, add `lua load xihdui` to `Windower\scripts\init
 On Windower:
 
 - The commands are the same, typed `//xh` instead of `/xh`.
-- There's no settings window. `//xh` lists the settings, `//xh <setting> <value>` changes one, and `//xh help` lists
-  them all.
+- There's no settings window. `//xh` lists the settings, and `//xh <setting> <value>` changes one. Every setting is
+  in [docs/commands.md](docs/commands.md).
 - `//xh uiscale` changes the UI scale at once. It's saved in Windower's own settings (`Windower\settings.xml`), as the
   UI scale of the profile you started the game with. The file as it was is kept beside it, as
   `settings.xml.xihdui-bak`.
@@ -176,6 +176,7 @@ Type `/xihdui` or `/xh` on Ashita, `//xihdui` or `//xh` on Windower.
 |---|---|
 | `/xh` | Opens the settings window |
 | `/xh status` | Says the build running and when it loaded, then whether names and menus are drawn in HD |
+| `/xh status all` | The same, then the details a bug report needs and every setting |
 | `/xh on` / `/xh off` | Turns xihdui on or off |
 | `/xh sqex` | Sets everything to look closest to Square Enix's own |
 | `/xh uiscale <n>` | Makes the menus bigger or smaller |
@@ -230,22 +231,22 @@ All of them: [docs/commands.md](docs/commands.md).
   `addons\xihdui-main`. Move the files so `xihdui.lua` is directly in `addons\xihdui`, then try `/xh status`.
 - **The title screen flickers from the game's logo to the HD one at start:** load xihdui earlier in your Ashita
   script, right after `/load addons` (see [Install](#install)).
-- **"xihdui could not start: `xihdui-<version>.dll` is not in ..."** (on Windower, `xihdui-<version>-windower.dll`):
+- **"Couldn't start: `xihdui-<version>.dll` is missing"** (on Windower, `xihdui-<version>-windower.dll`):
   the zip was only partly extracted. Extract the whole zip into your Ashita or Windower folder again. It puts the DLL
   in `addons\xihdui`, beside `xihdui.lua`. Then reload.
-- **"... is there but Windows would not load it":** your antivirus may have quarantined or blocked it. Restore it, add
+- **"... is there, but Windows would not load it":** your antivirus may have quarantined or blocked it. Restore it, add
   an exception for `addons\xihdui`, then reload.
-- **"xihdui could not start: ..." with another reason:** the message says what to do. For a missing or incomplete HD
+- **"Couldn't start: ..." with another reason:** the message says what to do. For a missing or incomplete HD
   file, run `build.cmd` again. For **"another addon has cut xihdui out of the game's graphics too many times"**,
   restart the game.
 - **"Only one can run: ... was switched off":** two copies of xihdui are loaded, in two folders. Unload the one the
   message names, as it says, and remove that folder.
-- **"xihdui's HD files are not built yet":** run `addons\xihdui\build.cmd` (or `/xh build`), then reload. After an
+- **"The HD files are not built yet":** type `/xh build` (or run `addons\xihdui\build.cmd`, then reload). After an
   update it says **"The HD files were built by xihdui `<version>`"**: do the same.
 - **The chat log isn't sharp, after a first install:** the game makes the chat log's letters only while it runs, so
-  the first build can't make them. When xihdui says **"xihdui saved N of the game's textures it can only get while
-  the game runs"**, type `/xh build`.
-- **"... of the game's pictures were saved since the HD files were built":** type `/xh build` to add them. The game
+  the first build can't make them. When xihdui says **"Saved N of the game's pictures that show only while it
+  runs"**, type `/xh build`.
+- **"... of the game's pictures were saved since the last build":** type `/xh build` to make them HD. The game
   shows some pictures only while it runs, so xihdui saves them as it sees them.
 - **The game's windows look blurry:** xihdui draws only windows of types 1 and 3 again. Choose one of those in Config to see
   them in HD ([Not everything is HD yet](#not-everything-is-hd-yet)).
@@ -259,7 +260,7 @@ All of them: [docs/commands.md](docs/commands.md).
   open until it ends.
 - **The build stops:** it says why in one line. If you can't fix it, open an
   [issue](https://github.com/xirefined/xihdui/issues) with what it printed.
-- **`/xh status` says "The menu canvas hit N problems":** while the menus look wrong, type `/xh canvaslog`. It records
+- **`/xh status` says "Menus: in HD, with N drawing problems":** while the menus look wrong, type `/xh canvaslog`. It records
   two frames in `canvas.log` in the addon folder. Attach that file to your report.
 - **For something drawn wrong**, type `/xh capture` while it's on screen, zip the folder it names and attach it to
   your report (over 25 MB, share a link instead). A capture holds everything that was on screen, chat and names too,

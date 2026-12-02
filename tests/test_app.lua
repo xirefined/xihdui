@@ -78,7 +78,7 @@ end)
 
 t.case('no DLL in the folder: says so, nothing started', function ()
     app.init(H); app.load()
-    t.ok(last(warned):find('xihdui%-9%.9%.9%.dll is not in') ~= nil, last(warned))
+    t.ok(last(warned):find('^Couldn\'t start: xihdui%-9%.9%.9%.dll is missing%.') ~= nil, last(warned))
     t.ok(last(warned):find('reload it', 1, true) ~= nil, 'the loader\'s reload words')
     t.eq(app.lib(), nil)
 end)
@@ -101,35 +101,61 @@ t.case('no graphics device found (Windower, before the game made it): says so, n
     t.eq(app.lib(), nil)
 end)
 
-t.case('the HD files there: installed on the device, settings applied, said so', function ()
+t.case('the HD files there: installed on the device, settings applied, said so in one line', function ()
     write(root .. '\\xh_sheet.bin', 'x'); write(root .. '\\xh_glyphs.bin', 'x')
-    warned = {}
+    warned = {}; said = {}
     app.init(H); app.load()
     local c = called('xh_install')
     t.ok(c ~= nil and c[2] == 'device' and c[3] == root .. '\\xh_sheet.bin', 'installed')
     t.ok(called('xh_active') ~= nil, 'settings applied')
-    t.ok(last(said):find('xihdui 9.9.9 is on', 1, true) ~= nil, last(said))
+    -- (MESSAGES.md: the load is one line, the version, on or off, and what to type; nothing else unless something is wrong)
+    t.same(said, { '9.9.9 on. /xh for settings.' }, 'one line at load: ' .. table.concat(said, ' | '))
     write(root .. '\\xihdui.cfg', 'active=off\n')
+    said = {}
     app.init(H); app.load()
-    t.ok(last(said):find('loaded but off', 1, true) ~= nil, 'off in its settings: not said to be on (' .. last(said) .. ')')
+    t.same(said, { '9.9.9, switched off. /xh on to switch it on.' }, 'off in its settings: not said to be on (' .. last(said) .. ')')
     os.remove(root .. '\\xihdui.cfg')
+    write(root .. '\\tune.txt', 'MENU_K 1.25\n')                       -- (look constants tried: told in status all, not at load)
+    answers.xh_tune = function () return 1 end
+    said = {}
     app.init(H); app.load()
+    answers.xh_tune = nil
+    os.remove(root .. '\\tune.txt')
+    t.eq(#said, 1, 'tune.txt: still one line at load: ' .. table.concat(said, ' | '))
     t.eq(#warned, 0, 'no warnings: ' .. table.concat(warned, ' | '))
     t.eq(called('xh_textures'), nil, 'no xh_textures.bin: not read')
 end)
 
 t.case('commands: status, a setting kept in xihdui.cfg, an unknown one', function ()
+    app.command({ '/xh', 'on' })                     -- (the settings of the load before, off, kept: one Lua here, unlike a reload)
     said = {}
     app.command({ '/xh', 'status' })
     -- (first, the build running and since when: a picture of a fix is checked against the build that has it)
     t.ok(said[1]:find('^xihdui 9%.9%.9 running, loaded at %d%d:%d%d:%d%d%.$') ~= nil, said[1])
-    t.ok(said[2]:find('42 names', 1, true) ~= nil, said[2])
-    t.ok(table.concat(said, ' '):find('UI scale 2.00', 1, true) ~= nil, 'the UI scale said')
+    t.eq(said[2], 'Names and numbers: in HD.')
+    t.eq(said[3], 'Menus: in HD.')
+    t.eq(said[4], 'UI scale: 2.00.', 'the UI scale said')
+    -- (MESSAGES.md: the first line, then at most 5 short ones; no settings, no counters)
+    t.ok(#said <= 6, 'status: at most 6 lines: ' .. table.concat(said, ' | '))
+    for _, l in ipairs(said) do t.ok(#l <= 100 and not l:find('%d+ names'), 'short, no counter: ' .. l) end
+    -- (status all: the same, then the counters and every setting, as the report has them)
+    local short = said
+    said = {}
+    app.command({ '/xh', 'status', 'all' })
+    for i, l in ipairs(short) do t.eq(said[i], l, 'status all starts with status') end
+    local all = table.concat(said, '\n')
+    t.ok(all:find('42 names', 1, true) and all:find('UI scale 2.00: the menus are laid out at 1280x720', 1, true)
+        and all:find('Menus are drawn at 5120x2880 instead of 1280x720.', 1, true) and all:find('\nGeneral: ', 1, true)
+        and all:find('1 look constant from tune.txt', 1, true), all)
     app.command({ '/xh', 'off' })
     t.ok((read(root .. '\\xihdui.cfg') or ''):find('active=off', 1, true) ~= nil, 'kept')
+    said = {}; app.command({ '/xh', 'status' })
+    t.eq(said[2], 'Off: the game is drawn as it is. Type /xh on to switch it on.')
     app.command({ '/xh', 'on' })
+    said = {}
     app.command({ '/xh', 'nosuch' })
     t.ok(last(warned):find('There is no /xh nosuch', 1, true) ~= nil, last(warned))
+    t.eq(#said, 1, 'then the help line'); t.ok(said[1]:find('README\'s Commands', 1, true), said[1])
     app.command({ '/xh' }); t.eq(last(said), 'window', 'a bare /xh: the loader\'s settings')
     said = {}; app.command({ '/xh', 'tune' })
     t.eq(said[1], 'MENU_K 1', 'tune lists the constants'); t.eq(said[2], 'NET_K 2 (made 1.5)')
@@ -160,14 +186,14 @@ t.case('remote: off without its folder; with it, said who it is, ran its command
     frames(30)
     t.eq(read(root .. '\\remote\\4242.txt'), nil, 'no folder: nothing written')
     mkdir(root .. '\\remote'); write(root .. '\\remote\\.here', '')
-    write(root .. '\\remote\\4242.in', 'status\nreload\n')
+    write(root .. '\\remote\\4242.in', 'status all\nreload\n')
     queued = {}
     frames(30)
     local who = read(root .. '\\remote\\4242.txt') or ''
     t.ok(who:find('pid 4242', 1, true) and who:find('server private', 1, true) and who:find('name Me', 1, true), who)
     t.eq(read(root .. '\\remote\\4242.in'), nil, 'read and deleted')
     local log = read(root .. '\\remote\\4242.log') or ''
-    t.ok(log:find('status', 1, true) and log:find('42 names', 1, true), 'what status said, in the log')
+    t.ok(log:find('status all', 1, true) and log:find('42 names', 1, true), 'what status all said, in the log')
     t.eq(queued[1], 'reload')
 end)
 
@@ -225,7 +251,7 @@ t.case('textures saved for the next build: said once they stop coming', function
     write(root .. '\\xh_harvest.txt', 'x\n')
     app.init(H); app.load()
     said = {}
-    local function told() local n = 0; for _, m in ipairs(said) do if (m:find('saved %d of the game', 1) or m:find('textures it can only get', 1, true)) then n = n + 1 end end return n end
+    local function told() local n = 0; for _, m in ipairs(said) do if (m:find('^Saved %d of the game\'s pictures')) then n = n + 1 end end return n end
     got = 1; frames(60); got = 2; frames(60)
     t.eq(told(), 0, 'not while they come')
     frames(30 * 12)
@@ -246,17 +272,27 @@ t.case("Ashita's host starts the build through the DLL, never itself", function 
     t.ok(src:find('dll.xh_spawn(line, d)', 1, true), "the DLL's xh_spawn")
 end)
 
-t.case('help says what this loader has: the settings window, the update check, the clipboard', function ()
-    local function help_text() said = {}; app.command({ '/xh', 'help' }); return table.concat(said, '\n') end
-    local s = help_text()
-    t.ok(s:find('open the settings window', 1, true) and s:find('update [on', 1, true) and s:find('copied to the clipboard', 1, true), 'Ashita: all three')
-    local win, upd, rep = H.settings_window, H.update.none, H.report.file_only
-    H.settings_window, H.update.none, H.report.file_only = nil, true, true      -- (as Windower's host says)
-    s = help_text()
-    H.settings_window, H.update.none, H.report.file_only = win, upd, rep
-    t.ok(s:find('to list the settings', 1, true) and not s:find('settings window', 1, true), 'no settings window promised')
-    t.ok(not s:find('update [on', 1, true), 'no update command')
-    t.ok(not s:find('clipboard', 1, true) and s:find('saved to report.txt', 1, true), 'the report: a file only')
+t.case('help: one line of the main commands and where the rest are, as this loader has them', function ()
+    said = {}; app.command({ '/xh', 'help' })
+    t.eq(#said, 1, 'one line: ' .. table.concat(said, ' | '))
+    t.eq(said[1], '/xh opens the settings window; /xh status | on | off | uiscale <n> | build | report. The full list: the README\'s Commands.')
+    local win = H.settings_window
+    H.settings_window = nil                                                     -- (as Windower's host says)
+    said = {}; app.command({ '/xh', 'help' })
+    H.settings_window = win
+    t.ok(#said == 1 and said[1]:find('/xh lists the settings;', 1, true) and not said[1]:find('window', 1, true), 'no settings window promised: ' .. said[1])
+end)
+
+t.case('a line the build wrote for the game: said with the loader\'s command', function ()
+    write(root .. '\\xh_build.txt', 'version 9.9.9\ntell Arial Black wasn\'t found by the last build. Install it, then type /xh build.\n')
+    local cmd = H.cmd
+    H.cmd = '//xh'
+    warned = {}
+    app.init(H); app.load()
+    H.cmd = cmd
+    t.eq(warned[1], 'Arial Black wasn\'t found by the last build. Install it, then type //xh build.')
+    os.remove(root .. '\\xh_build.txt')
+    app.init(H); app.load()
 end)
 
 t.case('unloaded: the DLL uninstalled, the remote file gone', function ()

@@ -47,11 +47,11 @@ ROLES = [
     Role('symbols', 'the title music\'s note','Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
-         tell='Georgia Bold Italic (it comes with Windows) was not found when the HD files were built: the GM sign keeps the '
-              'game\'s own. Install it, then /xh build.'),
+         tell='Georgia Bold Italic wasn\'t found by the last build, so the GM sign is the game\'s. It comes with Windows: '
+              'install it, then type /xh build.'),
     Role('copyright', 'the title screen\'s copyright line', 'Arial Black', ['arialblack', 'arialblackregular'],
-         tell='Arial Black (it comes with Windows) was not found when the HD files were built: the title screen\'s copyright line '
-              'keeps the game\'s own letters. Install it, then /xh build.'),
+         tell='Arial Black wasn\'t found by the last build, so the title screen\'s copyright line is the game\'s. It comes '
+              'with Windows: install it, then type /xh build.'),
 ]
 BY_KEY = {r.key: r for r in ROLES}
 

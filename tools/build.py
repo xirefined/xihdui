@@ -687,8 +687,8 @@ def run(a):
         for n in missing: f.write(f'missing {n}\n')
         for r in fontroles.ROLES:                                        # (xihdui says these in game, on load)
             if r.tell and r.key in ABSENT and not fonts.get(r.key): f.write(f'tell {r.tell}\n')
-        if tells: f.write(f'tell xihdui could not make its pictures for {", ".join(tells)} in the last build, so the game\'s own '
-                          f'are used there (after a game update, a newer xihdui may be needed: the build\'s window said why).\n')
+        if tells: f.write(f'tell The last build couldn\'t make the pictures for {", ".join(tells)}, so they are the game\'s. '
+                          f'The build\'s window said why; after a game update, a newer xihdui may be needed.\n')
     built = [n for n in ('xh_sheet.bin', 'xh_glyphs.bin', 'xh_textures.bin', 'xh_bigfont.bin', 'xh_help.bin') if has(n)]
     say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
     if b.cache.hits: say(f'  {b.cache.hits} step(s) done before used again ({b.cache.saved:.0f} s of work), {b.cache.made} made')

@@ -23,10 +23,11 @@ w('| Command | What it does |')
 w('|---|---|')
 for _, c in ipairs({
     { '/xh', 'Opens the settings window' },
-    { '/xh status', 'Says the build running and when it loaded, then whether names and menus are drawn in HD (and the menus\' size), and every setting' },
+    { '/xh status', 'Says the build running and when it loaded, then in a few short lines whether names and menus are drawn in HD, the UI scale, and anything not working' },
+    { '/xh status all', 'Says the same, then what a bug report needs: the counters, the menus\' size, the look constants tried and every setting (`/xh report` holds the same)' },
     { '/xh uiscale', 'Says the UI scale (how big the menus are)' },
     { '/xh uiscale <n>', 'Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file' },
-    { '/xh help', 'Lists every setting and its values' },
+    { '/xh help', 'Says the main commands in one line, and that this page lists them all' },
     { '/xh on', 'Turns xihdui on' },
     { '/xh off', 'Turns xihdui off' },
     { '/xh sqex', 'Square Enix\'s look: their spacing everywhere, the game\'s sizes, names hidden by walls' },

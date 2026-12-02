@@ -4,8 +4,9 @@
 *
 *   /xh                    opens the settings window
 *   /xh status             what is in HD right now
+*   /xh status all         that, then the counters and every setting, as /xh report has them
 *   /xh uiscale [n]        the UI scale; with n, the menus at it, and saved (Ashita's boot file)
-*   /xh <setting> <value>  changes one setting (see /xh help); remembered in xihdui.cfg
+*   /xh <setting> <value>  changes one setting (docs/commands.md lists them); remembered in xihdui.cfg
 *   /xh sqex | reset       Square Enix's look in HD | xihdui's defaults
 *   /xh on | off           HD text on or off
 *
@@ -22,7 +23,7 @@
 --]]
 
 addon.name      = 'xihdui';
-addon.author    = 'petreman';
+addon.author    = 'xirefined';
 addon.version   = '0.18.1';
 addon.desc      = 'HD text for FFXI: nameplates, damage numbers and menus drawn again at full resolution.';
 addon.link      = 'https://github.com/xirefined/xihdui';
