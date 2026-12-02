@@ -7,7 +7,9 @@ are all in.
                                    on their main) against the snippet: any that differs or lacks it is named
   python tools/suite.py sync       copies xihdui's files over the others' that differ, and writes the snippet in place of
                                    each README's load block (its own line endings kept): not over a file with changes not
-                                   committed, nor into a README without the markers (said)
+                                   committed, nor into a README without the markers, nor into a folder with another branch
+                                   than main checked out (compared with its main, written there: said, and left alone).
+                                   Run from a working copy, it says so: its shared files may not be on main yet
   python tools/suite.py versions   every addon on the release flow (docs/RELEASING.md), as in its folder: its own
                                    tools/xiver.py check (the entries agree, the version is the changelog's newest release,
                                    no "## Unreleased", the change files as they should be), its change files waiting and
@@ -86,9 +88,19 @@ def main():
     if do == 'versions': return 1 if versions() else 0
     if do not in ('check', 'sync'): print(__doc__); return 2
     top, bad = home(), 0
+    mine_b = git(root, 'rev-parse', '--abbrev-ref', 'HEAD')
+    if do == 'sync' and mine_b != 'main':
+        print(f'(copied from a working copy, branch {mine_b}: its shared files as they are here, which may not be on main yet)')
+    def away(r, d):
+        """sync, into a folder that has another branch than main checked out: compared with its main, but written onto
+        that branch, so left alone (said)"""
+        b = git(d, 'rev-parse', '--abbrev-ref', 'HEAD')
+        if do != 'sync' or b == 'main': return False
+        print(f'{r}: {b} is checked out there, not main: left alone (sync when main is)'); return True
     for r in OTHERS:
         d = os.path.join(top, r)
         if not os.path.isdir(os.path.join(d, '.git')): print(f'{r}: not here'); continue
+        if away(r, d): continue
         for n in SHARED + (DLL_SHARED if r in DLL_DIR else ()):
             ours, theirs = where(root, n), where(d, n)
             made = MADE.get(n) or (DLL_DIR[r] + '/' + n if n in DLL_SHARED else None)
@@ -130,6 +142,7 @@ def main():
             if do == 'check':
                 print(f'{r}: README has no xirefined load block' if got is None else f'{r}: README\'s load block is not the snippet\'s'); bad += 1; continue
             if r != 'xihdui' and git(d, 'status', '--porcelain', '--', 'README.md'): print(f'{r}: README.md has changes not committed: left alone'); bad += 1; continue
+            if r != 'xihdui' and away(r, d): bad += 1; continue
             old = open(p, 'rb').read(); s = span(old)
             if not s: print(f'{r}: README has no load block markers: put them where it goes, then sync'); bad += 1; continue
             nl = b'\r\n' if b'\r\n' in old else b'\n'
