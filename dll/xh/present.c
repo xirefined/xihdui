@@ -68,6 +68,41 @@ EXPORT int xh_code_image(void *img, int on) {
     return g_wfx_on;
 }
 
+/* xiperf's texture reuse hands a released texture back for the next CreateTexture of its kind: the same address, size
+ * and format, new content. The replacement cache's "no match" entries are by address, size and format, so a picture
+ * made into a reused texture showed the game's own until the next tidy (256 frames). xiperf counts the textures it
+ * hands back (xiperf_texpool_generation, docs/PROTOCOL.md): when the count moves, what is not known to match is
+ * looked at afresh. Its DLL is looked for among the loaded modules now and then (a list, no snapshot: cheap), and held
+ * (a reference) once found, so its function is never called after it is unloaded. */
+static unsigned (__cdecl *g_xp_gen)(void);
+static unsigned g_xp_gen_seen;
+static void xp_gen_find(void) {
+    typedef BOOL(WINAPI *Enum_t)(HANDLE, HMODULE *, DWORD, DWORD *);
+    static Enum_t en; static int looked;
+    if (!looked) { looked = 1; en = (Enum_t)(void *)GetProcAddress(GetModuleHandleA("kernel32.dll"), "K32EnumProcessModules"); }
+    HMODULE ms[512]; DWORD got = 0;
+    if (!en || !en(GetCurrentProcess(), ms, sizeof ms, &got)) return;
+    for (DWORD i = 0; i < got / sizeof ms[0] && i < 512; i++) {
+        FARPROC f = GetProcAddress(ms[i], "xiperf_texpool_generation");
+        HMODULE held = NULL;
+        if (f && GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCSTR)f, &held)) {
+            g_xp_gen = (unsigned (__cdecl *)(void))(void *)f; g_xp_gen_seen = g_xp_gen();
+            return;
+        }
+    }
+}
+static void xp_gen_frame(void) {
+    if (!g_nrepl && !g_nwant) return;                       /* (nothing cached that it could make stale) */
+    if (!g_xp_gen) { if ((g_frame & 1023) == 512) xp_gen_find(); return; }
+    unsigned g = g_xp_gen();
+    if (g == g_xp_gen_seen) return;
+    g_xp_gen_seen = g;
+    rcache_tidy();                                          /* (the "no match" entries forgotten; matched ones are held) */
+    if (!g_font) neg_clear();                               /* (nor is the font sheet known by address, while not found) */
+}
+/* (tests) xiperf looked for and its count read now, as a frame would */
+EXPORT int xh_debug_xpgen(void) { if (!g_xp_gen) xp_gen_find(); xp_gen_frame(); return g_xp_gen != NULL; }
+
 static void chain_log_line(const char *line);
 static void run_job(void);
 static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
@@ -104,6 +139,7 @@ static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *
         if (n <= 2) { rel(g_font); g_font = NULL; }
     }
     if ((g_frame & 255) == 128) rcache_tidy();
+    xp_gen_frame();
     /* textures found not to be the sheet: forget them now and then, as their addresses get reused (only while the
      * sheet is not found: once it is, it is held and its address cannot be reused) */
     if ((g_frame & 1023) == 0 && !g_font) neg_clear();

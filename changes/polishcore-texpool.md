@@ -1,0 +1,1 @@
+- With xiperf's texture reuse on, a menu picture the game makes into a reused texture is HD at once, not a few seconds later.

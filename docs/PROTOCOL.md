@@ -209,3 +209,16 @@ for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
 
 A use not listed here is not known not to exist: before changing a cell, look for its draws in captures
 (`tools/probe.py`, or a scan of all captures) and add what turns up.
+
+## 9. Texture reuse: xiperf and the texture caches
+
+xiperf can hand a texture the game released back for the next one the game makes of its kind: the same address, size
+and format, with new content. An addon that keeps textures by address (xihdui's cache of which game textures have an HD
+picture) must look at them afresh when that happens.
+
+| Export | DLL | Answer |
+|---|---|---|
+| `unsigned xiperf_texpool_generation(void)` | xiperf | how many textures the pool has handed back so far: when it moves, an address seen before may be another texture now |
+
+xihdui looks for the export among the loaded modules now and then (until found), holds that DLL once found, reads the
+count each frame and, when it moves, forgets what it had found not to match. The call is cheap.

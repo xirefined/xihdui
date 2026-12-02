@@ -80,6 +80,10 @@ __declspec(dllexport) int xi_chain_relink(void *hook, void *next) {
     if (hook == (void *)p_Present) { p_present = next; return 1; }
     return 0;
 }
+/* xiperf's count of the textures its pool handed back out, stood in for by this program (xihdui looks for the export
+ * among the loaded modules) */
+static unsigned t_xpgen;
+__declspec(dllexport) unsigned xiperf_texpool_generation(void) { return t_xpgen; }
 /* (and asks to be first, while p_first: as ximap does) */
 static int p_first;
 __declspec(dllexport) int xi_chain_first(void *hook) { return p_first && (hook == (void *)p_SetTexture || hook == (void *)p_Present); }
@@ -1133,6 +1137,20 @@ int main(int argc, char **argv) {
                 CHECK(game_view(dev) == (IDirect3DBaseTexture8 *)g1, "GetTexture answers with the game's own");
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
                 CHECK(bound(dev) == (IDirect3DBaseTexture8 *)g2, "same size, other content: left alone");
+                /* xiperf's pool hands g2 back with g1's picture in it (the same address, size and format): once its
+                 * count moves, xihdui looks at it afresh and replaces it */
+                {
+                    int (*xpgen)(void) = (void *)GetProcAddress(m, "xh_debug_xpgen");
+                    D3DLOCKED_RECT a1, a2;
+                    IDirect3DTexture8_LockRect(g1, 0, &a1, NULL, D3DLOCK_READONLY); IDirect3DTexture8_LockRect(g2, 0, &a2, NULL, 0);
+                    for (int y = 0; y < 32; y++) memcpy((uint8_t *)a2.pBits + y * a2.Pitch, (uint8_t *)a1.pBits + y * a1.Pitch, 32 * 4);
+                    IDirect3DTexture8_UnlockRect(g2, 0); IDirect3DTexture8_UnlockRect(g1, 0);
+                    CHECK(xpgen && xpgen() == 1, "xiperf's count found (here, this program's)");
+                    t_xpgen++;
+                    if (xpgen) xpgen();
+                    IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g2);
+                    CHECK(bound(dev) != (IDirect3DBaseTexture8 *)g2 && bound(dev) != NULL, "a texture xiperf handed back with a replaced picture: replaced");
+                }
                 IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)g1);
                 /* the pack loaded again while its replacement is bound: the game's own bound in its place first, so
                  * nothing is left noted as bound that was let go of (a state block made then binds it back) */
