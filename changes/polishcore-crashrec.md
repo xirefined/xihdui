@@ -1,0 +1,1 @@
+- For contributors: a crash report written for an exception the game then handled says so, and no longer uses up the session's report (up to five); dbghelp is loaded when xihdui starts, and the report is written without the C library's files.

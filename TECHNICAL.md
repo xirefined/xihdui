@@ -82,7 +82,9 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 - **The game's code**: only the Window Effect touches FFXiMain.dll's code (below).
 - Exports keep their `xh_` names (xirange calls `xh_targetrow`; its distance comes from its shared block,
   `Local\xirange_<pid>`, read at each Present). A crash recorder
-  (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui.
+  (`dll\crashrec.c`) writes a minidump and xihdui's last events on an access violation in d3d8, d3d9 or xihdui. It
+  sees the exception before anything that may handle it: when the game goes on drawing, the report says it was
+  handled, and the next may be written (five a session at most).
 - **The thread that draws**: the device is not made for two threads, and neither loader runs an addon's load, unload
   and commands on the thread that draws. Windower runs its Lua on a thread of its own; Ashita runs them on the thread
   the command came on (2026-11-30: a command on one thread, the game drawing on another); only Ashita's `d3d_*` events
