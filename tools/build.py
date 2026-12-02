@@ -410,34 +410,56 @@ def run(a):
     def put_drawn(stems):
         for n in stems:
             if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
-    def mk(outs, *args, show=None, ins=()):
+    # A picture's step that fails (a game update that changed its texture's size or cells, say) is said, its pictures
+    # deleted (a half-made one must not look made next time) and kept out of the pack, and the build goes on: the
+    # game's own picture stays there, and xihdui says so in game. Only the letters (above) are needed for the rest.
+    failed, tells = set(), []
+    def soft(outs, run):
+        try:
+            run(); return True
+        except (SystemExit, Exception) as e:
+            if only: raise                                # (tools\try.py, working on a piece: stopped, as before)
+            what = ', '.join(os.path.splitext(os.path.basename(o))[0] for o in outs)
+            for o in outs:
+                if os.path.exists(o): os.remove(o)
+            failed.update(os.path.abspath(o) for o in outs)
+            say(f'  {what}: not made ({e.code if isinstance(e, SystemExit) else type(e).__name__ + ": " + str(e)}): the game\'s own picture stays there')
+            tells.append(what)
+            return False
+    def mk(outs, *args, show=None, ins=(), hard=False):
         made = lambda x: x in outs or 'preview' in os.path.basename(x)      # (a preview it writes is an output too)
         stems = [os.path.splitext(os.path.basename(o))[0] for o in outs]
         if only and not only & set(stems) and all(os.path.exists(o) for o in outs): return
         over = [(o, drawn[n]) for o, n in zip(outs, stems) if n in drawn]          # (a person's picture in its place: ui\art\pieces)
         if (only and only & set(stems)) or not fresh(outs, [x for x in args if isfile(x) and not made(x)] + art_deps + list(ins) + drawn_files(stems)):
-            py(*args, show=show)
-            for o, l in over: pieces.apply(o, l, w('ref'))
+            def run():
+                py(*args, show=show)
+                for o, l in over: pieces.apply(o, l, w('ref'))
+            if hard: run()                                # (its caller says why it failed: PlayOnline missing)
+            else: soft(outs, run)
     # which picture stands for which texture: tools\texture_table.py, in its order; each step below says which pairs it made
     import texture_table
     used = {}                                            # (mark, texture) -> the HD picture made for it this build
     pics = {(m, t): q for m, t, q, _ in texture_table.TEXTURES}
     def use(mark, n, pic=None):
         if (mark, n) not in pics: raise SystemExit('build: a pair tools/texture_table.py does not list: %s %s' % (mark, n))
+        if os.path.abspath(pic or U(pics[(mark, n)])) in failed: return   # (not made: the game's own stays)
         used[(mark, n)] = pic or U(pics[(mark, n)])
     def drop(mark, n): used.pop((mark, n), None)
     if titles:
         titlespec = f'{titlefont}@upright=6'
         if not os.path.exists(w('title_fit.json')) or (not a.skip_fits and not fresh([w('title_fit.json')], ['fit_small.py', w('title_font.json'), fj] + lib)):
-            py('fit_small.py', w('title_font.json'), titlespec, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean')
+            soft([w('title_fit.json'), U('menu2fon')], lambda: py('fit_small.py', w('title_font.json'), titlespec, w('title_fit.json'), w('title_fit.png'), '--width-only', show='mean'))
         caps = glob.glob(w('captures', '*.txt'))
         if caps: mk([w('title_rects.json')], 'title_rects.py', w('title_font.json'), w('title_rects.json'), *caps)
         # (the two write one picture, the second over the first: made again together)
         logo = os.path.join(here, '..', 'ui', 'art', 'playonline.png')   # (menu2fon_extras reads these two itself)
         if stale(['menu2fon'], [ref('menu2fon'), w('title_font.json'), w('title_fit.json'), titlefont, 'titles.py', logo, F('abbrev'), ref('charinfo'), os.path.join(here, '..', 'fonts', 'charinfo_art.py')] + art_deps):
-            py(uip('titles'), ref('menu2fon'), w('title_font.json'), titlespec, w('title_fit.json'), U('menu2fon'))
-            py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), titlespec)     # the rest of the sheet: abbreviations, dots, signs, rank letters
-            put_drawn(['menu2fon'])
+            def run():
+                py(uip('titles'), ref('menu2fon'), w('title_font.json'), titlespec, w('title_fit.json'), U('menu2fon'))
+                py(uip('menu2fon_extras'), ref('menu2fon'), U('menu2fon'), '--title', w('title_font.json'), titlespec)     # the rest of the sheet: abbreviations, dots, signs, rank letters
+                put_drawn(['menu2fon'])
+            soft([U('menu2fon')], run)
         use('text4', 'menu2fon')                                         # 4: the title letters' glyph set
         if hasref('georun') and F('abbrev'):                             # the sheet GEO and RUN were added to
             mk([U('georun')], uip('menu2fon_extras'), '--georun', ref('georun'), U('georun'), ins=[F('abbrev')])
@@ -451,7 +473,7 @@ def run(a):
     token = os.path.join(here, '..', 'ui', 'art', 'token.png')          # the security token, made from Square Enix's
     if hasref('token') and all(os.path.exists(p) for p in photos):     # pictures by ui\securetoken.py; with them
         if stale(['token'], [uip('securetoken'), ref('token')] + photos):   # beside the refs it is made again
-            py(uip('securetoken'), ref('token'), *photos, U('token')); put_drawn(['token'])
+            soft([U('token')], lambda: (py(uip('securetoken'), ref('token'), *photos, U('token')), put_drawn(['token'])))
         use('token', 'token')
     elif hasref('token') and os.path.exists(token):                     # else the one in ui\art (a release's)
         use('token', 'token', token)
@@ -468,19 +490,20 @@ def run(a):
         mk([U('chattab')], uip('tabs'), ref('chattab'), U('chattab'), ins=[os.path.join(here, '..', 'ui', 'icons128.py')])
         use('keep:tabs', 'chattab')
     os.makedirs(w('pol'), exist_ok=True)                 # (pictures made from the player's PlayOnline)
-    try: mk([w('pol', 'sphere.png')], uip('pol_icons'), '--sphere', a.game, w('pol', 'sphere.png'), ins=[uip('pol_icons')])
+    try: mk([w('pol', 'sphere.png')], uip('pol_icons'), '--sphere', a.game, w('pol', 'sphere.png'), ins=[uip('pol_icons')], hard=True)
     except SystemExit: say('  no PlayOnline wallpaper on this PC: the blue sphere stays the game\'s')
     polart = [f for f in [w('pol', 'sphere.png')] if os.path.exists(f)]
     if hasref('warning'):                                                # the warning triangle: PlayOnline's
         try:
-            mk([U('warning')], uip('pol_icons'), '--warning', ref('warning'), a.game, U('warning')); use('', 'warning')
+            mk([U('warning')], uip('pol_icons'), '--warning', ref('warning'), a.game, U('warning'), hard=True); use('', 'warning')
         except SystemExit: say('  no PlayOnline help pictures on this PC: the warning triangle stays the game\'s')
-    if hasref('icons128') and F('symbols'):                              # the small icon sheet: enlarged, the music note drawn again
-        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols'), flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py', 'ball_icons.py', 'art/metal_ball.png')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'chest_cg.png')) + [os.path.join(here, '..', 'ui', 'art', n) for n in ('offline_flat.png', 'wakaba.png', 'globe_cg.png', 'linkpearl.png', 'banner_red.png', 'banner_blue.png')] + [ref('ustatshd')])   # (its balls: hud's sphere; the GM sign; the nameplate sheet's large cells)
+    if hasref('icons128'):                                               # the small icon sheet: enlarged, the music note drawn again
+        # (with no font for the note, "none": the note stays the game's, the rest of the sheet is still made)
+        mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols') or '-', flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py', 'ball_icons.py', 'art/metal_ball.png')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'chest_cg.png')) + [os.path.join(here, '..', 'ui', 'art', n) for n in ('offline_flat.png', 'wakaba.png', 'globe_cg.png', 'linkpearl.png', 'banner_red.png', 'banner_blue.png')] + [ref('ustatshd')])   # (its balls: hud's sphere; the GM sign; the nameplate sheet's large cells)
         use('', 'icons128')
     if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
         try:
-            mk([U('mesicon')], uip('pol_icons'), ref('mesicon'), a.game, U('mesicon')); use('', 'mesicon')
+            mk([U('mesicon')], uip('pol_icons'), ref('mesicon'), a.game, U('mesicon'), hard=True); use('', 'mesicon')
         except SystemExit: say('  no PlayOnline on this PC: the menus\' small blue icons stay the game\'s')
     if hasref('msgicon'):                                                # the Friend List's online status: flat, drawn anew
         mk([U('msgicon')], uip('flat_icons'), ref('msgicon'), U('msgicon')); use('', 'msgicon')
@@ -501,15 +524,16 @@ def run(a):
         if not fresh([U('charinfo')], [ref('charinfo')]):
             from PIL import Image
             from textures import load as load_tex
-            Image.fromarray(load_tex(ref('charinfo'))[0], 'RGBA').save(U('charinfo'))
+            soft([U('charinfo')], lambda: Image.fromarray(load_tex(ref('charinfo'))[0], 'RGBA').save(U('charinfo')))
         use('info', 'charinfo')
     # the big font (the chat log, the Help line): its whole sheet, Japanese too, at 2x
     rodin, bigl = F('kana'), F('biglatin')
     if hasref('bigfont') and rodin:
+        bigouts = [w('bigfont_map.json'), U('bigfont'), w('xh_bigfont.bin')]
         if not fresh([w('bigfont_map.json')], ['bigfont_map.py', ref('bigfont'), rodin]):
-            py('bigfont_map.py', ref('bigfont'), rodin, w('bigfont_map.json'))
-        if not fresh([U('bigfont'), w('xh_bigfont.bin')], ['bigfont_hd.py', w('bigfont_map.json'), ref('bigfont'), os.path.join('..', 'tools', 'textures.py'), 'otkern.py', rodin, bigl]):
-            py('bigfont_hd.py', ref('bigfont'), w('bigfont_map.json'), rodin, U('bigfont'), w('xh_bigfont.bin'), *([bigl] if bigl else []))
+            soft(bigouts, lambda: py('bigfont_map.py', ref('bigfont'), rodin, w('bigfont_map.json')))
+        if os.path.exists(w('bigfont_map.json')) and not fresh([U('bigfont'), w('xh_bigfont.bin')], ['bigfont_hd.py', w('bigfont_map.json'), ref('bigfont'), os.path.join('..', 'tools', 'textures.py'), 'otkern.py', rodin, bigl]):
+            soft(bigouts, lambda: py('bigfont_hd.py', ref('bigfont'), w('bigfont_map.json'), rodin, U('bigfont'), w('xh_bigfont.bin'), *([bigl] if bigl else [])))
         use('dxt5', 'bigfont')
     cors = F('chancery')
     if hasref('compass') and cors:                                       # the compass letters
@@ -521,7 +545,7 @@ def run(a):
     w1args = [f'{k}:{ref(n)}' for n, k in w1.items() if hasref(n)]
     if w1args:
         have = [n for n in w1 if hasref(n)]
-        if stale(have, [ref(n) for n in have] + art_deps): py(uip('window1'), w('ui'), *w1args); put_drawn(have)
+        if stale(have, [ref(n) for n in have] + art_deps): soft([U(n) for n in have], lambda: (py(uip('window1'), w('ui'), *w1args), put_drawn(have)))
         for n in w1:
             if hasref(n): use('', n)
         for n in ('corner', 'hcorner'):                                  # the corners' copies for the game's faded draws
@@ -563,7 +587,7 @@ def run(a):
     # the label sheet at half size only in places: its text-entry grid and the software keyboard's symbols (accents,
     # arrows, the guillemets, Enter's arrow) are its own. Wherever its texels differ from the label sheet's halved,
     # its own, enlarged (the label sheet's there showed other symbols on the keyboard's keys)
-    if ('text7', 'wordtool') in used and hasref('icons256'):
+    def wordtool():
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
         if stale(['wordtool'], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
@@ -590,10 +614,12 @@ def run(a):
             base[m] = mine[m]
             im = Image.fromarray(base, 'RGBA')
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool')); put_drawn(['wordtool'])
-        # (the triangles beside "Locked": a picture of their own, the sheet's other one)
-        mk([U('locktri')], uip('locktri'), ref('icons256'), U('locktri'))
-        mk([U('tabtri')], uip('tabtri'), U('locktri'), U('tabtri'))
-        drop('text7', 'wordtool'); use('keep:text7', 'wordtool'); use('extra', 'wordtool')   # (and the one after "Storage Options" beside it: ui\tabtri.py)
+    if ('text7', 'wordtool') in used and hasref('icons256'):
+        if soft([U('wordtool')], wordtool):          # (not made: the letters' picture alone stands for the texture)
+            # (the triangles beside "Locked": a picture of their own, the sheet's other one)
+            mk([U('locktri')], uip('locktri'), ref('icons256'), U('locktri'))
+            mk([U('tabtri')], uip('tabtri'), U('locktri'), U('tabtri'))
+            drop('text7', 'wordtool'); use('keep:text7', 'wordtool'); use('extra', 'wordtool')   # (and the one after "Storage Options" beside it: ui\tabtri.py)
         drop('keep', 'icons256')                                         # (the same texture: one picture, that one)
     # the Target window's side wedges: the parts sheet's other picture, drawn where the game draws its flag that tall
     if hasref('parts') and hasref('bars'): mk([U('wedge')], uip('wedge'), ref('parts'), ref('bars'), U('wedge')); use('extra', 'parts')
@@ -605,10 +631,10 @@ def run(a):
         n = 'cursor'
         if not (only and n not in only and has(os.path.join('ui', n + '.png'))):
             if (only and n in only) or not fresh([U(n)], [uip('cursor'), ref('cursor')] + [f for _, _, f, _ in drawn.get(n, [])]):
-                py(uip('cursor'), ref('cursor'), U(n))
-                if n in drawn: pieces.apply(U(n), drawn[n], w('ref'))
+                soft([U(n)], lambda: (py(uip('cursor'), ref('cursor'), U(n)), n in drawn and pieces.apply(U(n), drawn[n], w('ref'))))
         use('cursor', 'cursor')
-    # the pairs made, in the table's order
+    # the pairs made, in the table's order (none whose picture was not made: a step that failed after its pair was noted)
+    for k in [k for k, v in used.items() if os.path.abspath(v) in failed]: del used[k]
     off = set(used) - {(m, t) for m, t, _, _ in texture_table.TEXTURES}
     if off: raise SystemExit('build: pairs that tools' + chr(92) + 'texture_table.py does not list: %s' % sorted(off))
     pairs = []
@@ -662,6 +688,8 @@ def run(a):
         for n in missing: f.write(f'missing {n}\n')
         for r in fontroles.ROLES:                                        # (xihdui says these in game, on load)
             if r.tell and r.key in ABSENT and not fonts.get(r.key): f.write(f'tell {r.tell}\n')
+        if tells: f.write(f'tell xihdui could not make its pictures for {", ".join(tells)} in the last build, so the game\'s own '
+                          f'are used there (after a game update, a newer xihdui may be needed: the build\'s window said why).\n')
     built = [n for n in ('xh_sheet.bin', 'xh_glyphs.bin', 'xh_textures.bin', 'xh_bigfont.bin', 'xh_help.bin') if has(n)]
     say(f'  made {", ".join(built)} in {time.time() - t0:.0f} s')
     if b.cache.hits: say(f'  {b.cache.hits} step(s) done before used again ({b.cache.saved:.0f} s of work), {b.cache.made} made')

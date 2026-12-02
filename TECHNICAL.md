@@ -125,6 +125,9 @@ stored in its zip, so after an update every step is made again once.
    texture, then packed (`tools\build_textures.py`). Which picture stands for which texture, with its mark and in
    the packing order, is one table, `tools\texture_table.py`; a build step says which of its pairs it made. A new
    picture is a row there and a step in `tools\build.py`; `fonts\out\xh_textures.txt` lists what a build packed.
+   Only the letters are needed: a picture's step that fails (a game update that changed its texture, say) is said,
+   its pictures left out (the game's own stay there), and the build goes on; `xh_build.txt` names them, and xihdui
+   says so in game. `tools\try.cmd` still stops at one, as it works on that piece.
 5. **Install**: the .bin files, `xh_harvest.txt` and `xh_build.txt` (the version and the fonts used) copied into
    the addon folder. With `--from-game` (`/xh build`) it asks nothing (a font part with no saved choice takes the
    recommended font; a game not found or Python's libraries missing stop it, saying how) and writes

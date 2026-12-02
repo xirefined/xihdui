@@ -1,0 +1,1 @@
+- One picture that can't be made (after a game update changes its texture, say) no longer stops the whole build: that picture stays the game's, the rest is made, and xihdui names it in game.
