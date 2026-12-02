@@ -85,9 +85,9 @@ programming ([CONTRIBUTING.md](CONTRIBUTING.md#art)).
 5. In game, type `/addon load xihdui`.
 6. Check it works: `/xh status` says which build is running, and whether names and menus are drawn in HD yet.
 7. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
-   Open the chat log and a menu, and visit the title screen and the character list. When xihdui says
-   **"xihdui saved N of the game's textures it can only get while the game runs"**, type `/xh build`. When it's done,
-   xihdui reloads, and the chat log is HD too.
+   Play for a minute, and open the chat log and a few menus. When xihdui says **"xihdui saved N of the game's
+   textures it can only get while the game runs"**, type `/xh build`. When it's done, xihdui reloads, and the chat log
+   is HD too.
 
 Optional: to load it every time, add `/addon load xihdui` to your Ashita script. That's the `.txt` file in Ashita's
 `scripts` folder that your launcher profile runs (often `default.txt`). Put the line right after `/load addons` and
@@ -247,7 +247,7 @@ All of them: [docs/commands.md](docs/commands.md).
   the game runs"**, type `/xh build`.
 - **"... of the game's pictures were saved since the HD files were built":** type `/xh build` to add them. The game
   shows some pictures only while it runs, so xihdui saves them as it sees them.
-- **Windows look blurry:** xihdui draws only windows of types 1 and 3 again. Choose one of those in Config to see
+- **The game's windows look blurry:** xihdui draws only windows of types 1 and 3 again. Choose one of those in Config to see
   them in HD ([Not everything is HD yet](#not-everything-is-hd-yet)).
 - **The character list, the GM sign or the copyright line look blurry:** their font isn't on your PC. Add it, then
   type `/xh build` (see [Fonts](#fonts)).
@@ -265,8 +265,8 @@ All of them: [docs/commands.md](docs/commands.md).
   your report (over 25 MB, share a link instead). A capture holds everything that was on screen, chat and names too,
   so look before you share it.
 - **The game crashed:** when the crash was in the game's graphics, xihdui writes what it saw in
-  `addons\xihdui\crashes`, a `.txt` and a `.dmp` file named by the time. Attach the `.txt` to your report. The `.dmp` holds part of the game's memory, chat and names too, so share it
-  only privately, if the maintainer asks for it.
+  `addons\xihdui\crashes`, a `.txt` and a `.dmp` file named by the time. Attach the `.txt` to your report. The `.dmp`
+  holds part of the game's memory, chat and names too, so share it only privately, if the maintainer asks for it.
 - **To report a problem:** type `/xh report`, open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose)
   and paste it. On Ashita it's on the clipboard, and on both loaders it's in `addons\xihdui\report.txt`. On Ashita it
   holds the versions, your graphics setup and xihdui's state. On Windower it holds xihdui's version and state only.
@@ -275,7 +275,8 @@ All of them: [docs/commands.md](docs/commands.md).
 ## Uninstall
 
 1. Type `/addon unload xihdui` (Windower: `//lua unload xihdui`).
-2. Delete `addons\xihdui`. Your settings and HD files go with it.
+2. Close the game, then delete `addons\xihdui`: its DLL stays in use until the game closes. Your settings and HD
+   files go with it.
 3. Remove its line from your Ashita script (Windower: `scripts\init.txt`).
 4. Optional, on Ashita: delete `config\addons\xihdui` too. It holds the update check's on/off and its last answer.
 
