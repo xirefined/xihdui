@@ -183,12 +183,14 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
   files waiting (`pending`), and the release made in the files (`release X`: `changes/*.md` gathered into CHANGELOG.md
   as `## X (date)`, X set in both loaders' entries).
 - `.github/workflows/prepare-release.yml` (Actions, **prepare release**, Run workflow): the release made from main on
-  GitHub's runner, once `tools/gatestamp.py check` says the gate passed on main's code; `tools/ci.sh` and
+  GitHub's runner, once `tools/gatestamp.py check --release` says the gate passed on main's code, with only the free
+  fonts too, and the release was rehearsed on it; `tools/ci.sh` and
   `tools/release.sh` run on it, then its commit and tag `vX` are pushed and `release.yml` makes the GitHub release with
-  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release. `release.yml` checks the stamp and
-  runs `tools/ci.sh` itself too, so a tag pushed by hand is held to the same.
-- `python tools\work.py stamp`, in a copy holding nothing else: the build, the tests and the gate on main as it is, and
-  its stamp landed (for code merged on GitHub).
+  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release. `release.yml` checks the stamp
+  (the gate's pass, not the rehearsal) and runs `tools/ci.sh` itself too, so a tag pushed by hand gets those.
+- `python tools\work.py stamp`, in a copy holding nothing else, before every release: the build, the tests and the gate
+  on main as it is, with only the free fonts too, then the release rehearsed (`tools\release.py`'s rehearsal), and its
+  stamp landed, recording both.
 - `python tools\release.py`, in the main folder, before a release: main clean, the gate's stamp main's code, nothing
   private (e-mails, and the words of an untracked `private.txt`), the gate with the free fonts too, then a rehearsal in
   a throwaway copy: the release GitHub would make, both zips, the release test on each. It publishes nothing. `--check`

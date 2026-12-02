@@ -51,7 +51,7 @@ files = [('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTR
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch', 'xiver', 'test_xiver', 'gatestamp')}
+clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch', 'xiver', 'test_xiver', 'gatestamp', 'test_gatestamp')}
 # (ui/art's pictures in every folder under it: the crests' folder was once left out, and every player got the game's)
 for pat in ('fonts/*.py', 'fonts/*.json', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/**/*.png', 'tools/asset_scores.json'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))

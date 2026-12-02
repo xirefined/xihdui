@@ -78,7 +78,7 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 | One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | any, with the game |
 | Recorded captures, old build against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | any, with the game, on Windows |
 | Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game, and into Windower's too when `local.ps1` sets `$windower_dir`; `-AshitaOnly`: Ashita's alone; `-Windower <folder>` into that Windower's, the files `windower/MANIFEST` lists). Install both loaders from one run, never two: the version comes from git, and a commit landing in between names the second run's files with another | maintainer's |
-| The gate on main as it is, its stamp landed (code merged on GitHub, before a release) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
+| Before every release: the gate on main as it is, with only the free fonts too, and the release rehearsed, its stamp landed ("prepare release" needs it) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
 | Before a release: what is in the way, and a rehearsal (the gate with the free fonts, the release GitHub would make, both zips and their test) | `python tools/release.py` (`--check` first); publishes nothing. Windower's zip alone: `tools\release_test.ps1 -Windower` | maintainer's |
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | any |
 | The docs against the code (links, commands, `docs/commands.md`) | `python tools/docscheck.py` | any |

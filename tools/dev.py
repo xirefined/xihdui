@@ -132,7 +132,8 @@ def check(a):
         for what, cmd in (('every picture and font recorded, nothing that must not be shared', (sys.executable, '-I', 'tools/assetaudit.py', 'art', 'fonts', 'shared')),
                           ('Python parses', (sys.executable, '-m', 'compileall', '-q', 'tools', 'ui', 'fonts')),
                           ("the gate's cases and the recorded scores are valid", (sys.executable, '-c', "import json; json.load(open('tools/regress_cases.json')); json.load(open('tools/asset_scores.json'))")),
-                          ('the docs agree with the repo', (sys.executable, '-I', 'tools/docscheck.py'))):
+                          ('the docs agree with the repo', (sys.executable, '-I', 'tools/docscheck.py')),
+                          ("the gate's stamp: its tests", (sys.executable, '-I', 'tools/test_gatestamp.py'))):
             say(*(lambda r: (r[0], what, r[1]))(run(*cmd)))
         line(None, 'the DLL and the Lua tests', 'no ' + ' and no '.join(n for n, h in (('compiler', gcc), ('LuaJIT', lua)) if not h) + ' here (setup says how): GitHub runs them')
     say(*(lambda r: (r[0], 'the version and the change files', r[1]))(run(sys.executable, '-I', 'tools/xiver.py', 'check')))

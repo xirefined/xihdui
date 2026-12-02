@@ -31,24 +31,26 @@ Main is always the next release. `python tools/xiver.py pending` lists what it w
 
 ## Making a release
 
-1. **The gate on main as it is.** If anything came onto main without the replay gate (a pull request merged on
-   GitHub), stamp it: `python tools/work.py new gate`, then there `python tools/work.py stamp` (the build, the tests
-   and the gate on main; the new stamp lands), then `python tools/work.py done gate`. Push main.
-2. **A rehearsal** (optional, recommended): in the main folder, `python tools/release.py`. It says if anything is in the
-   way (`--check`: only that), runs the gate with only the free fonts too, then makes the release GitHub would make in a
-   throwaway copy, packs both zips there and tests each as a new player gets it (`tools/release_test.ps1`).
+1. **The gate and a rehearsal on main as it is.** `python tools/work.py new gate`, then there `python tools/work.py
+   stamp`: the build, the tests and the gate on main, with only the free fonts too, then the release GitHub would make
+   rehearsed in a throwaway copy (both zips packed and tested as a new player gets them, `tools/release_test.ps1`); the
+   new stamp, which records all of it, lands. Then `python tools/work.py done gate`, and push main. A landing's stamp
+   is the gate with the maintainer's fonts only: "prepare release" refuses it.
+2. **What is in the way** (optional): in the main folder, `python tools/release.py --check`. Without `--check` it runs
+   the same gate and rehearsal as step 1 there, recording nothing.
 3. **On GitHub**: Actions, **prepare release**, Run workflow on main: patch (0.18.1 to 0.18.2), minor (0.19.0), major
    (1.0.0), or an exact version. "Dry run" makes and tests it without pushing anything, and keeps the zips GitHub packed
    as the run's artifact (`release-zips`, for a week): `tools\release_test.ps1 -Zip <xihdui-X.zip>` (and `-Windower -Zip
    <xihdui-X-windower.zip>`, Ashita's zip beside it) builds and tests exactly those on Windows.
 
 The workflow (`.github/workflows/prepare-release.yml`) refuses unless the gate's stamp is main's code
-(`tools/gatestamp.py check`; the docs, `changes/` and the entries' version line don't count). It gathers the change
+and records the free fonts' gate and a rehearsal (`tools/gatestamp.py check --release`; the docs, `changes/` and the
+entries' version line don't count). It gathers the change
 files into CHANGELOG.md as `## <version> (<date>)` in the order they came onto main and deletes them, sets the version
 in both entries (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on that, commits
 `<version>: release`, tags `v<version>`, and pushes both at once (nothing is pushed if main moved on meanwhile: run it
-again). Then `.github/workflows/release.yml` publishes: it checks the tag's code as this workflow did (the gate's stamp
-and `tools/ci.sh`, so a tag pushed by hand gets the same checks), packs the zips again from the tag on GitHub's runner (with
+again). Then `.github/workflows/release.yml` publishes: it checks the tag's code again (the gate's stamp, without the
+rehearsal, and `tools/ci.sh`, so a tag pushed by hand gets them too), packs the zips again from the tag on GitHub's runner (with
 `XIREFINED_CI` set it makes the bundled Python there, from the downloads `tools/pybundle.py` checks by hash) and
 creates the release `xihdui <version>`, its notes that version's CHANGELOG section with the zips' SHA-256, the zips and
 `SHA256SUMS.txt` attached, marked pre-release while the workflow's `PRERELEASE` is `'true'`. Nothing is drafted or

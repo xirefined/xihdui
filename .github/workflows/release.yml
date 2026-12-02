@@ -3,9 +3,9 @@
 # and SHA256SUMS.txt attached. Called by prepare-release.yml once it has pushed the release and its tag (a tag pushed
 # by a workflow starts no workflow of its own); also run by a tag pushed by hand, and by hand (Run workflow, the tag)
 # to publish a tag again whose run failed. A tag already released is left as it is (a draft a failed run left is made
-# again). However the tag was made, its code is held to what "prepare release" holds it to: the maintainer's recorded
-# checks where the repo has them (tools/gatestamp.py), and tools/ci.sh. The same file in every xirefined repo (xihdui's
-# tools/suite.py keeps it so: change it there).
+# again). However the tag was made, its code is checked again: the maintainer's recorded checks where the repo has them
+# (tools/gatestamp.py: the gate's pass; the rehearsal "prepare release" also needs is not asked of a fix's tag pushed by
+# hand), and tools/ci.sh. The same file in every xirefined repo (xihdui's tools/suite.py keeps it so: change it there).
 name: release
 on:
   push:

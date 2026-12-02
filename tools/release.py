@@ -11,7 +11,8 @@ itself is made on GitHub (Actions, "prepare release", Run workflow: docs/RELEASI
         gets them (tools/release_test.ps1, Ashita's and Windower's); the copy removed after
   --check           steps 1 and 2 only, and say what would stop it
   --bump B          the release to rehearse, as it will be chosen on GitHub: patch (the default), minor, major or a version
-Then, on GitHub: push main, and run "prepare release" with the same choice."""
+It records nothing: "prepare release" needs the stamp python tools/work.py stamp lands (the same gate and rehearsal,
+recorded). Then, on GitHub: push main, and run "prepare release" with the same choice."""
 import argparse, os, re, shutil, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -109,7 +110,8 @@ def main():
     if git('rev-parse', 'HEAD') != commit: sys.exit('release: main moved on during the rehearsal: run it again')
     print('\nthe rehearsal passed: ' + ', '.join(f'{z} ({n / 1e6:.1f} MB)' for z, n in zips))
     print(f'\n{ver}\'s notes will read:\n\n{notes}')
-    print(f'\nTo release: push main, then on GitHub: Actions, "prepare release", Run workflow on main, "{a.bump}".')
+    print(f'\nTo release: the stamp "prepare release" needs (python tools/work.py new gate, then there: python tools/work.py stamp), '
+          f'push main, then on GitHub: Actions, "prepare release", Run workflow on main, "{a.bump}".')
     return 0
 
 if __name__ == '__main__': sys.exit(main())

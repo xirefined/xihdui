@@ -1,0 +1,1 @@
+- For contributors: "prepare release" needs a stamp that records the replay gate with only the free fonts and a rehearsal of both zips as a new player gets them; python tools/work.py stamp makes it, before every release.
