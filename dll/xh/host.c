@@ -67,6 +67,10 @@ EXPORT int xh_spawn(const char *line, const char *dir) {
     if (!line || g_spawn_state != 0) return 0;
     g_spawn_line = _strdup(line); g_spawn_dir = dir ? _strdup(dir) : NULL;
     if (!g_spawn_line || (dir && !g_spawn_dir)) { free(g_spawn_line); free(g_spawn_dir); g_spawn_line = g_spawn_dir = NULL; return 0; }
+    /* (pinned first, as an install pins it: the thread runs this DLL's code, and with no HD files built yet there is no
+     * install, so an addon reload while Windows starts the build could unload the DLL under it) */
+    HMODULE self;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_spawn, &self);
     g_spawn_at = GetTickCount();
     InterlockedExchange(&g_spawn_state, 1);
     HANDLE t = CreateThread(NULL, 0, spawn_thread, NULL, 0, NULL);
