@@ -71,7 +71,9 @@ ELSEWHERE = {
 
 def shared():
     r = subprocess.run(['git', '-C', root, 'ls-files'], capture_output=True, text=True, encoding='utf-8', errors='replace')
-    if r.returncode: return ['shared: not a git checkout: what is committed could not be read']
+    if r.returncode:             # (a working copy made by Windows' git, read from WSL: its .git names a Windows path)
+        if os.environ.get('GITHUB_ACTIONS'): return ['shared: not a git checkout: what is committed could not be read']
+        print('shared: skipped: git cannot read this checkout here (run it with Windows\' Python, or in the main folder)'); return []
     bad = []
     for f in r.stdout.splitlines():
         if NEVER.search(f): bad.append('shared: %s must not be committed (a game file, program or log)' % f)
