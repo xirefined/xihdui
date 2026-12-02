@@ -25,7 +25,6 @@ workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-requ
 release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md),
 and the DLLs' shared code (`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` with its test `dll/test_render_call.c`:
 docs/PROTOCOL.md).
-
 After changing one, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to
 `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every
 README, and `check` says which differ.

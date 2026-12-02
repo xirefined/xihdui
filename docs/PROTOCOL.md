@@ -237,4 +237,3 @@ render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each includ
   screen that stalls, the loader holding the game) it is not made, and each mod says what it does instead in its
   `TECHNICAL.md`: says so, tries again at a frame, or leaves it for the next frame. A call the render thread took just
   as the time ran out is waited for, as it is being made.
-

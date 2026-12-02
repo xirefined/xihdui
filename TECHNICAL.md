@@ -92,9 +92,8 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   entry (`windower\xihdui\xihdui.lua`) says the command was not done, or leaves a frame's own work for the next frame.
   The calls that touch neither (the process, the build's window, flags and counters: `cdef.direct` in
   `addon\xh_cdef.lua`) are made at once. The entry starts xihdui at the first frame after its load event (Windower may
-  hold the game while it loads an addon), and unloads as Ashita's does (`xh_uninstall_later`). On Ashita the entry (`addon\xihdui.lua`) makes the
-
-  load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
+  hold the game while it loads an addon), and unloads as Ashita's does (`xh_uninstall_later`). On Ashita the entry
+  (`addon\xihdui.lua`) makes the load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
   (`xh_uninstall_later`), whose own Present hook makes it once that frame is presented. Ashita never waits for the
   frame: its Present runs the addon's `d3d_present` (the same Lua) before the device's, so a wait would hold for good.
   An install makes any unload still waiting first (this copy's and other copies', `xh_unload_settle`), so a reload's
@@ -254,7 +253,6 @@ or a pattern is there twice.
   another hook going over the boot hook, the next call with it still in the chain (no loop), a call taken just as its
   time ran out (waited for), no frame at all (never made), the unload made later, the DLL's own Present hook, and two
   callers at once. `build_all.ps1` runs it too (`tools\native.py`).
-
 - `tools\wrappers.ps1` runs both on every Direct3D 8 players use, each beside a copy of the programs: Windows' own,
   DXVK (on Vulkan), d3d8to9 (on Direct3D 9) and dgVoodoo2 (on Direct3D 11 and 12); each test prints which
   `d3d8.dll` ran and what it drew with. All pass. One difference, handled: dgVoodoo's created `D3DSBT_ALL` state
