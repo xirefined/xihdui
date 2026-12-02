@@ -24,7 +24,8 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
   crash recorder), `xi_find.h`, `xi_chain.c` and `render_call.h` (the suite's shared code), its build script, test harnesses and a
   capture replayer (`replay_cap.c`)
 - `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
-- `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
+- `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`; `ui/models/`,
+  the 3D models pictures are rendered from in Blender, with `ui/render_metal_ball.ps1` and `ui/render_badges.ps1`)
 - `tools/` the build (`build.py`, `build.cmd`, `fontroles.py`, `game_refs.py`, `texture_table.py`), the texture
   packer, the Help line index, capture and asset checks, the release scripts and their tests, the remote control
   script (`remote.ps1`: the addon reads its commands only where its `remote\` folder exists, which the script makes;

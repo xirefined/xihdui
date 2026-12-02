@@ -1,0 +1,1 @@
+- For contributors: the metal ball's 3D model is in the repo (ui/models/metal_ball.blend, "Metal ball" by sannas66, CC BY 4.0) with a script that renders it (ui/render_metal_ball.ps1), so the bar caps, scroll ball and plain nameplate balls can be changed and made again.
