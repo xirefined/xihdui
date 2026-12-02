@@ -92,7 +92,9 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   (`xh_uninstall_later`), whose own Present hook makes it once that frame is presented. Ashita never waits for the
   frame: its Present runs the addon's `d3d_present` (the same Lua) before the device's, so a wait would hold for good.
   An install makes any unload still waiting first (this copy's and other copies', `xh_unload_settle`), so a reload's
-  unload never comes after its load.
+  unload never comes after its load. A copy unloaded under a hook that cannot be asked stays in its chains, passing
+  calls on; once another copy is installed, that copy's menu canvas lets go of what it held too (`canvas_sleep`,
+  `dll\canvas.c`), its hooks keeping their places for a later load of the same copy.
 
 ## The build: what is made on the player's PC
 
