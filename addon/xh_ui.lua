@@ -9,7 +9,6 @@
 
 local ui = {};
 
-local SPACING_MIN, SPACING_MAX = -2.0, 8.0
 local SIZE_MIN, SIZE_MAX = 0.5, 3.0
 local DEPTH_MAX = 10.0
 local W = 210                                    -- (sliders' width, at ImGui's own text size: see px)
@@ -29,12 +28,16 @@ ui.open = { false };
 
 -- set through the core and remember the result for the status line; saved once nothing is being dragged (a slider
 -- changes the setting every frame it moves, and xihdui.cfg would be written as often)
+-- a setting changed (true), or refused (nil, and why: said in Last change, never dropped without a word)
 local function set(env, key, value)
-    local said = env.core.set(env.lib, key, value);
+    local said, why = env.core.set(env.lib, key, value);
     if (said ~= nil) then
         ui.last = said;
         ui.dirty = true;
+        return true;
     end
+    if (why ~= nil) then ui.last = why .. '.'; end
+    return nil, why;
 end
 
 -- a hovered item's tooltip: each sentence on a line of its own, wrapped at about 24 characters' widths
@@ -130,7 +133,7 @@ local function draw_spacing(imgui, env, s)
     if (env.core.values[s.key] ~= 'sqex') then
         local c = cell(s.key .. '#n', tonumber(s.default) or s.extra or 1.5);
         c[1] = tonumber(env.core.values[s.key]) or c[1];
-        if (fslider(imgui, 'Extra space##' .. s.key, c, SPACING_MIN, SPACING_MAX, '%.2f')) then
+        if (fslider(imgui, 'Extra space##' .. s.key, c, env.core.SPACING_MIN, env.core.SPACING_MAX, '%.2f')) then
             c[1] = math.floor(c[1] * 4 + 0.5) / 4;      -- quarter steps
             set(env, s.key, tostring(c[1]));
         end
@@ -191,6 +194,7 @@ local function draw_winspeed(imgui, env, s)
     local c = cell(s.key, 1.0);
     c[1] = tonumber(env.core.values[s.key]) or 1.0;
     if (fslider(imgui, s.label .. '##' .. s.key, c, env.core.WINSPEED_MIN, env.core.WINSPEED_MAX, '%.1fx')) then
+        c[1] = math.floor(c[1] * 10 + 0.5) / 10;        -- tenths, as it shows
         set(env, s.key, tostring(c[1]));
     end
     tip(imgui, TIPS[s.key]);
@@ -278,11 +282,13 @@ local function draw_title(imgui, env, s)
     imgui.PushItemWidth(px(imgui, W - 40));
     if (imgui.InputText('##' .. s.key, c, 32)) then
         ui.title_editing = true;
-        set(env, s.key, c[1] ~= '' and c[1] or 'game');
+        local ok, why = set(env, s.key, c[1] ~= '' and c[1] or 'game');
+        ui.title_why = not ok and why or nil;
     end
     imgui.PopItemWidth();
-    if (imgui.IsItemDeactivated ~= nil and imgui.IsItemDeactivated()) then ui.title_editing = false; end
+    if (imgui.IsItemDeactivated ~= nil and imgui.IsItemDeactivated()) then ui.title_editing = false; ui.title_why = nil; end
     tip(imgui, 'Your own title, up to 31 characters. Empty: the game\'s.');
+    if (ui.title_why ~= nil) then note(imgui, 'Not taken: ' .. ui.title_why .. '. The title stays the last one taken.'); end
     imgui.Unindent(16);
 end
 
@@ -398,14 +404,15 @@ local function draw_imguiscale(imgui, env)
     local c = cell('imguiscale', st.now);
     local s = state['imguiscale_drag'] or {}; state['imguiscale_drag'] = s;
     if (not s.on) then c[1] = math.floor(st.now * 20 + 0.5) / 20; end
-    if (fslider(imgui, 'Size##imguiscale', c, 0.5, 4.0, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; s.on = true; end
+    -- (0.5 to 6: imguiscale's own range)
+    if (fslider(imgui, 'Size##imguiscale', c, 0.5, 6.0, '%.2f')) then c[1] = math.floor(c[1] * 20 + 0.5) / 20; s.on = true; end
     local held = imgui.IsItemActive ~= nil and imgui.IsItemActive() or false;
     tip(imgui, 'Every addon\'s settings windows, through the imguiscale addon (/imguiscale), which keeps one size for each screen size. It changes when you let go.');
     if (s.on and not held) then s.on = false; env.imgui_set(c[1]); ui.last = ('Ashita windows: %.2f.'):format(c[1]); end
     if (env.imgui_system ~= nil) then
         imgui.SameLine();
         if (imgui.Button('System##imguiscale')) then env.imgui_system(); ui.last = 'Ashita windows: the system\'s display scale.'; end
-        tip(imgui, 'Follows your system\'s own display scale on this screen size (on Windows: Settings, Display, Scale; 125% is 1.25), also after a restart or on another monitor. Moving the slider sets a size of your own instead. Needs imguiscale 1.5.0.6 or later.');
+        tip(imgui, 'Follows your system\'s own display scale on this screen size (on Windows: Settings, Display, Scale; 125% is 1.25), also after a restart or on another monitor. Moving the slider sets a size of your own instead. Needs imguiscale 1.6.0 or later.');
     end
 end
 
@@ -434,8 +441,9 @@ local function draw_tab(imgui, env, tb)
                 if (s ~= nil and draw[s.kind] ~= nil) then
                     local off = not core.usable(s.key);
                     if (off and imgui.BeginDisabled ~= nil) then imgui.BeginDisabled(true); end
-                    draw[s.kind](imgui, env, labelled(s, k[2]));
+                    local ok, err = pcall(draw[s.kind], imgui, env, labelled(s, k[2]));
                     if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
+                    if (not ok) then error(err, 0); end
                 end
             end
             if (sec.preview) then draw_preview(imgui, env); end
@@ -453,7 +461,9 @@ function ui.render(imgui, env)
         if (imgui.BeginTabBar('##xh_tabs', 0)) then
             for _, tb in ipairs(ui.TABS) do
                 if (imgui.BeginTabItem(tb.name .. '##xh_tab_' .. tb.name, nil)) then
-                    draw_tab(imgui, env, tb);
+                    -- (an error in a page: said in Last change, and every Begin still ends, as ImGui needs)
+                    local ok, err = pcall(draw_tab, imgui, env, tb);
+                    if (not ok) then ui.last = 'The settings window met an error: ' .. tostring(err); end
                     imgui.EndTabItem();
                 end
             end

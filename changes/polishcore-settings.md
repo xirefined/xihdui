@@ -1,0 +1,4 @@
+- Settings window: the Window animation speed slider keeps tenths, as it shows; the spacing sliders go from -5 to 10, as the commands do; a Network title that isn't taken (accented letters, Japanese, too long) says why under the field instead of being dropped; "Distance in the Target window" is greyed out while the Network window shows the distance in its place.
+- Settings window: an error on a page no longer leaves the window half drawn; it is said in Status, Last change.
+- Settings window: the Ashita windows' size slider goes to 6, as imguiscale's own does, and reads the size on an older ImGui too; its System button needs imguiscale 1.6.0.
+- "Only one can run" names Windower's commands and its DLL on Windower.

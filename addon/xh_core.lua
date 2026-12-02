@@ -19,12 +19,14 @@ local function size_words(v)
     return ('%g times the game\'s size'):format(n);
 end
 
+-- extra space between letters, in the font's units (the settings window's slider has the same range)
+core.SPACING_MIN, core.SPACING_MAX = -5, 10;
 local function check_spacing(v)
     v = tostring(v):lower();
     if (v == 'sqex' or v == 'se' or v == 'original') then return 'sqex'; end
     local n = tonumber(v);
-    if (n ~= nil and n >= -5 and n <= 10) then return tostring(n); end
-    return nil, 'a number from -5 to 10, or sqex for Square Enix\'s spacing';
+    if (n ~= nil and n >= core.SPACING_MIN and n <= core.SPACING_MAX) then return tostring(n); end
+    return nil, ('a number from %d to %d, or sqex for Square Enix\'s spacing'):format(core.SPACING_MIN, core.SPACING_MAX);
 end
 local function check_size(v)
     local n = tonumber(v);
@@ -276,6 +278,8 @@ local NEEDS = {
     promptkey = function (v) return v.prompts ~= 'controller'; end,
     nettitle = function (v) return v.netwindow == 'on'; end,
     netdist = function (v) return v.netwindow == 'on'; end,
+    -- (the Network window's distance, when shown, is drawn in place of the Target window's: the DLL draws only one)
+    targetrow = function (v) return not (v.netdist == 'on' and v.netwindow == 'on'); end,
     netsize = function (v) return v.nettext == 'on' or v.netarrows == 'on'; end,
 };
 -- whether a setting has an effect now
@@ -427,15 +431,18 @@ function core.saved_since(lines, has)
     return n;
 end
 
--- what to say of another copy switched off because this one is newer: its DLL's path, this addon's name and version
-function core.other_copy(path, name, version)
-    local folder, ver = (path or ''):match('([^\\/]+)[\\/]xihdui%-([%d%.]+)%.dll$');
+-- what to say of another copy switched off because this one is newer: its DLL's path (Ashita's xihdui-<v>.dll or
+-- Windower's xihdui-<v>-windower.dll), this addon's name and version, and the loader's command word ('/addon' on
+-- Ashita, the default; '//lua' on Windower)
+function core.other_copy(path, name, version, loader)
+    loader = loader or '/addon';
+    local folder, ver = (path or ''):match('([^\\/]+)[\\/]xihdui%-([%d%.]+)%-?%a*%.dll$');
     if (folder == nil or folder:lower() == name:lower()) then
         return ('An older copy of this was loaded beside it and was switched off (this is %s %s): only one can run.'):format(name, version);
     end
     local what = ('%s %s'):format(folder, ver);
-    return ('Only one can run: %s %s is newer, so %s was switched off. Type /addon unload %s; or, to use that one, /addon unload %s and then /addon reload %s.'):format(
-        name, version, what, folder, name, folder);
+    return ('Only one can run: %s %s is newer, so %s was switched off. Type %s unload %s; or, to use that one, %s unload %s and then %s reload %s.'):format(
+        name, version, what, loader, folder, loader, name, loader, folder);
 end
 
 return core;

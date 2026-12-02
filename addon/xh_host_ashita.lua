@@ -169,11 +169,13 @@ local function imgui_state()
         local ok, on = pcall(function () return AddonManager:IsLoaded('imguiscale'); end);
         imgui_seen = ok and on == true;
     end
+    -- (FontScaleDpi from ImGui 1.92; an older one's IO FontGlobalScale, as imguiscale itself falls back to)
     local ok, v = pcall(function () return imgui.GetStyle().FontScaleDpi; end);
+    if (not ok or type(v) ~= 'number') then ok, v = pcall(function () return imgui.GetIO().FontGlobalScale; end); end
     return { loaded = imgui_seen, now = ok and type(v) == 'number' and v or 1 };
 end
 local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
--- follow the system's own display scale, as imguiscale reads it (Windows' display setting, or Wine's dpi); 1.5.0.6+
+-- follow the system's own display scale, as imguiscale reads it (Windows' display setting, or Wine's dpi); 1.6.0+
 local function imgui_system() AshitaCore:GetChatManager():QueueCommand(-1, '/imguiscale system'); end
 
 for _, d in ipairs({

@@ -324,7 +324,7 @@ local function build_check()
     local refused = lib ~= nil and tonumber(lib.xh_older_refused()) or 0;
     if (refused > older_told) then
         older_told = refused;
-        warn(core.other_copy(H.str(lib.xh_older_path()), 'xihdui', H.version));
+        warn(core.other_copy(H.str(lib.xh_older_path()), 'xihdui', H.version, H.reload_words:match('^(%S+)')));
     end
 end
 

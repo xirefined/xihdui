@@ -32,7 +32,7 @@ local function fake_imgui()
     end
     function im.SliderFloat(label, v, lo, hi, fmt)
         assert(type(label) == 'string' and type(v) == 'table' and type(v[1]) == 'number' and lo < hi and type(fmt) == 'string', 'SliderFloat(label, {n}, lo, hi, fmt)')
-        record('slider', label)
+        record('slider', label); im.ranges = im.ranges or {}; im.ranges[label] = { lo, hi }
         local c = clicked(label); if (c ~= nil) then v[1] = c; return true end
         return false
     end
@@ -310,6 +310,51 @@ t.case('the damage number preview: the number typed, drawn by the DLL', function
     local shown = false
     for _, d in ipairs(im.drawn) do if (d[1] == 'image' and d[2] == 1234) then shown = true end end
     t.ok(shown, 'its picture is drawn')
+end)
+
+local function label_of(im, kind, part)
+    for _, d in ipairs(im.drawn) do if (d[1] == kind and d[2]:find(part, 1, true)) then return d[2] end end
+end
+local function render_all(e, clicks)
+    local im = fake_imgui(); im.open_tabs['*'] = true; ui.open[1] = true
+    for k, v in pairs(clicks or {}) do im.clicks[k] = v end
+    ui.render(im, e)
+    return im
+end
+
+t.case('sliders: the window animation speed stored as shown, the spacing as far as the command goes', function ()
+    core.reset_values()
+    local e = env(mocklib())
+    local wl = label_of(render_all(e), 'slider', '##winspeed')
+    render_all(e, { [wl] = 1.37 })
+    t.eq(core.values.winspeed, '1.4', 'tenths, as it shows "1.4x"')
+    core.set(nil, 'dmgspacing', '10')
+    local im = render_all(e)
+    local r = im.ranges and im.ranges['Extra space##dmgspacing']
+    t.ok(r and r[1] == core.SPACING_MIN and r[2] == core.SPACING_MAX and r[2] >= 10, 'the slider reaches what /xh dmgspacing 10 set')
+    core.reset_values()
+end)
+
+t.case('a Network title not taken: said why, not dropped silently', function ()
+    core.reset_values(); ui.last = nil
+    local e = env(mocklib())
+    local im = render_all(e, { ['##nettitle'] = ('\195\132'):rep(3) .. 'bc' })
+    t.eq(core.values.nettitle, 'game', 'not taken')
+    t.ok((ui.last or ''):find('takes', 1, true), 'Last change says why: ' .. tostring(ui.last))
+    t.ok(has(im, 'disabled', 'Not taken'), 'and under the field')
+    core.reset_values(); ui.last = nil; ui.title_why = nil
+end)
+
+t.case('an error in a page: the window still ends every Begin, and says so', function ()
+    core.reset_values(); ui.last = nil
+    local e = env(mocklib())
+    e.status = function () error('boom') end
+    local ok = pcall(render_all, e)
+    t.ok(ok, 'no error out of the window')
+    local im = render_all(e)
+    t.eq(im.begun, im.ended, 'Begin/End balanced')
+    t.ok((ui.last or ''):find('boom', 1, true), 'Last change says what: ' .. tostring(ui.last))
+    ui.last = nil
 end)
 
 t.done()
