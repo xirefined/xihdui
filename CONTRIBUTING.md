@@ -21,7 +21,9 @@ change, ask in an issue first. The maintainer answers when they can; a week is n
   replace one of a lower tier. Exceptions are voted on ([rules](docs/ASSET_RULES.md#voting)).
 - **Each piece has a score**: how closely it matches the game's own picture at the game's size. A low score is allowed when the
   difference is intended and stated.
-- **Nothing of Square Enix's is added**, and no font that can't be shared. No screenshots of the game in commits either;
+- **Nothing more of Square Enix's is added**: the pictures listed as Square Enix's in [ASSETS.md](ASSETS.md) (the
+  security token, the PlayOnline logo, the title logo, the expansion banners, the chest and the E ball) are the only
+  ones, kept by the maintainer's decision. No font that can't be shared either. No screenshots of the game in commits either;
   attach them to issues and pull requests.
 - **The maintainer reviews every change**, and compares what changes on screen before it is merged.
 

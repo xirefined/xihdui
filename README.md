@@ -311,6 +311,7 @@ How the suite's mods work together (the hook chain, the shared state, the HD fil
 
 MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. No art is
 AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by
-sannas66 (CC BY 4.0). The security token, PlayOnline logo and title logo are Square Enix's. Every asset and its
+sannas66 (CC BY 4.0). The security token, the PlayOnline logo, the title logo and the expansion banners are Square Enix's, and two
+icons are made from its work (the chest from the game's own model, the ball from its logo's E). Every asset and its
 source: [ASSETS.md](ASSETS.md). How it works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes:
 [CHANGELOG.md](CHANGELOG.md).

@@ -168,7 +168,8 @@ fault once. A command left out of the docs on purpose goes in its `undocumented`
 
 ## Never
 
-- Commit or ship anything of Square Enix's, a capture (other than `captures/`), a `.bin`, `.tex`, DLL, or a font outside `fonts/free`.
+- Commit or ship anything of Square Enix's beyond the pictures ASSETS.md lists as Square Enix's (token, PlayOnline
+  logo, title logo, expansion banners, chest, E ball: the maintainer's decision), a capture (other than `captures/`), a `.bin`, `.tex`, DLL, or a font outside `fonts/free`.
 - Write to the game's files, or automate play on the live servers. Game input is for a private test server only.
 - Add to `captures/` by hand, or without looking at every picture `sharecap.py make` writes (its word list does not read the chat
   font). It removes the names listed in the untracked `private.txt`.
