@@ -68,7 +68,7 @@ def unlink(d):
 def rehearse(ver):
     """the release in a throwaway copy of main, packed and tested there"""
     unlink(REH)
-    run('git', 'worktree', 'add', '-q', '--detach', REH, 'HEAD')
+    run('git', 'worktree', 'add', '--detach', REH, 'HEAD')      # (no -q: git before 2.24 refuses it)
     try:
         print(xiver('release', ver, cwd=REH).stdout.strip())
         for f in ('local.ps1',):
