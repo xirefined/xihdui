@@ -1,6 +1,9 @@
 # Contributing to xihdui
 
 Contributions of any size are accepted: pictures, fonts, bug reports, screenshots of something blurry, fixes.
+xihdui's scope is the game's text and interface in HD. Keys and input belong in xikeys, and speed in xiperf
+([what's out of scope](https://github.com/xirefined/xihdui/blob/main/ROADMAP.md#out-of-scope)). Before a large
+change, ask in an issue first. The maintainer answers when they can; a week is normal.
 
 | I want to | You need | Start at |
 |---|---|---|
@@ -30,8 +33,8 @@ everything on screen, chat and names too: look before you share. It is never add
 
 ## Art
 
-Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). Many have an issue of their own
-(label `asset`) saying what "done" means: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
+Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). A piece with an issue of its own (label
+`asset`) has what "done" means there: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
@@ -46,7 +49,7 @@ You need the game with xihdui installed and built, and any paint program. No clo
    licence (CC0 or CC BY 4.0). It can be added to the repo for you.
 
 To add it yourself, in a pull request:
-- the picture as `ui/art/pieces/<piece>.png`,
+- the picture as `ui/art/pieces/<piece>.png` (make the `pieces` folder if it isn't there),
 - its entry in `ART` in `tools/asset_registry.py` (who made it, licence, pieces), and the piece's new tier, sources and
   licence in `PIECES`,
 - its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)).
@@ -98,8 +101,8 @@ else point it there).
    the difference. Those screens are in `captures/` as the game's calls only, with no game art, chat or player names; the art is
    taken from your game.
 3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui` (Windower: `//lua reload xihdui`; a Windower
-   folder gets Windower's files). It replaces the xihdui you have. Your settings are kept, and extracting the release over it
-   and running `build.cmd` goes back. Its DLL is named by your commit's build number (`xihdui-0.18.1.7.dll`), because a
+   folder gets Windower's files). It replaces the xihdui you have. Your settings are kept. To go back, extract the release
+   into your Ashita or Windower folder again and run `build.cmd`. Its DLL is named by your commit's build number (`xihdui-0.18.1.7.dll`), because a
    running game keeps a DLL of the same name loaded: installing again without a new commit, restart the game (it says so). [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
    only the game can show. The first line of `/xh status` is the build running and when it loaded: check it before you take
    a picture or video of your change, so it shows the build that has it.

@@ -404,7 +404,8 @@ function app.load()
     local l, why = H.load_dll(dir .. '\\' .. dllname);
     if (l == nil) then
         if (not exists(dir .. '\\' .. dllname)) then   -- (most often a zip extracted in part, or an old DLL left over)
-            warn(('xihdui could not start: %s is not in %s. Extract the whole release zip over the addon folder (the DLL goes beside xihdui.lua), then %s.'):format(dllname, dir, H.reload_words));
+            -- (the zip's files start with addons\xihdui\: extracted into the addon folder, they would nest)
+            warn(('xihdui could not start: %s is not in %s. Extract the whole release zip into the %s folder (it puts the DLL in addons\\xihdui, beside xihdui.lua), then %s.'):format(dllname, dir, H.dll_suffix and 'Windower' or 'Ashita', H.reload_words));
         else
             warn(('xihdui could not start: %s is there but Windows would not load it (%s). If your antivirus quarantined or blocked it, allow it, then %s.'):format(dllname, tostring(why), H.reload_words));
         end

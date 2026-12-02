@@ -114,4 +114,5 @@ at least as well.
 ## Releasing
 
 Before a release that changes art: the native-size check run and its flags decided on, the replay looked at,
-ASSETS.md written and the CHANGELOG entry (`tools\work.py land` does both), and a tag.
+ASSETS.md's tables written (`tools\work.py land` does it) and the change's `changes/<name>.md` line. The release itself
+is made on GitHub ([RELEASING.md](RELEASING.md)).
