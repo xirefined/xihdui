@@ -71,7 +71,7 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 | Check | Command | Where |
 |---|---|---|
 | What GitHub runs on a pull request (`tools/ci.sh`, `tools/xiver.py`), the HD files, and the shared captures before and after | `python tools/dev.py check` (`setup` first, `--addon <folder>` for an Ashita or Windower outside the game's folder; `install` puts the build in the player's game, Ashita's or Windower's files as the folder is, named by `xiver.py build`: ask them) | any |
-| Lua tests | `bash tests/run.sh` (needs luajit; WSL on Windows) | any |
+| Lua tests, and the build's font choice | `bash tests/run.sh` (needs luajit, and python3 with Pillow for the font choice, skipped without it but on GitHub; WSL on Windows) | any |
 | The DLL compiles | `bash dll/build.sh 0.0.0` (needs gcc-mingw-w64-i686) | any |
 | Every picture and font recorded | `python -I tools/assetaudit.py art fonts` | any |
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | any, with the game |
