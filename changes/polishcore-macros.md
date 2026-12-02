@@ -1,0 +1,1 @@
+- Full macro names: the macro files are read without holding up the game (on a thread of their own, when the option is turned on and when they change), and all of them are read on a PC with several characters (only the first 256 sets were, often not your character's).

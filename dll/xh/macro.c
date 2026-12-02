@@ -6,9 +6,14 @@
  * every few seconds: the game writes them as macros change). Which set and row the palette shows is found from what
  * it shows: at each frame's end, the set and row (Ctrl or Alt) whose names start with every name the buttons show.
  * The next frame, a button's name the game cut is drawn whole from that set, narrowed to fit its button. */
-#define MSETS 256
+/* (each character has up to 200 sets, mcr.dat to mcr199.dat: room for about ten characters' on the PC; the files are
+ * read on a thread of their own, never in a frame, and taken in at the next frame's end) */
+#define MSETS 2048
 typedef struct { char t[20][9]; } mset_t;
 static mset_t g_msets[MSETS]; static int g_nmsets, g_nmsets_given;   /* (given: by xh_macro_file, kept first) */
+static mset_t g_mread[MSETS]; static int g_nmread;   /* the reading thread's, taken in when it is done */
+static volatile LONG g_mread_state;           /* 0 idle, 1 reading, 2 read (to take in) */
+static char g_mread_dir[MAX_PATH];            /* the game's folder, for it */
 static int g_macronames;
 static unsigned long long g_msig;             /* the files' sizes and times: read again when they change */
 typedef struct { float x, y; char text[16]; } mvis_t;
@@ -20,16 +25,14 @@ static void macro_strip(char *d, const char *s, size_t n) {   /* without its spa
     for (; *s && k + 1 < n; s++) if (*s != ' ') d[k++] = *s;
     d[k] = 0;
 }
-/* one macro file's names, as one more set (0: not a macro file) */
-static int macro_load_file(const char *path) {
-    if (g_nmsets >= MSETS) return 0;
+/* one macro file's names into ms (0: not a macro file); b: a buffer of MFILE + 1 bytes */
+#define MFILE (24 + 20 * 380)
+static int macro_read(const char *path, mset_t *ms, uint8_t *b) {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
-    static uint8_t b[24 + 20 * 380 + 1];
-    size_t got = fread(b, 1, sizeof b, f);
+    size_t got = fread(b, 1, MFILE + 1, f);
     fclose(f);
-    if (got != 24 + 20 * 380) return 0;
-    mset_t *ms = &g_msets[g_nmsets++];
+    if (got != MFILE) return 0;
     for (int i = 0; i < 20; i++) {
         const uint8_t *t = b + 24 + i * 380 + 370;
         int k = 0;
@@ -38,6 +41,40 @@ static int macro_load_file(const char *path) {
     }
     return 1;
 }
+/* one macro file's names, as one more set (0: not a macro file) */
+static int macro_load_file(const char *path) {
+    static uint8_t b[MFILE + 1];
+    if (g_nmsets >= MSETS || !macro_read(path, &g_msets[g_nmsets], b)) return 0;
+    g_nmsets++;
+    return 1;
+}
+/* every character's macro files (FINAL FANTASY XI\USER\*\mcr*.dat) into g_mread, then marked read */
+static DWORD WINAPI macro_read_thread(void *unused) {
+    (void)unused;
+    static uint8_t b[MFILE + 1];
+    char pat[MAX_PATH]; snprintf(pat, sizeof pat, "%sUSER\\*", g_mread_dir);
+    WIN32_FIND_DATAA fd, ff;
+    g_nmread = 0;
+    HANDLE h = FindFirstFileA(pat, &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
+            char fp[MAX_PATH]; snprintf(fp, sizeof fp, "%sUSER\\%s\\mcr*.dat", g_mread_dir, fd.cFileName);
+            HANDLE g = FindFirstFileA(fp, &ff);
+            if (g == INVALID_HANDLE_VALUE) continue;
+            do {
+                if (ff.nFileSizeLow != MFILE || g_nmread >= MSETS) continue;
+                char path[MAX_PATH]; snprintf(path, sizeof path, "%sUSER\\%s\\%s", g_mread_dir, fd.cFileName, ff.cFileName);
+                if (macro_read(path, &g_mread[g_nmread], b)) g_nmread++;
+            } while (FindNextFileA(g, &ff));
+            FindClose(g);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+    InterlockedExchange(&g_mread_state, 2);
+    return 0;
+}
+/* the files' signature now (their sizes and times: a listing, nothing read); a change starts the reading thread */
 static void macro_scan(int force) {
     char dir[MAX_PATH]; HMODULE m = GetModuleHandleA("FFXiMain.dll");
     if (!m || !GetModuleFileNameA(m, dir, sizeof dir)) return;
@@ -48,7 +85,6 @@ static void macro_scan(int force) {
     unsigned long long sig = 0;
     HANDLE h = FindFirstFileA(pat, &fd);
     if (h == INVALID_HANDLE_VALUE) return;
-    /* (first the signature: nothing read if nothing changed) */
     do {
         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
         char fp[MAX_PATH]; snprintf(fp, sizeof fp, "%sUSER\\%s\\mcr*.dat", dir, fd.cFileName);
@@ -58,23 +94,24 @@ static void macro_scan(int force) {
         FindClose(g);
     } while (FindNextFileA(h, &fd));
     FindClose(h);
-    if (!force && sig == g_msig) return;
-    g_msig = sig; g_nmsets = g_nmsets_given; g_mm_set = -1;
-    h = FindFirstFileA(pat, &fd);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
-        char fp[MAX_PATH]; snprintf(fp, sizeof fp, "%sUSER\\%s\\mcr*.dat", dir, fd.cFileName);
-        HANDLE g = FindFirstFileA(fp, &ff);
-        if (g == INVALID_HANDLE_VALUE) continue;
-        do {
-            if (ff.nFileSizeLow != 24 + 20 * 380) continue;
-            char path[MAX_PATH]; snprintf(path, sizeof path, "%sUSER\\%s\\%s", dir, fd.cFileName, ff.cFileName);
-            macro_load_file(path);
-        } while (FindNextFileA(g, &ff));
-        FindClose(g);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
+    if ((!force && sig == g_msig) || g_mread_state != 0) return;   /* (unchanged, or being read: looked at again later) */
+    g_msig = sig;
+    snprintf(g_mread_dir, sizeof g_mread_dir, "%s", dir);
+    /* (the thread runs this DLL's code: pinned, as an install pins it) */
+    HMODULE self;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)macro_scan, &self);
+    InterlockedExchange(&g_mread_state, 1);
+    HANDLE t = CreateThread(NULL, 0, macro_read_thread, NULL, 0, NULL);
+    if (t) CloseHandle(t);
+    else { InterlockedExchange(&g_mread_state, 0); g_msig = 0; }
+}
+/* what the reading thread read, taken in (at a frame's end) */
+static void macro_take(void) {
+    if (g_mread_state != 2) return;
+    int n = g_nmread < MSETS - g_nmsets_given ? g_nmread : MSETS - g_nmsets_given;
+    memcpy(&g_msets[g_nmsets_given], g_mread, (size_t)n * sizeof g_mread[0]);
+    g_nmsets = g_nmsets_given + n; g_mm_set = -1;
+    InterlockedExchange(&g_mread_state, 0);
 }
 /* a tile's place in its row (0 at the left), from this frame's tiles and the last's; a place found once is
  * remembered by where the tile is (a frame where not all of its row's tiles were noted yet keeps it) */
@@ -120,6 +157,7 @@ static int macro_agrees(int s, int hf) {
  * between cut and whole). */
 static void macro_frame(void) {
     if (!g_macronames) { g_nmvis = 0; return; }
+    macro_take();
     if (g_frame % 600 == 0) macro_scan(0);
     if (g_nmvis && g_mm_set >= 0 && g_mm_set < g_nmsets && macro_agrees(g_mm_set, g_mm_half)) { g_nmvis = 0; return; }
     int best = -1, besth = 0, bestn = 0;
@@ -141,6 +179,8 @@ static void macro_frame(void) {
 }
 /* (tests and replays: one macro file's names, read as the game folder's would be) */
 EXPORT int xh_macro_file(const char *path) { int r = macro_load_file(path); g_nmsets_given = g_nmsets; return r; }
+/* (tests) the sets read, and whether the reading thread is at work */
+EXPORT int xh_macro_sets(int *reading) { if (reading) *reading = g_mread_state != 0; return g_nmsets; }
 EXPORT void xh_macronames(int on) {
     g_macronames = on ? 1 : 0;
     if (g_macronames) macro_scan(1); else g_mm_set = -1;

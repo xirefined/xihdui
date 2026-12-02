@@ -1253,6 +1253,44 @@ int main(int argc, char **argv) {
         IDirect3DSurface8_Release(bb4); if (zs4) IDirect3DSurface8_Release(zs4);
     }
 
+    /* full macro names: every character's macro files read on a thread of their own, taken in at a frame's end (the
+     * game's folder is FFXiMain.dll's: a copy of xihdui's DLL stands in for it, in a folder with USER\<two characters>,
+     * last of all as it stays loaded) */
+    {
+        char tmp[MAX_PATH], gdir[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, tmp);
+        snprintf(gdir, sizeof gdir, "%sxihdui-macros", tmp); CreateDirectoryA(gdir, NULL);
+        snprintf(p, sizeof p, "%s\\USER", gdir); CreateDirectoryA(p, NULL);
+        static uint8_t mf[24 + 20 * 380];
+        int files = 0;
+        for (int c = 0; c < 2; c++) {
+            snprintf(p, sizeof p, "%s\\USER\\%s", gdir, c ? "chr2" : "chr1"); CreateDirectoryA(p, NULL);
+            for (int k = 0; k < 3 - c; k++) {
+                memset(mf, 0, sizeof mf);
+                snprintf((char *)mf + 24 + 370, 9, "Set%d%d", c, k);
+                snprintf(p, sizeof p, "%s\\USER\\%s\\mcr%s.dat", gdir, c ? "chr2" : "chr1", k ? (k == 1 ? "1" : "2") : "");
+                FILE *f = fopen(p, "wb"); if (f) { fwrite(mf, 1, sizeof mf, f); fclose(f); files++; }
+            }
+        }
+        snprintf(p, sizeof p, "%s\\FFXiMain.dll", gdir);
+        HMODULE ffx = CopyFileA(argv[1], p, FALSE) ? LoadLibraryA(p) : NULL;
+        void (*macronames)(int) = (void *)GetProcAddress(m, "xh_macronames");
+        int (*msets)(int *) = (void *)GetProcAddress(m, "xh_macro_sets");
+        CHECK(ffx && macronames && msets && files == 5, "macros: a game folder with 5 macro files of two characters");
+        if (ffx && macronames && msets && install(dev, argv[2], argv[3]) == 0) {
+            int busy = 0, n0 = msets(&busy);
+            macronames(1);
+            int n = msets(&busy), during = n;
+            for (int i = 0; i < 200 && (busy || n == n0); i++) {
+                IDirect3DDevice8_Present(dev, NULL, NULL, NULL, NULL);
+                Sleep(5);
+                n = msets(&busy);
+            }
+            CHECK(during == n0 && n == n0 + 5 && !busy, "macros: none read in the frame that turned it on (%d), all five after (%d)", during - n0, n - n0);
+            macronames(0);
+            uninstall();
+        }
+    }
+
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails != 0;
 }
