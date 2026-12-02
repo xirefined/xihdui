@@ -194,6 +194,9 @@ All of them: [docs/commands.md](docs/commands.md).
   as you play. On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution.
   The file as it was is kept beside it, ending `.xihdui-bak`.
 - **Square Enix's look:** `/xh sqex` sets everything to look closest to the game's own.
+- **Ashita windows** (Ashita only): with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the
+  General page sizes every addon's settings window. Its System button follows your system's display scale (it needs
+  imguiscale 1.6.0 or later).
 - **Nation crests:** xihdui draws its own for five nations. Adoulin's and the Shadow Lord's need fuzzyren's flag set,
   which you add yourself (optional, not included): [docs/flags.md](docs/flags.md).
 
@@ -232,6 +235,11 @@ All of them: [docs/commands.md](docs/commands.md).
   in `addons\xihdui`, beside `xihdui.lua`. Then reload.
 - **"... is there but Windows would not load it":** your antivirus may have quarantined or blocked it. Restore it, add
   an exception for `addons\xihdui`, then reload.
+- **"xihdui could not start: ..." with another reason:** the message says what to do. For a missing or incomplete HD
+  file, run `build.cmd` again. For **"another addon has cut xihdui out of the game's graphics too many times"**,
+  restart the game.
+- **"Only one can run: ... was switched off":** two copies of xihdui are loaded, in two folders. Unload the one the
+  message names, as it says, and remove that folder.
 - **"xihdui's HD files are not built yet":** run `addons\xihdui\build.cmd` (or `/xh build`), then reload. After an
   update it says **"The HD files were built by xihdui `<version>`"**: do the same.
 - **The chat log isn't sharp, after a first install:** the game makes the chat log's letters only while it runs, so
@@ -247,6 +255,8 @@ All of them: [docs/commands.md](docs/commands.md).
   Unblock, then extract it again.
 - **"The build's window has not opened yet"** or **"Windows would not start the build"** (after `/xh build`): run
   `addons\xihdui\build.cmd` yourself, then reload. If it happens every time, report it (below).
+- **"The build's window was closed before it was done":** type `/xh build` to start it again, and leave its window
+  open until it ends.
 - **The build stops:** it says why in one line. If you can't fix it, open an
   [issue](https://github.com/xirefined/xihdui/issues) with what it printed.
 - **`/xh status` says "The menu canvas hit N problems":** while the menus look wrong, type `/xh canvaslog`. It records
@@ -254,9 +264,13 @@ All of them: [docs/commands.md](docs/commands.md).
 - **For something drawn wrong**, type `/xh capture` while it's on screen, zip the folder it names and attach it to
   your report (over 25 MB, share a link instead). A capture holds everything that was on screen, chat and names too,
   so look before you share it.
+- **The game crashed:** when the crash was in the game's graphics, xihdui writes what it saw in
+  `addons\xihdui\crashes`, a `.txt` and a `.dmp` file named by the time. Attach the `.txt` to your report. The `.dmp` holds part of the game's memory, chat and names too, so share it
+  only privately, if the maintainer asks for it.
 - **To report a problem:** type `/xh report`, open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose)
-  and paste it. On Ashita it's on the clipboard, and on both loaders it's in `addons\xihdui\report.txt`. It holds the
-  versions, your graphics setup and xihdui's state, and no paths or names.
+  and paste it. On Ashita it's on the clipboard, and on both loaders it's in `addons\xihdui\report.txt`. On Ashita it
+  holds the versions, your graphics setup and xihdui's state. On Windower it holds xihdui's version and state only.
+  Neither holds paths or names.
 
 ## Uninstall
 

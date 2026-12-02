@@ -20,7 +20,8 @@ changed.** The HD files are built on each player's PC from their own game and fo
 
 **Shared with the suite.** These are the same file in all seven addons, changed here first: `addon/xiupdate.lua`,
 `addon/xireport.lua` and its test, `tests/lua51_check.lua` (the Windower files `windower/MANIFEST` lists, in plain Lua
-5.1), `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, and the three
+5.1), `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, `tools/docscheck.py`
+(the docs against the code), and the three
 workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-request rules; `prepare-release.yml`: a
 release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md),
 and the DLLs' shared code (`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` with its test `dll/test_render_call.c`:

@@ -82,7 +82,8 @@ outside the game's folder: `python tools/dev.py setup --addon "<its addons\xihdu
 | The game, with a [release](https://github.com/xirefined/xihdui/releases) of xihdui installed and played with once | anything drawn (some of the game's pictures exist only in its memory, and xihdui saves them as it sees them) |
 | WSL (`wsl --install`) with `gcc-mingw-w64-i686` and `luajit` | the DLL and the Lua tests; without them, GitHub runs those on your pull request |
 
-On Linux there is no WSL to install, and the captures can't be drawn.
+On Linux there is no WSL to install, and the captures can't be drawn. With the game in a Wine prefix, point `--addon`
+at the `addons\xihdui` folder inside it.
 
 ## Code
 
@@ -125,8 +126,10 @@ then the newest main.
 `python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
 A few things are the same in all the suite's addons: `addon/xiupdate.lua`, `addon/xireport.lua` (and its test),
-`tests/lua51_check.lua` (an addon's Windower files in plain Lua 5.1, nothing of Ashita's; nothing to check without them) and the
-README's load block (between `<!-- xirefined:load` and `<!-- /xirefined:load -->`). They are kept by the maintainer:
+`tests/lua51_check.lua` (an addon's Windower files in plain Lua 5.1, nothing of Ashita's; nothing to check without them),
+`tools/xiver.py` and its test, `tools/docscheck.py`, the three workflows in `.github/workflows/`, the DLLs' shared code
+(`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` and its test) and the README's load block (between
+`<!-- xirefined:load` and `<!-- /xirefined:load -->`). Change them here, in xihdui. They are kept by the maintainer:
 `python tools/suite.py check` names any addon whose copy differs.
 
 A change should say what it fixes or improves, and follow the style of the code around it. AI-written code is accepted if it is

@@ -4,7 +4,8 @@ Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 
 These are Ashita's. On Windower each is `//xh` in place of `/xh`, with these differences: `//xh` lists the settings
 (there is no settings window), `//xh uiscale <n>` saves to Windower's `settings.xml`, `//xh report` writes `report.txt`
-only (no clipboard), and there is no `update` (no check for a newer release). See the README's "On Windower".
+only (no clipboard; xihdui's version and state, without the system's versions and graphics setup), and there is no
+`update` (no check for a newer release). See the README's "On Windower".
 
 ## Commands
 

@@ -60,5 +60,6 @@ it records every call the game makes for one frame (`addons\xihdui\captures`), w
 
 ## Other addons
 
-- Load and unload another addon that draws (ximap, XIUI) while xihdui is on, then reload xihdui: no freeze, no crash,
-  and a message if xihdui had to stay in place doing nothing.
+- Load and unload another addon that draws (ximap, XIUI) while xihdui is on, then reload xihdui: no freeze, no crash.
+  On both loaders the unload is made by the DLL at its next frame, so nothing is said when xihdui has to stay in place
+  doing nothing (`chain.log` traces it: TECHNICAL.md, "Tracing loads and unloads").

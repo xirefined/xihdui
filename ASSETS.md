@@ -70,7 +70,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The HD security token, the PlayOnline logo, the title screen's logo and its expansion banners (`builder\ui\art\token.png`, `playonline.png`, `logo.png`, `banners.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
 | The other pictures under `builder\ui\art` (the nameplate icons xihdui draws, and its own nations' crests in `builder\ui\art\crests`) | as each piece's row in the [tier table](#tier-table) says |
-| README.md, ASSETS.md, TECHNICAL.md, CONTRIBUTING.md, CHANGELOG.md, LICENSE, `docs\`, an empty `fonts\` folder for the player's own font files | |
+| README.md, ASSETS.md, TECHNICAL.md, CONTRIBUTING.md, CHANGELOG.md, LICENSE, `docs\`, `builder\VERSION` (the version), a `fonts\` folder for the player's own font files (holding only a `README.txt` that says so) | |
 
 | Made on the player's PC (never shipped, never committed) | From |
 |---|---|

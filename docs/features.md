@@ -18,8 +18,9 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 ## Menus and windows
 
 - **Drawn at your screen's resolution**, not stretched from the game's small picture, at any UI scale.
-- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved when you let go, and remembered for each
-  screen size: on Ashita in your Ashita boot file, on Windower in Windower's `settings.xml`.
+- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved when you let go: on Ashita in your
+  Ashita boot file, on Windower in Windower's `settings.xml`. xihdui also writes `uiscale.cfg` in its folder, one line
+  for each screen size, for launcher scripts that switch screens.
 - **Ashita windows** (Ashita only): a slider on the General page sizes every addon's settings window, through
   [imguiscale](https://github.com/xirefined/imguiscale). Its System button follows your system's display scale (imguiscale
   1.6.0 or later).

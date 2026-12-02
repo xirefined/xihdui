@@ -88,7 +88,7 @@ uninstalled or replaced by a newer one writes `live` 0.
 | 8 | u32 | `seq` | odd while it is being written |
 | 12 | u32 | `live` | 1: xihdui installed, on and drawing; 0 otherwise |
 | 16 | u32 | `frame` | xihdui's frame count (moves while `live`) |
-| 20 | f32 | `winspeed` | the Window animation speed setting: 1 the game's, 0.5 to 4 |
+| 20 | f32 | `winspeed` | the Window animation speed setting: 1 the game's, 0.5 to 4 (the setting's range; the DLL takes 0.25 to 8) |
 | 24 | i32 | `wfx_xh` | 1: the game's Window Effect is advanced by xihdui (in real time, finer steps) |
 | 28 | i32 | `wfx_n` | the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) |
 | 32 | i32 | `wfx_steps_per_tick` | xihdui's steps per 60 Hz tick while `wfx_xh`, else 0 |
@@ -115,7 +115,8 @@ sheets it draws itself, outside the game's canvas.
 | each entry | u32 game width, u32 game height, u32 game format (a D3DFORMAT or a DXT FourCC), u64 hash, i32 text set, u32 HD width, u32 HD height, u32 levels, then the levels |
 
 - **hash**: 64-bit FNV-1a over the game texture's level 0, row by row, each row's texel bytes only, with no pitch padding (the bytes the game uploads).
-- **text set**: -1 for a picture. 0 to 99: a sheet of letters xihdui draws itself from that glyph set. 100 and up mark
+- **text set**: -1 for a picture. 0 to 63: a sheet of letters xihdui draws itself from that glyph set (64 to 99 are
+  not used, and the DLL takes them as pictures). 100 and up mark
   xihdui's special entries, among them 101 a faded copy of the entry before, 102 another picture drawn in its place, and
   103 to 112 particular sheets. A reader that only wants pictures takes the **first** entry for a texture and skips the
   copies after it.
