@@ -1,0 +1,1 @@
+- For contributors: `python tools/work.py stamp` can record the replay gate with only the free fonts and a rehearsal of both zips, as a new player gets them, in the gate's stamp (`tools/gatestamp.py check --release` then passes); prepare release doesn't require it yet.

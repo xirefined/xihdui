@@ -1,0 +1,3 @@
+- For contributors: python tools/dev.py install puts Windower's files and DLL into a Windower folder (it wrote Ashita's there), and names the DLL by your commit's build (0.18.1.7), so a game that had the release loaded runs your build after a reload.
+- For contributors: python tools/dev.py check runs what GitHub runs on a pull request (tools/ci.sh, the version and change-file checks), and says which steps it left to GitHub.
+- For contributors: python tools/dev.py setup --addon <folder> finds an Ashita or Windower installed outside the game's folder, and remembers it.

@@ -1,0 +1,1 @@
+- For contributors: tests/run.sh (and so GitHub's checks) runs tests/test_build_fonts.py too, with Pillow from the workflows' tools; without Pillow on your PC it says it skipped it.

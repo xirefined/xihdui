@@ -12,7 +12,8 @@ issue unless the maintainer decides so: the file has a marked slot for it (<!-- 
 Also written: commands.txt (the labels, then one `gh issue create` a file, in order) and pinned.md (the body of the pinned
 issue "Art that needs a hand", linking each by its title).
 Re-run after a piece lands: issued.json remembers each piece's tier when its file was first written, so a piece now of a
-higher tier has its file marked done, and commands.txt says to close it.
+higher tier has its file marked done, and commands.txt says to close it (one that has left the list since, or the
+registry, too).
 usage: asset_issues.py [--out out\\issues] [--work fonts\\out]   (the build's work folder: its ref\\, ui\\ and scores)"""
 import argparse, json, os, re, sys, urllib.parse
 
@@ -199,6 +200,17 @@ def main():
         if p['design']: notes.append('On purpose today: %s.' % p['design'])
         t = 'Redraw: %s (%s)' % (title_of(p), p['id'])
         add(p['id'], t, labels, body(t, labels, title_of(p, True), SEEN_WORDS[s], p['tier'], m, pic, cells, tl, ' '.join(notes), b, p.get('same')), done)
+    # a piece issued before that has left the list (redrawn to a higher tier and ranked past what is shown, or gone from
+    # the registry): its issue is closed too, not left open for good
+    listed, byid = {p['id'] for _, p, _, _ in order}, {p['id']: p for p in PIECES}
+    for k, was in sorted(issued.items()):
+        pid = k[len('piece:'):] if k.startswith('piece:') else None
+        if not pid or pid in listed or pid in BUNDLES: continue
+        p = byid.get(pid)
+        done = 'no longer a piece of the registry' if not p else 'now tier %s (was %s)' % (p['tier'], was) if ORDER.index(p['tier']) < ORDER.index(was) else ''
+        if not done: continue
+        t = 'Redraw: %s (%s)' % (title_of(p) if p else pid, pid)
+        add(pid, t, ['asset'], '<!-- title: %s -->\n<!-- labels: asset -->\n\n%s.\n' % (t, done[0].upper() + done[1:]), done)
     for slug, t, where, what, text in UMBRELLAS:
         labels = ['asset', 'help wanted', where]
         add(slug, t, labels, '\n'.join(['<!-- title: %s -->' % t, '<!-- labels: %s -->' % ', '.join(labels), '', '### What it is', '', what, '',

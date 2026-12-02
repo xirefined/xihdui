@@ -1,0 +1,1 @@
+- For contributors: tools/pybundle.py makes the bundled Python in build/python.part and renames it when whole, so a download that failed is never taken for a made one.

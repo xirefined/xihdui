@@ -192,9 +192,12 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
 - `.github/workflows/prepare-release.yml` (Actions, **prepare release**, Run workflow): the release made from main on
   GitHub's runner, once `tools/gatestamp.py check` says the gate passed on main's code; `tools/ci.sh` and
   `tools/release.sh` run on it, then its commit and tag `vX` are pushed and `release.yml` makes the GitHub release with
-  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release.
-- `python tools\work.py stamp`, in a copy holding nothing else: the build, the tests and the gate on main as it is, and
-  its stamp landed (for code merged on GitHub).
+  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release. `release.yml` checks the stamp
+  (the gate's pass, not the rehearsal) and runs `tools/ci.sh` itself too, so a tag pushed by hand gets those.
+- `python tools\work.py stamp`, in a copy holding nothing else, before a release (optional, not required by prepare
+  release): the build, the tests and the gate
+  on main as it is, with only the free fonts too, then the release rehearsed (`tools\release.py`'s rehearsal), and its
+  stamp landed, recording both.
 - `python tools\release.py`, in the main folder, before a release: main clean, the gate's stamp main's code, nothing
   private (e-mails, and the words of an untracked `private.txt`), the gate with the free fonts too, then a rehearsal in
   a throwaway copy: the release GitHub would make, both zips, the release test on each. It publishes nothing. `--check`
@@ -206,14 +209,17 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
   Wine 9.0 does not have.
 - `wsl -e bash tools/release.sh` builds the DLLs and packs `build\release\xihdui-<version>.zip` and
   `xihdui-<version>-windower.zip` (`windower/MANIFEST`'s files in place of Ashita's): the addon, the DLL, `build.cmd`
-  and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs. It packs only a
+  and `builder\` (the scripts, xihdui's own pictures in `ui\art` and every folder in it, Kenney's prompts), the bundled Python (`python\`), the docs. It packs only a
   release as made (`tools/xiver.py packable`: nothing waiting in `changes/`), refuses any .bin, .tex or capture and any font but the free
-  ones (`fonts\free`, checked against their recorded sha256), and stops if `build\python` is not made (with
+  ones (`fonts\free`, checked against their recorded sha256), stops when a committed file in `ui\art` or `ui\prompts` is not
+  packed (but those it names as never read by the build), and stops if `build\python` is not made (with
   `XIREFINED_CI` set, as on GitHub, it makes it).
-- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>]` unzips it (`-Windower`: the Windower zip) into an empty folder,
+- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>] [-Compare <xh_textures.txt>] [-Zip <zip>]` unzips it (`-Windower`: the Windower zip; `-Zip`: one GitHub packed, from a "prepare release" dry run's artifact) into an empty folder,
   runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts it carries
   (`-Recommended`: this PC's fonts; `-Fonts`: more, as files), checks what it made and that the bundled Python made it, and runs the native
-  tests on the result.
+  tests on the result. It holds the result to the maintainer's free-fonts build (`fonts\out\free\xh_textures.txt`, or the one
+  given): every texture that build replaced, the zip's build replaces too, but those a clean PC can't have yet (the textures
+  saved from the game's memory, and crests from the maintainer's own flag pictures); and xihdui's own crests must be made.
 
 ## Finding the game's code
 
