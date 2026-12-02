@@ -11,7 +11,7 @@ changed.** The HD files are built on each player's PC from their own game and fo
 | Folder | Contents |
 |---|---|
 | `addon/` | Lua: what xihdui does on any loader (`xh_app.lua`, plain Lua 5.1: no ffi, no Ashita), settings (`xh_core.lua`, plain too), the DLL's exports declared once for both loaders (`xh_cdef.lua`), Ashita's side (`xh_host_ashita.lua`: the DLL through ffi, chat, the boot file), window (`xh_ui.lua`, imgui), Ashita's entry and events (`xihdui.lua`) |
-| `windower/xihdui/` | Windower's entry and side. No ffi: the DLL is its Lua module (`dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`); every call is made on the game's render thread; every setting is a command |
+| `windower/xihdui/` | Windower's entry and side. No ffi: the DLL is its Lua module (`dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`); every call that may touch the game's graphics or code is made on the game's render thread (`dll/render_call.h`), never on Windower's; every setting is a command |
 | `dll/` | C: `xh.c` (text and textures; its pieces in `dll/xh/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, replay gate, landing and release; `dev.py` is the contributor's entry point |
@@ -22,7 +22,10 @@ changed.** The HD files are built on each player's PC from their own game and fo
 `addon/xireport.lua` and its test, `tests/lua51_check.lua` (the Windower files `windower/MANIFEST` lists, in plain Lua
 5.1), `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, and the three
 workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-request rules; `prepare-release.yml`: a
-release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md).
+release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md),
+and the DLLs' shared code (`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` with its test `dll/test_render_call.c`:
+docs/PROTOCOL.md).
+
 After changing one, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to
 `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every
 README, and `check` says which differ.

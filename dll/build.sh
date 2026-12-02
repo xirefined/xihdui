@@ -3,6 +3,7 @@
 #   ./test.exe xihdui-<v>.dll xh_sheet.bin xh_glyphs.bin     nameplates, damage numbers, relayout
 #   ./test_canvas.exe xihdui-<v>.dll                               the 4x menu canvas
 #   ./test_code.exe xihdui-<v>.dll FFXiMain.unpacked.bin [load address]   finding the game's code, moved too
+#   ./test_render_call.exe                                         the suite's render-thread calls (render_call.h)
 #   ./replay_cap.exe xihdui-<v>.dll xh_sheet.bin xh_glyphs.bin capture.txt out.bmp ...   a captured frame, drawn to a BMP
 set -e
 pids=()
@@ -25,9 +26,10 @@ i686-w64-mingw32-gcc -O2 -Wall -msse2 -mfpmath=sse -shared -static-libgcc -g -Wl
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test.exe" "$here/test.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_canvas.exe" "$here/test_canvas.c" -ld3d8 -lgdi32 & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_code.exe" "$here/test_code.c" & pids+=($!)
+i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/test_render_call.exe" "$here/test_render_call.c" & pids+=($!)
 i686-w64-mingw32-gcc -O1 -Wall -Wl,--no-insert-timestamp -o "$here/replay_cap.exe" "$here/replay_cap.c" -ld3d8 -lgdi32 -lwinmm & pids+=($!)
 for p in "${pids[@]}"; do wait "$p"; done; cp "$tmp/xihdui.dll" "$here/xihdui-$v.dll"          # (all at once; set -e stops at one that failed)
 cp "$tmp/debug/xihdui.dll" "$here/debug/xihdui-$v.dll"
 cp "$tmp/debug/xihdui-windower.dll" "$here/debug/xihdui-$v-windower.dll"
 cp "$tmp/xihdui-windower.dll" "$here/xihdui-$v-windower.dll"
-echo "built $here/xihdui-$v.dll, xihdui-$v-windower.dll, test.exe, test_canvas.exe, test_code.exe and replay_cap.exe"
+echo "built $here/xihdui-$v.dll, xihdui-$v-windower.dll, test.exe, test_canvas.exe, test_code.exe, test_render_call.exe and replay_cap.exe"

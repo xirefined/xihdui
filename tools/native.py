@@ -8,7 +8,7 @@ import glob, hashlib, os, shutil, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 dll = os.path.join(root, 'dll')
-EXES = ['test.exe', 'test_canvas.exe', 'test_code.exe', 'replay_cap.exe']
+EXES = ['test.exe', 'test_canvas.exe', 'test_code.exe', 'test_render_call.exe', 'replay_cap.exe']
 
 def cache_dir(*p):
     """the cache's folder, made, or None (no git, or switched off)"""
@@ -99,6 +99,7 @@ def test(ver, work, game=None):
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex:
         got = [ex.submit(one, at, say, name, extra) for at, say in runs for name, extra in (('test', hd), ('test_canvas', []))]
+        got.append(ex.submit(one, dll, '', 'test_render_call', []))   # (no device: once, on its own vtable)
         got = [g.result() for g in got]
     for said, _ in got:
         for x in said: print(x)

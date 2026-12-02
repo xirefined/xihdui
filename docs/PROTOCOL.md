@@ -4,9 +4,10 @@ The suite's DLLs (xihdui, ximap, xiperf, xiwide, xikeys, xirange's Windower DLL)
 often hook the same things. This is the contract between them: what each one exports or shares, and how the others are
 expected to use it. Any mod can follow it; nothing here needs a particular loader (Ashita or Windower).
 
-Two files carry the shared code: `dll/xi_chain.c` (the hook chain) and `dll/xi_find.h` (finding the game's code and its
-Direct3D device). xihdui's copies are the master; `python tools/suite.py sync` copies them into the other DLL repos and
-`python tools/suite.py check` reports any copy that differs. Change them in xihdui only.
+Three files carry the shared code: `dll/xi_chain.c` (the hook chain), `dll/xi_find.h` (finding the game's code and its
+Direct3D device) and `dll/render_call.h` (calls made on the render thread: section 9, with its test
+`dll/test_render_call.c`). xihdui's copies are the master; `python tools/suite.py sync` copies them into the other DLL
+repos and `python tools/suite.py check` reports any copy that differs. Change them in xihdui only.
 
 ## 1. The hook chain (`xi_chain.c`)
 
@@ -209,3 +210,31 @@ for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
 
 A use not listed here is not known not to exist: before changing a cell, look for its draws in captures
 (`tools/probe.py`, or a scan of all captures) and add what turns up.
+
+## 9. Calls made on the render thread (`render_call.h`)
+
+The game's device is not made for two threads, and neither loader runs all of an addon's Lua on the thread that draws:
+Windower runs it on a thread of its own, Ashita runs load, unload and commands on the thread the command came on. A
+DLL call from there that hooks the device, makes or lets go of its things, or runs the game's code is handed to the
+render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each include their copy):
+
+| Call | What it does |
+|---|---|
+| `render_call(dev, run, ctx, ms)` | `run(ctx)` made at the next frame, the caller waiting: 1 once made; 0 when no frame came in `ms`, and then it is never made |
+| `render_later(dev, &job)` | the job made at the next frame, no one waiting (Ashita's unload: its Present runs the Lua a waiting thread would hold; work done once a frame) |
+| `render_settle(&job)` | the job, if still waiting, made now on the render thread (a load settles its own unload first) |
+| `render_run()` | for a DLL's own Present hook: what waits is made there |
+
+- **The boot hook.** Before a DLL's own hooks are in, a Present hook of the header's goes on top of the vtable for the
+  call, makes what waits at the next frame, and takes itself out while it is still on top. When another hook went over
+  it meanwhile, it stays in that chain for good, passing calls through and making later calls from there. It is never
+  put in a second time: it keeps one "next", and put in again it would call round the chain it is already in (ximap
+  0.31.0.3 crashed at boot that way). The slot is changed by compare-and-swap, and the DLL is pinned once the hook has
+  gone in.
+- **Walks stop at it.** The boot hook does not answer `xi_chain_next`, so a walk of the chain (section 1) ends there,
+  as at any hook of a DLL without the protocol. It is on top for at most a frame unless another hook goes over it.
+- **No frame.** A call is never made on the caller's thread. With no frame in time (a minimised window, a loading
+  screen that stalls, the loader holding the game) it is not made, and each mod says what it does instead in its
+  `TECHNICAL.md`: says so, tries again at a frame, or leaves it for the next frame. A call the render thread took just
+  as the time ran out is waited for, as it is being made.
+

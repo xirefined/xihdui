@@ -45,7 +45,8 @@ windower = {
 }
 
 -- the DLL's module, stood in: bind gives a function for any export (0 unless answered below), buffers from 0
-local calls, bound = {}, {}
+local calls, bound, direct = {}, {}, {}
+local stalled = nil                              -- (an export: its calls raise the module's "no frame", as with no frame drawn)
 local answers = {
     xh_install = function (dev) return dev == 'device' and 0 or -9 end,
     xh_pid = function () return 31337 end,
@@ -58,10 +59,12 @@ local answers = {
 }
 local function buf(kind, n) local b = { kind = kind }; for i = 0, n - 1 do b[i] = 0 end return b end
 local module = {
-    bind = function (name, sig)
+    bind = function (name, sig, here)
         assert(type(sig) == 'string' and sig:match('^[vifus][ifsbp]*$'), name .. ': ' .. tostring(sig))
-        bound[name] = sig
-        return function (...) calls[#calls + 1] = { name, ... }; local f = answers[name]; if (f) then return f(...) end if (sig:sub(1, 1) ~= 'v') then return 0 end end
+        bound[name] = sig; direct[name] = here
+        return function (...)
+            if (name == stalled) then error('no frame: ' .. name .. ' not made (the game drew no frame for 5 seconds)') end
+            calls[#calls + 1] = { name, ... }; local f = answers[name]; if (f) then return f(...) end if (sig:sub(1, 1) ~= 'v') then return 0 end end
     end,
     buf = buf,
     str = function (b) local s = {}; for i = 0, 1023 do if (b[i] == nil or b[i] == 0) then break end s[#s + 1] = string.char(b[i]) end return table.concat(s) end,
@@ -84,13 +87,32 @@ t.case('Windower\'s events registered', function ()
     t.same(_addon.commands, { 'xihdui', 'xh' })
 end)
 
-t.case('loaded: the DLL as Windower\'s module, installed on the game\'s device', function ()
+t.case('loaded: the DLL as Windower\'s module, installed on the game\'s device at the first frame', function ()
     write(root .. '\\xihdui-' .. _addon.version .. '-windower.dll', 'x')
     events.load()
+    t.eq(called('xh_install'), nil, 'nothing made in the load event (Windower may hold the game then)')
+    frames(1)
     t.ok(loaded_from ~= nil and loaded_from:find('xihdui-' .. _addon.version .. '-windower.dll', 1, true) ~= nil, tostring(loaded_from))
     t.ok(called('xh_install') ~= nil, 'installed')
     t.ok((chat[#chat] or ''):find('is on', 1, true) ~= nil and chat[#chat]:find('//xh', 1, true) ~= nil, chat[#chat])
     t.eq(bound.xh_reg_sz, 'issbi', 'a buffer out (the pad\'s binding read)')
+    t.eq(direct.xh_install, false, 'the install made on the render thread')
+    t.eq(direct.xh_old_copies, true, 'a counter read at once')
+    calls = {}; frames(1)
+    t.eq(called('xh_install'), nil, 'started once')
+end)
+
+t.case('no frame: a command not made says so and the next is made; a frame\'s own work tries again', function ()
+    stalled = 'xh_wordspace'
+    local said = cmd('wordspace', 'off')
+    t.ok(said:find('no frame for 5 seconds', 1, true) ~= nil, said)
+    stalled = nil
+    cmd('wordspace', 'on')
+    t.ok(called('xh_wordspace') ~= nil, 'made again')
+    stalled = 'xh_hidenames'; cmd('namemode', 'hidepc'); frames(30)
+    stalled = nil; calls = {}; frames(30)
+    t.ok(called('xh_hidenames') ~= nil, 'the names sent at a later frame')
+    cmd('namemode', 'all')
 end)
 
 t.case('commands: //xh lists the settings (no window), a setting kept, status, tune', function ()
@@ -137,10 +159,11 @@ t.case('remote: the DLL\'s process id and program', function ()
     t.eq(sent[1], 'lua reload xihdui')
 end)
 
-t.case('unloaded: uninstalled, the remote file gone', function ()
+t.case('unloaded: the DLL asked to unhook at its next frame, the remote file gone', function ()
     calls = {}
     events.unload()
-    t.ok(called('xh_uninstall') ~= nil)
+    t.ok(called('xh_uninstall_later') ~= nil and called('xh_uninstall') == nil, 'asked, not made here')
+    t.eq(direct.xh_uninstall_later, true, 'asked at once, no one waiting')
     t.eq(read(root .. '\\remote\\31337.txt'), nil)
 end)
 

@@ -21,7 +21,7 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
 - `windower/` Windower's entry and side (`windower/xihdui/`) and `windower/MANIFEST`, the files Windower's zip gets
 - `dll/` the native part: `xh.c` and `dll/xh/*.c` (the device hooks, drawing, textures, letters, the Help line, the
   title screen), `canvas.c` (the 4x menu canvas), `uiscale.c` (the UI scale while the game runs), `crashrec.c` (the
-  crash recorder), `xi_find.h` and `xi_chain.c` (the suite's shared code), its build script, test harnesses and a
+  crash recorder), `xi_find.h`, `xi_chain.c` and `render_call.h` (the suite's shared code), its build script, test harnesses and a
   capture replayer (`replay_cap.c`)
 - `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
 - `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
@@ -39,16 +39,16 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
 
 - **Invariant:** no game file is changed. The HD files are built on the player's PC from their own game, and nothing
   of the game's is committed (`tools/ci.sh` refuses .tex, .bin, .dat and the like).
-- **Invariant:** every hook, texture and bind is made on the thread that draws: on Windower through `xh_render_call`,
-  on Ashita at a `d3d_present` ([How it works](#how-it-works), last point). Making one straight from a command or a
-  load breaks this.
+- **Invariant:** every hook, texture and bind is made on the thread that draws: on Windower through `render_call`
+  (`dll\render_call.h`), on Ashita at a `d3d_present` ([How it works](#how-it-works), last point). Making one straight
+  from a command or a load breaks this, and so does making one on Windower's thread when no frame comes.
 - **Invariant:** the game's code is found by its bytes, never at a fixed address (`ffx_find`, `dll\xh\gamecode.c`;
   `xh_code_find` for the UI scale). Where a pattern is missing or found twice, that feature does nothing. Only the
   Window Effect's speed changes the game's code.
 - **Invariant:** the game's state blocks never capture xihdui's textures, and `GetTexture` answers with what the game
   bound.
 - **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua`, `tools/xiver.py`, the workflows,
-  `xi_find.h`, `xi_chain.c`, the README's load block) are changed here and copied to the other mods by
+  `xi_find.h`, `xi_chain.c`, `render_call.h` and its test, the README's load block) are changed here and copied to the other mods by
   `tools/suite.py`. `python tools/suite.py check` names any copy that differs.
 
 ## How it works
@@ -84,8 +84,16 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 - **The thread that draws**: the device is not made for two threads, and neither loader runs an addon's load, unload
   and commands on the thread that draws. Windower runs its Lua on a thread of its own; Ashita runs them on the thread
   the command came on (2026-11-30: a command on one thread, the game drawing on another); only Ashita's `d3d_*` events
-  come on the thread that draws. So every hook, texture and bind is made there: on Windower each call into the DLL
-  waits for the next Present (`xh_render_call`, `dll\xh\host.c`); on Ashita the entry (`addon\xihdui.lua`) makes the
+  come on the thread that draws. So every hook, texture and bind is made there. On Windower each call into the DLL
+  that may touch the device or the game's code waits for the next Present and is made there (`render_call`,
+  `dll\render_call.h`, the suite's shared copy: xihdui's own Present hook makes it once installed, a Present hook of
+  the header's before that). It is never made on Windower's thread: with no frame in 5 seconds (a minimised window, a
+  loading screen that stalls, Windower holding the game) the module raises a Lua error starting "no frame", and the
+  entry (`windower\xihdui\xihdui.lua`) says the command was not done, or leaves a frame's own work for the next frame.
+  The calls that touch neither (the process, the build's window, flags and counters: `cdef.direct` in
+  `addon\xh_cdef.lua`) are made at once. The entry starts xihdui at the first frame after its load event (Windower may
+  hold the game while it loads an addon), and unloads as Ashita's does (`xh_uninstall_later`). On Ashita the entry (`addon\xihdui.lua`) makes the
+
   load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
   (`xh_uninstall_later`), whose own Present hook makes it once that frame is presented. Ashita never waits for the
   frame: its Present runs the addon's `d3d_present` (the same Lua) before the device's, so a wait would hold for good.
@@ -242,6 +250,11 @@ or a pattern is there twice.
 - `dll\test.exe` (names, damage numbers, relayout, state blocks, Reset) and `dll\test_canvas.exe` (the 4x canvas):
   native harnesses on a real device in a hidden window. `build_all.ps1` runs them on Windows' Direct3D 8 and the
   game's DXVK.
+- `dll\test_render_call.exe`: the suite's render-thread calls (`dll\render_call.h`) on a vtable of its own, no device:
+  another hook going over the boot hook, the next call with it still in the chain (no loop), a call taken just as its
+  time ran out (waited for), no frame at all (never made), the unload made later, the DLL's own Present hook, and two
+  callers at once. `build_all.ps1` runs it too (`tools\native.py`).
+
 - `tools\wrappers.ps1` runs both on every Direct3D 8 players use, each beside a copy of the programs: Windows' own,
   DXVK (on Vulkan), d3d8to9 (on Direct3D 9) and dgVoodoo2 (on Direct3D 11 and 12); each test prints which
   `d3d8.dll` ran and what it drew with. All pass. One difference, handled: dgVoodoo's created `D3DSBT_ALL` state

@@ -9,8 +9,10 @@
  * an unsigned, a float, a C string or nothing, so one call through a pointer with ten words covers them all (cdecl:
  * the caller pops what it pushed; a function reads only the arguments it has).
  * Arrays the exports fill or read are buffers made here (buf), indexed from 0 as ffi's arrays are.
- *   bind(name, sig)  sig: its result (v, i, u, f, or s: a C string, nil for NULL), then its arguments: i an integer (a number or a boolean), f a
- *                    float, s a string, b a buffer (or nil), p a pointer (light userdata, a number or a buffer)
+ *   bind(name, sig, direct)  sig: its result (v, i, u, f, or s: a C string, nil for NULL), then its arguments: i an integer (a number or a boolean), f a
+ *                    float, s a string, b a buffer (or nil), p a pointer (light userdata, a number or a buffer).
+ *                    direct: made on the caller's thread (it touches no device and none of the game's code: cdef.direct);
+ *                    else made on the render thread, and a Lua error "no frame" if the game draws none in time
  *   buf(kind, n)     n elements of kind d (double), f (float), i (int32), u (uint32), c (char), q (int64, as double)
  *   str(buf)         a char buffer's text, to its first 0
  *   device()         the game's Direct3D 8 device (light userdata; nil before it is made) */
@@ -137,9 +139,13 @@ static int buf_str(lua_State *L) {
     return 1;
 }
 
-/* --- the caller: each call made on the game's render thread (xh_render_call, xh/host.c: Windower runs this Lua on a
- * thread of its own); if the game draws no frame within 300 ms, made here: then nothing is drawing (Windower holds the
- * game while it loads or unloads an addon; the game closing) */
+/* --- the caller. Windower runs this Lua on a thread of its own, and the game's device is not made for two threads: a
+ * call that may touch the device or the game's code is made on the render thread, at the next frame, this thread
+ * waiting (render_call, render_call.h; xihdui's own Present hook makes it once installed). It is never made here: with
+ * no frame in CALL_MS (a minimised window, a loading screen that stalls, Windower holding the game) the caller gets a Lua
+ * error that starts "no frame", and Windower's entry (windower/xihdui/xihdui.lua) says so, or tries again at a frame.
+ * Exports that touch neither (the process's id, the build's window, counters read: cdef.direct) are made here at once. */
+#define CALL_MS 5000
 typedef uint32_t W;
 typedef W(__cdecl *wfn_t)(W, W, W, W, W, W, W, W, W, W);
 typedef float(__cdecl *ffn_t)(W, W, W, W, W, W, W, W, W, W);
@@ -149,10 +155,8 @@ static void ncall_run(void *p) {
     if (c->ret == 'f') c->f = ((ffn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
     else c->r = ((wfn_t)c->fn)(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6], c->a[7], c->a[8], c->a[9]);
 }
-static void ncall(ncall_t *c) {
-    if (!xh_render_call(game_device(), ncall_run, c, 300)) ncall_run(c);
-}
-/* upvalues: 1 the function's address (light userdata), 2 its signature */
+/* upvalues: 1 the function's address (light userdata), 2 its signature, 3 made here (1) or on the render thread (0),
+ * 4 its name */
 static int nat_call(lua_State *L) {
     void *fn = lua_touserdata(L, lua_upvalueindex(1));
     const char *sig = lua_tolstring(L, lua_upvalueindex(2), NULL);
@@ -172,7 +176,14 @@ static int nat_call(lua_State *L) {
     }
     ncall_t c = { fn, sig[0], { 0 }, 0, 0 };
     memcpy(c.a, a, sizeof c.a);
-    ncall(&c);
+    if (lua_tonumber(L, lua_upvalueindex(3)) != 0) ncall_run(&c);
+    else {
+        const char *name = lua_tolstring(L, lua_upvalueindex(4), NULL);
+        void *dev = game_device();
+        if (!dev) return luaL_error(L, "no device: %s not made (the game's graphics device was not found)", name);
+        if (!render_call(dev, ncall_run, &c, CALL_MS))
+            return luaL_error(L, "no frame: %s not made (the game drew no frame for %d seconds)", name, CALL_MS / 1000);
+    }
     if (sig[0] == 'f') { lua_pushnumber(L, c.f); return 1; }
     W r = c.r;
     if (sig[0] == 'v') return 0;
@@ -191,7 +202,9 @@ static int nat_bind(lua_State *L) {
     if (!fn) { lua_pushnil(L); return 1; }   /* (not in this build: the addon says so) */
     lua_pushlightuserdata(L, (void *)fn);
     lua_pushvalue(L, 2);
-    lua_pushcclosure(L, nat_call, 2);
+    lua_pushnumber(L, lua_toboolean(L, 3) ? 1 : 0);
+    lua_pushvalue(L, 1);
+    lua_pushcclosure(L, nat_call, 4);
     return 1;
 }
 static int device(lua_State *L) {

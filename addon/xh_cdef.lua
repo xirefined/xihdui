@@ -65,6 +65,15 @@ cdef.text = [[
     void xh_spawn_release(void);
 ]];
 
+-- Windower: the exports its module makes on the calling thread, at once. They touch no device and none of the game's
+-- code: the process, a program started, a flag set, counters read. Every other is made on the game's render thread at
+-- its next frame, the caller waiting (dll/render_call.h), as Windower's Lua runs on a thread of its own. Ashita: unused.
+cdef.direct = {
+    xh_pid = true, xh_exe_name = true, xh_reg_sz = true, xh_spawn = true, xh_spawned = true, xh_spawn_release = true,
+    xh_uninstall_later = true, xh_older_refused = true, xh_older_path = true, xh_old_copies = true, xh_harvested = true,
+    xh_stats = true, xh_canvas_stats = true, xh_perf = true, xh_tunes = true,
+};
+
 -- a C type as the module takes it: i an integer, f a float, s a string, b a buffer (any array), p a pointer; nil not
 -- one it can take
 local function arg_kind(t)
