@@ -1,0 +1,1 @@
+- The README says xihdui is for the English game client; the Japanese client isn't tested.

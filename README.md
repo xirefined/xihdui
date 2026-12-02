@@ -60,6 +60,7 @@ programming ([CONTRIBUTING.md](CONTRIBUTING.md#art)).
 
 - [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/). Nothing else: free fonts and the
   Python the build needs come with it.
+- The English game client. The Japanese client isn't tested.
 - Tested with the game's own graphics (Direct3D 8) and with the replacements players use for it: DXVK, d3d8to9 and
   dgVoodoo2.
 - Windows. On Linux, Steam Deck and macOS (through Wine, Proton or CrossOver), install as below into the Ashita folder
