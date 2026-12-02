@@ -1,0 +1,1 @@
+- For contributors: tools/asset_issues.py also says to close the issue of a piece that has left its list since (redrawn to a higher tier and ranked lower, or gone from the registry).
