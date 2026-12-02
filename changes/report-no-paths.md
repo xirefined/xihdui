@@ -1,0 +1,1 @@
+- On Windower, `//xh report` cuts any path in it down to the file's name, so a caught error can't put a folder (and with it a Windows user name) in the report.

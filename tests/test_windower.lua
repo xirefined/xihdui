@@ -168,6 +168,25 @@ t.case('remote: the DLL\'s process id and program', function ()
     t.eq(sent[1], 'lua reload xihdui')
 end)
 
+t.case('//xh report: report.txt holds no path, a caught error\'s cut to its file\'s name', function ()
+    answers.xh_stats = function () error([[C:\Users\John Smith\Windower\addons\xihdui\xh_app.lua:160: boom]], 0) end
+    local said = cmd('report')
+    answers.xh_stats = nil
+    local rep = read(root .. '\\report.txt') or ''
+    t.ok(rep:find('xihdui ' .. _addon.version .. ' (Windower)', 1, true) ~= nil, rep)
+    t.ok(rep:find('? xh_app.lua:160: boom', 1, true) ~= nil and not rep:find('John', 1, true) and not rep:find('Users', 1, true), 'no path: ' .. rep)
+    t.ok(rep:find('General: ', 1, true) ~= nil, 'the settings, as status all has them')
+    t.ok(said:find('^%[xihdui%] Report saved to report.txt') ~= nil, said)
+    local scrub = require('xh_core').scrub
+    for _, c in ipairs({
+        { [[...ers\John Smith\Windower\addons\xihdui\xh_app.lua:51: boom]], 'xh_app.lua:51: boom' },   -- (Lua 5.1's cut-down path)
+        { [[\\server\share\bob\x.lua:3: y]], 'x.lua:3: y' },
+        { [[no file 'D:/Win dower/addons/x.lua'; no file 'E:\a\b\']], [[no file 'x.lua'; no file '<path>']] },
+        { [[The menu canvas has not been seen yet...]], [[The menu canvas has not been seen yet...]] },
+        { [[Menus are drawn at 5120x2880 instead of 1280x720.]], [[Menus are drawn at 5120x2880 instead of 1280x720.]] },
+    }) do t.eq(scrub(c[1]), c[2], 'scrub: ' .. c[1]) end
+end)
+
 t.case('unloaded: the DLL asked to unhook at its next frame, the remote file gone', function ()
     calls = {}
     events.unload()

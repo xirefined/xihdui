@@ -8,6 +8,7 @@
 
 local bit = require 'bit';
 local cdef = require 'xh_cdef';
+local core = require 'xh_core';                -- (core.scrub, for the report)
 
 local host = {};
 local N, lib = nil, nil;                       -- (the DLL's module; the exports bound)
@@ -69,10 +70,12 @@ function host.make(addon)
         run = function (t)
             local f = io.open(dir .. '\\report.txt', 'w');
             if (f == nil) then return 'Couldn\'t write report.txt.'; end
-            f:write(('%s %s (Windower)\n'):format(t.name, t.version));
-            for _, l in ipairs(t.lines or {}) do f:write(l, '\n'); end
+            -- (each line with its paths cut to file names: a caught error starts with its file's path, which can hold
+            -- the Windows user's name; Ashita's report is scrubbed by xireport)
+            f:write(core.scrub(('%s %s (Windower)'):format(t.name, t.version)), '\n');
+            for _, l in ipairs(t.lines or {}) do f:write(core.scrub(l), '\n'); end
             f:close();
-            return 'Report saved to report.txt in the addon folder. Attach it to a new issue: it holds no names.';
+            return 'Report saved to report.txt in the addon folder. Attach it to a new issue: it holds no paths or names.';
         end,
     };
     function H.load_dll(path) return load_module(path); end

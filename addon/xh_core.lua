@@ -432,6 +432,40 @@ function core.saved_since(lines, has)
     return n;
 end
 
+-- A line with every path in it cut to its last part, a file's name ('xh_app.lua:160: ...'): a caught Lua error starts
+-- with its file's path, which can hold the Windows user's name. Lua 5.1 cuts a long one from the front ('...me\addons\
+-- xihdui\xh_app.lua'). Windower's report goes through this; Ashita's through the suite's xireport.scrub (which needs ffi).
+-- (xikeys' xk_app.scrub, the same)
+local HEADS = { '%a:[\\/]', '\\\\', '%.%.%.' };   -- (a drive, a share, Lua's cut-down path)
+function core.scrub(s)
+    s = tostring(s);
+    local out, at = {}, 1;
+    while true do
+        local i, j;
+        for _, h in ipairs(HEADS) do
+            local a, b = s:find(h, at);
+            if (a ~= nil and (i == nil or a < i)) then i, j = a, b; end
+        end
+        if (i == nil) then break; end
+        -- (its folders, spaces allowed, up to what a path cannot hold; then its last part)
+        local e, dirs = j, 0;
+        while true do
+            local _, n = s:find('^[^\\/:*?"<>|\'\n;,]*[\\/]', e + 1);
+            if (n == nil) then break; end
+            e, dirs = n, dirs + 1;
+        end
+        local _, n = s:find('^[^\\/:*?"<>|\'\n;,%s]*', e + 1);
+        if (dirs == 0 and s:sub(i, j) == '...') then      -- (three dots, not a path)
+            out[#out + 1] = s:sub(at, j); at = j + 1;
+        else
+            local last = s:sub(e + 1, n);
+            out[#out + 1] = s:sub(at, i - 1) .. (last ~= '' and last or '<path>'); at = n + 1;
+        end
+    end
+    out[#out + 1] = s:sub(at);
+    return table.concat(out);
+end
+
 -- what to say of another copy switched off because this one is newer: its DLL's path (Ashita's xihdui-<v>.dll or
 -- Windower's xihdui-<v>-windower.dll), this addon's name and version, and the loader's command word ('/addon' on
 -- Ashita, the default; '//lua' on Windower)
