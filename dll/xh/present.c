@@ -104,9 +104,8 @@ static void xp_gen_frame(void) {
 EXPORT int xh_debug_xpgen(void) { if (!g_xp_gen) xp_gen_find(); xp_gen_frame(); return g_xp_gen != NULL; }
 
 static void chain_log_line(const char *line);
-static void run_job(void);
 static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
-    run_job();                                   /* (a call from Windower's thread, run here: xh/host.c) */
+    render_run();                                /* (a call from Windower's thread, made here: render_call.h) */
     cr_note(CR_PRESENT, NULL, g_frame, 0);
     { static int told; if (!told) { told = 1; char l[64]; snprintf(l, sizeof l, "first Present: thread %lu\n", (unsigned long)GetCurrentThreadId()); chain_log_line(l); } }
     /* (off, frames still counted: nothing noted "this frame" before xihdui was turned off looks current when it is

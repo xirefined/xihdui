@@ -18,6 +18,7 @@ SHA256 = {
 }
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, '..', 'build', 'python')
+part = out + '.part'          # (made here and renamed when whole: a download that fails leaves no python.exe at out)
 
 def checked(name, data):
     got = hashlib.sha256(data).hexdigest()
@@ -27,11 +28,11 @@ def checked(name, data):
 def main():
     if os.path.exists(os.path.join(out, 'python.exe')) and '--force' not in sys.argv:
         print(f'{out} is made (--force to make it again)'); return
-    shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+    shutil.rmtree(part, ignore_errors=True); os.makedirs(part)
     url = f'https://www.python.org/ftp/python/{PY}/python-{PY}-embed-amd64.zip'
     print('fetching', url)
-    zipfile.ZipFile(io.BytesIO(checked(url.rsplit('/', 1)[1], urllib.request.urlopen(url).read()))).extractall(out)
-    site = os.path.join(out, 'Lib', 'site-packages'); os.makedirs(site)
+    zipfile.ZipFile(io.BytesIO(checked(url.rsplit('/', 1)[1], urllib.request.urlopen(url).read()))).extractall(part)
+    site = os.path.join(part, 'Lib', 'site-packages'); os.makedirs(site)
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, '-m', 'pip', 'download', '--only-binary=:all:', '--no-deps', '--platform', 'win_amd64',
                         '--python-version', PY.rsplit('.', 1)[0], '--implementation', 'cp', '-d', tmp] + WHEELS, check=True)
@@ -39,13 +40,14 @@ def main():
             print('unpacking', w); zipfile.ZipFile(io.BytesIO(checked(w, open(os.path.join(tmp, w), 'rb').read()))).extractall(site)
     # the embeddable Python reads its path from python3XX._pth only: site-packages added, and the build's own folder
     # (build.py runs its scripts with -I; the path file is all an embeddable Python looks at either way)
-    pth = next(f for f in os.listdir(out) if f.endswith('._pth'))
-    lines = open(os.path.join(out, pth)).read().splitlines()
-    open(os.path.join(out, pth), 'w', newline='\r\n').write('\n'.join([l for l in lines if l.strip() != '#import site'] + ['Lib\\site-packages', 'import site']) + '\n')
+    pth = next(f for f in os.listdir(part) if f.endswith('._pth'))
+    lines = open(os.path.join(part, pth)).read().splitlines()
+    open(os.path.join(part, pth), 'w', newline='\r\n').write('\n'.join([l for l in lines if l.strip() != '#import site'] + ['Lib\\site-packages', 'import site']) + '\n')
     shutil.rmtree(os.path.join(site, 'numpy', 'testing'))     # (nothing a build needs: numpy's test helpers, and every
     for r, ds, _ in os.walk(site):                             # tests folder, whose data files the release refuses)
         for d in [d for d in ds if d == 'tests']:
             shutil.rmtree(os.path.join(r, d)); ds.remove(d)
+    shutil.rmtree(out, ignore_errors=True); os.rename(part, out)
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(out) for f in fs)
     print(f'made {out}: Python {PY}, {", ".join(WHEELS)}, {size / 1e6:.0f} MB')
 

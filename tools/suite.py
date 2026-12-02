@@ -7,14 +7,17 @@ are all in.
                                    on their main) against the snippet: any that differs or lacks it is named
   python tools/suite.py sync       copies xihdui's files over the others' that differ, and writes the snippet in place of
                                    each README's load block (its own line endings kept): not over a file with changes not
-                                   committed, nor into a README without the markers (said)
+                                   committed, nor into a README without the markers, nor into a folder with another branch
+                                   than main checked out (compared with its main, written there: said, and left alone).
+                                   Run from a working copy, it says so: its shared files may not be on main yet
   python tools/suite.py versions   every addon on the release flow (docs/RELEASING.md), as in its folder: its own
                                    tools/xiver.py check (the entries agree, the version is the changelog's newest release,
                                    no "## Unreleased", the change files as they should be), its change files waiting and
                                    the build it would make now (exit 1 when any is off the flow)
 The DLLs' shared code (dll/xi_chain.c, dll/xi_find.h: docs/PROTOCOL.md) goes only to the repos that build a DLL (made in
-its source folder, DLL_DIR, by sync where one lacks it). The suite's own repo (..\\xirefined) shares only the README's
-load block.
+its source folder, DLL_DIR, by sync where one lacks it). The render-thread calls (dll/render_call.h, with its test
+dll/test_render_call.c: tests/test_render_call.c in the others) go to the repos whose DLL works on the game's device from
+Windower's thread (RENDER). The suite's own repo (..\\xirefined) shares only the README's load block.
 The release flow's files are shared too: tools/xiver.py (the version, the change files, the changelog) and its tests,
 and the workflows: checks.yml (every push and pull request: the repo's own tools/ci.sh, and a pull request leaves the
 version and the changelog to the release), prepare-release.yml (a release made on demand from GitHub) and release.yml
@@ -32,11 +35,15 @@ SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua'
 MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua',
         'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py', 'docscheck.py': 'tools/docscheck.py',
         'checks.yml': '.github/workflows/checks.yml', 'prepare-release.yml': '.github/workflows/prepare-release.yml',
-        'release.yml': '.github/workflows/release.yml'}
+        'release.yml': '.github/workflows/release.yml', 'test_render_call.c': 'tests/test_render_call.c'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')
 # the DLLs' shared code (docs/PROTOCOL.md): only for the repos that build a DLL, made in its source folder
 DLL_SHARED = ('xi_chain.c', 'xi_find.h')
 DLL_DIR = {'ximap': 'dll', 'xirange': 'dll', 'xiperf': 'src', 'xiwide': 'src', 'xikeys': 'dll'}
+# the render-thread calls and their test (docs/PROTOCOL.md): for the DLLs that hook or use the game's device from
+# Windower's thread; the header made in its source folder, the test in tests/ (built with that folder on its include path)
+RENDER_SHARED = ('render_call.h', 'test_render_call.c')
+RENDER = ('ximap', 'xiperf', 'xiwide')
 # repos with only the README's load block shared (the suite's own repo: no Lua files, no DLL)
 README_ONLY = ('.github',)                # the suite's own repository (xirefined/.github: its README and the org page's)
 SNIPPET = 'suite-load-snippet.md'
@@ -86,18 +93,28 @@ def main():
     if do == 'versions': return 1 if versions() else 0
     if do not in ('check', 'sync'): print(__doc__); return 2
     top, bad = home(), 0
+    mine_b = git(root, 'rev-parse', '--abbrev-ref', 'HEAD')
+    if do == 'sync' and mine_b != 'main':
+        print(f'(copied from a working copy, branch {mine_b}: its shared files as they are here, which may not be on main yet)')
+    def away(r, d):
+        """sync, into a folder that has another branch than main checked out: compared with its main, but written onto
+        that branch, so left alone (said)"""
+        b = git(d, 'rev-parse', '--abbrev-ref', 'HEAD')
+        if do != 'sync' or b == 'main': return False
+        print(f'{r}: {b} is checked out there, not main: left alone (sync when main is)'); return True
     for r in OTHERS:
         d = os.path.join(top, r)
         if not os.path.isdir(os.path.join(d, '.git')): print(f'{r}: not here'); continue
-        for n in SHARED + (DLL_SHARED if r in DLL_DIR else ()):
+        if away(r, d): continue
+        for n in SHARED + (DLL_SHARED if r in DLL_DIR else ()) + (RENDER_SHARED if r in RENDER else ()):
             ours, theirs = where(root, n), where(d, n)
-            made = MADE.get(n) or (DLL_DIR[r] + '/' + n if n in DLL_SHARED else None)
+            made = MADE.get(n) or (DLL_DIR[r] + '/' + n if n in DLL_SHARED + RENDER_SHARED else None)
             if not theirs:
                 bad += 1
                 if do == 'sync' and made:                 # (made where every repo keeps it: commit it there)
                     p = os.path.join(d, made); os.makedirs(os.path.dirname(p), exist_ok=True)
                     if not os.path.exists(p): open(p, 'wb').write(open(os.path.join(root, ours), 'rb').read())
-                    print(f'{r}: {made} made (' + ('include it in its DLL' if n in DLL_SHARED else 'add it to its tests' if made.startswith('tests/') else 'run its release script as the workflow does') + ' and commit it there)')
+                    print(f'{r}: {made} made (' + ('include it in its DLL' if n in DLL_SHARED + RENDER_SHARED[:1] else 'add it to its tests' if made.startswith('tests/') else 'run its release script as the workflow does') + ' and commit it there)')
                 else: print(f'{r}: no {n}')
                 continue
             mine = text(open(os.path.join(root, ours), 'rb').read())
@@ -130,6 +147,7 @@ def main():
             if do == 'check':
                 print(f'{r}: README has no xirefined load block' if got is None else f'{r}: README\'s load block is not the snippet\'s'); bad += 1; continue
             if r != 'xihdui' and git(d, 'status', '--porcelain', '--', 'README.md'): print(f'{r}: README.md has changes not committed: left alone'); bad += 1; continue
+            if r != 'xihdui' and away(r, d): bad += 1; continue
             old = open(p, 'rb').read(); s = span(old)
             if not s: print(f'{r}: README has no load block markers: put them where it goes, then sync'); bad += 1; continue
             nl = b'\r\n' if b'\r\n' in old else b'\n'

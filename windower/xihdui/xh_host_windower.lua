@@ -32,7 +32,8 @@ local function profile_scale(text, name)
 end
 local function read_all(path) local f = io.open(path, 'rb'); if (f == nil) then return nil; end local t = f:read('*a'); f:close(); return t; end
 
--- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none)
+-- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none), made on
+-- the game's render thread unless it is one of cdef.direct (a call the game draws no frame for: a Lua error "no frame")
 local function load_module(path)
     local open, why = package.loadlib(path, 'luaopen_xihdui');
     if (open == nil) then return nil, why; end
@@ -40,7 +41,7 @@ local function load_module(path)
     local sigs = cdef.signatures();
     lib = setmetatable({}, { __index = function (t, name)
         local sig = sigs[name];
-        local f = sig and N.bind(name, sig) or nil;
+        local f = sig and N.bind(name, sig, cdef.direct[name] == true) or nil;
         if (f ~= nil) then rawset(t, name, f); end
         return f;
     end });
@@ -50,7 +51,9 @@ end
 -- what xh_app.lua asks of Windower: addon is _addon (name, version)
 function host.make(addon)
     local dir = windower.addon_path:gsub('[\\/]+$', '');
-    local H = { version = addon.version, dir = dir, cmd = '//xh', reload_words = '//lua reload xihdui', dll_suffix = '-windower' };
+    -- (unload_later: the unload asks the DLL to unhook at its next frame, on the thread that draws, no one waiting)
+    local H = { version = addon.version, dir = dir, cmd = '//xh', reload_words = '//lua reload xihdui', dll_suffix = '-windower',
+                unload_later = true };
     function H.say(msg) windower.add_to_chat(207, 'xihdui: ' .. msg); end
     function H.warn(msg) windower.add_to_chat(167, 'xihdui: ' .. msg); end
     H.caution = H.warn;

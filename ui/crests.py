@@ -18,6 +18,8 @@ K = 4
 NAMES = {'bastok': ['bastok'], 'sandoria': ['sandoria', 'san d', 'san_d', 'sandy'], 'windurst': ['windurst', 'windy'],
          'jeuno': ['jeuno'], 'ahturhgan': ['ahturhgan', 'aht urhgan', 'aht_urhgan', 'urhgan'], 'adoulin': ['adoulin'],
          'shadowlord': ['shadowlord', 'shadow lord', 'shadow_lord']}
+# each nation's crest texture (tools\build.py; tools\release_test.ps1 reads this line)
+TEXTURES = (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'), ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord'))
 
 def pictures(folder, nation):
     """the folder's pictures for that nation (by name, any case, with or without spaces and apostrophes)"""

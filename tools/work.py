@@ -12,9 +12,10 @@ files, and nothing waits on someone else's unfinished work.
         --dry-run                     everything but moving main
         --wait 60                     up to an hour for the main folder to be free, starting again if main moves on
         --as-me                       commit as this shell's own git identity, even where main's commits have another
-  python tools/work.py stamp         (in a copy holding nothing else) every check on main as it is, and its gate stamp
-                                      landed: for code that came onto main without the gate (a pull request merged on
-                                      GitHub), before a release
+  python tools/work.py stamp         (in a copy holding nothing else) every check on main as it is, the gate with only
+                                      the free fonts too, and the release rehearsed (tools/release.py: both zips built
+                                      and tested as a new player gets them, when change files wait), and its gate stamp
+                                      landed: before every release ("prepare release" refuses a stamp without them)
   python tools/work.py done <name>    the copy and its branch removed (only once its work is on main)
 A change says what it does in a file of its own, changes\\<anything>.md: the changelog's lines, as they will read.
 Releases are made on GitHub, by the "prepare release" workflow: docs\\RELEASING.md.
@@ -206,7 +207,8 @@ def checks(a, changed):
     ps = os.path.join(root, 'fonts', 'build_all.ps1')
     if os.name != 'nt': die('the build and the gate run on Windows')
     t = time.time()
-    r = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, ok=True)
+    # (the stamp before a release: the gate's cells with only the free fonts too, as a new player has them)
+    r = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, *(['-Free'] if a.do == 'stamp' else []), ok=True)
     log = os.path.join(root, OUT, 'land.log'); wr(log, (r.stdout or '') + (r.stderr or ''))
     if r.returncode: die(f'the build or the gate stopped (all of it: {log})\n' + (r.stdout or '')[-1800:] + (r.stderr or '')[-600:])
     last = [l for l in r.stdout.splitlines() if l.startswith('regress:')]
@@ -334,14 +336,24 @@ def landing(a, b, base):
         hygiene(changed)
         if a.do == 'land' and not mine and not a.no_notes: die('no changes\\*.md: say what changes for a player (or --no-notes)')
         if mine and a.no_notes: die('--no-notes, but there is a changes\\ file')
-        code = [f for f in changed if f.startswith(('addon/', 'dll/', 'fonts/', 'ui/', 'tools/')) and not f.endswith('.md') and f not in ('tools/work.py',)]
+        # (code: whatever the gate's stamp covers, windower/, tests/ and captures/ too: tools/gatestamp.py)
+        sys.path.insert(0, here); from gatestamp import gated
+        code = [f for f in changed if gated(f) and f not in ('tools/work.py',)]
         if a.quick and code: die('--quick is for docs: this changes ' + ', '.join(code[:6]))
         images_in(base)
         gate = checks(a, changed)
+        reh = None                                        # (the stamp: the release rehearsed too, when there is one to make)
+        if a.do == 'stamp' and gate and xiver('pending') != 'nothing waiting for the next release':
+            sys.path.insert(0, here); import release
+            nv = xiver('next', 'patch'); t = time.time()
+            zips, _ = release.rehearse(nv)
+            reh = f'{nv}: ' + ', '.join(z for z, _ in zips) + ' built and tested as a new player gets them'
+            print(f'  the release rehearsed ({time.time() - t:.0f} s): {reh}')
         ready = git('rev-parse', 'HEAD')
         title = a.title or ('replay gate passed on main' if a.do == 'stamp' else b.replace('-', ' '))
         try:
-            if gate: run(sys.executable, '-I', os.path.join(here, 'gatestamp.py'), 'write', '--result', gate)
+            if gate: run(sys.executable, '-I', os.path.join(here, 'gatestamp.py'), 'write', '--result', gate,
+                         *(['--free'] if a.do == 'stamp' else []), *(['--rehearsed', reh] if reh else []))
             sj = os.path.join(root, OUT, 'assetcheck', 'scores.json')
             if os.path.exists(sj): run(sys.executable, '-I', os.path.join(here, 'asset_table.py'), os.path.join(root, 'ASSETS.md'), sj, xiver('build'))
             run(sys.executable, '-I', os.path.join(here, 'assetaudit.py'))

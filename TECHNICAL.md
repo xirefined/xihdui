@@ -21,7 +21,7 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
 - `windower/` Windower's entry and side (`windower/xihdui/`) and `windower/MANIFEST`, the files Windower's zip gets
 - `dll/` the native part: `xh.c` and `dll/xh/*.c` (the device hooks, drawing, textures, letters, the Help line, the
   title screen), `canvas.c` (the 4x menu canvas), `uiscale.c` (the UI scale while the game runs), `crashrec.c` (the
-  crash recorder), `xi_find.h` and `xi_chain.c` (the suite's shared code), its build script, test harnesses and a
+  crash recorder), `xi_find.h`, `xi_chain.c` and `render_call.h` (the suite's shared code), its build script, test harnesses and a
   capture replayer (`replay_cap.c`)
 - `fonts/` the scripts that make the letters, and `build_all.ps1` (the project's own build)
 - `ui/` the scripts that draw each HD picture (and `ui/prompts/`, Kenney's Input Prompts, CC0; `ui/art/`)
@@ -39,9 +39,9 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
 
 - **Invariant:** no game file is changed. The HD files are built on the player's PC from their own game, and nothing
   of the game's is committed (`tools/ci.sh` refuses .tex, .bin, .dat and the like).
-- **Invariant:** every hook, texture and bind is made on the thread that draws: on Windower through `xh_render_call`,
-  on Ashita at a `d3d_present` ([How it works](#how-it-works), last point). Making one straight from a command or a
-  load breaks this.
+- **Invariant:** every hook, texture and bind is made on the thread that draws: on Windower through `render_call`
+  (`dll\render_call.h`), on Ashita at a `d3d_present` ([How it works](#how-it-works), last point). Making one straight
+  from a command or a load breaks this, and so does making one on Windower's thread when no frame comes.
 - **Invariant:** the game's code is found by its bytes, never at a fixed address (`ffx_find`, `dll\xh\gamecode.c`;
   `xh_code_find` for the UI scale). Where a pattern is missing or found twice, that feature does nothing. Only the
   Window Effect's speed changes the game's code.
@@ -50,7 +50,7 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
   pack loaded again each go through `stage0_reset` (`dll\xh\states.c`), as the state block hooks bind back what is
   noted there.
 - **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua`, `tools/xiver.py`, the workflows,
-  `xi_find.h`, `xi_chain.c`, the README's load block) are changed here and copied to the other mods by
+  `xi_find.h`, `xi_chain.c`, `render_call.h` and its test, the README's load block) are changed here and copied to the other mods by
   `tools/suite.py`. `python tools/suite.py check` names any copy that differs.
 
 ## How it works
@@ -88,9 +88,16 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
 - **The thread that draws**: the device is not made for two threads, and neither loader runs an addon's load, unload
   and commands on the thread that draws. Windower runs its Lua on a thread of its own; Ashita runs them on the thread
   the command came on (2026-11-30: a command on one thread, the game drawing on another); only Ashita's `d3d_*` events
-  come on the thread that draws. So every hook, texture and bind is made there: on Windower each call into the DLL
-  waits for the next Present (`xh_render_call`, `dll\xh\host.c`); on Ashita the entry (`addon\xihdui.lua`) makes the
-  load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
+  come on the thread that draws. So every hook, texture and bind is made there. On Windower each call into the DLL
+  that may touch the device or the game's code waits for the next Present and is made there (`render_call`,
+  `dll\render_call.h`, the suite's shared copy: xihdui's own Present hook makes it once installed, a Present hook of
+  the header's before that). It is never made on Windower's thread: with no frame in 5 seconds (a minimised window, a
+  loading screen that stalls, Windower holding the game) the module raises a Lua error starting "no frame", and the
+  entry (`windower\xihdui\xihdui.lua`) says the command was not done, or leaves a frame's own work for the next frame.
+  The calls that touch neither (the process, the build's window, flags and counters: `cdef.direct` in
+  `addon\xh_cdef.lua`) are made at once. The entry starts xihdui at the first frame after its load event (Windower may
+  hold the game while it loads an addon), and unloads as Ashita's does (`xh_uninstall_later`). On Ashita the entry
+  (`addon\xihdui.lua`) makes the load at the first `d3d_present` after it and each command at the next one, and hands the unload to the DLL
   (`xh_uninstall_later`), whose own Present hook makes it once that frame is presented. Ashita never waits for the
   frame: its Present runs the addon's `d3d_present` (the same Lua) before the device's, so a wait would hold for good.
   An install makes any unload still waiting first (this copy's and other copies', `xh_unload_settle`), so a reload's
@@ -196,9 +203,12 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
 - `.github/workflows/prepare-release.yml` (Actions, **prepare release**, Run workflow): the release made from main on
   GitHub's runner, once `tools/gatestamp.py check` says the gate passed on main's code; `tools/ci.sh` and
   `tools/release.sh` run on it, then its commit and tag `vX` are pushed and `release.yml` makes the GitHub release with
-  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release.
-- `python tools\work.py stamp`, in a copy holding nothing else: the build, the tests and the gate on main as it is, and
-  its stamp landed (for code merged on GitHub).
+  both zips, `SHA256SUMS.txt` and the changelog section as notes, marked pre-release. `release.yml` checks the stamp
+  (the gate's pass, not the rehearsal) and runs `tools/ci.sh` itself too, so a tag pushed by hand gets those.
+- `python tools\work.py stamp`, in a copy holding nothing else, before a release (optional, not required by prepare
+  release): the build, the tests and the gate
+  on main as it is, with only the free fonts too, then the release rehearsed (`tools\release.py`'s rehearsal), and its
+  stamp landed, recording both.
 - `python tools\release.py`, in the main folder, before a release: main clean, the gate's stamp main's code, nothing
   private (e-mails, and the words of an untracked `private.txt`), the gate with the free fonts too, then a rehearsal in
   a throwaway copy: the release GitHub would make, both zips, the release test on each. It publishes nothing. `--check`
@@ -210,14 +220,17 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
   Wine 9.0 does not have.
 - `wsl -e bash tools/release.sh` builds the DLLs and packs `build\release\xihdui-<version>.zip` and
   `xihdui-<version>-windower.zip` (`windower/MANIFEST`'s files in place of Ashita's): the addon, the DLL, `build.cmd`
-  and `builder\` (the scripts, Kenney's prompts, the sphere), the bundled Python (`python\`), the docs. It packs only a
+  and `builder\` (the scripts, xihdui's own pictures in `ui\art` and every folder in it, Kenney's prompts), the bundled Python (`python\`), the docs. It packs only a
   release as made (`tools/xiver.py packable`: nothing waiting in `changes/`), refuses any .bin, .tex or capture and any font but the free
-  ones (`fonts\free`, checked against their recorded sha256), and stops if `build\python` is not made (with
+  ones (`fonts\free`, checked against their recorded sha256), stops when a committed file in `ui\art` or `ui\prompts` is not
+  packed (but those it names as never read by the build), and stops if `build\python` is not made (with
   `XIREFINED_CI` set, as on GitHub, it makes it).
-- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>]` unzips it (`-Windower`: the Windower zip) into an empty folder,
+- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>] [-Compare <xh_textures.txt>] [-Zip <zip>]` unzips it (`-Windower`: the Windower zip; `-Zip`: one GitHub packed, from a "prepare release" dry run's artifact) into an empty folder,
   runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts it carries
   (`-Recommended`: this PC's fonts; `-Fonts`: more, as files), checks what it made and that the bundled Python made it, and runs the native
-  tests on the result.
+  tests on the result. It holds the result to the maintainer's free-fonts build (`fonts\out\free\xh_textures.txt`, or the one
+  given): every texture that build replaced, the zip's build replaces too, but those a clean PC can't have yet (the textures
+  saved from the game's memory, and crests from the maintainer's own flag pictures); and xihdui's own crests must be made.
 
 ## Finding the game's code
 
@@ -253,6 +266,10 @@ or a pattern is there twice.
 - `dll\test.exe` (names, damage numbers, relayout, state blocks, Reset) and `dll\test_canvas.exe` (the 4x canvas):
   native harnesses on a real device in a hidden window. `build_all.ps1` runs them on Windows' Direct3D 8 and the
   game's DXVK.
+- `dll\test_render_call.exe`: the suite's render-thread calls (`dll\render_call.h`) on a vtable of its own, no device:
+  another hook going over the boot hook, the next call with it still in the chain (no loop), a call taken just as its
+  time ran out (waited for), no frame at all (never made), the unload made later, the DLL's own Present hook, and two
+  callers at once. `build_all.ps1` runs it too (`tools\native.py`).
 - `tools\wrappers.ps1` runs both on every Direct3D 8 players use, each beside a copy of the programs: Windows' own,
   DXVK (on Vulkan), d3d8to9 (on Direct3D 9) and dgVoodoo2 (on Direct3D 11 and 12); each test prints which
   `d3d8.dll` ran and what it drew with. All pass. One difference, handled: dgVoodoo's created `D3DSBT_ALL` state

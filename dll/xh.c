@@ -36,6 +36,7 @@
 #include <stdarg.h>
 #include <tlhelp32.h>
 #include "xi_find.h"         /* the suite's code finder (shared: tools/suite.py) */
+#include "render_call.h"     /* calls made on the render thread: Windower's (shared: tools/suite.py) */
 
 #define EXPORT __declspec(dllexport)
 

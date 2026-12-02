@@ -11,7 +11,7 @@ changed.** The HD files are built on each player's PC from their own game and fo
 | Folder | Contents |
 |---|---|
 | `addon/` | Lua: what xihdui does on any loader (`xh_app.lua`, plain Lua 5.1: no ffi, no Ashita), settings (`xh_core.lua`, plain too), the DLL's exports declared once for both loaders (`xh_cdef.lua`), Ashita's side (`xh_host_ashita.lua`: the DLL through ffi, chat, the boot file), window (`xh_ui.lua`, imgui), Ashita's entry and events (`xihdui.lua`) |
-| `windower/xihdui/` | Windower's entry and side. No ffi: the DLL is its Lua module (`dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`); every call is made on the game's render thread; every setting is a command |
+| `windower/xihdui/` | Windower's entry and side. No ffi: the DLL is its Lua module (`dll/windower/lua_module.c`, built as `xihdui-<v>-windower.dll`); every call that may touch the game's graphics or code is made on the game's render thread (`dll/render_call.h`), never on Windower's; every setting is a command |
 | `dll/` | C: `xh.c` (text and textures; its pieces in `dll/xh/*.c` are included in order at its end and not compiled on their own), `canvas.c` (the menus' HD canvas), `uiscale.c`, `replay_cap.c` (replays a recorded frame offline) |
 | `fonts/`, `ui/` | Python that makes the letters and the pictures |
 | `tools/` | the build, checks, replay gate, landing and release; `dev.py` is the contributor's entry point |
@@ -22,7 +22,9 @@ changed.** The HD files are built on each player's PC from their own game and fo
 `addon/xireport.lua` and its test, `tests/lua51_check.lua` (the Windower files `windower/MANIFEST` lists, in plain Lua
 5.1), `tools/xiver.py` (the version, the change files, the changelog) with `tools/test_xiver.py`, and the three
 workflows in `.github/workflows/` (`checks.yml`: `tools/ci.sh` and the pull-request rules; `prepare-release.yml`: a
-release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md).
+release made from GitHub; `release.yml`: its GitHub release from `tools/release.sh`'s zips; see docs/RELEASING.md),
+and the DLLs' shared code (`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` with its test `dll/test_render_call.c`:
+docs/PROTOCOL.md).
 After changing one, run `python tools/suite.py sync`. The README's load block (from `<!-- xirefined:load` to
 `<!-- /xirefined:load -->`) is `suite-load-snippet.md`'s, in the folder the addons are in: `sync` writes it into every
 README, and `check` says which differ.
@@ -70,21 +72,22 @@ A change to a command, a check or a rule goes into this file and CONTRIBUTING.md
 
 | Check | Command | Where |
 |---|---|---|
-| The checks below that need no maintainer's checkout, and the shared captures before and after | `python tools/dev.py check` (`setup` first; `install` puts the build in the player's game: ask them) | any |
-| Lua tests | `bash tests/run.sh` (needs luajit; WSL on Windows) | any |
+| What GitHub runs on a pull request (`tools/ci.sh`, `tools/xiver.py`), the HD files, and the shared captures before and after | `python tools/dev.py check` (`setup` first, `--addon <folder>` for an Ashita or Windower outside the game's folder; `install` puts the build in the player's game, Ashita's or Windower's files as the folder is, named by `xiver.py build`: ask them) | any |
+| Lua tests, and the build's font choice | `bash tests/run.sh` (needs luajit, and python3 with Pillow for the font choice, skipped without it but on GitHub; WSL on Windows) | any |
 | The DLL compiles | `bash dll/build.sh 0.0.0` (needs gcc-mingw-w64-i686) | any |
 | Every picture and font recorded | `python -I tools/assetaudit.py art fonts` | any |
 | HD files | `python tools/build.py` (finds the game; needs numpy and Pillow) | any, with the game |
 | One piece of art, scored and shown | `tools\try.cmd <piece>` (`--list`, `--with mine.png`, `--capture <folder>`, `--install`, `--watch`) | any, with the game |
 | Recorded captures, old build against new | `python tools/regress.py --dll new.dll --base old.dll --captures <folder>` | any, with the game, on Windows |
 | Everything, and the replay gate | `fonts\build_all.ps1` (`-Install` copies the result into the game, and into Windower's too when `local.ps1` sets `$windower_dir`; `-AshitaOnly`: Ashita's alone; `-Windower <folder>` into that Windower's, the files `windower/MANIFEST` lists). Install both loaders from one run, never two: the version comes from git, and a commit landing in between names the second run's files with another | maintainer's |
-| The gate on main as it is, its stamp landed (code merged on GitHub, before a release) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
+| Before a release (optional): the gate on main as it is, with only the free fonts too, and the release rehearsed, its stamp landed (`gatestamp.py check --release` then passes) | `python tools/work.py stamp`, in a copy holding nothing else | maintainer's |
 | Before a release: what is in the way, and a rehearsal (the gate with the free fonts, the release GitHub would make, both zips and their test) | `python tools/release.py` (`--check` first); publishes nothing. Windower's zip alone: `tools\release_test.ps1 -Windower` | maintainer's |
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | any |
 | The docs against the code (links, commands, `docs/commands.md`) | `python tools/docscheck.py` | any |
 
-GitHub runs `tools/ci.sh` (the Lua tests, the DLL build, the audit; it refuses game files, DLLs and unrecorded fonts) on
-every push and pull request, and refuses a pull request that sets a version or edits CHANGELOG.md.
+GitHub runs `tools/ci.sh` (the Lua tests, the DLL build, the audit, the docs; it refuses game files, DLLs, unrecorded fonts,
+and pictures or archives outside `ui/art`, `ui/prompts` and `fonts/free` that `assetaudit.py`'s `ELSEWHERE` doesn't name) on
+every push and pull request and on every release tag, and refuses a pull request that sets a version or edits CHANGELOG.md.
 
 **The replay gate** (`tools/regress.py`) plays recorded game frames through the DLL and compares areas of the screen with approved
 pictures. Each case also runs on 1440p and 1080p screens and, for a release (`build_all.ps1 -Free`), with only the free fonts; the

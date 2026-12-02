@@ -214,7 +214,7 @@ local function update_names()
     local mode = core.values.namemode;
     if (mode == 'all' or mode == 'none') then return; end
     local ok, list = pcall(hidden_names);
-    if (ok and list ~= core.names_sent) then core.names_sent = list; lib.xh_hidenames(0, list); end
+    if (ok and list ~= core.names_sent) then lib.xh_hidenames(0, list); core.names_sent = list; end
 end
 
 local function help()
@@ -417,7 +417,13 @@ function app.load()
         warn(('xihdui\'s HD files are not built yet, so the game is drawn as it is. Run build.cmd in the addon folder (or type %s build), then %s. See the README.'):format(H.cmd, H.reload_words));
         return;
     end
-    local r = l.xh_install(H.device(), dir .. '\\xh_sheet.bin', dir .. '\\xh_glyphs.bin');
+    -- (Windower finds the device in the game's code: none before the game has made it, or after an update moved it)
+    local dev = H.device();
+    if (dev == nil) then
+        warn(('xihdui could not start: %s. Type %s once the game shows its title screen.'):format(core.install_errors[-7], H.reload_words));
+        return;
+    end
+    local r = l.xh_install(dev, dir .. '\\xh_sheet.bin', dir .. '\\xh_glyphs.bin');
     if (r == -1) then
         lib = l;   -- still running from before (it was never unloaded): keep control of it
         core.load(cfgpath); core.apply_all(lib); tune_apply();
@@ -475,7 +481,8 @@ function app.unload()
     if (bootlog ~= nil) then bootlog:close(); bootlog = nil; end
     H.remote_gone();
     if (lib == nil) then return; end
-    -- (Ashita: unloaded on a thread other than the one drawing; the DLL unhooks after its next frame, on that one)
+    -- (unloaded on a thread other than the one drawing, on either loader: the DLL unhooks after its next frame, on that
+    -- one, no one waiting for it)
     if (H.unload_later and lib.xh_uninstall_later() == 0) then lib = nil; return; end
     if (lib.xh_uninstall() == 1) then
         -- another addon hooked the game's graphics after xihdui: unhooking would cut it out, so xihdui stays in place,

@@ -575,8 +575,7 @@ def run(a):
     sys.path.insert(0, os.path.join(here, '..', 'ui'))
     import crests
     made = []
-    for n, nation in (('bcre', 'bastok'), ('scre', 'sandoria'), ('wcre', 'windurst'), ('jcre', 'jeuno'),
-                      ('acre', 'ahturhgan'), ('adcre', 'adoulin'), ('mcre', 'shadowlord')):
+    for n, nation in crests.TEXTURES:
         pic = picks[nation]
         if not hasref(n) or not pic: continue
         mk([U(n)], uip('crests'), ref(n), nation, flagdir, U(n), ins=[pic, stamp])

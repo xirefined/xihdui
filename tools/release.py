@@ -11,7 +11,8 @@ itself is made on GitHub (Actions, "prepare release", Run workflow: docs/RELEASI
         gets them (tools/release_test.ps1, Ashita's and Windower's); the copy removed after
   --check           steps 1 and 2 only, and say what would stop it
   --bump B          the release to rehearse, as it will be chosen on GitHub: patch (the default), minor, major or a version
-Then, on GitHub: push main, and run "prepare release" with the same choice."""
+It records nothing: "prepare release" needs the stamp python tools/work.py stamp lands (the same gate and rehearsal,
+recorded). Then, on GitHub: push main, and run "prepare release" with the same choice."""
 import argparse, os, re, shutil, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -67,7 +68,7 @@ def unlink(d):
 def rehearse(ver):
     """the release in a throwaway copy of main, packed and tested there"""
     unlink(REH)
-    run('git', 'worktree', 'add', '-q', '--detach', REH, 'HEAD')
+    run('git', 'worktree', 'add', '--detach', REH, 'HEAD')      # (no -q: git before 2.24 refuses it)
     try:
         print(xiver('release', ver, cwd=REH).stdout.strip())
         for f in ('local.ps1',):
@@ -80,7 +81,8 @@ def rehearse(ver):
         env = {k: v for k, v in os.environ.items() if k != 'XI_VERSION'}
         for w in ([], ['-Windower']):
             print('the zip' + (" (Windower's)" if w else '') + ', unpacked and built as a new player would')
-            t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(REH, 'tools', 'release_test.ps1'), *w, ok=True, cwd=REH, env=env)
+            t = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(REH, 'tools', 'release_test.ps1'), *w,
+                    '-Compare', os.path.join(root, 'fonts', 'out', 'free', 'xh_textures.txt'), ok=True, cwd=REH, env=env)   # (held to the free-fonts build just made)
             if t.returncode or 'release test passed' not in t.stdout: sys.exit('release: the release test failed\n' + t.stdout[-2500:] + t.stderr[-800:])
         out = os.path.join(REH, 'build', 'release')
         return [(f, os.path.getsize(os.path.join(out, f))) for f in sorted(os.listdir(out)) if f.endswith('.zip')], xiver('notes', ver, cwd=REH).stdout
@@ -108,7 +110,8 @@ def main():
     if git('rev-parse', 'HEAD') != commit: sys.exit('release: main moved on during the rehearsal: run it again')
     print('\nthe rehearsal passed: ' + ', '.join(f'{z} ({n / 1e6:.1f} MB)' for z, n in zips))
     print(f'\n{ver}\'s notes will read:\n\n{notes}')
-    print(f'\nTo release: push main, then on GitHub: Actions, "prepare release", Run workflow on main, "{a.bump}".')
+    print(f'\nTo release: the stamp "prepare release" needs (python tools/work.py new gate, then there: python tools/work.py stamp), '
+          f'push main, then on GitHub: Actions, "prepare release", Run workflow on main, "{a.bump}".')
     return 0
 
 if __name__ == '__main__': sys.exit(main())

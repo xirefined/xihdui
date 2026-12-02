@@ -1,0 +1,1 @@
+- For contributors: the checks refuse a picture, scan or archive committed outside ui/art, ui/prompts and fonts/free, unless tools/assetaudit.py's ELSEWHERE names it with why (python tools/assetaudit.py shared).

@@ -90,6 +90,17 @@ t.case('the DLL but no HD files: says to build them', function ()
     t.eq(called('xh_install'), nil, 'not installed')
 end)
 
+t.case('no graphics device found (Windower, before the game made it): says so, nothing installed', function ()
+    write(root .. '\\xh_sheet.bin', 'x'); write(root .. '\\xh_glyphs.bin', 'x')
+    local was = H.device; H.device = function () return nil end
+    warned = {}
+    app.init(H); app.load()
+    H.device = was
+    t.ok(last(warned):find('graphics device was not found', 1, true) ~= nil and last(warned):find('reload it', 1, true) ~= nil, last(warned))
+    t.eq(called('xh_install'), nil, 'not installed')
+    t.eq(app.lib(), nil)
+end)
+
 t.case('the HD files there: installed on the device, settings applied, said so', function ()
     write(root .. '\\xh_sheet.bin', 'x'); write(root .. '\\xh_glyphs.bin', 'x')
     warned = {}

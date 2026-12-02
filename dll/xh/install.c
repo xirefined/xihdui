@@ -240,6 +240,9 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
         FILE *t = fopen(cl, "rb"); if (t) { fclose(t); snprintf(g_chainlog, sizeof g_chainlog, "%s", cl); } else g_chainlog[0] = 0;
     }
     if (g_dev) return -1;
+    /* (no device: Windower's module found none in the game's code, before the game made it or after an update moved it.
+     * Refused, said by the addon, rather than the first texture made through NULL) */
+    if (!dev) return -7;
     /* stay loaded for the life of the game: a vtable may still point here if something hooked it after us */
     HMODULE self;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCSTR)xh_install, &self);

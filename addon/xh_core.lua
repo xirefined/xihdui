@@ -407,6 +407,7 @@ core.install_errors = {
     [-4] = 'the HD font sheet could not be created on the graphics card',
     [-5] = 'the HD font sheet could not be filled in',
     [-6] = 'xh_sheet.bin is incomplete (rebuild it)',
+    [-7] = 'the game\'s graphics device was not found (a game update may have moved it; check for a newer xihdui)',
     [-8] = 'another addon has cut xihdui out of the game\'s graphics too many times; restart the game',
     [-12] = 'the glyph atlas (xh_glyphs.bin) is missing from the addon folder',
     [-13] = 'xh_glyphs.bin is from another version of xihdui (run build.cmd again)',

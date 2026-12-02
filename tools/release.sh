@@ -5,7 +5,8 @@
 # and the Lua the two loaders share, its DLL xihdui-<version>-windower.dll) in place of Ashita's addon files and DLL;
 # the rest is the same. They hold only what may be shared:
 #   xihdui.lua, xh_app.lua, xh_host_ashita.lua, xh_cdef.lua, xh_core.lua, xh_ui.lua, xiupdate.lua, xireport.lua, xihdui-<version>.dll  the addon and its DLL (xihdui's own code, MIT)
-#   build.cmd, builder/                                             the build: its Python scripts, Kenney's Input Prompts
+#   build.cmd, builder/                                             the build: its Python scripts, xihdui's own pictures
+#                                                                   (ui/art and every folder in it), Kenney's Input Prompts
 #                                                                   (CC0) and the marbled glass ball (CC BY 3.0)
 #                                                                   and the HD security token and PlayOnline logo
 #                                                                   (Square Enix's, ui/art: ASSETS.md)
@@ -50,10 +51,19 @@ files = [('tools/build.cmd', 'build.cmd'), ('tools/try.cmd', 'try.cmd'), ('CONTR
          ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md'),
          ]
 files += [(os.path.relpath(p, here).replace(os.sep, '/'),) * 2 for p in sorted(glob.glob(os.path.join(here, 'docs', '*.md')))]   # (the README and ASSETS.md link them)
-clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch', 'xiver', 'test_xiver', 'gatestamp')}
-for pat in ('fonts/*.py', 'fonts/*.json', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/*.png', 'ui/art/badges/*', 'ui/art/pieces/*.png', 'tools/asset_scores.json'):
+clone_only = {n + '.py' for n in ('dev', 'work', 'release', 'regress', 'review', 'sharecap', 'newcase', 'native', 'suite', 'fontmatch', 'xiver', 'test_xiver', 'gatestamp', 'test_gatestamp')}
+# (ui/art's pictures in every folder under it: the crests' folder was once left out, and every player got the game's)
+for pat in ('fonts/*.py', 'fonts/*.json', 'ui/*.py', 'tools/*.py', 'ui/prompts/*', 'ui/art/**/*.png', 'tools/asset_scores.json'):
     files += [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/'))
-              for p in sorted(glob.glob(os.path.join(here, pat))) if os.path.basename(p) not in clone_only]
+              for p in sorted(glob.glob(os.path.join(here, pat), recursive=True)) if os.path.basename(p) not in clone_only]
+# every committed file of the art folders is packed, but those the build never reads
+import subprocess
+UNREAD = {'ui/art/question_flat.svg'}      # (ui/question_mark.py writes it beside question_flat.png, which the build reads)
+r = subprocess.run(['git', '-C', here, 'ls-files', 'ui/art', 'ui/prompts'], capture_output=True, text=True)
+tracked = r.stdout.split('\n') if r.returncode == 0 else [os.path.relpath(p, here).replace(os.sep, '/') for d in ('ui/art', 'ui/prompts')
+                                                           for p in glob.glob(os.path.join(here, d, '**', '*'), recursive=True) if os.path.isfile(p)]
+left = sorted(set(t for t in tracked if t) - {s for s, _ in files} - UNREAD)
+if left: sys.exit('not packed, though the build may read them: ' + ', '.join(left) + ' (tools/release.sh: pack them, or say why not in UNREAD)')
 files += [('LICENSE', 'builder/LICENSE')]
 free = [(os.path.relpath(p, here).replace(os.sep, '/'), 'builder/' + os.path.relpath(p, here).replace(os.sep, '/')) for p in sorted(glob.glob(os.path.join(here, 'fonts', 'free', '*')))]
 files += free   # (the free fonts, unchanged, each with its licence: recorded in tools/asset_registry.py, BUNDLED)

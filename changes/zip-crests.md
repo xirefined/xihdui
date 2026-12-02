@@ -1,0 +1,2 @@
+- The release zip carries xihdui's own nations' crests (Bastok, San d'Oria, Windurst, Jeuno, Aht Urhgan): a build from it draws them in the Profile and on the nameplate icons, where it drew the game's.
+- For contributors: tools/release.sh packs every folder under ui/art and stops when a committed art file is left out; tools/release_test.ps1 checks that the zip's build replaces every texture the maintainer's free-fonts build does (-Compare).
