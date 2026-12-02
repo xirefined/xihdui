@@ -82,6 +82,14 @@ jobs:
         run: |
           if [ -f tools/release.sh ]; then bash tools/release.sh; else bash release.sh; fi
           ls -l build/release
+      # (a dry run's zips, exactly as GitHub packed them, kept a week as the run's artifact: to test them on Windows)
+      - name: The zips kept (a dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zips
+          path: build/release/*.zip
+          retention-days: 7
       - name: The release commit and its tag
         env:
           VER: ${{ steps.release.outputs.ver }}

@@ -11,7 +11,10 @@
 #                      crests made from the maintainer's own flag pictures). By default the free-fonts build's
 #                      (fonts\out\free\, from fonts\build_all.ps1 -Free; with -Recommended, fonts\out\), here or in the
 #                      folder with main checked out; none there: said, and not compared
-param([string]$Python = '', [string]$Fonts = '', [string]$Out = '', [switch]$Recommended, [switch]$Windower, [string]$Compare = '')
+#     [-Zip <xihdui-<version>[-windower].zip>]  that zip instead of build\release's: one GitHub packed (a "prepare
+#                      release" dry run keeps its zips as the run's artifact), its version from its name; Windower's
+#                      native tests take Ashita's DLL from Ashita's zip beside it
+param([string]$Python = '', [string]$Fonts = '', [string]$Out = '', [switch]$Recommended, [switch]$Windower, [string]$Compare = '', [string]$Zip = '')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $game = 'C:\Games\FFXI'
@@ -19,6 +22,11 @@ if (Test-Path (Join-Path $root 'local.ps1')) { . (Join-Path $root 'local.ps1') }
 $ver = ([regex]::Match((Get-Content (Join-Path $root 'addon\xihdui.lua') -Raw), "addon.version\s*=\s*'([\d.]+)'")).Groups[1].Value
 $sfx = if ($Windower) { '-windower' } else { '' }   # (Windower's zip and DLL: xihdui-<version>-windower)
 $zip = Join-Path $root "build\release\xihdui-$ver$sfx.zip"
+if ($Zip) {
+    $m = [regex]::Match((Split-Path $Zip -Leaf), '^xihdui-([\d.]+?)(-windower)?\.zip$')
+    if (-not $m.Success -or [bool]$m.Groups[2].Value -ne [bool]$Windower) { throw "$Zip is not xihdui-<version>$sfx.zip" }
+    $zip = (Resolve-Path $Zip).Path; $ver = $m.Groups[1].Value
+}
 if (-not (Test-Path $zip)) { throw "no $zip (run tools/release.sh first)" }
 if (-not $Out) { $Out = Join-Path $env:TEMP "xihdui-release-test" }
 if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
@@ -87,6 +95,15 @@ else {
 # the same code: Windower's imports Windower's LuaCore.dll and loads only there)
 $dll = Join-Path $root 'dll'
 $tdll = if ($Windower) { Join-Path $dll "xihdui-$ver.dll" } else { "$addon\xihdui-$ver.dll" }
+if ($Windower -and -not (Test-Path $tdll)) {   # (a zip given: Ashita's DLL from Ashita's zip beside it)
+    $az = Join-Path (Split-Path $zip) "xihdui-$ver.zip"
+    if (Test-Path $az) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $za = [IO.Compression.ZipFile]::OpenRead($az)
+        try { $e = $za.GetEntry("addons/xihdui/xihdui-$ver.dll"); if ($e) { $tdll = Join-Path $Out "xihdui-$ver.dll"; [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $tdll, $true) } }
+        finally { $za.Dispose() }
+    }
+}
 & (Join-Path $dll 'test.exe') $tdll "$addon\xh_sheet.bin" "$addon\xh_glyphs.bin" | Select-String 'FAIL|passed'
 check ($LASTEXITCODE -eq 0) 'test.exe on the built files'
 & (Join-Path $dll 'test_canvas.exe') $tdll | Select-String 'FAIL|passed'

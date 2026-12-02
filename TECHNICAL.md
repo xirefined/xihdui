@@ -205,7 +205,7 @@ How a release is made, step by step: [docs/RELEASING.md](docs/RELEASING.md). The
   ones (`fonts\free`, checked against their recorded sha256), stops when a committed file in `ui\art` or `ui\prompts` is not
   packed (but those it names as never read by the build), and stops if `build\python` is not made (with
   `XIREFINED_CI` set, as on GitHub, it makes it).
-- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>] [-Compare <xh_textures.txt>]` unzips it (`-Windower`: the Windower zip) into an empty folder,
+- `powershell -File tools\release_test.ps1 [-Windower] [-Fonts <folder>] [-Python <python.exe>] [-Compare <xh_textures.txt>] [-Zip <zip>]` unzips it (`-Windower`: the Windower zip; `-Zip`: one GitHub packed, from a "prepare release" dry run's artifact) into an empty folder,
   runs its `build.cmd` there with the bundled Python (or the one given) and only the free fonts it carries
   (`-Recommended`: this PC's fonts; `-Fonts`: more, as files), checks what it made and that the bundled Python made it, and runs the native
   tests on the result. It holds the result to the maintainer's free-fonts build (`fonts\out\free\xh_textures.txt`, or the one

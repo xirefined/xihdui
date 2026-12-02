@@ -38,7 +38,9 @@ Main is always the next release. `python tools/xiver.py pending` lists what it w
    way (`--check`: only that), runs the gate with only the free fonts too, then makes the release GitHub would make in a
    throwaway copy, packs both zips there and tests each as a new player gets it (`tools/release_test.ps1`).
 3. **On GitHub**: Actions, **prepare release**, Run workflow on main: patch (0.18.1 to 0.18.2), minor (0.19.0), major
-   (1.0.0), or an exact version. "Dry run" makes and tests it without pushing anything.
+   (1.0.0), or an exact version. "Dry run" makes and tests it without pushing anything, and keeps the zips GitHub packed
+   as the run's artifact (`release-zips`, for a week): `tools\release_test.ps1 -Zip <xihdui-X.zip>` (and `-Windower -Zip
+   <xihdui-X-windower.zip>`, Ashita's zip beside it) builds and tests exactly those on Windows.
 
 The workflow (`.github/workflows/prepare-release.yml`) refuses unless the gate's stamp is main's code
 (`tools/gatestamp.py check`; the docs, `changes/` and the entries' version line don't count). It gathers the change

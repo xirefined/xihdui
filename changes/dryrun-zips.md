@@ -1,0 +1,1 @@
+- For contributors: a "prepare release" dry run keeps the zips GitHub packed as the run's artifact, and tools/release_test.ps1 -Zip <zip> tests exactly those.
