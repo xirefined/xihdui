@@ -1,0 +1,3 @@
+- Reloading xihdui while `/xh build` runs no longer loses the build: xihdui watches it again and reloads when it is done (`/xh build` was refused after that until the game restarted).
+- With xihdui switched off (`/xh off`), loading it says it is loaded but off, not that it is on.
+- "xihdui saved N of the game's textures..." is said once they stop coming (or all are in), not again for each one.

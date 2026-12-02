@@ -266,12 +266,14 @@ local building = false;
 local build_slow_told = false;             -- the build's window slow to open, told of
 local older_told = 0;                      -- times an older copy was switched off, told of
 local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for the next build; saved ones told of
+local harvest_seen, harvest_quiet = 0, 0;  -- saved ones seen, and checks since the last was (told once they stop coming)
 -- (not os.execute: the game waits for that, and froze for good when its command did not come back)
 local function run_build()
     local line = core.build_command(os.getenv('ComSpec') or 'C:\\Windows\\System32\\cmd.exe', dir);
     return H.spawn(line, dir);
 end
 local function start_build()
+    if (not building and H.spawned() == 0) then building = true; end   -- (one started before a reload, still running)
     if (building) then say('The build is already running, in its own window: xihdui reloads when it is done.'); return; end
     if (not exists(dir .. '\\build.cmd')) then warn('There is no build.cmd in the addon folder (see the README).'); return; end
     os.remove(dir .. '\\xh_build_done.txt');
@@ -308,9 +310,11 @@ local function build_check()
             H.reload();
         else warn(('The build stopped: %s (its window says more).'):format(r)); end
     end
+    -- (said once they stop coming, or all are in: they come one by one as windows are first opened)
     if (lib ~= nil and harvest_wait > 0) then
         local n = lib.xh_harvested();
-        if (n > harvest_told) then
+        if (n > harvest_seen) then harvest_seen, harvest_quiet = n, 0; else harvest_quiet = harvest_quiet + 1; end
+        if (n > harvest_told and (n >= harvest_wait or harvest_quiet >= 10)) then
             harvest_told = n;
             say(('xihdui saved %d of the game\'s textures it can only get while the game runs; %s build makes their HD versions.'):format(n, H.cmd));
         end
@@ -322,6 +326,13 @@ local function build_check()
         older_told = refused;
         warn(core.other_copy(H.str(lib.xh_older_path()), 'xihdui', H.version));
     end
+end
+
+-- a build started before a reload (the DLL stays loaded, and knows of it; this Lua does not): watched again, and one
+-- that ended meanwhile acted on at the next check (without this, xh_spawn refused every later build till a restart)
+local function resume_build()
+    local s = H.spawned();
+    if (s == 0 or s == 3 or (s == 1 and exists(dir .. '\\xh_build_done.txt'))) then building = true; end
 end
 
 --[[
@@ -400,6 +411,7 @@ function app.load()
         return;
     end
     step('DLL loaded; installing');
+    resume_build();
     -- the HD files are made on this PC (build.cmd): without them xihdui changes nothing
     if (not exists(dir .. '\\xh_sheet.bin') or not exists(dir .. '\\xh_glyphs.bin')) then
         warn(('xihdui\'s HD files are not built yet, so the game is drawn as it is. Run build.cmd in the addon folder (or type %s build), then %s. See the README.'):format(H.cmd, H.reload_words));
@@ -454,7 +466,9 @@ function app.load()
     if (tuned > 0) then say(('%d look constant%s from tune.txt (%s tune lists them).'):format(tuned, tuned == 1 and '' or 's', H.cmd)); end
     if (#unknown > 0) then warn(('tune.txt names %s, which this xihdui does not have.'):format(table.concat(unknown, ', '))); end
     core.prompt_bound = read_pad_binding(); core.apply_prompt(lib); step('pad binding read');
-    say(('xihdui %s is on: names, damage numbers and menus in HD. Type %s for the settings.'):format(H.version, H.cmd));
+    if (core.values.active == 'on') then
+        say(('xihdui %s is on: names, damage numbers and menus in HD. Type %s for the settings.'):format(H.version, H.cmd));
+    else say(('xihdui %s is loaded but off (%s on turns it on).'):format(H.version, H.cmd)); end
 end
 
 function app.unload()

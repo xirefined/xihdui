@@ -38,7 +38,7 @@ local function called(name) for i = #calls, 1, -1 do if (calls[i][1] == name) th
 
 -- the host, stood in
 local said, warned, queued, spawned = {}, {}, {}, {}
-local spawn_state = 0                              -- what H.spawned answers
+local spawn_state = -1                             -- what H.spawned answers (-1 none, 0 running, 1 ended, 2 not started, 3 slow)
 local entities = { [5] = { 'Me', true }, [10] = { 'Bob', true }, [11] = { 'Leech', false }, [12] = { 'Ann', true } }
 local scale_written
 local H = {
@@ -98,6 +98,11 @@ t.case('the HD files there: installed on the device, settings applied, said so',
     t.ok(c ~= nil and c[2] == 'device' and c[3] == root .. '\\xh_sheet.bin', 'installed')
     t.ok(called('xh_active') ~= nil, 'settings applied')
     t.ok(last(said):find('xihdui 9.9.9 is on', 1, true) ~= nil, last(said))
+    write(root .. '\\xihdui.cfg', 'active=off\n')
+    app.init(H); app.load()
+    t.ok(last(said):find('loaded but off', 1, true) ~= nil, 'off in its settings: not said to be on (' .. last(said) .. ')')
+    os.remove(root .. '\\xihdui.cfg')
+    app.init(H); app.load()
     t.eq(#warned, 0, 'no warnings: ' .. table.concat(warned, ' | '))
     t.eq(called('xh_textures'), nil, 'no xh_textures.bin: not read')
 end)
@@ -175,10 +180,50 @@ t.case('the build: Windows slow to start it is told of once, one it would not st
     spawn_state = 2
     frames(30)
     t.eq(#warned, 2); t.ok(last(warned):find('Windows would not start the build', 1, true), last(warned))
-    spawn_state = 0
+    spawn_state = -1                                 -- (the DLL forgets one it could not start once it has said so)
     app.command({ '/xh', 'build' })
     t.eq(#spawned, 3, 'can be started again')
-    spawn_state = 1; frames(30); spawn_state = 0
+    spawn_state = 1; frames(30); spawn_state = -1
+end)
+
+-- (the DLL stays loaded across a reload and knows of the build; the reloaded Lua did not, and xh_spawn then refused every
+-- build till the game restarted)
+t.case('the build: a reload while it runs watches it again, and reloads when it is done', function ()
+    app.command({ '/xh', 'build' })
+    t.eq(#spawned, 4, 'started')
+    spawn_state = 0
+    package.loaded['xh_app'] = nil
+    local app2 = require 'xh_app'                    -- (a reload: a fresh Lua)
+    app2.init(H); app2.load()
+    said = {}; app2.command({ '/xh', 'build' })
+    t.eq(#spawned, 4, 'not started twice'); t.ok(last(said):find('already running', 1, true), last(said))
+    queued = {}
+    write(root .. '\\xh_build_done.txt', 'ok\n')
+    for _ = 1, 30 do app2.present() end
+    t.eq(queued[1], 'reload', 'reloaded when it is done')
+    spawn_state = -1
+    package.loaded['xh_app'] = nil
+    app = require 'xh_app'; app.init(H); app.load()
+end)
+
+-- (the game's textures saved for the next build come one by one, as windows are first opened: said once)
+t.case('textures saved for the next build: said once they stop coming', function ()
+    local got = 0
+    answers.xh_harvest = function () return 3 end
+    answers.xh_harvested = function () return got end
+    write(root .. '\\xh_harvest.txt', 'x\n')
+    app.init(H); app.load()
+    said = {}
+    local function told() local n = 0; for _, m in ipairs(said) do if (m:find('saved %d of the game', 1) or m:find('textures it can only get', 1, true)) then n = n + 1 end end return n end
+    got = 1; frames(60); got = 2; frames(60)
+    t.eq(told(), 0, 'not while they come')
+    frames(30 * 12)
+    t.eq(told(), 1, 'once, when they stopped')
+    got = 3; frames(30)
+    t.eq(told(), 2, 'and when the last is in')
+    answers.xh_harvest, answers.xh_harvested = nil, nil
+    os.remove(root .. '\\xh_harvest.txt')
+    app.init(H); app.load()
 end)
 
 -- (CreateProcessA from Ashita's addon thread froze the game for good, 2026-11-30: Ashita's hook of it waits on the game's
