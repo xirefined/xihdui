@@ -50,8 +50,9 @@ asset's source, licence and score, [ASSETS.md](ASSETS.md).
   bound. Nothing xihdui has let go of stays noted as bound on stage 0: an install, an uninstall, a Reset and a texture
   pack loaded again each go through `stage0_reset` (`dll\xh\states.c`), as the state block hooks bind back what is
   noted there.
-- **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua`, `tools/xiver.py`, the workflows,
-  `xi_find.h`, `xi_chain.c`, `render_call.h` and its test, the README's load block) are changed here and copied to the other mods by
+- **Invariant:** the files the suite shares (`xiupdate.lua`, `xireport.lua` and its test, `tests/lua51_check.lua`,
+  `tools/xiver.py` and `tools/test_xiver.py`, `tools/docscheck.py`, the three workflows, `xi_find.h`, `xi_chain.c`,
+  `render_call.h` and its test, the README's load block) are changed here and copied to the other mods by
   `tools/suite.py`. `python tools/suite.py check` names any copy that differs.
 
 ## How it works
@@ -110,6 +111,10 @@ the game's Direct3D 8 device (its vtable, after checking each slot) and changes 
   unload never comes after its load. A copy unloaded under a hook that cannot be asked stays in its chains, passing
   calls on; once another copy is installed, that copy's menu canvas lets go of what it held too (`canvas_sleep`,
   `dll\canvas.c`), its hooks keeping their places for a later load of the same copy.
+- **Tracing loads and unloads**: make an empty `chain.log` in the addon folder, and at each install and uninstall the
+  DLL appends every slot it hooks: the vtable's entry, the next in its chain and the module each is in, with the frame,
+  the thread and whether the copy was left in place (`soft`). It is flushed at once, so a crash right after keeps it.
+  The file is looked for at each install: delete it and reload xihdui to stop (`dll\xh\install.c`, `chain_log`).
 
 ## The build: what is made on the player's PC
 

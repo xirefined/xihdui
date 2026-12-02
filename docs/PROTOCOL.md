@@ -1,8 +1,10 @@
 # How the suite's mods work together
 
-The suite's DLLs (xihdui, ximap, xiperf, xiwide, xikeys, xirange's Windower DLL) load into the same game process and
-often hook the same things. This is the contract between them: what each one exports or shares, and how the others are
-expected to use it. Any mod can follow it; nothing here needs a particular loader (Ashita or Windower).
+The suite's DLLs load into the same game process. xihdui, ximap, xiperf and xiwide hook the game's Direct3D device,
+often the same entries. xirange's and xikeys' DLLs (Windower only) hook nothing: xikeys' reads the game's memory, and
+xirange's writes the block other mods read (section 6). This is the contract between them: what each one exports or
+shares, and how the others are expected to use it. Any mod can follow it; nothing here needs a particular loader
+(Ashita or Windower).
 
 Three files carry the shared code: `dll/xi_chain.c` (the hook chain), `dll/xi_find.h` (finding the game's code and its
 Direct3D device) and `dll/render_call.h` (calls made on the render thread: section 9, with its test
@@ -86,7 +88,7 @@ uninstalled or replaced by a newer one writes `live` 0.
 | 8 | u32 | `seq` | odd while it is being written |
 | 12 | u32 | `live` | 1: xihdui installed, on and drawing; 0 otherwise |
 | 16 | u32 | `frame` | xihdui's frame count (moves while `live`) |
-| 20 | f32 | `winspeed` | the Window animation speed setting: 1 the game's, 0.5 to 4 |
+| 20 | f32 | `winspeed` | the Window animation speed setting: 1 the game's, 0.5 to 4 (the setting's range; the DLL takes 0.25 to 8) |
 | 24 | i32 | `wfx_xh` | 1: the game's Window Effect is advanced by xihdui (in real time, finer steps) |
 | 28 | i32 | `wfx_n` | the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) |
 | 32 | i32 | `wfx_steps_per_tick` | xihdui's steps per 60 Hz tick while `wfx_xh`, else 0 |
@@ -113,7 +115,8 @@ sheets it draws itself, outside the game's canvas.
 | each entry | u32 game width, u32 game height, u32 game format (a D3DFORMAT or a DXT FourCC), u64 hash, i32 text set, u32 HD width, u32 HD height, u32 levels, then the levels |
 
 - **hash**: 64-bit FNV-1a over the game texture's level 0, row by row, each row's texel bytes only, with no pitch padding (the bytes the game uploads).
-- **text set**: -1 for a picture. 0 to 99: a sheet of letters xihdui draws itself from that glyph set. 100 and up mark
+- **text set**: -1 for a picture. 0 to 63: a sheet of letters xihdui draws itself from that glyph set (64 to 99 are
+  not used, and the DLL takes them as pictures). 100 and up mark
   xihdui's special entries, among them 101 a faded copy of the entry before, 102 another picture drawn in its place, and
   103 to 112 particular sheets. A reader that only wants pictures takes the **first** entry for a texture and skips the
   copies after it.
@@ -146,8 +149,11 @@ versions.
 
 ## 5. Screen shape: xihdui and xiwide
 
-xiwide reshapes the 3D scene for wide screens. xihdui reshapes some of its own drawing itself, so the two must never both
-reshape the same thing.
+xiwide reshapes the 3D scene for wide screens: it changes perspective projections only, never the 2D. xihdui reshapes
+some of its own 2D drawing (the title screen's pictures, and its letters' proportions). The two never reshape the same
+thing, so neither has to ask the other, and today neither does.
+
+Both still export what they reshape, for any addon that wants to know:
 
 | Export | DLL | Answer |
 |---|---|---|
@@ -155,9 +161,10 @@ reshape the same thing.
 | `float xw_aspect(void)` | xiwide | the screen shape xiwide projects the scene for; 0 while it is off |
 | `int xw_shapes(const char *what)` | xiwide | 1 for what xiwide reshapes now (`"3d"`), 0 otherwise |
 
-xiwide looks for loaded modules named `xihdui-*.dll` at most every 3 seconds. A reload leaves the old copy loaded, so it
-asks the last one listed, which is the newest, and leaves to xihdui whatever xihdui answers 1 for. Without an answer,
-xihdui reshapes nothing. The calls are cheap and safe to make every frame.
+Nothing in the suite calls these today. xiwide doesn't look for xihdui's DLL, and xihdui doesn't look for xiwide's.
+Each DLL's own test checks its answers. A new caller finds the DLL among the loaded modules and asks the newest copy (a
+reload leaves the old copy loaded, switched off). A missing export means 0. The calls are cheap and safe to make every
+frame.
 
 ## 6. Target distance: xihdui and xirange
 
@@ -173,18 +180,53 @@ Several xihdui copies may be loaded after reloads, and the newest is not always 
 loaded copy that has `xh_distance_on` and uses the one that answers 1. Copies without it (before 0.14.14) are judged by
 the newest one's `xh_targetrow`.
 
+### xirange's shared block: `Local\xirange_<pid>`
+
+xirange writes what it measures each frame into a named file mapping, `Local\xirange_<process id>` (4096 bytes, made by
+xirange; 100 bytes used, little-endian, no padding). xihdui reads it at each Present for the next frame's distance row.
+The layout's reference is xirange's `TECHNICAL.md` ("The shared block"); this table follows it.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `magic` | 0x474E5258 (`XRNG`) |
+| 4 | u32 | `version` | 1; changes only if a field moves, changes size or goes |
+| 8 | u32 | `seq` | odd while xirange writes |
+| 12 | u32 | `frame` | one more each frame xirange writes |
+| 16 | u32 | `t_index` | the target's entity index; 0 for no target |
+| 20 | f32 | `t_dist` | the distance to the target, in yalms, centre to centre |
+| 24 | u32 | `t_argb` | the colour xirange shows the distance in (ARGB) |
+| 28 | char[24] | `t_text` | the distance as xirange writes it (with its decimals setting), NUL-terminated |
+| 52 | 40 bytes | reserved | 0 (ximap's tracked entity until xirange 0.3.3; xihdui's reader still names these bytes `track_*`) |
+| 92 | u32 | `flags` | bit 0: xirange's "Controlled by xihdui" setting (`by_xihdui`) is on |
+| 96 | u32 | `size` | the bytes laid out, 100 (0 from xirange before 0.2.5: read it as 96) |
+
+- Read it as a seqlock, as section 3's: read `seq`, copy, read `seq` again, and use the copy only when both are the same
+  even number. Check `magic`, `version` 1, and that `size` covers what you read.
+- `frame` unchanged for half a second means xirange has stopped. On unload it writes no target and `flags` 0, then lets
+  go of the mapping.
+- xihdui draws the distance only with `flags` bit 0 set and a target. While the mapping isn't there, it looks for it
+  again about once a second.
+- The layout is written down three times: `xr_share.lua` (xirange on Ashita), `dll/windower/xr_native.c` (xirange on
+  Windower) and xihdui's reader in `dll/xh/rows.c`. A change to it changes all three.
+
 ## 7. Versions that work together
 
-| Mod | Version |
-|---|---|
-| xihdui | 0.17.x |
-| ximap | 0.30.9 or later |
-| xirange | 0.3.5 or later |
-| xiperf | 2.42 or later |
-| xiwide | 0.3 or later |
+The builds tested together on 2026-12-01 (main of each repo, as `tools/xiver.py build` names them). The first public
+release of each is made from these; at each release, put its version here.
 
-Older versions still load beside newer ones. Where one side lacks an export, the other falls back to working alone,
-described in each section above.
+| Mod | Tested together | What it needs from the others |
+|---|---|---|
+| xihdui | 0.18.1.167 | imguiscale 1.6.0 or later for the settings window's System button (1.5.0 doesn't know `/imguiscale system`) |
+| ximap | 0.31.0.41 | xihdui with `hdart` in its shared state (built after 0.18.1) to draw its map's points the game's way while xihdui's HD art is off; with an older xihdui, `live` alone decides (section 3) |
+| xirange | 0.4.0.29 | xihdui 0.14.14 or later for `xh_distance_on` (section 6) |
+| xiperf | 2.50.36 | nothing; xihdui reads its `xiperf_texpool_generation` (section 10) |
+| xiwide | 0.4.0.29 | nothing (section 5) |
+| imguiscale | 1.5.0.30 | nothing |
+| xikeys | 1.2.0.22 | nothing |
+
+Older versions still load beside newer ones. Where one side lacks an export or a field, the other falls back to
+working alone, as each section above describes. xihdui, ximap, xiperf and xiwide carry the shared `render_call.h` (section
+9) from their builds of 2026-12-01 on.
 
 ## 8. Game sheet cells with more than one use
 

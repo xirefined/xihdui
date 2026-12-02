@@ -20,12 +20,12 @@ or come with Windows or Office, so they can't be included.
 
 ## The three you would have to find
 
-These have no free font that is close. Without theirs they keep the game's own letters; everything else works. (The character
-creator's Change View hint is written in the game's letters, enlarged.)
+These have no free font that is close. Without theirs they keep the game's own letters, enlarged; everything else works.
+xihdui says in game when Georgia Bold Italic or Arial Black is missing, but not Mistral.
 
 | Part | Font | Where |
 |---|---|---|
-| The character list's information, the character creator's race names and stats | **Mistral** (or MistralMN) | with Microsoft Office |
+| The character list's information, the character creator's race names, stats and Change View hint | **Mistral** (or MistralMN) | with Microsoft Office |
 | The GM sign over a Game Master's name | **Georgia Bold Italic** | comes with Windows (look for it on Linux and macOS) |
 | The title screen's copyright line | **Arial Black** | comes with Windows (look for it on Linux and macOS) |
 

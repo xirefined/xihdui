@@ -9,18 +9,26 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
   which are shown (all, none, not yours, not players', not NPCs') are settings.
 - **Names near walls stay readable**: a name a little inside a wall still shows; one behind a building doesn't. How far is a
   setting.
-- **Icons beside names** follow the name's size or their own. The GM sign, the new adventurer's "?" and the "!" in a glass ball
-  are drawn again; the rest are the game's, enlarged smoothly. Job Mastery stars can be hidden.
+- **Icons beside names** follow the name's size or their own. Most are drawn again: the GM sign, the new adventurer's "?",
+  the "!" in a glass ball, the linkpearl, the blue "i", the three dots, the star, the chest, the flags, the team marks and
+  more. Nine are still the game's, enlarged smoothly: the bazaar sack, the two hands, the green and the blue shield, the
+  sword and shield, the sword, the horned face, the orange gem and the grey ring. Job Mastery stars can be hidden.
 - **Damage numbers** in sharp letters and the game's colours, always over names, with their own size and spacing.
 
 ## Menus and windows
 
 - **Drawn at your screen's resolution**, not stretched from the game's small picture, at any UI scale.
-- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved in your Ashita boot file when you let go,
-  and remembered for each screen size.
+- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved when you let go: on Ashita in your
+  Ashita boot file, on Windower in Windower's `settings.xml`. xihdui also writes `uiscale.cfg` in its folder, one line
+  for each screen size, for launcher scripts that switch screens.
+- **Ashita windows** (Ashita only): a slider on the General page sizes every addon's settings window, through
+  [imguiscale](https://github.com/xirefined/imguiscale). Its System button follows your system's display scale (imguiscale
+  1.6.0 or later).
 - **Letters**: menus, buttons, window titles, job and race abbreviations, the software keyboard, item counts. Labels fit their
-  buttons at any spacing.
-- **Windows**: types 1 and 3 (background and frame), the chat window's tabs, and how fast windows open and close.
+  buttons at any spacing. An experimental setting, off by default, puts a space in a label wherever a capital letter
+  follows a small one, as in "Master Levels".
+- **Windows**: types 1 and 3 (background and frame), the chat window's tabs, and how fast windows open and close. Types 2 and 4
+  to 8 are the game's, enlarged.
 - **Buttons, the cursor** (a cut glass gem, its light sweeping up it as the game's does) **and the submenu triangles**; button shading the game's or even (no light, see-through rim along the buttons' tops and left edges; the submenu triangles solid over soft shadows, as the letters'); square buttons (OK,
   Cancel, Take, Drop) with their "!" and "-".
 - **HP, MP and TP bars** in a glass tube with metal caps; the party list's MP bar and the scroll bars to match.
@@ -40,7 +48,8 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 
 ## Controllers and keyboards
 
-- **Menu hints** ("+ : Sort") show the button or key in use: Xbox, PlayStation or Switch, or a key. They follow your last input.
+- **Menu hints** ("+ : Sort") show the button or key in use: Xbox, PlayStation or Switch, or a key. They follow your last input
+  on Ashita. On Windower they show the keyboard's unless you set them to the controller (`//xh prompts`).
 - **Change View** in the character creator says its button, as on PS2.
 
 ## Maps and the compass
@@ -57,13 +66,20 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 
 - **No game file is changed.** The HD files are made on your PC, from your game and your fonts; free fonts come with it.
 - **Presets**: `/xh sqex` is Square Enix's look; `/xh reset` is xihdui's.
-- **HD nation flags**, from a flag set you supply: [flags.md](flags.md).
+- **Nation crests** drawn anew for five nations (Bastok, San d'Oria, Windurst, Jeuno, Aht Urhgan). Adoulin's and the Shadow
+  Lord's need fuzzyren's flag set, which you add yourself: [flags.md](flags.md).
 - `/xh report` for a bug, `/xh capture` for something drawn wrong, and a line in the chat when a newer release is out (it can be
   turned off).
 - Works with the game's own Direct3D 8, DXVK, d3d8to9 and dgVoodoo2, with the rest of the suite, and with
   [portfix](https://github.com/voetre/portfix) (their button rim fixes work together: [README](../README.md#works-with)).
 
+## On Windower
+
+Everything above works on Windower too, with these differences: there's no settings window (`//xh` lists the settings and
+`//xh <setting> <value>` changes one), the menu hints follow the keyboard unless set to the controller, there's no check for a
+newer release, and the Ashita windows slider is Ashita's alone.
+
 ## Not done
 
-The status icons (paused), the campaign map (not started), and pieces that are only enlarged
-([what to redo next](../ASSETS.md#what-to-redo-next)).
+What is still the game's (the status icons, item icons, window types 2 and 4 to 8, the Trust icons, the campaign map and
+more), and what only some setups miss: the README's [Not everything is HD yet](../README.md#not-everything-is-hd-yet).

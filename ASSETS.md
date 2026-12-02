@@ -44,9 +44,9 @@ How a piece is rated:
 
 | Part | Written by | Notes |
 |---|---|---|
-| The DLL (`dll\xh.c` and its pieces in `dll\xihdui`, `dll\canvas.c`, `dll\uiscale.c`, `dll\crashrec.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
+| The DLL (`dll\xh.c` and its pieces in `dll\xh`, `dll\canvas.c`, `dll\uiscale.c`, `dll\crashrec.c`, and Windower's Lua module `dll\windower\lua_module.c`): Direct3D 8 hooks, the 4x menu canvas, text layout, texture replacement | Claude (AI) | C, built with MinGW; no third-party code copied in |
 | The test and replay tools (`dll\test.c`, `dll\test_canvas.c`, `dll\replay_cap.c`) | Claude (AI) | |
-| The Ashita addon (`addon\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI |
+| The addon (`addon\*.lua`, and Windower's `windower\xihdui\*.lua`): settings, the settings window, commands | Claude (AI) | uses Ashita v4's API and LuaJIT's FFI; on Windower, Windower's API and plain Lua 5.1 |
 | The build (`fonts\build_all.ps1`, `fonts\*.py`, `tools\*.py`, `ui\*.py`) | Claude (AI) | Python with numpy and Pillow (libraries, not copied in; a release carries them, below) |
 | The tests (`tests\*.lua`, `tests\run.ps1`) | Claude (AI) | |
 | The shared captures (`captures\`): the game's own drawing calls, recorded; no texture of the game's is in them (`tools\sharecap.py`) | recorded in game | the calls' numbers are the game's; whose name or chat is not in them |
@@ -60,7 +60,7 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | In the release zip | Licence |
 |---|---|
 | The addon (`xihdui.lua`, `xh_app.lua`, `xh_host_ashita.lua`, `xh_cdef.lua`, `xh_core.lua`, `xh_ui.lua`, Windower's `windower/xihdui/*.lua`) and the DLL (`xihdui-<version>.dll`) | MIT (xihdui's own code) |
-| The build: `build.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
+| The build: `build.cmd`, `try.cmd` and `builder\` (every script in `fonts\`, `ui\` and `tools\`) | MIT |
 | Python for Windows (`python\`: python.org's embeddable package; only its path file, `python312._pth`, changed), so a player installs nothing | PSF License (`python\LICENSE.txt`) |
 | numpy and Pillow (`python\Lib\site-packages`: their PyPI wheels unpacked, checked against PyPI's sha256, tests and numpy.testing left out, licence files kept) | BSD 3-Clause (numpy); MIT-CMU (Pillow) |
 | Kenney's Input Prompts (`builder\ui\prompts`, with their licence) | CC0 |
@@ -69,7 +69,8 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | The item badges' balls (`builder\ui\art\badge_ball.png`, `builder\ui\art\badges\`: Blender's own sphere, rendered by xihdui's scripts, the game's badge letters drawn again on them) | MIT (xihdui's own; below) |
 | The HD security token, the PlayOnline logo, the title screen's logo and its expansion banners (`builder\ui\art\token.png`, `playonline.png`, `logo.png`, `banners.png`) | Square Enix's (below) |
 | The free fonts (`builder\fonts\free`, unchanged): Noto Sans JP, Noto Sans Symbols 2; TeX Gyre Bonum, Chorus, Cursor, Heros, Heros Cn | SIL Open Font License 1.1; GUST Font License (each text beside it) |
-| README.md, ASSETS.md, TECHNICAL.md, CHANGELOG.md, LICENSE, `docs\`, an empty `fonts\` folder for the player's own font files | |
+| The other pictures under `builder\ui\art` (the nameplate icons xihdui draws, and its own nations' crests in `builder\ui\art\crests`) | as each piece's row in the [tier table](#tier-table) says |
+| README.md, ASSETS.md, TECHNICAL.md, CONTRIBUTING.md, CHANGELOG.md, LICENSE, `docs\`, `builder\VERSION` (the version), a `fonts\` folder for the player's own font files (holding only a `README.txt` that says so) | |
 
 | Made on the player's PC (never shipped, never committed) | From |
 |---|---|
@@ -229,7 +230,7 @@ installed fonts (or the addon's `fonts\` folder). Where one is missing it uses t
 (`fonts\free`, recorded with their makers, sources and sha256 in `tools\asset_registry.py`, BUNDLED). Scored against the
 game with only the free fonts (made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7),
 "Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus.
-Which part gets which, and the two with no free font: [docs\fonts.md](docs/fonts.md).
+Which part gets which, and the three with no free font: [docs\fonts.md](docs/fonts.md).
 
 <!-- font table: written by tools\asset_table.py -->
 
@@ -285,7 +286,8 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 
 <!-- end of next table -->
 
-Nothing is drawn yet for: the status icons, the campaign map.
+Nothing is drawn yet for the status icons and the campaign map. Everything that is still the game's, and when: the
+README's [Not everything is HD yet](README.md#not-everything-is-hd-yet).
 
 ## Tier table
 
@@ -293,7 +295,7 @@ Nothing is drawn yet for: the status icons, the campaign map.
 
 Pieces by tier: S 0, A 33, B 51, C 17, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-01, xihdui 0.18.1.168.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-01, xihdui 0.18.1.75.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|

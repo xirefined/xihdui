@@ -1,6 +1,9 @@
 # Contributing to xihdui
 
 Contributions of any size are accepted: pictures, fonts, bug reports, screenshots of something blurry, fixes.
+xihdui's scope is the game's text and interface in HD. Keys and input belong in xikeys, and speed in xiperf
+([what's out of scope](https://github.com/xirefined/xihdui/blob/main/ROADMAP.md#out-of-scope)). Before a large
+change, ask in an issue first. The maintainer answers when they can; a week is normal.
 
 | I want to | You need | Start at |
 |---|---|---|
@@ -18,7 +21,9 @@ Contributions of any size are accepted: pictures, fonts, bug reports, screenshot
   replace one of a lower tier. Exceptions are voted on ([rules](docs/ASSET_RULES.md#voting)).
 - **Each piece has a score**: how closely it matches the game's own picture at the game's size. A low score is allowed when the
   difference is intended and stated.
-- **Nothing of Square Enix's is added**, and no font that can't be shared. No screenshots of the game in commits either;
+- **Nothing more of Square Enix's is added**: the pictures listed as Square Enix's in [ASSETS.md](ASSETS.md) (the
+  security token, the PlayOnline logo, the title logo, the expansion banners, the chest and the E ball) are the only
+  ones, kept by the maintainer's decision. No font that can't be shared either. No screenshots of the game in commits either;
   attach them to issues and pull requests.
 - **The maintainer reviews every change**, and compares what changes on screen before it is merged.
 
@@ -30,8 +35,8 @@ everything on screen, chat and names too: look before you share. It is never add
 
 ## Art
 
-Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). Many have an issue of their own
-(label `asset`) saying what "done" means: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
+Pieces to redo are ranked in [What to redo next](ASSETS.md#what-to-redo-next). A piece with an issue of its own (label
+`asset`) has what "done" means there: the size, the cell and the score to beat (written by `tools/asset_issues.py`).
 
 You need the game with xihdui installed and built, and any paint program. No clone.
 
@@ -46,7 +51,7 @@ You need the game with xihdui installed and built, and any paint program. No clo
    licence (CC0 or CC BY 4.0). It can be added to the repo for you.
 
 To add it yourself, in a pull request:
-- the picture as `ui/art/pieces/<piece>.png`,
+- the picture as `ui/art/pieces/<piece>.png` (make the `pieces` folder if it isn't there),
 - its entry in `ART` in `tools/asset_registry.py` (who made it, licence, pieces), and the piece's new tier, sources and
   licence in `PIECES`,
 - its row and credit in `ASSETS.md`, and what changes in a small file in `changes/` ([how](https://github.com/xirefined/xihdui/blob/main/changes/README.md)).
@@ -79,7 +84,8 @@ outside the game's folder: `python tools/dev.py setup --addon "<its addons\xihdu
 | The game, with a [release](https://github.com/xirefined/xihdui/releases) of xihdui installed and played with once | anything drawn (some of the game's pictures exist only in its memory, and xihdui saves them as it sees them) |
 | WSL (`wsl --install`) with `gcc-mingw-w64-i686` and `luajit` | the DLL and the Lua tests; without them, GitHub runs those on your pull request |
 
-On Linux there is no WSL to install, and the captures can't be drawn.
+On Linux there is no WSL to install, and the captures can't be drawn. With the game in a Wine prefix, point `--addon`
+at the `addons\xihdui` folder inside it.
 
 ## Code
 
@@ -98,8 +104,8 @@ else point it there).
    the difference. Those screens are in `captures/` as the game's calls only, with no game art, chat or player names; the art is
    taken from your game.
 3. **See it in game:** `python tools/dev.py install`, then `/addon reload xihdui` (Windower: `//lua reload xihdui`; a Windower
-   folder gets Windower's files). It replaces the xihdui you have. Your settings are kept, and extracting the release over it
-   and running `build.cmd` goes back. Its DLL is named by your commit's build number (`xihdui-0.18.1.7.dll`), because a
+   folder gets Windower's files). It replaces the xihdui you have. Your settings are kept. To go back, extract the release
+   into your Ashita or Windower folder again and run `build.cmd`. Its DLL is named by your commit's build number (`xihdui-0.18.1.7.dll`), because a
    running game keeps a DLL of the same name loaded: installing again without a new commit, restart the game (it says so). [tests/IN_GAME.md](https://github.com/xirefined/xihdui/blob/main/tests/IN_GAME.md) lists what
    only the game can show. The first line of `/xh status` is the build running and when it loaded: check it before you take
    a picture or video of your change, so it shows the build that has it.
@@ -122,8 +128,10 @@ then the newest main.
 `python tools/regress.py --dll <new.dll> --base <old.dll> --captures <folder>` (and `--base-hd <old .bin files>` for art).
 
 A few things are the same in all the suite's addons: `addon/xiupdate.lua`, `addon/xireport.lua` (and its test),
-`tests/lua51_check.lua` (an addon's Windower files in plain Lua 5.1, nothing of Ashita's; nothing to check without them) and the
-README's load block (between `<!-- xirefined:load` and `<!-- /xirefined:load -->`). They are kept by the maintainer:
+`tests/lua51_check.lua` (an addon's Windower files in plain Lua 5.1, nothing of Ashita's; nothing to check without them),
+`tools/xiver.py` and its test, `tools/docscheck.py`, the three workflows in `.github/workflows/`, the DLLs' shared code
+(`dll/xi_chain.c`, `dll/xi_find.h`, `dll/render_call.h` and its test) and the README's load block (between
+`<!-- xirefined:load` and `<!-- /xirefined:load -->`). Change them here, in xihdui. They are kept by the maintainer:
 `python tools/suite.py check` names any addon whose copy differs.
 
 A change should say what it fixes or improves, and follow the style of the code around it. AI-written code is accepted if it is

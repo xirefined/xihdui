@@ -1,0 +1,1 @@
+- The credits name every Square Enix picture that ships: the security token, the PlayOnline logo, the title logo and the expansion banners, and the chest and E ball made from its work.

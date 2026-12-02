@@ -1,0 +1,4 @@
+- The README's "Not everything is HD yet" is one table of everything still the game's: what, where you see it, when, and what happens next (item icons, window types 2 and 4 to 8, the Trust icons, the status icons and the campaign map, the pieces that need PlayOnline's files or a font, and the chat log until your second build). Install has a step for that second build.
+- The README's Fonts names the free fonts xihdui comes with, the fonts it uses when your PC has them, and the three parts that keep the game's letters without theirs.
+- When xihdui's DLL is missing, xihdui says to extract the zip into the Ashita or Windower folder (extracting it into the addon folder, as it said before, put the files one folder too deep).
+- For contributors: docs/PROTOCOL.md describes xirange's shared block, says the screen-shape exports are called by no one today, and lists the versions tested together.

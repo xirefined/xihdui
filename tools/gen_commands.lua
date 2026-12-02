@@ -14,7 +14,8 @@ w('Made from the addon\'s settings by `tools/gen_commands.lua`; don\'t edit by h
 w()
 w('These are Ashita\'s. On Windower each is `//xh` in place of `/xh`, with these differences: `//xh` lists the settings')
 w('(there is no settings window), `//xh uiscale <n>` saves to Windower\'s `settings.xml`, `//xh report` writes `report.txt`')
-w('only (no clipboard), and there is no `update` (no check for a newer release). See the README\'s "On Windower".')
+w('only (no clipboard; xihdui\'s version and state, without the system\'s versions and graphics setup), and there is no')
+w('`update` (no check for a newer release). See the README\'s "On Windower".')
 w()
 w('## Commands')
 w()
@@ -22,7 +23,7 @@ w('| Command | What it does |')
 w('|---|---|')
 for _, c in ipairs({
     { '/xh', 'Opens the settings window' },
-    { '/xh status', 'Says the build running and when it loaded, then what is in HD right now, and every setting' },
+    { '/xh status', 'Says the build running and when it loaded, then whether names and menus are drawn in HD (and the menus\' size), and every setting' },
     { '/xh uiscale', 'Says the UI scale (how big the menus are)' },
     { '/xh uiscale <n>', 'Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file' },
     { '/xh help', 'Lists every setting and its values' },
