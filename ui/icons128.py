@@ -66,7 +66,8 @@ if __name__ == '__main__':
     font = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'seguisym.ttf')   # (the build passes the one chosen)
     hd = enlarged(p)
     x0, y0, w, h = NOTE
-    hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
+    if font != '-':                                     # ('-': no font for the note: the game's, enlarged with the rest)
+        hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
     sys.path.insert(0, here)
     from hud import sphere_ball
     from gm_sign import sign
@@ -111,4 +112,4 @@ if __name__ == '__main__':
     import crests                                            # (the nations' small crests, as the nameplate's)
     crests.cells(hd, p, ((64, 0, 16, 'sandoria'), (80, 0, 16, 'bastok'), (96, 0, 16, 'windurst')), sys.argv[4] if len(sys.argv) > 4 else None)
     Image.fromarray(hd, 'RGBA').save(sys.argv[2])
-    print(f'icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, the note from {os.path.basename(font)}')
+    print(f'icons: {p.shape[1]}x{p.shape[0]} -> {hd.shape[1]}x{hd.shape[0]}, the note ' + (f'from {os.path.basename(font)}' if font != '-' else "the game's"))

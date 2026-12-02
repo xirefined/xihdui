@@ -1,0 +1,1 @@
+- Choosing "none" for the title music's note's font no longer leaves the whole small icon sheet (the GM sign, the "!" orbs, the crests, the conquest balls) the game's: only the note stays the game's. The font question names the note alone.

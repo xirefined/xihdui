@@ -44,7 +44,7 @@ ROLES = [
     Role('chancery', 'the compass letters (N E S W), "Prev" and "Next"', 'Monotype Corsiva',
          ['monotypecorsivaregular', 'monotypecorsiva'], 'TeX Gyre Chorus', ['texgyrechorusregular', 'texgyrechorusmediumitalic', 'z003mediumitalic', 'urwchancerylmediumitalic'],
          GYRE),
-    Role('symbols', 'the male and female signs, the title music\'s note', 'Segoe UI Symbol', ['segoeuisymbolregular'],
+    Role('symbols', 'the title music\'s note','Segoe UI Symbol', ['segoeuisymbolregular'],
          'Noto Sans Symbols 2', ['notosanssymbols2regular'], 'Google Fonts (SIL Open Font License)'),
     Role('gmsign', 'the GM sign\'s letters (over a Game Master\'s name)', 'Georgia Bold Italic', ['georgiabolditalic'],
          tell='Georgia Bold Italic (it comes with Windows) was not found when the HD files were built: the GM sign keeps the '

@@ -24,7 +24,6 @@ FILL, EDGE = 0.93, 0.06
 # the fonts chosen for the build (tools\fontroles.py), each None when there is none (that piece stays the game's)
 from fontroles import path as font_for
 ABBF = font_for('abbrev')
-SYM = font_for('symbols')
 NIMB = font_for('labels')
 NIMR = font_for('regular')
 NIMBI = font_for('menu')
