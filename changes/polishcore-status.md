@@ -1,0 +1,1 @@
+- `/xh status`'s first line ends with a period, as the other mods' do.

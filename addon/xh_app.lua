@@ -163,7 +163,7 @@ local function status()
     lib.xh_canvas_stats(c);
     -- (first, the build running and since when: a picture or video of a fix is checked against the build that has it,
     -- and a build installed without a reload is still the old one)
-    local lines = { ('xihdui %s running, loaded at %s'):format(H.version, loaded_at or '?') };
+    local lines = { ('xihdui %s running, loaded at %s.'):format(H.version, loaded_at or '?') };
     if (s[0] == 1) then
         lines[#lines + 1] = ('The game\'s font sheet is drawn in HD; %d names and numbers laid out so far.'):format(s[9]);
     else

@@ -111,7 +111,7 @@ t.case('commands: status, a setting kept in xihdui.cfg, an unknown one', functio
     said = {}
     app.command({ '/xh', 'status' })
     -- (first, the build running and since when: a picture of a fix is checked against the build that has it)
-    t.ok(said[1]:find('^xihdui 9%.9%.9 running, loaded at %d%d:%d%d:%d%d$') ~= nil, said[1])
+    t.ok(said[1]:find('^xihdui 9%.9%.9 running, loaded at %d%d:%d%d:%d%d%.$') ~= nil, said[1])
     t.ok(said[2]:find('42 names', 1, true) ~= nil, said[2])
     t.ok(table.concat(said, ' '):find('UI scale 2.00', 1, true) ~= nil, 'the UI scale said')
     app.command({ '/xh', 'off' })
