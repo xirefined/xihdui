@@ -220,7 +220,8 @@ render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each includ
 
 | Call | What it does |
 |---|---|
-| `render_call(dev, run, ctx, ms)` | `run(ctx)` made at the next frame, the caller waiting: 1 once made; 0 when no frame came in `ms`, and then it is never made |
+| `render_post(dev, p, run, keep)` | `run` with `p`'s data made at the next frame, after every call posted before it, no one waiting; `render_post_done(p)` polled at a later frame, `render_post_free(p)` (Windower's) |
+| `render_call(dev, run, ctx, ms)` | `run(ctx)` made at the next frame, the caller waiting: 1 once made; 0 when no frame came in `ms`, and then it is never made. Never from a thread the render thread may wait on |
 | `render_later(dev, &job)` | the job made at the next frame, no one waiting (Ashita's unload: its Present runs the Lua a waiting thread would hold; work done once a frame) |
 | `render_settle(&job)` | the job, if still waiting, made now on the render thread (a load settles its own unload first) |
 | `render_run()` | for a DLL's own Present hook: what waits is made there |
@@ -240,10 +241,13 @@ render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each includ
   boot hook going in from a Lua thread at that moment is what this covers.
 - **Walks stop at it.** The boot hook does not answer `xi_chain_next`, so a walk of the chain (section 1) ends there,
   as at any hook of a DLL without the protocol. It is on top for at most a frame unless another hook goes over it.
-- **No frame.** A call is never made on the caller's thread. With no frame in time (a minimised window, a loading
-  screen that stalls, the loader holding the game) it is not made, and each mod says what it does instead in its
-  `TECHNICAL.md`: says so, tries again at a frame, or leaves it for the next frame. A call the render thread took just
-  as the time ran out is waited for, as it is being made.
+- **No waiting on Windower.** Windower's render thread may wait, in Windower's own hook, for an addon's Lua thread to
+  take an event (a key, a packet). A Lua thread waiting there for the next frame then held the game until its wait ran
+  out (frames of exactly 5 s at zone changes, 2026-12-01). So Windower's callers post (`render_post`) and never wait:
+  xihdui and ximap suspend the coroutine that needs a result and go on at a later prerender, xiperf the same, xiwide
+  asks again at each frame until its switch is made. With no frame, nothing waits; the work goes on when one comes.
+- **Never on the caller's thread.** A call is never made on the caller's thread, frame or not. A `render_call` the
+  render thread took just as its time ran out is waited for, as it is being made.
 
 ## 10. Texture reuse: xiperf and the texture caches
 

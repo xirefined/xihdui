@@ -249,7 +249,7 @@ end
 local function report_lines()
     local lines = {};
     for _, part in ipairs({ status, function () return { uiscale()[1] }; end, core.summary }) do
-        local ok, got = pcall(part);
+        local ok, got = (H.pcall or pcall)(part);   -- (H.pcall: Windower's, through which a call may wait for a frame)
         for _, l in ipairs(ok and got or { '? ' .. tostring(got) }) do lines[#lines + 1] = l; end
     end
     local f = io.open(dir .. '\\xh_build.txt', 'r');
@@ -663,7 +663,7 @@ local function remote()
             else
                 local args = { H.cmd };
                 for w in cmd:gmatch('%S+') do args[#args + 1] = w; end
-                local ok, err = pcall(run, args);
+                local ok, err = (H.pcall or pcall)(run, args);
                 if (not ok) then sink[#sink + 1] = 'error: ' .. tostring(err); end
             end
             if (out) then out:write(('%s  %s  %s\n'):format(os.date('%H:%M:%S'), cmd, table.concat(sink, ' | '))); end

@@ -46,7 +46,9 @@ windower = {
 
 -- the DLL's module, stood in: bind gives a function for any export (0 unless answered below), buffers from 0
 local calls, bound, direct = {}, {}, {}
-local stalled = nil                              -- (an export: its calls raise the module's "no frame", as with no frame drawn)
+-- (an export whose calls wait for a frame, as the module's do: the calling coroutine suspended until held is false; the
+-- module's collect() answers once it is made)
+local stalled, held, waited = nil, false, nil
 local answers = {
     xh_install = function (dev) return dev == 'device' and 0 or -9 end,
     xh_pid = function () return 31337 end,
@@ -63,12 +65,13 @@ local module = {
         assert(type(sig) == 'string' and sig:match('^[vifus][ifsbp]*$'), name .. ': ' .. tostring(sig))
         bound[name] = sig; direct[name] = here
         return function (...)
-            if (name == stalled) then error('no frame: ' .. name .. ' not made (the game drew no frame for 5 seconds)') end
+            if (name == stalled) then waited = name; coroutine.yield(); end
             calls[#calls + 1] = { name, ... }; local f = answers[name]; if (f) then return f(...) end if (sig:sub(1, 1) ~= 'v') then return 0 end end
     end,
     buf = buf,
     str = function (b) local s = {}; for i = 0, 1023 do if (b[i] == nil or b[i] == 0) then break end s[#s + 1] = string.char(b[i]) end return table.concat(s) end,
     device = function () return 'device' end,
+    collect = function () if (waited == nil or held) then return false end waited = nil; return true, 1 end,
 }
 local loaded_from
 package.loadlib = function (p, f)
@@ -80,7 +83,8 @@ local function called(name) for i = #calls, 1, -1 do if (calls[i][1] == name) th
 _addon = {}
 dofile('../windower/xihdui/xihdui.lua')
 local function frames(n) for _ = 1, n do events.prerender() end end
-local function cmd(...) chat = {}; events['addon command'](...); return chat[#chat] or '' end
+-- (a command: taken at the event, made at the next frame, in its turn)
+local function cmd(...) chat = {}; events['addon command'](...); events.prerender(); return chat[#chat] or '' end
 
 t.case('Windower\'s events registered', function ()
     for _, e in ipairs({ 'load', 'unload', 'prerender', 'keyboard', 'addon command' }) do t.ok(events[e] ~= nil, e) end
@@ -102,24 +106,25 @@ t.case('loaded: the DLL as Windower\'s module, installed on the game\'s device a
     t.eq(called('xh_install'), nil, 'started once')
 end)
 
-t.case('no frame: a command not made says so and the next is made; a frame\'s own work tries again', function ()
-    stalled = 'xh_wordspace'
+t.case('a call waiting for its frame: nothing here waits; the command goes on once it is made, the next after it', function ()
+    stalled, held = 'xh_wordspace', true
     local said = cmd('wordspace', 'off')
-    t.ok(said:find('no frame for 5 seconds', 1, true) ~= nil, said)
-    stalled = nil
-    cmd('wordspace', 'on')
-    t.ok(called('xh_wordspace') ~= nil, 'made again')
-    stalled = 'xh_hidenames'; cmd('namemode', 'hidepc'); frames(30)
-    stalled = nil; calls = {}; frames(30)
-    t.ok(called('xh_hidenames') ~= nil, 'the names sent at a later frame')
-    cmd('namemode', 'all')
+    t.eq(said, '', 'not done yet, nothing said: the command waits on its call, Windower\'s thread does not')
+    events['addon command']('wordspace', 'on')
+    frames(5)
+    t.eq(called('xh_wordspace'), nil, 'its frame not come: nothing made, the next command waits its turn')
+    held = false; chat = {}; frames(1)
+    stalled = nil; frames(1)
+    local c = called('xh_wordspace')
+    t.ok(c ~= nil and c[2] == 1, 'both made, in their order (the last: on)')
+    t.ok(table.concat(chat, ' '):find('pacing', 1, true) ~= nil or #chat > 0, 'and said: ' .. table.concat(chat, ' | '))
 end)
 
 t.case('commands: //xh lists the settings (no window), a setting kept, status, tune', function ()
     t.ok(cmd():find('//xh <setting> <value>', 1, true) ~= nil, 'a bare //xh: the settings and how to change one')
     cmd('wordspace', 'off')
     t.ok((read(root .. '\\xihdui.cfg') or ''):find('wordspace=off', 1, true) ~= nil, 'kept in xihdui.cfg')
-    chat = {}; events['addon command']('status')
+    chat = {}; events['addon command']('status'); events.prerender()
     t.ok((chat[1] or ''):find('xihdui ' .. _addon.version .. ' running, loaded at ', 1, true) ~= nil, 'the build first: ' .. tostring(chat[1]))
     t.ok(table.concat(chat, ' '):find('UI scale 2.00', 1, true) ~= nil, 'the scale from the DLL\'s window size')
     t.eq(cmd('tune'):find('//xh tune NAME value', 1, true) ~= nil, true)
@@ -134,7 +139,7 @@ t.case('the UI scale for the next start: this profile\'s <uiscale> in Windower\'
     t.ok(x:find('<uiscale>1.3</uiscale>', 1, true) ~= nil and x:find('<uiscale>3.8</uiscale>', 1, true) ~= nil, 'the other profiles as they were')
     t.eq(read(root .. '\\settings.xml.xihdui-bak'), SETTINGS, 'a copy of it as it was, first')
     t.ok(said:find('saved', 1, true) ~= nil and said:find('settings.xml', 1, true) ~= nil, said)
-    chat = {}; events['addon command']('uiscale')
+    chat = {}; events['addon command']('uiscale'); events.prerender()
     t.ok(table.concat(chat, ' '):find('Saved for the next start: 2.50', 1, true) ~= nil, 'read back for the next start (the stand-in runs at 2)')
 end)
 
@@ -163,6 +168,7 @@ t.case('unloaded: the DLL asked to unhook at its next frame, the remote file gon
     calls = {}
     events.unload()
     t.ok(called('xh_uninstall_later') ~= nil and called('xh_uninstall') == nil, 'asked, not made here')
+    t.eq(direct.xh_tune, true, 'a look constant set at once')
     t.eq(direct.xh_uninstall_later, true, 'asked at once, no one waiting')
     t.eq(read(root .. '\\remote\\31337.txt'), nil)
 end)

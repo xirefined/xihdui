@@ -22,31 +22,40 @@ local app  = require 'xh_app';
 local H = host.make({ version = _addon.version });
 app.init(H);
 
--- Windower runs this Lua on a thread of its own. Every DLL call that may touch the game's graphics or code is made on
--- the thread that draws, at the game's next frame, this one waiting (dll/render_call.h); it is never made here. So
--- xihdui starts at the first frame after its load event (the game drawing, its device made: Windower may hold the game
--- while it loads an addon), and unloads by asking the DLL to unhook at its next frame, no one waiting. A call the game
--- draws no frame for in 5 seconds is not made, and the module raises "no frame": said here (a command: type it again;
--- the start: reload), and a frame's own work tries again at the next.
-local starting = false;
-local function no_frame(err) return type(err) == 'string' and (err:find('no frame', 1, true) or err:find('no device', 1, true)) ~= nil; end
--- f(...) made; false if a call was not made for want of a frame (another error is raised as it was)
-local function guarded(f, ...)
-    local ok, err = pcall(f, ...);
-    if (ok) then return true; end
-    if (not no_frame(err)) then error(err, 0); end
-    return false;
-end
-windower.register_event('load', function () starting = true; end);
-windower.register_event('unload', function () starting = false; guarded(app.unload); end);
-windower.register_event('prerender', function ()
-    if (starting) then
-        starting = false;
-        if (not guarded(app.load)) then
-            H.warn('xihdui could not finish starting: the game drew no frame for 5 seconds. Type //lua reload xihdui.');
+-- Windower runs this Lua on a thread of its own. Every DLL call that may touch the game's graphics or code is posted to
+-- the thread that draws and made at the game's next frame (dll/render_call.h); never here, and this thread never waits
+-- for it: Windower's render thread may itself be waiting for this one to take an event (a key), and a wait held both
+-- until it ran out (5 s frames at zone changes, 2026-12-01). So xihdui's work runs as tasks, one at a time, in the order
+-- they came: the start (at the first frame after the load event: Windower may hold the game while it loads an addon),
+-- each command, each frame's own. A task is a coroutine: a call whose result it needs suspends it (the module yields),
+-- and it goes on at a later prerender once the call is made (H.collect). Nothing waits for a frame that does not come:
+-- the task just goes on when one does. The unload asks the DLL to unhook at its next frame, no one waiting.
+local function pack(...) return { n = select('#', ...), ... }; end
+local tasks, cur, framed = {}, nil, false;   -- (waiting, running or suspended, a frame's own queued)
+local function add(f, ...) tasks[#tasks + 1] = { f = f, args = pack(...) }; end
+local function frame_task() framed = false; app.present(); end
+local function run_tasks()
+    for _ = 1, 16 do                         -- (a few a frame: each goes on until it waits on a call, or is done)
+        local r;
+        if (cur == nil) then
+            local t = table.remove(tasks, 1);
+            if (t == nil) then return; end
+            cur = coroutine.create(t.f);
+            r = pack(coroutine.resume(cur, unpack(t.args, 1, t.args.n)));
+        else
+            local got = pack(H.collect());
+            if (not got[1]) then return; end -- (the call it waits on not made yet: the next frame)
+            r = pack(coroutine.resume(cur, unpack(got, 2, got.n)));
         end
+        if (not r[1]) then cur = nil; error(r[2], 0); end
+        if (coroutine.status(cur) == 'dead') then cur = nil; else return; end   -- (suspended: it waits on a call)
     end
-    guarded(app.present);
+end
+windower.register_event('load', function () add(app.load); end);
+windower.register_event('unload', function () tasks = {}; cur = nil; pcall(app.unload); end);
+windower.register_event('prerender', function ()
+    if (not framed) then framed = true; add(frame_task); end
+    run_tasks();
 end);
 -- (the prompts' "automatic": a key pressed is the keyboard's; Windower reports no controller buttons, so there it stays
 -- the keyboard's unless the prompts are set to the controller)
@@ -55,7 +64,5 @@ windower.register_event('keyboard', function (dik, down) if (down) then app.inpu
 windower.register_event('addon command', function (...)
     local args = { '//xh' };
     for _, a in ipairs({ ... }) do args[#args + 1] = a; end
-    if (not guarded(app.command, args)) then
-        H.warn('The game drew no frame for 5 seconds, so that was not done (or only in part). Type it again.');
-    end
+    add(app.command, args);                  -- (made at the next frame, in its turn)
 end);

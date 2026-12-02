@@ -32,8 +32,8 @@ local function profile_scale(text, name)
 end
 local function read_all(path) local f = io.open(path, 'rb'); if (f == nil) then return nil; end local t = f:read('*a'); f:close(); return t; end
 
--- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none), made on
--- the game's render thread unless it is one of cdef.direct (a call the game draws no frame for: a Lua error "no frame")
+-- the DLL as Windower's Lua takes it: its module, every declared export bound (nil where this build has none), posted to
+-- the game's render thread unless it is one of cdef.direct (one with a result suspends its coroutine until it is made)
 local function load_module(path)
     local open, why = package.loadlib(path, 'luaopen_xihdui');
     if (open == nil) then return nil, why; end
@@ -76,6 +76,20 @@ function host.make(addon)
     };
     function H.load_dll(path) return load_module(path); end
     function H.device() return N and N.device() or nil; end
+    -- (the call a coroutine waits on: false while it is not made; then true and its result)
+    function H.collect() if (N == nil) then return false; end return N.collect(); end
+    -- pcall for code that may wait on a call (Lua 5.1 cannot suspend a coroutine inside pcall): f in a coroutine of its
+    -- own, whose waits are passed up to the task's, and their results down
+    function H.pcall(f, ...)
+        local function pack(...) return { n = select('#', ...), ... }; end
+        local co = coroutine.create(f);
+        local r = pack(coroutine.resume(co, ...));
+        while (true) do
+            if (not r[1]) then return false, r[2]; end
+            if (coroutine.status(co) == 'dead') then return unpack(r, 1, r.n); end
+            r = pack(coroutine.resume(co, coroutine.yield(unpack(r, 2, r.n))));
+        end
+    end
     function H.doubles(n) return N.buf('d', n); end
     function H.str(x)                          -- (a C string comes back as a string; a char buffer read to its 0)
         if (type(x) == 'string') then return x; end
