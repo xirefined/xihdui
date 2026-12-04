@@ -295,7 +295,7 @@ README's [Not everything is HD yet](README.md#not-everything-is-hd-yet).
 
 Pieces by tier: S 0, A 33, B 51, C 17, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-02, xihdui 0.18.1.935.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-03, xihdui 0.18.1.938.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -392,7 +392,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | C | The sword and shield (a nameplate icon, large and small) | enlarged | Square Enix's (from your install, not shipped): its large cell enlarged smoothly; its small cells that large cell made small (twice the game's small cell's detail) |  | no | 78 | on purpose: its small cells the large drawing made small, where the game's are a separate, rougher one; **under the pass mark: for review** |
 | C | The sword (a nameplate icon, large and small) | enlarged | Square Enix's (from your install, not shipped): its large cell enlarged smoothly; its small cells that large cell made small (twice the game's small cell's detail) |  | no | 64 | on purpose: its small cells the large drawing made small, where the game's are a separate, rougher one; **under the pass mark: for review** |
 | C | The horned face (a nameplate icon, large and small) | enlarged | Square Enix's (from your install, not shipped): its large cell enlarged smoothly; its small cells that large cell made small (twice the game's small cell's detail) |  | no | 88 | on purpose: its small cells the large drawing made small, where the game's are a separate, rougher one |
-| C | The orange gem (a small nameplate icon: the game has no large one) | enlarged | Square Enix's (from your install, not shipped) |  | no | 94 |  |
+| C | The orange gem (a small nameplate icon: the game has no large one) | enlarged | Square Enix's (from your install, not shipped) |  | no | 95 |  |
 | C | The grey ring (a small nameplate icon: the game has no large one) | enlarged | Square Enix's (from your install, not shipped) |  | no | 93 |  |
 | C | The map's square gems and red X | enlarged | Square Enix's (from your install, not shipped) |  | no | 98 |  |
 | C | Compass ring | enlarged | Square Enix's (from your install, not shipped), smoothed and sharpened by ordinary filters |  | no | 62 | decided: as is (2026-10-27) |
@@ -457,7 +457,7 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The Wide Scan tracking arrow's six frames (the map's arrowheads sheet) | maparrow@0,0,64,64 | 0.3 | shape 31.0%, alpha 84.5, colour 38.2 | all six (the bottom left one too, which the player's point was drawn in and showed dark in the animation): the menu cursor's head itself, frame by frame, turned to point down, in the game's arrow colours and opacity: it animates as the cursor does (the game's frames and the cursor's paired by where their bright band sits; the darkest, the band gone past) |
 | The bazaar sack (a nameplate icon, large and small) | ustatshd@48,16,64,32 | 73.8 | shape 86.0%, alpha 35.9, colour 13.1 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The bazaar sack (a nameplate icon, large and small) | icons128@48,16,64,32 | 73.8 | shape 85.7%, alpha 34.0, colour 13.6 | its small cells the large drawing made small, where the game's are a separate, rougher one |
-| The two hands (a nameplate icon, large and small) | ustatshd@32,64,64,96 | 84.5 | shape 88.3%, alpha 9.9, colour 5.3 | its small cells the large drawing made small, where the game's are a separate, rougher one |
+| The two hands (a nameplate icon, large and small) | ustatshd@32,64,64,96 | 84.7 | shape 88.3%, alpha 9.3, colour 5.3 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The two hands (a nameplate icon, large and small) | ustatshd@32,16,48,32 | 75.5 | shape 87.8%, alpha 29.6, colour 19.7 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The two hands (a nameplate icon, large and small) | icons128@32,16,48,32 | 76.2 | shape 86.9%, alpha 25.0, colour 17.5 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The green shield with a lion (a nameplate icon, large and small) | ustatshd@64,16,80,32 | 74.3 | shape 86.4%, alpha 32.3, colour 16.1 | its small cells the large drawing made small, where the game's are a separate, rougher one |
@@ -468,8 +468,8 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 | The sword and shield (a nameplate icon, large and small) | icons128@32,32,48,48 | 82.5 | shape 93.9%, alpha 28.0, colour 17.5 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The sword (a nameplate icon, large and small) | ustatshd@112,0,128,16 | 64.1 | shape 82.5%, alpha 42.4, colour 31.1 | its small cells the large drawing made small, where the game's are a separate, rougher one |
 | The sword (a nameplate icon, large and small) | icons128@112,0,128,16 | 63.9 | shape 82.3%, alpha 43.1, colour 30.5 | its small cells the large drawing made small, where the game's are a separate, rougher one |
-| The rest of the icon sheets, as a whole (each icon on them is a piece of its own; left: the music note's copy on the nameplate sheet, the text-input sheet's plain shapes) | ustatshd | 83.4 | shape 94.5%, alpha 23.6, colour 20.7 |  |
-| The rest of the icon sheets, as a whole (each icon on them is a piece of its own; left: the music note's copy on the nameplate sheet, the text-input sheet's plain shapes) | icons128 | 76.8 | shape 90.1%, alpha 28.4, colour 24.9 |  |
+| The rest of the icon sheets, as a whole (each icon on them is a piece of its own; left: the music note's copy on the nameplate sheet, the text-input sheet's plain shapes) | ustatshd | 83.4 | shape 94.5%, alpha 23.5, colour 20.7 |  |
+| The rest of the icon sheets, as a whole (each icon on them is a piece of its own; left: the music note's copy on the nameplate sheet, the text-input sheet's plain shapes) | icons128 | 76.8 | shape 90.1%, alpha 28.3, colour 24.9 |  |
 | The gold coin beside Current Gil | bars_track@32,16,48,32 | 51.4 | shape 78.2%, alpha 55.1, colour 52.1 | the Gil item's own icon in the sheet's small coin's place: more detail than the sheet's coin |
 
 <!-- end of tier table -->
