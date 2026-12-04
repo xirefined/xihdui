@@ -91,7 +91,7 @@ and pictures or archives outside `ui/art`, `ui/prompts` and `fonts/free` that `a
 every push and pull request and on every release tag, and refuses a pull request that sets a version or edits CHANGELOG.md.
 
 **The replay gate** (`tools/regress.py`) plays recorded game frames through the DLL and compares areas of the screen with approved
-pictures. Each case also runs on 1440p and 1080p screens and, for a release (`build_all.ps1 -Free`), with only the free fonts; the
+pictures. Each case also runs on 1440p and 1080p screens and, on every landing and stamp (`build_all.ps1 -Free`), with only the free fonts; the
 words read must be the same in all. Differences are in `fonts/out/regress/report` (approved | new | difference). The maintainer
 approves or rejects them on one page (`python tools/review.py`); an assistant presses nothing there and acts on what `--list`
 says. The page's other view, the Catalogue (`python tools/review.py --portal` opens the page even when nothing waits), shows

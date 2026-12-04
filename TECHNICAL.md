@@ -200,7 +200,7 @@ reload.
 
 `python tools\work.py new <name>` makes a copy (a git worktree) with the built files and a link to the gate's captures;
 `work.py land` there takes a change to main: one landing at a time, main's newest merged in, the audit, the build, the
-tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too for a release) run on the result, the gate's pass recorded (`tools\gate-stamp.txt`, the digest of the code it passed on: `tools\gatestamp.py`), ASSETS.md's
+tests and the replay gate (every case also on 1440p and 1080p screens; with only the free fonts too) run on the result, the gate's pass recorded (`tools\gate-stamp.txt`, the digest of the code it passed on: `tools\gatestamp.py`), ASSETS.md's
 tables written, and main moved on only if it is still where it was. The `changes\` file goes as it is, and no version
 is set: a build's (0.18.1.7) comes from git, `tools\xiver.py build` ([docs/RELEASING.md](docs/RELEASING.md)). The gate's approved images are each copy's own;
 those approved in it go to the main folder as it lands, and one approved in two places at once stops.

@@ -3,7 +3,7 @@ files, and nothing waits on someone else's unfinished work.
   python tools/work.py new <name>     a copy on its own branch beside the repo (..\\xihdui-work\\<name>), with the built files
                                       and the gate's captures, so builds there are quick. Work, build and commit there
   python tools/work.py list           the copies, and what each holds
-  python tools/work.py land           (in a copy) onto main: main's newest merged in, every check, the replay gate's stamp
+  python tools/work.py land           (in a copy) onto main: main's newest merged in, every check (the gate with only the free fonts too), the replay gate's stamp
                                       (tools/gate-stamp.txt: the code it passed on) and ASSETS.md's tables written, main
                                       moved on. The changes\\ file goes as it is (a release gathers them), and nothing
                                       sets a version: a build's is worked out from git (tools/xiver.py build)
@@ -207,8 +207,9 @@ def checks(a, changed):
     ps = os.path.join(root, 'fonts', 'build_all.ps1')
     if os.name != 'nt': die('the build and the gate run on Windows')
     t = time.time()
-    # (the stamp before a release: the gate's cells with only the free fonts too, as a new player has them)
-    r = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, *(['-Free'] if a.do == 'stamp' else []), ok=True)
+    # (the gate's cells with only the free fonts too, as a new player has them: on every landing, not only the stamp,
+    # so the free fonts' approved images are looked at with the change that moves them, never months of them at once)
+    r = run('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Free', ok=True)
     log = os.path.join(root, OUT, 'land.log'); wr(log, (r.stdout or '') + (r.stderr or ''))
     if r.returncode: die(f'the build or the gate stopped (all of it: {log})\n' + (r.stdout or '')[-1800:] + (r.stderr or '')[-600:])
     last = [l for l in r.stdout.splitlines() if l.startswith('regress:')]
@@ -353,7 +354,7 @@ def landing(a, b, base):
         title = a.title or ('replay gate passed on main' if a.do == 'stamp' else b.replace('-', ' '))
         try:
             if gate: run(sys.executable, '-I', os.path.join(here, 'gatestamp.py'), 'write', '--result', gate,
-                         *(['--free'] if a.do == 'stamp' else []), *(['--rehearsed', reh] if reh else []))
+                         '--free', *(['--rehearsed', reh] if reh else []))
             sj = os.path.join(root, OUT, 'assetcheck', 'scores.json')
             if os.path.exists(sj): run(sys.executable, '-I', os.path.join(here, 'asset_table.py'), os.path.join(root, 'ASSETS.md'), sj, xiver('build'))
             run(sys.executable, '-I', os.path.join(here, 'assetaudit.py'))
