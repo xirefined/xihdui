@@ -1,0 +1,1 @@
+- For contributors: `python tools/work.py land` runs the replay gate with only the free fonts too, as the stamp does.
