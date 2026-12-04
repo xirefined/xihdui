@@ -132,6 +132,27 @@ typedef struct { DWORD c; unsigned frame; float base, game_l, game_r, our_r; } f
 #define NFOLLOW 64
 static follow_t g_follow[NFOLLOW];
 static unsigned g_followi;
+/* A number the game draws in pieces that meet, the auction's price around its cursor ("15", the orange "5", then
+ * ",000  G", each starting where the one before it ends: the game's digits are all as wide): in the font's spacing
+ * each piece was laid out from where the game started it, and the font's digits are not as wide, so a piece ran into
+ * the next (the orange digit over the 5 before it) or stopped short of it (a gap after it), moving as the cursor did.
+ * The pieces are joined as one number is: each laid out to end where the piece after it starts as laid out, or (that
+ * one not drawn yet) to start where the piece before it ends. The game draws the price's from the right, so in one
+ * frame each finds the one after it. The last pieces of nameplate-font text, this frame's and last frame's: */
+typedef struct { unsigned frame; float base, game_l, game_r, our_l, our_next; } piece_t;
+#define NPIECE 32
+static piece_t g_piece[NPIECE];
+static unsigned g_piecei;
+static const piece_t *piece_at(float base, float game_x, int right) {   /* right: one starting at game_x; else one ending there */
+    const piece_t *best = NULL;
+    for (unsigned f = 1; f <= NPIECE; f++) {
+        const piece_t *P = &g_piece[(g_piecei - f) & (NPIECE - 1)];
+        if ((P->frame != g_frame && P->frame + 1 != g_frame) || fabsf(P->base - base) > 0.5f) continue;
+        if (fabsf((right ? P->game_l : P->game_r) - game_x) > 0.05f) continue;
+        if (!best || P->frame > best->frame) best = P;      /* (this frame's first) */
+    }
+    return best;
+}
 /* The software keyboard's accented letters: the game draws the letter, then its accent from a cell of its own, over
  * it. Drawn here as the one precomposed character instead (à, é, ñ: the font's own, found by codepoint in set 7): the
  * accent's quad is dropped and the letter before it noted (where it is), so its layout draws the precomposed glyph in
@@ -515,8 +536,17 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                     break;
                 }
             }
+            /* (a piece of a number drawn in pieces that meet: joined to the piece after it, else the one before; see piece_t) */
+            float span = rel[j - 1] + adv[j - 1] + tpx[j - 1];
+            const piece_t *P = i == 0 && j == n ? piece_at(base, gr, 1) : NULL;
+            if (P) start = P->our_l - span;
+            else if (i == 0 && j == n && (P = piece_at(base, gl, 0)) != NULL) start = P->our_next;
             if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
+            if (i == 0 && j == n) {                       /* (remembered, for a piece that meets it) */
+                piece_t *Q = &g_piece[g_piecei++ & (NPIECE - 1)];
+                *Q = (piece_t){ g_frame, base, gl, gr, start, start + span };
+            }
         }
         prev_end = px[j - 1] + adv[j - 1]; prev_game_end = gr;
         if (i == 0) first_gl = gl;

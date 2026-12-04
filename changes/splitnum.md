@@ -1,0 +1,1 @@
+- The auction's price no longer shifts as you move its cursor: the digit being set sits evenly between the others, without running into them or leaving a gap.
