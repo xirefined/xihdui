@@ -1,5 +1,7 @@
 # The replay gate passed on this code (tools/gatestamp.py). A release made on GitHub needs its code to be this.
 digest 48d858fee1af57e2a5485bbcaa60470bb8d884111d2f70559bacfe2e2762379c
-commit 6088329
+commit fe03707
 date 2026-12-03
-result regress: 216 replays (216 done before) of 59 cases in 9 s; regress: no region changed
+result regress: 275 replays (275 done before) of 59 cases in 13 s; regress: no region changed
+free yes
+rehearsed 0.18.2: xihdui-0.18.2-windower.zip, xihdui-0.18.2.zip built and tested as a new player gets them
