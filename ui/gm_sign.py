@@ -1,7 +1,7 @@
 """The GM sign (the game's nameplate icon for a Game Master, and the small icon sheet's), drawn anew in HD: a red
 triangle (the game's: from its edges), and "GM" over it in Georgia Bold Italic, white, each letter outlined in see-through
 black as the names are; the colours and the opacity the game cell's own.
-usage: gm_sign.py <ustatshd.tex> <out.png>   the nameplate icon sheet in HD (4 a texel): enlarged smoothly, the GM
+usage: gm_sign.py <ustatshd.tex> <out.png>   the nameplate icon sheet in HD (4 a texel): enlarged smoothly, each icon on its own, the GM
                                              sign (texels 96-128, 96-128), the new adventurer's question mark
                                              (texels 224-256, 0-32) the "!" orbs (64-96 and 224-256, 64-96), the blue "i" (32-64, 160-192)
                                              and the yellow star (192-224, 64-96)
@@ -88,10 +88,10 @@ if __name__ == '__main__':
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # (run isolated, -I: its own folder too)
     from textures import load
-    from icons128 import enlarged
+    from icons128 import enlarged_cells, own_cells
     p, _ = load(sys.argv[1])
     K = 4
-    hd = enlarged(p, K).copy()
+    hd = enlarged_cells(p, K, own_cells('ustatshd'))
     gm = sign(p[96:128, 96:128], 32 * K)
     if gm is not None: hd[96 * K:128 * K, 96 * K:128 * K] = gm
     # the new adventurer's question mark (question_mark.py's pictures), as see-through as the game's

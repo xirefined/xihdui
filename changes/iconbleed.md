@@ -1,0 +1,1 @@
+- The icons that are only enlarged (the bazaar sack, the two hands, the shields, the swords, the horned face, the orange gem and the grey ring) no longer pick up a thin line of the icon next to them on the game's sheet along their edges.

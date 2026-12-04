@@ -1,5 +1,5 @@
 """The small icon sheet (128x64, sixteen-texel cells: nation crests, the GM sign, the wakaba mark, the title music's
-note in the title screen's config, the conquest map's region balls) in HD: the sheet enlarged smoothly, the music note
+note in the title screen's config, the conquest map's region balls) in HD: the sheet enlarged smoothly (each of the registry's icons on its own), the music note
 (column 5, row 3) drawn again from Segoe UI Symbol's eighth note, fitted to the game's note's box, in its grey and its
 opacity, and the two plain balls (the conquest map's grey one, the tan one) the map markers' sphere in their colours.
 usage: icons128.py <icons128.tex> <out.png> [font.ttf]"""
@@ -25,6 +25,22 @@ def enlarged(p, k=K):
     al = np.clip(big[..., 3], 0, 255)
     rgb = big[..., :3] / np.maximum(al[..., None] / 255, 1e-3)
     return np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8)
+
+def own_cells(tex):
+    """the cells of tex the registry names as one icon each (x0, y0, x1, y1, in game texels)"""
+    from asset_registry import PIECES
+    return sorted({c[1] for p in PIECES for c in (p.get('check') or [])
+                   if isinstance(c, tuple) and len(c) == 3 and c[0] == tex and c[1]})
+
+def enlarged_cells(p, k, cells, pad=2):
+    """the sheet enlarged as enlarged() does, then each of cells again on its own: its edge texels repeated outward
+    (pad texels, the bicubic's reach) in place of its neighbours, so no neighbouring icon's colour bleeds over its edge
+    (the sheet as a whole mixed them: a line of the frame above along the orange gem's top, blue under the sack)"""
+    hd = enlarged(p, k).copy()
+    for x0, y0, x1, y1 in cells:
+        c = np.pad(p[y0:y1, x0:x1], ((pad, pad), (pad, pad), (0, 0)), mode='edge')
+        hd[y0 * k:y1 * k, x0 * k:x1 * k] = enlarged(c, k)[pad * k:-pad * k, pad * k:-pad * k]
+    return hd
 
 # the small cells (16 texels) whose icon is not drawn anew: the nameplate sheet's large one (32 texels) made small, which has twice the
 # detail of the game's own small one; (small x, small y, large x, large y) on the nameplate sheet, the small icon sheet having the same
@@ -64,7 +80,7 @@ def note(p, font):
 if __name__ == '__main__':
     p, kind = load(sys.argv[1])
     font = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'seguisym.ttf')   # (the build passes the one chosen)
-    hd = enlarged(p)
+    hd = enlarged_cells(p, K, own_cells('icons128'))
     x0, y0, w, h = NOTE
     if font != '-':                                     # ('-': no font for the note: the game's, enlarged with the rest)
         hd[y0 * K:(y0 + h) * K, x0 * K:(x0 + w) * K] = note(p, font)
