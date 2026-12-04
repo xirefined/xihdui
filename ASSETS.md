@@ -295,7 +295,7 @@ README's [Not everything is HD yet](README.md#not-everything-is-hd-yet).
 
 Pieces by tier: S 0, A 33, B 51, C 17, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-03, xihdui 0.18.1.941.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-03, xihdui 0.18.1.944.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
