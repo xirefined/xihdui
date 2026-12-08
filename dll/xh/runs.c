@@ -548,6 +548,22 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
                 *Q = (piece_t){ g_frame, base, gl, gr, start, start + span };
             }
         }
+        /* (a number padded with spaces before it, " 2" in a shop's quantity box: the game sets it to the right of its box.
+         * An HD digit is wider than the game's, so placed from the left (the game's place, or the font's spacing from
+         * where the game started) its ink reached past the box's edge; our last glyph's ink ends where the game's does,
+         * in either spacing) */
+        if (!lab) {
+            int m0 = i;
+            while (m0 < j && gd[m0] >= 0 && g_gl[gd[m0]].kind == K_SPACE) m0++;
+            const elem_t *e1 = &g_run[j - 1];
+            if (m0 > i && m0 < j && e1->g >= 0 && gd[j - 1] == e1->g && g_gl[e1->g].kind == K_CELL) {
+                const glyph_t *g1 = &g_gl[e1->g];
+                int r1[4]; rect_of(e1->v, r1);
+                float gi = e1->v[0].x + (g1->cx - r1[0] + g1->cw) * (e1->v[1].x - e1->v[0].x) / r1[2];   /* the game's ink's right */
+                float R = px[j - 1] + (g1->is[2] - g1->ox) * k * es[j - 1];                             /* ours */
+                for (int m = m0; m < j; m++) px[m] += gi - R;
+            }
+        }
         prev_end = px[j - 1] + adv[j - 1]; prev_game_end = gr;
         if (i == 0) first_gl = gl;
         last_lab = lab && !title; last_game_r = gr;

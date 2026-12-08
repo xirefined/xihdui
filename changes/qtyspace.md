@@ -1,0 +1,1 @@
+- A number padded with spaces now ends where the game's does: the quantity in the item box no longer runs past the red box, and padded HP, MP and TP numbers line up on their right edge.
