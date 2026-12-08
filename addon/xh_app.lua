@@ -542,7 +542,11 @@ local function folder_size(d)
     end
     return total;
 end
-local function capture_done(d)
+local function capture_done(d, note)
+    if (note ~= nil) then                        -- (what's wrong, in the player's words: note.txt beside capture.txt)
+        local f = io.open(d .. '\\note.txt', 'w');
+        if (f ~= nil) then f:write(note, '\n'); f:close(); else H.caution('Couldn\'t write your note beside the capture.'); end
+    end
     local mb = folder_size(d) / (1024 * 1024);
     say(('Capture saved: captures\\%s, %.0f MB. %s'):format(d:match('[^\\]+$') or d, mb,
         mb > 24 and 'Zip it for an issue; a zip over 25 MB goes by a link.' or 'Zip it for an issue.'));
@@ -600,11 +604,20 @@ local function run(args)
         local o = H.doubles(4); lib.xh_perf(o);
         say(('xihdui per frame: %.3f ms on text (%.0f glyphs looked up), %.0f textures matched; the whole frame %.2f ms (%.0f fps).'):format(o[0], o[1], o[2], o[3], o[3] > 0 and 1000 / o[3] or 0));
     elseif (cmd == 'capture') then
+        -- /xh capture [frames] [what's wrong]: a number first is the frames (an animation); the words after it (or all of
+        -- them) are kept beside the capture in note.txt, so a report says what to look at without a message of its own
         local p = ('%s\\captures\\%s\\capture.txt'):format(dir, os.date('%Y%m%d_%H%M%S'));   -- each its own, with its textures
-        local n = math.max(1, math.min(300, math.floor(tonumber(value or '') or 1)));   -- several frames: an animation
+        local count, note = (value or ''):match('^%s*(%d+)%s*(.-)%s*$');
+        if (count == nil) then note = (value or ''):match('^%s*(.-)%s*$'); end
+        local n = math.max(1, math.min(300, math.floor(tonumber(count or '') or 1)));
+        if (note == '') then note = nil; end
         if (lib.xh_capture(p, n) == 0) then
-            say(('Recording the next %s to captures\\%s.'):format(n == 1 and 'frame' or n .. ' frames', p:match('([^\\]+)\\capture%.txt$')));
-            capture_wait = { dir = p:match('^(.*)\\'), frames = n + 30 };   -- (its size said once it is written)
+            local d = p:match('^(.*)\\');
+            say(('Recording the next %s to captures\\%s%s.'):format(n == 1 and 'frame' or n .. ' frames', d:match('[^\\]+$'),
+                note and ', with your note' or ''));
+            -- (its size said once it is written, and the note written then: on Windower the capture starts on the
+            -- game's thread, its folder made a frame later)
+            capture_wait = { dir = d, frames = n + 30, note = note };
         else warn(('Couldn\'t open captures\\%s.'):format(p:match('([^\\]+)\\capture%.txt$'))); end
     elseif (cmd == 'helplog') then              -- the Help line's doings, to helplog.txt, until /xh helplog off
         if (value == 'off') then lib.xh_helplog(nil); say('Help line log stopped.');
@@ -723,7 +736,7 @@ function app.present()
     if (remote_tick >= 30) then remote_tick = 0; remote(); build_check(); end
     if (capture_wait ~= nil) then
         capture_wait.frames = capture_wait.frames - 1;
-        if (capture_wait.frames <= 0) then local d = capture_wait.dir; capture_wait = nil; capture_done(d); end
+        if (capture_wait.frames <= 0) then local d, note = capture_wait.dir, capture_wait.note; capture_wait = nil; capture_done(d, note); end
     end
 end
 

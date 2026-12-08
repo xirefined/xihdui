@@ -283,6 +283,30 @@ t.case('help: one line of the main commands and where the rest are, as this load
     t.ok(#said == 1 and said[1]:find('/xh lists the settings;', 1, true) and not said[1]:find('window', 1, true), 'no settings window promised: ' .. said[1])
 end)
 
+t.case('a capture with a note: the words in note.txt beside it, a number first its frames', function ()
+    answers.xh_capture = function (p) mkdir(p:match('^(.*)\\')); return 0 end   -- (the DLL makes its folder)
+    said = {}
+    app.command({ '/xh', 'capture', 'the', 'map', 'is', 'grainy' })
+    local c = called('xh_capture'); local d = c[2]:match('^(.*)\\')
+    t.eq(c[3], 1, 'one frame'); t.ok(last(said):find('with your note', 1, true) ~= nil, last(said))
+    t.eq(read(d .. '\\note.txt'), nil, 'written once the capture is, not before')
+    frames(31)
+    t.eq(read(d .. '\\note.txt'), 'the map is grainy\n', 'the note beside it')
+    t.ok(last(said):find('^Capture saved') or said[#said - 1]:find('^Capture saved'), 'its size said: ' .. table.concat(said, ' | '))
+    rmtree(d)
+    app.command({ '/xh', 'capture', '30', 'the', 'arrow', 'flickers' })
+    c = called('xh_capture'); d = c[2]:match('^(.*)\\')
+    t.eq(c[3], 30, 'a number first: its frames'); frames(61)
+    t.eq(read(d .. '\\note.txt'), 'the arrow flickers\n', 'the rest the note')
+    rmtree(d)
+    said = {}
+    app.command({ '/xh', 'capture' })
+    c = called('xh_capture'); d = c[2]:match('^(.*)\\')
+    t.ok(not last(said):find('note', 1, true), 'no note: none said'); frames(31)
+    t.eq(read(d .. '\\note.txt'), nil, 'no note: no note.txt')
+    rmtree(d); answers.xh_capture = nil
+end)
+
 t.case('a line the build wrote for the game: said with the loader\'s command', function ()
     write(root .. '\\xh_build.txt', 'version 9.9.9\ntell Arial Black wasn\'t found by the last build. Install it, then type /xh build.\n')
     local cmd = H.cmd

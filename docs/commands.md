@@ -23,7 +23,7 @@ only (no clipboard; xihdui's version and state, without the system's versions an
 | `/xh reset` | Back to xihdui's defaults |
 | `/xh build` | Builds the HD files again (with the fonts chosen last time) and reloads xihdui |
 | `/xh report` | Copies a bug report (versions, your graphics setup, xihdui's state; no paths or names) to the clipboard and saves it to report.txt |
-| `/xh capture [frames]` | Records what the game draws (1 to 300 frames), for a bug report; it holds what is on screen, chat and names too |
+| `/xh capture [frames] [what's wrong]` | Records what the game draws (1 to 300 frames), for a bug report; it holds what is on screen, chat and names too. Words after it are saved beside it, in note.txt |
 | `/xh update [on \| off \| now]` | The check for a newer xihdui on GitHub (once a day; it only tells you): on, off, or check now |
 | `/xh <setting> <value>` | Changes one setting (below); `/xh <setting>` says its value |
 

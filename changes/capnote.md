@@ -1,0 +1,1 @@
+- `/xh capture` takes a note: `/xh capture the price digits overlap` saves your words beside the capture, in `note.txt`, so a report says what to look at. A number first is still the frames (`/xh capture 30 the arrow flickers`).

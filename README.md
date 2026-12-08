@@ -184,7 +184,7 @@ Type `/xihdui` or `/xh` on Ashita, `//xihdui` or `//xh` on Windower.
 | `/xh build` | Rebuilds the HD files and reloads |
 | `/xh update off` | Turns off the daily check for a newer release |
 | `/xh report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
-| `/xh capture` | Records a frame, for a bug report about something drawn wrong |
+| `/xh capture [what's wrong]` | Records a frame, for a bug report about something drawn wrong. Your words are saved with it |
 
 All of them: [docs/commands.md](docs/commands.md).
 
@@ -263,7 +263,8 @@ All of them: [docs/commands.md](docs/commands.md).
   [issue](https://github.com/xirefined/xihdui/issues) with what it printed.
 - **`/xh status` says "Menus: in HD, with N drawing problems":** while the menus look wrong, type `/xh canvaslog`. It records
   two frames in `canvas.log` in the addon folder. Attach that file to your report.
-- **For something drawn wrong**, type `/xh capture` while it's on screen, zip the folder it names and attach it to
+- **For something drawn wrong**, type `/xh capture` while it's on screen, followed by what's wrong if you like
+  (`/xh capture the price digits overlap`), zip the folder it names and attach it to
   your report (over 25 MB, share a link instead). A capture holds everything that was on screen, chat and names too,
   so look before you share it.
 - **The game crashed:** when the crash was in the game's graphics, xihdui writes what it saw in
