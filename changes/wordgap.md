@@ -1,0 +1,2 @@
+- A name in the chat log ("Eschan Corse") no longer has a wide gap between its words: the game spaces it with a character xihdui had no width for, so its words took the game's wider spacing.
+- A space between words no longer gets your letter spacing on top of the letter before it, so word gaps follow your letter spacing as the letters do, in names, menus, the chat log and the Help line. Spaces beside an icon or among digits are as before.

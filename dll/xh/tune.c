@@ -22,7 +22,9 @@
     X(KEY_SIZE,     0.85f,  "a software keyboard key's letter: its size against the game's (as big, solid white, it looked larger)") \
     X(KEY_DX,       -0.5f,  "a software keyboard key's letter: its middle right of the key picture's, in the game's texels (the ball's own)") \
     X(KEY_DY,       -0.75f, "a software keyboard key's letter: its middle below the key picture's, in the game's texels (the ball's own)") \
-    X(KEY_LINE,     0.0f,   "a software keyboard key's letters: 0, each one's ink on the middle; 1, on one baseline, a capital's middle there")
+    X(KEY_LINE,     0.0f,   "a software keyboard key's letters: 0, each one's ink on the middle; 1, on one baseline, a capital's middle there") \
+    X(WORD_SPACE,   1.0f,   "a space between two words in names and menus: its width against the font's own space") \
+    X(CHAT_SPACE,   1.0f,   "a space in the chat log and the Help line: its width against the chat font's own space")
 
 #define X(n, v, d) static float n = v;
 TUNES(X)

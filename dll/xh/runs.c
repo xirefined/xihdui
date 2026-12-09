@@ -29,6 +29,15 @@ static float icon_width(IDirect3DBaseTexture8 *t, const vtx_t *q) {
 }
 EXPORT void xh_iconsize(float size) { if (size > 0.1f && size < 10) g_icon_size = size; }
 
+/* the run's glyph i a space between two words: a letter either side (not an icon beside a name, nor the spaces the game
+ * pads numbers with: " 2", "155 ,000") */
+static int word_letter(int i) {
+    if (g_run[i].g < 0) return 0;
+    unsigned cp = g_gl[g_run[i].g].cp;
+    return g_gl[g_run[i].g].kind != K_SPACE && (cp >= 0xC0 || (cp < 128 && isalpha(cp)));
+}
+static int word_space(int i, int n) { return i > 0 && i + 1 < n && word_letter(i - 1) && word_letter(i + 1); }
+
 /* A name or number in the scene: cells side by side, one scale; laid out again centred where the game put it.
  * Fills px (pens on screen), es/ey (scale, screen px per texel) and gd (glyph to draw); returns the baseline. */
 static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *gd) {
@@ -58,7 +67,12 @@ static float layout_scene(int n, int ref, float *px, float *es, float *ey, int *
             else { pens[i] = pen; pen += g->cw; }
             continue;
         }
-        if (g->kind == K_SPACE) { pens[i] = pen; pen += g_space + tracking; prev = -1; trail = tracking; continue; }
+        /* (a space between two words takes no letter spacing of its own: with it, each step of spacing widened the gap twice as much as
+         * the letters' (the letter before it has its own), "Eschan  Corse") */
+        if (g->kind == K_SPACE) {
+            int w = word_space(i, n); float t = w ? 0 : tracking;   /* (beside an icon, or among digits: kept) */
+            pens[i] = pen; pen += g_space * (w ? WORD_SPACE : 1) + t; prev = -1; trail = t; continue;
+        }
         if (prev >= 0) pen += kern((uint16_t)prev, g->cp);
         pens[i] = pen; pen += g->adv + tracking; prev = g->cp; trail = tracking;
     }
@@ -236,6 +250,8 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         /* extra space, in nameplate texels; a small-font texel is about twice one on screen */
         int st = small[i] ? STYLE_LABEL : STYLE_MENU;
         tpx[i] = g_sqex[st] || G->set == SET_TITLE ? 0 : g_tracking[st] * (small[i] ? 0.5f * sx : rsx);   /* (titles: no label spacing) */
+        if (G->kind == K_SPACE && word_space(i, n))
+            tpx[i] = 0, adv[i] *= WORD_SPACE;         /* (none for a space between words: the gap would grow twice as fast as the letters', layout_scene) */
         /* a long label squeezed to fit its button has no gap between words ("MasterLevels"): the game's pixel
          * letters only look apart. A capital after a small letter starts a word: give it a space (unless turned
          * off: /xh wordspace off) */

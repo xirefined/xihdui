@@ -30,6 +30,9 @@ static float big_kern(int a, int b) {
 static float big_step(int code, int next, float w) {
     int a = code - 32, b = next - 32;
     if (!big_font() || a < 0 || b < 0 || a >= BIGCELLS || b >= BIGCELLS || isnan(g_bfo[a]) || isnan(g_bfo[b])) return help_adv(code, w);
+    /* (a space takes no spacing of its own: with it, each step of chat spacing widened a word gap twice as much as the
+     * letters', the letter before it having its own; its width CHAT_SPACE of the font's) */
+    if (a == 0) return (g_bfo[a] + g_bfa[a] * CHAT_SPACE + big_kern(a, b) - g_bfo[b]) * w / 32;
     return (g_bfo[a] + g_bfa[a] + big_kern(a, b) + g_tracking[STYLE_BIG] - g_bfo[b]) * w / 32;
 }
 static double g_stats_runs, g_stats_glyphs;

@@ -35,6 +35,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
             td.Width == 2048 && td.Height == 4096 && fabsf((q[1].u - q[0].u) * 2048 - 32) < 0.5f) {
             hglyph_t cur = { q[0].x, w, q[0].y, q[2].y, q[0].u, q[0].v, q[1].u, q[2].v, q[0].c };
             int code = help_code(&cur);
+            /* (the space inside a name in the chat log, "Eschan Corse", is the game's 127, an empty cell: laid out as a space. With
+             * no metrics for it, the letter before it and it took the game's own wider steps: "Eschan  Corse") */
+            if (code == 127) code = ' ';
             if (g_canvas_pass && g_hdart && code >= 32 && code < 128 && macro_big_glyph(self, q, code)) return D3D_OK;
             g_big_hd = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 2048 && g_repl[g_bound_repl].h == 4096;
             /* (the game draws its spaces too, each letter at the one before's advance: after anything but a space,
