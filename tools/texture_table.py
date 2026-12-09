@@ -28,6 +28,7 @@ TEXTURES = [
     # icons
     ('',           'warning',     'warning',         "the warning triangle (PlayOnline's)"),
     ('',           'icons128',    'icons128',        'the small icon sheet'),
+    ('extra',      'icons128',    'orb_yellow',      'the yellow "!" orb (Records of Eminence), for the green one tinted with the day ball over it (dll/xh/draw.c)'),
     ('',           'mesicon',     'mesicon',         "the menus' small blue round icons (PlayOnline's)"),
     ('',           'msgicon',     'msgicon',         "the Friend List's online status"),
     ('',           'itempearl',   'itempearl',       "the Linkpearl item's icon"),

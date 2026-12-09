@@ -31,6 +31,8 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
   to 8 are the game's, enlarged.
 - **Buttons, the cursor** (a cut glass gem, its light sweeping up it as the game's does) **and the submenu triangles**; button shading the game's or even (no light, see-through rim along the buttons' tops and left edges; the submenu triangles solid over soft shadows, as the letters'); square buttons (OK,
   Cancel, Take, Drop) with their "!" and "-".
+- **The Records of Eminence's yellow "!"**: a yellow glass ball, the nameplates' "!" in it, where the game lays a yellow
+  ball over its green one.
 - **HP, MP and TP bars** in a glass tube with metal caps; the party list's MP bar and the scroll bars to match.
 - **Lists**: the selected row lit as far as its window goes, its outline round the item's box, counts centred on it. The equipment
   screen's slot tiles and "Storage Options". Item badges (Rare, Ex, Aug, Alt, Tmp).

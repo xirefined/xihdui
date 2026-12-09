@@ -1,0 +1,1 @@
+- The yellow "!" in the Records of Eminence menu is now a yellow glass orb of its own. The game draws it as the green "!" orb with a yellow ball laid over it, which in HD showed the green glass orb through a gold ball.

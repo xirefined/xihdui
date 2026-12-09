@@ -625,6 +625,31 @@ game:
             return ORIG(DPUP_t, V_DPUP)(self, pt, count, c, stride);
         }
     }
+    /* The Records of Eminence's yellow "!": the game draws the green "!" orb (the small
+     * icon sheet's cell 49,1-63,15) tinted 0x806141, then the parts sheet's yellow day ball (16,16-30,30) at alpha 0x61
+     * over the same spot (capture 20261208_092445). In HD the green glass orb showed through a gold ball. Drawn
+     * instead: a yellow glass orb of its own (ui/blender_orb.py, piece yellow: the icon sheet's other picture, all
+     * of it on the drawn ball), untinted, and the ball over it left out (only right after the orb, at its place) */
+    if (pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && g_bound_repl >= 0 && g_bound_repl < g_nrepl && is_quad((const vtx_t *)data)) {
+        static float yo[2]; static unsigned yo_frame = ~0u;
+        const vtx_t *q = data; const repl_t *r = &g_repl[g_bound_repl];
+        float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
+        if (r->extra && r->w == 128 && r->h == 64 && g_bound0 == (IDirect3DBaseTexture8 *)r->hd && q[0].c == 0xc0806141 &&
+            fabsf(u0 * 128 - 49) < 0.01f && fabsf(u1 * 128 - 63) < 0.01f && fabsf(v0 * 64 - 1) < 0.01f && fabsf(v1 * 64 - 15) < 0.01f) {
+            vtx_t c[4]; memcpy(c, q, sizeof c);
+            for (int i = 0; i < 4; i++) {           /* (the whole picture on the game's 14 texels: its ball the drawn ball's size) */
+                c[i].u = q[i].u > (u0 + u1) / 2 ? 1.0f : 0.0f; c[i].v = q[i].v > (v0 + v1) / 2 ? 1.0f : 0.0f;
+                c[i].c = (q[i].c & 0xff000000) | 0x808080;
+            }
+            yo[0] = q[0].x; yo[1] = q[0].y; yo_frame = g_frame;
+            return draw_track(self, pt, count, c, stride);
+        }
+        if (yo_frame == g_frame && r->w == 64 && r->h == 64 && q[0].c == 0x61808080 && fabsf(q[0].x - yo[0]) < 0.5f && fabsf(q[0].y - yo[1]) < 0.5f &&
+            fabsf(u0 * 64 - 16) < 0.01f && fabsf(u1 * 64 - 30) < 0.01f && fabsf(v0 * 64 - 16) < 0.01f && fabsf(v1 * 64 - 30) < 0.01f) {
+            yo_frame = ~0u;
+            return D3D_OK;
+        }
+    }
     /* The Target window's side wedges: the parts sheet's shaded flag (texels 40-60, 50-61) drawn about 10 wide and 44
      * tall (56 with the distance row): the sheet's other picture, made for that shape (ui\wedge.py), in its place. The
      * flag drawn at its own shape is the sheet's */

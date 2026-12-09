@@ -501,6 +501,8 @@ def run(a):
         # (with no font for the note, "none": the note stays the game's, the rest of the sheet is still made)
         mk([U('icons128')], uip('icons128'), ref('icons128'), U('icons128'), F('symbols') or '-', flagdir, w('pol'), ins=polart + crestpics + [os.path.join(here, '..', 'ui', p) for p in ('hud.py', 'gm_sign.py', 'ball_icons.py', 'art/metal_ball.png')] + [fj] + glob.glob(os.path.join(here, '..', 'ui', 'art', 'question_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'orb_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'dots_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'star_*.png')) + glob.glob(os.path.join(here, '..', 'ui', 'art', 'chest_cg.png')) + [os.path.join(here, '..', 'ui', 'art', n) for n in ('offline_flat.png', 'wakaba.png', 'globe_cg.png', 'linkpearl.png', 'banner_red.png', 'banner_blue.png')] + [ref('ustatshd')])   # (its balls: hud's sphere; the GM sign; the nameplate sheet's large cells)
         use('', 'icons128')
+        yellow = os.path.join(here, '..', 'ui', 'art', 'orb_yellow.png')   # (the yellow "!": ui\blender_orb.py's piece yellow)
+        if os.path.exists(yellow): use('extra', 'icons128', yellow)
     if hasref('mesicon'):                                                # the menus' small blue round icons: PlayOnline's own, twice the size
         try:
             mk([U('mesicon')], uip('pol_icons'), ref('mesicon'), a.game, U('mesicon'), hard=True); use('', 'mesicon')

@@ -3,7 +3,7 @@ Blender; docs/BLENDER_ICONS.md). A solid glass ball (Blender's own sphere) that 
 (ui/art/exclaim.png, ui/exclaim.py's shape), a rounded solid, lit from up and left as the other ball icons (ui/blender_icons.py) are.
 What the glass shows is the room round it, drawn by direction, and what it reflects, drawn the same way. Nothing is drawn on the render
 afterwards.
-  blender --background --factory-startup --python ui/blender_orb.py -- green|red <out.png> [name=value ...]"""
+  blender --background --factory-startup --python ui/blender_orb.py -- green|red|yellow <out.png> [name=value ...]"""
 import math, os, sys
 import bpy, mathutils
 import numpy as np
@@ -18,7 +18,7 @@ R = 15.7                                                          # the ball's r
 # inward), a thin edge, the sheen over what is inside (strength, width, middle, how sharply it ends)
 O = dict(size=512, samples=256, color='', scale=.68, turn=-24, puff=1.0, amb=.10, markkey=7.5, ior=1.45, limb=.96, rimdark=.12, echo=.4,
          top=.22, l0=.17, l1=.30, l2=.22, floorw=.2, see=.006, warm=.012, caustic=1.2, cr=.94, cw=.14, edgelow=1.2, fringe=1.2, pale=.10, fleck=1., shade=.3,
-         key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, atrace='', acx=16., acy=16., flat=9., smooth=22, sx=-.40, sy=.46, cut=.2)
+         key=16, hk=.7, ha=58, hr=.95, hd=.14, edgetop=.1, front=1.5, sheenw=.42, atrace='', acx=16., acy=16., flat=9., smooth=22, sx=-.40, sy=.46, cut=.2, tint='', fill=0.)
 # the Square Enix ball's own: reflecting strongly (rior) while bending little, so its gloss curves over the E; a stronger sheen; no warm or floor light in its glass (the grey ball inside gives its light), the E's height, a glass that bends less
 # (so the E, as large as the game's, keeps its straight sides), the grey ball's size and grey
 SE = dict(rior=2.0, front=1.6, warm=0., see=0., top=0., caustic=0., eh=1.3, ior=1.15, core=.95, grey='.28,.28,.29')
@@ -29,7 +29,7 @@ for s in a[2:]:
 ARROWS = dict(ar=7.6, aw=4., ahw=7.4, ahl=11., ahead=45., aspan=180., agap=1.5, agreen='.30,.74,.04', aorange='.95,.42,.02', scale=.6, turn=0., flat=.07, smooth=8)   # (aspan 180: every tail ends at the cut, parallel to the other head)
 if PIECE == 'se': O.update({k: v for k, v in SE.items() if k not in given})
 if PIECE == 'arrows': O.update({k: v for k, v in ARROWS.items() if k not in given})
-rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', red='0.72,0.004,0.003', se='0,0,0', arrows='0,0,0')[PIECE]).split(',')]
+rgb = [float(x) for x in (O['color'] or dict(green='0.003,0.60,0.006', yellow='0.003,0.60,0.006', red='0.72,0.004,0.003', se='0,0,0', arrows='0,0,0')[PIECE]).split(',')]
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 sc = bpy.context.scene
 def mat(n):
@@ -88,6 +88,9 @@ addr(O['key'] * O['hk'] * ww * np.where(br > O['hr'], np.exp(-((br - O['hr']) / 
 for c, dt in enumerate((-1, 0, 1)): E2[..., c] += O['edgetop'] * O['key'] * arc(132, 34, 38 + 1.2 * dt, 10)
 addr(O['front'] * np.exp(-(((qx_ - O['sx']) / O['sheenw']) ** 2 + ((qy_ - O['sy']) / (O['sheenw'] * .85)) ** 2)) * (sm(qy_ - O['l0'] - O['l1'] * qx_, -O['cut'], O['cut']) if O['cut'] else 1))
 E *= (1 - O['shade'] * sm(b_, .45, .97) * (1 - .85 * np.exp(-(at(-46) / 48) ** 2)) * seen)[..., None]
+# coloured glass (the yellow orb: the green "!" in a yellow ball): what is seen through it tinted, and as much light as fill says gathered in it; its reflections stay white
+if PIECE == 'yellow' and not O['tint']: O['tint'], O['fill'] = '1,.72,.06', .8
+if O['tint']: tc_ = np.array([float(x) for x in O['tint'].split(',')]); E = E * tc_ + O['fill'] * seen[..., None] * tc_
 def picture(name, e):
     im = bpy.data.images.new(name, 2 * H, H, float_buffer=True, is_data=True); px = np.ones((H, 2 * H, 4), np.float32); px[..., :3] = e; im.pixels.foreach_set(px.ravel()); im.update(); im.pack(); return im
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; n2 = w.node_tree; bg = n2.nodes['Background']
