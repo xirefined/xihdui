@@ -21,6 +21,7 @@ replacing.
 | "?" | `ui/art/question_cg.png` | `ui/blender_question.py`, from `ui/question_mark.py --shape` | `question_drawn.png` (lit by code), then `question_flat.png` |
 | "i" | `ui/art/info_cg.png` | `ui/blender_icons.py`, piece `info` | `info_flat.png` (`ui/info_icon.py`) |
 | green, red "!" | `ui/art/orb_green.png`, `orb_red.png` | `ui/blender_orb.py` | `orb_green_drawn.png`, `orb_red_drawn.png` (`ui/bang_orb.py`) |
+| yellow "!" (Records of Eminence) | `ui/art/orb_yellow.png` | `ui/blender_orb.py`, piece `yellow`: the green "!" in yellow glass (`tint`, `fill`) | the game's: the green orb with its yellow day ball over it |
 | M globe | `ui/art/globe_cg.png` | `ui/blender_icons.py`, piece `globe`, from `ui/globe_icon.py --shape` | the game's, enlarged |
 | two arrows | `ui/art/orb_arrows.png` | `ui/blender_orb.py`, piece `arrows` | the game's, enlarged |
 | Square Enix ball | `ui/art/se_ball.png` | `ui/blender_orb.py`, piece `se` | the game's, enlarged |
