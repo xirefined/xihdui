@@ -72,7 +72,7 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
   Lord's need fuzzyren's flag set, which you add yourself: [flags.md](flags.md).
 - `/xh report` for a bug, `/xh capture` for something drawn wrong, and a line in the chat when a newer release is out (it can be
   turned off).
-- Works with the game's own Direct3D 8, DXVK, d3d8to9 and dgVoodoo2, with the rest of the suite, and with
+- Works with the game's own Direct3D 8, DXVK, d3d8to9 and dgVoodoo2, with the other xirefined addons, and with
   [portfix](https://github.com/voetre/portfix) (their button rim fixes work together: [README](../README.md#works-with)).
 
 ## On Windower
@@ -81,7 +81,31 @@ Everything above works on Windower too, with these differences: there's no setti
 `//xh <setting> <value>` changes one), the menu hints follow the keyboard unless set to the controller, there's no check for a
 newer release, and the Ashita windows slider is Ashita's alone.
 
-## Not done
+## Not HD yet
 
-What is still the game's (the status icons, item icons, window types 2 and 4 to 8, the Trust icons, the campaign map and
-more), and what only some setups miss: the README's [Not everything is HD yet](../README.md#not-everything-is-hd-yet).
+xihdui is a preview, and much of the interface is redrawn, but not all of it. In the places below you still see the
+game's pictures, enlarged. The When column says which ones only some setups see.
+
+| What | Where you see it | When | What happens next |
+|---|---|---|---|
+| Status icons (the icons for effects on you, such as Protect, Haste and Poison) | the party list, the status window | always | Not started. A style has to be agreed first. |
+| The campaign map (the war map of Wings of the Goddess) and its labels | the campaign menus | always | Not started. |
+| Item icons, every item but the Linkpearl | the inventory, equipment, trade, delivery box and bazaar | always | Not planned. The coin beside Current Gil is the Gil item's icon, enlarged. |
+| Windows of types 2 and 4 to 8 (their backgrounds and frames) | every window, when you choose one of these window styles in Config | always | Not planned. Only types 1 and 3 are drawn again. The others are painted art. |
+| The Trust list's role icons (the coloured swords) | the Trust list | always | Not planned. |
+| The map pictures (zone, region and world maps) | the map screen | always | Not planned. The map's markers, your arrowhead and Wide Scan's arrow are HD. |
+| The hand cursor, the arrows and the lone accents | the software keyboard | always | The hand is not planned. The arrows and accents are enlarged and sharpened. |
+| A few small icons | choosing a spell's target | always | Not planned yet. |
+| The pieces that are only enlarged: the compass ring; nine nameplate icons (the bazaar sack, the two hands, the green and the blue shield, the sword and shield, the sword, the horned face, the orange gem and the grey ring) and the small linkpearl; the coin beside Current Gil; the map's square gems and red X; the rest of the icon sheets (the kana sheet and others) | where each is drawn | always | Wanted: a hand-drawn version of each ([What to redo next](../ASSETS.md#what-to-redo-next)). |
+| The few chat log characters no font has (ƒ ˆ ˜ and the game's placeholders) | the chat log, rarely | always | Enlarged. |
+| The chat log's and the Help line's letters, and parts of windows of types 1 and 3 | the chat log, the Help line, windows | after your first build, until your second | The game makes these only while it runs. Play once, then type `/xh build` (see the README's [Install](../README.md#install)). |
+| The character list's details, the race names and the Change View hint | the character list and the character creator | without Mistral, which comes with Microsoft Office | Install Mistral (or MistralMN), then type `/xh build` (see the README's [Fonts](../README.md#fonts)). xihdui doesn't say in game that it's missing. |
+| The GM sign | over a Game Master's name | without Georgia Bold Italic, which comes with Windows | Install it, then type `/xh build`. xihdui says so when it loads. |
+| The copyright line | the title screen | without Arial Black, which comes with Windows | Install it, then type `/xh build`. xihdui says so when it loads. |
+| A part whose font you set to "none" | where that part is drawn | when you chose "none" in `build.cmd` | Run `build.cmd --fonts ask` to choose again. |
+| The menus' small blue round icons, the nameplates' blue sphere and the warning triangle | menus, over names, the game's messages | without PlayOnline's viewer files on your PC | They're made from PlayOnline's own pictures. The build says when it can't find them. |
+| Adoulin's crest and the Shadow Lord's | the Profile, by names | without fuzzyren's flag set (not included) | See [flags.md](flags.md). The other five nations' crests are xihdui's. |
+| A picture the build couldn't make | where it's drawn. xihdui names it in game. | after a game update changed it, say | Type `/xh build`. If it stays, report it (see the README's [Troubleshooting](../README.md#troubleshooting)). |
+
+What's left to redraw is ranked, most seen first, in [What to redo next](../ASSETS.md#what-to-redo-next). You can try a
+picture you draw in place in seconds, with no programming ([CONTRIBUTING.md](../CONTRIBUTING.md#art)).
