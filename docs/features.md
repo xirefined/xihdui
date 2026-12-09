@@ -22,8 +22,7 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
   Ashita boot file, on Windower in Windower's `settings.xml`. xihdui also writes `uiscale.cfg` in its folder, one line
   for each screen size, for launcher scripts that switch screens.
 - **Ashita windows** (Ashita only): a slider on the General page sizes every addon's settings window, through
-  [imguiscale](https://github.com/xirefined/imguiscale). Its System button follows your system's display scale (imguiscale
-  1.6.0 or later).
+  [imguiscale](https://github.com/xirefined/imguiscale). Its System button follows your system's display scale.
 - **Letters**: menus, buttons, window titles, job and race abbreviations, the software keyboard, item counts. Labels fit their
   buttons at any spacing. An experimental setting, off by default, puts a space in a label wherever a capital letter
   follows a small one, as in "Master Levels".

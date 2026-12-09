@@ -176,7 +176,7 @@ local function imgui_state()
     return { loaded = imgui_seen, now = ok and type(v) == 'number' and v or 1 };
 end
 local function imgui_set(n) AshitaCore:GetChatManager():QueueCommand(-1, ('/imguiscale %.2f'):format(n)); end
--- follow the system's own display scale, as imguiscale reads it (Windows' display setting, or Wine's dpi); 1.6.0+
+-- follow the system's own display scale, as imguiscale reads it (Windows' display setting, or Wine's dpi)
 local function imgui_system() AshitaCore:GetChatManager():QueueCommand(-1, '/imguiscale system'); end
 
 for _, d in ipairs({

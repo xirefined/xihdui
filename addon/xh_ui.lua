@@ -412,7 +412,7 @@ local function draw_imguiscale(imgui, env)
     if (env.imgui_system ~= nil) then
         imgui.SameLine();
         if (imgui.Button('System##imguiscale')) then env.imgui_system(); ui.last = 'Ashita windows: the system\'s display scale.'; end
-        tip(imgui, 'Follows your system\'s own display scale on this screen size (on Windows: Settings, Display, Scale; 125% is 1.25), also after a restart or on another monitor. Moving the slider sets a size of your own instead. Needs imguiscale 1.6.0 or later.');
+        tip(imgui, 'Follows your system\'s own display scale on this screen size (on Windows: Settings, Display, Scale; 125% is 1.25), also after a restart or on another monitor. Moving the slider sets a size of your own instead.');
     end
 end
 

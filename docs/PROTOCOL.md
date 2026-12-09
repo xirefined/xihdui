@@ -216,7 +216,7 @@ release of each is made from these; at each release, put its version here.
 
 | Mod | Tested together | What it needs from the others |
 |---|---|---|
-| xihdui | 0.18.1.167 | imguiscale 1.6.0 or later for the settings window's System button (1.5.0 doesn't know `/imguiscale system`) |
+| xihdui | 0.18.1.167 | imguiscale with `/imguiscale system`, for the settings window's System button |
 | ximap | 0.31.0.41 | xihdui with `hdart` in its shared state (built after 0.18.1) to draw its map's points the game's way while xihdui's HD art is off; with an older xihdui, `live` alone decides (section 3) |
 | xirange | 0.4.0.29 | xihdui 0.14.14 or later for `xh_distance_on` (section 6) |
 | xiperf | 2.50.36 | nothing; xihdui reads its `xiperf_texpool_generation` (section 10) |

@@ -169,7 +169,7 @@ On Ashita it's saved when you let go, in your Ashita boot file as the game's men
 kept beside it, ending `.xihdui-bak`.
 
 On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every
-addon's settings window. Its System button follows Windows' display scale (it needs imguiscale 1.6.0 or later).
+addon's settings window. Its System button follows Windows' display scale.
 
 xihdui draws its own nation crests for five nations. Adoulin's and the Shadow Lord's need fuzzyren's flag set, which
 isn't included and which you add yourself: see [docs/flags.md](docs/flags.md).
