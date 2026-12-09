@@ -141,11 +141,15 @@ ABBREVS = (grid(['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 
            grid(['BLU', 'COR', 'PUP', 'DNC', 'SCH'], [0, 26, 51, 76, 102], 214) +
            [('GEO', 196, 214, 26, 10), ('RUN', 225, 214, 24, 10)])
 CAP, BASE = 7.0, 8.0
-DIGIT_CAP = 7.3                              # the abbreviations' digits: a little taller, as the game's
+# the abbreviations' digits (the search list's DRK99): as tall as the letters and level with them. The game draws a digit's
+# cell a texel lower than the letters' beside it (50 of 53 times in the captures, measured), so they stand a texel higher in
+# theirs; set on the letters' baseline, a little taller, they hung low beside DRK
+DIGIT_CAP, DIGIT_LIFT = CAP, 1.0
 SANS_H, SANS_W, SANS_BOLD = 7.6, 0.85, 5      # (bolder: beside a title's word its strokes are as thick)
 
-def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
-    """text on the letters' baseline, cap tall (texels), centred in the cell (inset texels kept clear at its left)"""
+def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0, lift=0.0):
+    """text on the letters' baseline (lift texels above it), cap tall (texels), centred in the cell (inset texels kept clear
+    at its left)"""
     CAPH = CAP if cap is None else cap
     probe = ImageFont.truetype(ABBF, 200)
     capp = probe.getbbox('H')[3] - probe.getbbox('H')[1]
@@ -153,7 +157,7 @@ def abbrev(text, w, h, outline=0.9, xscale=1.0, cap=None, inset=0.0):
     asc = font.getbbox('H')[1]
     l, t, r, b = font.getbbox(text)
     big = Image.new('L', (r - l + 4 * S, h * S), 0)
-    ImageDraw.Draw(big).text((2 * S - l, (BASE - CAPH) * S - asc), text, font=font, fill=255)
+    ImageDraw.Draw(big).text((2 * S - l, (BASE - lift - CAPH) * S - asc), text, font=font, fill=255)
     m = np.asarray(big, np.float32) / 255
     room, ink = (w - 2 * outline - 0.4 - inset) * S, r - l
     if xscale != 1.0:                                      # (digits: widened to the game's)
@@ -254,7 +258,7 @@ elif __name__ == '__main__':
             # words and digits on the letters' baseline. The game's digits are a texel taller than its letters (it
             # draws their cells a texel lower, tops level with the letters'): ours too. A race, drawn straight after
             # the "]", starts no further left than the game's does, which clears it.
-            rgba = abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0, cap=DIGIT_CAP if t.isdigit() else CAP)
+            rgba = abbrev(t, w, h, xscale=dx if t.isdigit() else 1.0, cap=DIGIT_CAP if t.isdigit() else CAP, lift=DIGIT_LIFT if t.isdigit() else 0.0)
             if y == 204:
                 cols = np.nonzero(rgba[..., 3].max(0) > 0.1)[0]
                 if len(cols) and cols[0] < (gx0 - x - 0.25) * S:

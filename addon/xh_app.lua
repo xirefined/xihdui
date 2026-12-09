@@ -561,6 +561,9 @@ local function run(args)
     if (cmd == 'report') then say(report.run({ name = 'xihdui', version = H.version, dir = dir, lines = report_lines() })); return; end
     if (lib == nil) then warn('xihdui isn\'t running. The message from when it loaded says why.'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
+    -- (a capture's note as typed, from the line itself where the loader gives it (Ashita: its split cut "for names in
+    -- [the chat]" at the "["))
+    if (cmd == 'capture' and type(args.raw) == 'string') then value = args.raw:match('^%s*%S+%s+%S+%s*(.-)%s*$') or value; end
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
         if (H.settings_window ~= nil) then H.settings_window();
         else                                    -- (a loader with no settings window: every setting is a command)

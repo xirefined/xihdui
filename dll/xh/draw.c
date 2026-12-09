@@ -1,4 +1,14 @@
 /* the game's draws, as they come (hk_DPUP and the other device hooks) (a piece of xh.c, included by it) */
+/* a space the game left out before a letter of the big font: it does not draw every space, it jumps its pen (the Quests
+ * window's "Sparks : 13850 Unity Accolades": nothing drawn between the 0 and the U). Set one after the other, those words
+ * ran together ("13850Unity"). Its letters step 10 to 24 of a cell's 32 texels (m the widest, measured there), a left-out
+ * space after a digit 34: a step past 0.95 of a cell is a space, set in the font's spacing (the learned advances
+ * (g_hadv) hold too few letters to tell it from: m was taken for one) */
+static float big_gap(int k, int code, float gx, float w) {
+    const int pc = g_bt[k].code;
+    if (gx - g_bt[k].gx <= 0.95f * w || pc == ' ' || code == ' ') return 0;
+    return big_step(pc, ' ', w) - big_step(pc, code, w) + big_step(' ', code, w);
+}
 static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     const void *game = data;                     /* (a capture records the game's quad, not the one moved or recoloured) */
     vtx_t tl[4];
@@ -59,8 +69,17 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                  * cursor's next: from the letter before the cursor, as the cursor takes no room) */
                 float nx = k < 0 ? q[0].x : g_bt[k].code == BIG_ICON ? g_bt[k].nx + (q[0].x - g_bt[k].gx) :
                            same ? (g_bt[k].pcode > 0 && big_known(g_bt[k].pcode) && big_known(code) ? g_bt[k].pnx + big_step(g_bt[k].pcode, code, w) : g_bt[k].nx) :
-                           big_known(g_bt[k].code) && big_known(code) ? g_bt[k].nx + big_step(g_bt[k].code, code, w) :
+                           big_known(g_bt[k].code) && big_known(code) ? g_bt[k].nx + big_step(g_bt[k].code, code, w) + big_gap(k, code, q[0].x, w) :
                            g_bt[k].nx + (q[0].x - g_bt[k].gx);   /* (a letter without the font's metrics: the game's gap) */
+                /* (a number in a menu's column, after its wide colon or a space the game left out ("Unity Accolades :20333",
+                 * "Number Completed :   78"), and each digit after one so set: where the game set it, never over what is
+                 * before it. The game right-aligns them on its window's edge; set from the words before, they ended short
+                 * of it. The chat log's numbers (after a space it draws) keep the font's spacing) */
+                int dig = code >= '0' && code <= '9', atgame = dig && k < 0;
+                if (dig && k >= 0 && !same && g_bt[k].code != BIG_ICON &&
+                    (g_bt[k].code == 134 || (g_bt[k].atgame && g_bt[k].code >= '0' && g_bt[k].code <= '9') || q[0].x - g_bt[k].gx > 0.95f * w)) {
+                    nx = fmaxf(nx, q[0].x); atgame = 1;
+                }
                 /* (an item's use line, "<1/1 0:00/[10:00, 0:08]>", light blue: the game ends it at its window's right; moved to end
                  * there in the font's spacing: as far as last frame's fell short) */
                 static struct { unsigned frame; float y0, shift, due; } ul = { ~0u, 0, 0, 0 };
@@ -73,7 +92,7 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
                 g_bp[g_bpi % BIGPLACED].frame = g_frame; g_bp[g_bpi % BIGPLACED].y0 = q[0].y; g_bp[g_bpi % BIGPLACED].gx = q[0].x; g_bp[g_bpi % BIGPLACED].nx = nx; g_bpi++;
                 if (k < 0) { k = g_bti++ & 7; g_bt[k].pcode = 0; }
                 else if (!same) { g_bt[k].pnx = g_bt[k].nx; g_bt[k].pcode = g_bt[k].code; }
-                g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code;
+                g_bt[k].frame = g_frame; g_bt[k].y0 = q[0].y; g_bt[k].w = w; g_bt[k].gx = q[0].x; g_bt[k].nx = nx; g_bt[k].code = code; g_bt[k].atgame = atgame;
                 g_bt_last = k;
                 shift = nx - q[0].x;
                 /* (the title screens' bottom line, when it fits: the game centres it, by its own widths; moved by
@@ -921,10 +940,11 @@ game:
         float u0 = fminf(q[0].u, q[1].u), u1 = fmaxf(q[0].u, q[1].u), v0 = fminf(q[0].v, q[2].v), v1 = fmaxf(q[0].v, q[2].v);
         int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
         DWORD op = rs(self, D3DRS_BLENDOP);
-        /* (a submenu triangle: the icon sheet's cells 243-253 by 95-107, or 82-94 for the one pointing left; the software
-         * keyboard's icons are shadowed the same way and keep the game's look) */
+        /* (a submenu triangle: the icon sheet's cells 243-253 by 95-107, or 82-94 for the one pointing left, untinted; the
+         * software keyboard's icons are shadowed the same way and keep the game's look. The quantity and price boxes' arrows
+         * are those cells too, tinted pink (0x804141): they keep the game's look, muted and see-through) */
         int tri = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 256 && fabsf(u0 * 256 - 243) < 0.6f &&
-                  fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f);
+                  fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f) && (c & 0xffffff) == 0x808080;
         if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT && tri)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
             *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
@@ -935,7 +955,9 @@ game:
                 const rimshadow_t *r = &g_rimsh[i];
                 float dx = r->x0 - x0, dy = r->y0 - y0;
                 rim_body = r->frame == g_frame && r->tex == g_bound0 && fabsf(r->x1 - r->x0 - w) <= crop && fabsf(r->y1 - r->y0 - h) <= crop &&
-                           dx > 0 && dy > 0 && dx <= h * 0.25f && dy <= h * 0.25f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
+                           /* (its shadow 2 of the game's pixels right and down: a quarter of a full piece's height, more of a
+                            * piece drawn a texel row shorter, the middle of "Back to Home Point" (15 of 16): 0.3) */
+                           dx > 0 && dy > 0 && dx <= h * 0.3f && dy <= h * 0.3f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
                            fabsf(r->u1 - u1) < 0.05f && fabsf(r->v1 - v1) < 0.05f;
                 if (rim_body && r->sub) rim_body = 2;
             }
@@ -1005,6 +1027,18 @@ game:
         if ((q[0].c & 0xffffff) == 0x803141 && fabsf(u0 * 64 - 1) < 0.6f && fabsf(v0 * 64 - 41) < 0.6f)
             ORIG(SetTex_t, V_SETTEX)(self, 0, pointpic = (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].extra);
     }
+    /* the quantity and price boxes' arrows: the submenu triangles' cells (243-253 by 82-94 and 95-107), tinted pink
+     * (0x804141). The triangles' HD picture is one solid white, made for the menus' triangles; tinted, the arrows came out
+     * solid bright pink where the game's are muted and see-through. A tinted one is drawn from the game's own cell */
+    IDirect3DBaseTexture8 *gametri = NULL;
+    if (!faded && !pointpic && s.repl && g_tex0 && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 256 &&
+        g_repl[g_bound_repl].h == 256 && g_bound0 == (IDirect3DBaseTexture8 *)g_repl[g_bound_repl].hd && stride == sizeof(vtx_t) && nv == 4 &&
+        ((const vtx_t *)data)[0].c & 0xffffff && (((const vtx_t *)data)[0].c & 0xffffff) != 0x808080) {
+        const vtx_t *q = data; float u0 = q[0].u, u1 = q[0].u, v0 = q[0].v;
+        for (UINT i = 1; i < nv; i++) { u0 = fminf(u0, q[i].u); u1 = fmaxf(u1, q[i].u); v0 = fminf(v0, q[i].v); }
+        if (fabsf(u0 * 256 - 243) < 0.6f && fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f))
+            ORIG(SetTex_t, V_SETTEX)(self, 0, gametri = g_tex0);
+    }
     /* a submenu triangle's shadow drawn soft as the button labels' shadows are: where the game puts it (2 of its pixels
      * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
      * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
@@ -1029,7 +1063,7 @@ game:
     } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
-    if (faded || pointpic) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
+    if (faded || pointpic || gametri) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);
     if (g_canvas_pass && s.repl && g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].bars == BARS_BANNER && pt == D3DPT_TRIANGLESTRIP &&
         count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data)) more_banners(self, data);
     if (clamp) {

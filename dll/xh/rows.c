@@ -1,7 +1,7 @@
 /* the big font's lines, the Target window's row, the stars, the selection boxes (a piece of xh.c, included by it) */
-static struct { unsigned frame; float y0, w, gx, nx; int code; float pnx; int pcode; } g_bt[8]; static unsigned g_bti;
+static struct { unsigned frame; float y0, w, gx, nx; int code; float pnx; int pcode, atgame; } g_bt[8]; static unsigned g_bti;
 /* (pnx, pcode: the letter before the last: a letter the game draws where the last was, the text cursor's next (the
- * cursor takes no room), goes from it) */
+ * cursor takes no room), goes from it. atgame: a digit of a number set where the game set it, see dpup) */
 static int g_bt_last = -1;                       /* the line the last draw was part of, for the next draw only */
 /* where the big font's letters were placed this frame (a ring): a letter drawn on a row out of its line's order, at
  * a place a letter of the row was drawn at, goes where that one went */

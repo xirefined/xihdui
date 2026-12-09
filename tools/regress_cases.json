@@ -104,6 +104,13 @@
   {"name": "quantity_space", "capture": "quantity_space", "why": "the quantity box's number (' 2', a padding space before it): the space laid out at the font's width and spacing put the 2 past the box's right edge (the Mog Garden's shop)", "regions": {"quantity": [23.7, 165.7, 78.9, 184.1]}},
   {"name": "roe_yellow_orb", "capture": "roe_yellow_orb", "why": "Records of Eminence: the yellow '!' (the green orb with the yellow day ball over it) showed the green glass orb through a gold ball", "regions": {"bug": [26.3, 42.1, 39.5, 53.9]}},
   {"name": "target_wordgap", "capture": "target_wordgap", "why": "Target window name: a space took letter spacing too, so 'Eschan Corse' had a wide word gap", "regions": {"bug": [591.8, 272.2, 649.7, 284.1]}},
-  {"name": "chat_namegap", "capture": "chat_namegap", "why": "chat log: the space inside a name (the game's 127) took the game's wider steps, 'Eschan  Corse'", "regions": {"bug": [5.3, 266.2, 236.7, 286.7]}}
+  {"name": "chat_namegap", "capture": "chat_namegap", "why": "chat log: the space inside a name (the game's 127) took the game's wider steps, 'Eschan  Corse'", "regions": {"bug": [5.3, 266.2, 236.7, 286.7]}},
+  {"name": "status_slash", "capture": "status_slash", "why": "Status window: the slash in 1287/1287 sat against the digit after it, a wider gap before it", "regions": {"bug": [10.5, 44.7, 81.5, 68.4]}},
+  {"name": "box_arrows", "capture": "box_arrows", "why": "price and quantity boxes: their pink arrows drawn solid bright, as the submenu triangles they share cells with", "regions": {"bug": [86.8, 155.2, 147.3, 207.8]}},
+  {"name": "homepoint_rim", "capture": "homepoint_rim", "why": "Back to Home Point: one piece of the wide button kept a light strip along its top, the rim gone from the rest", "regions": {"bug": [10.5, 107.8, 168.3, 131.5]}},
+  {"name": "widescan_arrow", "capture": "widescan_arrow", "why": "Wide Scan's tracking arrow paler and greyer than the game's cyan", "regions": {"bug": [52.6, 236.7, 89.4, 265.7]}},
+  {"name": "chat_brackets", "capture": "chat_brackets", "why": "chat log: the square brackets round a name sat low beside it (the font's hang below the baseline; the game's are centred on the capitals)", "regions": {"bug": [10.5, 314.3, 94.7, 326.1]}},
+  {"name": "search_levels", "capture": "search_levels", "why": "search list: the level numbers (DRK99/SAM49) shorter than the job letters and a texel low", "regions": {"bug": [21.0, 42.1, 99.9, 71.0]}},
+  {"name": "quests_columns", "capture": "quests_columns", "why": "Quests window: the game skips spaces to lay out its columns; set one after the other, 13850Unity and 30Number ran together and the numbers ended short of the window's edge", "regions": {"bug": [15.8, 136.8, 242.0, 184.1]}}
  ]
 }

@@ -153,7 +153,10 @@ static unsigned g_followi;
  * The pieces are joined as one number is: each laid out to end where the piece after it starts as laid out, or (that
  * one not drawn yet) to start where the piece before it ends. The game draws the price's from the right, so in one
  * frame each finds the one after it. The last pieces of nameplate-font text, this frame's and last frame's: */
-typedef struct { unsigned frame; float base, game_l, game_r, our_l, our_next; } piece_t;
+typedef struct { unsigned frame; float base, game_l, game_r, our_l, our_next, ink_l, gap1, ink_r; } piece_t;
+/* (ink_l, ink_r: its first glyph's ink's left, its last one's right; gap1: a piece starting with a comma or a full stop
+ * (",000"), the room between that mark's ink and the next glyph's, which the piece before it then leaves before the mark
+ * too; else -1) */
 #define NPIECE 32
 static piece_t g_piece[NPIECE];
 static unsigned g_piecei;
@@ -162,7 +165,9 @@ static const piece_t *piece_at(float base, float game_x, int right) {   /* right
     for (unsigned f = 1; f <= NPIECE; f++) {
         const piece_t *P = &g_piece[(g_piecei - f) & (NPIECE - 1)];
         if ((P->frame != g_frame && P->frame + 1 != g_frame) || fabsf(P->base - base) > 0.5f) continue;
-        if (fabsf((right ? P->game_l : P->game_r) - game_x) > 0.05f) continue;
+        /* (the game's cells overlap by a pixel: the 5 ends at 214.5 where ",000" starts at 213.5; asked to meet exactly, no
+         * piece ever found the next and the price was set as before (measured: the auction's capture)) */
+        if (fabsf((right ? P->game_l : P->game_r) - game_x) > 1.1f) continue;
         if (!best || P->frame > best->frame) best = P;      /* (this frame's first) */
     }
     return best;
@@ -555,29 +560,66 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             /* (a piece of a number drawn in pieces that meet: joined to the piece after it, else the one before; see piece_t) */
             float span = rel[j - 1] + adv[j - 1] + tpx[j - 1];
             const piece_t *P = i == 0 && j == n ? piece_at(base, gr, 1) : NULL;
-            if (P) start = P->our_l - span;
-            else if (i == 0 && j == n && (P = piece_at(base, gl, 0)) != NULL) start = P->our_next;
+            if (P && P->gap1 >= 0 && gd[j - 1] >= 0) {     /* (before a ",000": as much room before the comma as after it) */
+                const glyph_t *Gl = &g_gl[gd[j - 1]];
+                start = P->ink_l - P->gap1 - (rel[j - 1] + (Gl->is[2] - Gl->ox) * k * es[j - 1]);
+            } else if (P) start = P->our_l - span;
+            else if (i == 0 && j == n && (P = piece_at(base, gl, 0)) != NULL) {
+                start = P->our_next;
+                /* (a ",000" after the piece before it: as much room before its comma as after it) */
+                if (gd[i] >= 0 && (g_gl[gd[i]].cp == ',' || g_gl[gd[i]].cp == '.') && i + 1 < j && gd[i + 1] >= 0) {
+                    const glyph_t *A = &g_gl[gd[i]], *B = &g_gl[gd[i + 1]];
+                    float after = (rel[i + 1] - B->ox * k * es[i + 1]) - (rel[i] - A->ox * k * es[i] + A->is[2] * k * es[i]);
+                    start = P->ink_r + fmaxf(after, 0) - (rel[i] - A->ox * k * es[i]);
+                }
+            }
             if (i > 0 && start < prev_end + (gl - prev_game_end)) start = prev_end + (gl - prev_game_end);
             for (int m = i; m < j; m++) px[m] = start + rel[m];
             if (i == 0 && j == n) {                       /* (remembered, for a piece that meets it) */
                 piece_t *Q = &g_piece[g_piecei++ & (NPIECE - 1)];
-                *Q = (piece_t){ g_frame, base, gl, gr, start, start + span };
+                float il = 0, g1 = -1;
+                if (gd[i] >= 0) {
+                    const glyph_t *A = &g_gl[gd[i]];
+                    il = start + rel[i] - A->ox * k * es[i];
+                    if ((A->cp == ',' || A->cp == '.') && i + 1 < j && gd[i + 1] >= 0) {
+                        const glyph_t *B = &g_gl[gd[i + 1]];
+                        g1 = (start + rel[i + 1] - B->ox * k * es[i + 1]) - (il + A->is[2] * k * es[i]);
+                        if (g1 < 0) g1 = 0;
+                    }
+                }
+                float ir = 0;
+                if (gd[j - 1] >= 0) { const glyph_t *Z = &g_gl[gd[j - 1]]; ir = start + rel[j - 1] + (Z->is[2] - Z->ox) * k * es[j - 1]; }
+                *Q = (piece_t){ g_frame, base, gl, gr, start, start + span, il, g1, ir };
             }
         }
         /* (a number padded with spaces before it, " 2" in a shop's quantity box: the game sets it to the right of its box.
          * An HD digit is wider than the game's, so placed from the left (the game's place, or the font's spacing from
          * where the game started) its ink reached past the box's edge; our last glyph's ink ends where the game's does,
-         * in either spacing) */
+         * in either spacing. A number not padded is held so too, never past the game's ink: the Status window's HP
+         * (1287/1287), from the left, ended past the padded MP and TP under it) */
         if (!lab) {
             int m0 = i;
             while (m0 < j && gd[m0] >= 0 && g_gl[gd[m0]].kind == K_SPACE) m0++;
+            int num = m0 < j;                         /* (only digits, and a slash between them) */
+            for (int m = m0; m < j && num; m++) { int c = gd[m] >= 0 ? (int)g_gl[gd[m]].cp : -1; num = c >= 0 && c < 128 && (isdigit(c) || c == '/'); }
             const elem_t *e1 = &g_run[j - 1];
-            if (m0 > i && m0 < j && e1->g >= 0 && gd[j - 1] == e1->g && g_gl[e1->g].kind == K_CELL) {
+            if ((m0 > i || num) && m0 < j && e1->g >= 0 && gd[j - 1] == e1->g && g_gl[e1->g].kind == K_CELL) {
                 const glyph_t *g1 = &g_gl[e1->g];
                 int r1[4]; rect_of(e1->v, r1);
                 float gi = e1->v[0].x + (g1->cx - r1[0] + g1->cw) * (e1->v[1].x - e1->v[0].x) / r1[2];   /* the game's ink's right */
                 float R = px[j - 1] + (g1->is[2] - g1->ox) * k * es[j - 1];                             /* ours */
-                for (int m = m0; m < j; m++) px[m] += gi - R;
+                /* (an equipment slot's count, in its square's top right corner: the same distance inside the square's right edge
+                 * in every slot. The game's are 1.95 inside, but for one column's at 0.95 (measured: the equipment menu), so one
+                 * count stood nearer its edge than the rest) */
+                const spot_t *sq = NULL;
+                if (num && g_canvas_pass)
+                    for (int b = 0; b < NSLOT && !sq; b++) {
+                        const spot_t *S = &g_slot[b];
+                        if (recent(S->frame) && gi > S->x + 16 && gi < S->x + 34 && base > S->y && base < S->y + 18) sq = S;
+                    }
+                if (sq) { float t = sq->x + 32 - SLOT_COUNT; for (int m = m0; m < j; m++) px[m] += t - R; }
+                else if (gi < R) for (int m = m0; m < j; m++) px[m] += gi - R;   /* (only back: a number that fits stays where the game
+                                                       * set it, centred ones (the storage box's 92) too) */
             }
         }
         prev_end = px[j - 1] + adv[j - 1]; prev_game_end = gr;
@@ -609,9 +651,12 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         follow_t *F = &g_follow[g_followi++ & (NFOLLOW - 1)];
         F->c = g_run[n - 1].v[0].c; F->frame = g_frame; F->base = base; F->game_l = first_gl; F->game_r = last_game_r; F->our_r = last_our_r;
     }
-    /* punctuation in the nameplate font between two glyphs (the colon in 21:30): centred between their ink */
+    /* punctuation in the nameplate font between two glyphs (the colon in 21:30), and a slash between two digits (the
+     * Status window's 1287/1287: it sat against the digit after it): centred between their ink */
     for (int i = 1; i + 1 < n; i++) {
-        if (g_run[i].g < 0 || gd[i] == g_run[i].g || g_gl[gd[i]].set == g_gl[g_run[i].g].set || g_run[i - 1].g < 0 || g_run[i + 1].g < 0) continue;
+        if (g_run[i].g < 0 || g_run[i - 1].g < 0 || g_run[i + 1].g < 0) continue;
+        int slash = gd[i] >= 0 && g_gl[gd[i]].cp == '/' && run_digit(i - 1, n) && run_digit(i + 1, n);
+        if (!slash && (gd[i] == g_run[i].g || g_gl[gd[i]].set == g_gl[g_run[i].g].set)) continue;
         const glyph_t *A = &g_gl[gd[i - 1]], *G = &g_gl[gd[i]], *B = &g_gl[gd[i + 1]];
         if (A->kind == K_SPACE || B->kind == K_SPACE || gap[i] || gap[i + 1]) continue;
         float ar = px[i - 1] - A->ox * k * es[i - 1] + A->fs[2] * k * es[i - 1];      /* right of the one before */

@@ -1041,11 +1041,32 @@ def maparrow(p, sh):
     sol = a[a[..., 3] > a[..., 3].max() * 0.7]
     amed = float(np.median(sol[:, 3]))
     K = sh.K
+    frames = []
     for (x, y), h in zip(ARROW_PLAY, heads['frames']):
-        sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
         hd = np.asarray(Image.fromarray((h * 255).astype(np.uint8), 'RGBA').resize((ARROW_W * K, ARROW_H * K), Image.LANCZOS), np.float32) / 255
-        A = np.clip(hd[..., 3] * amed / max(heads['amed'], 1e-3), 0, 1)
-        sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([hd[..., :3], A])   # (the cursor's own colours)
+        frames.append((x, y, hd[..., :3], np.clip(hd[..., 3] * amed / max(heads['amed'], 1e-3), 0, 1)))
+    # (as deep in colour and as opaque as the game's arrow, the six together: one factor for all of them, so each frame's
+    # shading and the animation stay as they are. Matched by the solid texels' opacity alone it was faint and pale, a
+    # third less ink than the game's frames and lighter (measured over the six))
+    cells = [a[y:y + ARROW_H, x:x + ARROW_W] for x, y in ARROW_PLAY]
+    g_ink = sum(float(c[..., 3].sum()) for c in cells) * K * K
+    g_rgb = sum((c[..., :3] * c[..., 3:]).sum((0, 1)) for c in cells) / max(sum(float(c[..., 3].sum()) for c in cells), 1e-6)
+    ka = 1.0
+    for _ in range(8):                                                   # (the opacity's factor: clipped at 1, so found by steps)
+        got = sum(float(np.clip(A * ka, 0, 1).sum()) for _, _, _, A in frames); ka *= g_ink / max(got, 1e-6)
+    h_rgb = sum((rgb * A[..., None]).sum((0, 1)) for _, _, rgb, A in frames) / max(sum(float(A.sum()) for *_, A in frames), 1e-6)
+    kc = g_rgb / np.maximum(h_rgb, 1e-3)                                  # (the colour's, each channel)
+    for x, y, rgb, A in frames:
+        # (its thin outline as it was: the deepening fades in over the outer half texel, so the edge stays faint)
+        sil = A > 0.05; inner = sil.copy(); w = np.zeros(A.shape, np.float32); n = max(1, int(round(0.5 * K)))
+        for step in range(n):
+            inner = inner & np.roll(inner, 1, 0) & np.roll(inner, -1, 0) & np.roll(inner, 1, 1) & np.roll(inner, -1, 1)
+            w[sil & ~inner & (w == 0)] = step / n
+        w[inner] = 1.0
+        sh.clear(x - 1, y - 1, x + ARROW_W + 1, y + ARROW_H + 1)
+        sh.a[y * K:(y + ARROW_H) * K, x * K:(x + ARROW_W) * K] = np.dstack([np.clip(rgb * (1 + (kc - 1) * w[..., None]), 0, 1),
+                                                                            np.clip(A * (1 + (ka - 1) * w), 0, 1)])
+    print('  the Wide Scan arrow: opacity x%.2f, colour x%s' % (ka, np.round(kc, 2)))
     return ["the Wide Scan arrow's six frames, as the cursor's head, in the game's play order"]
 
 def maparrow_player(p, sh):

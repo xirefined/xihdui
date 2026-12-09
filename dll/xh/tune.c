@@ -11,6 +11,7 @@
     X(SLOT_CLOSE,   2.5f,   "an equipment slot's label: its letters closer than the font sets them, in the game's texels") \
     X(SLOT_NUM,     6.0f,   "the number after \"Ear\" and \"Ring\": its room, a space and the digit") \
     X(SLOT_PAD,     1.25f,  "an equipment slot's label: room left either side in its square") \
+    X(SLOT_COUNT,   1.95f,  "an equipment slot's count (its corner's number): its ink this far inside its square's right edge, canvas units") \
     X(VIEW_KEY_K,   1.5f,   "the view hint's key: a hint's size times this") \
     X(TITLEBTN_END, 1.584f, "a title-screen button's end piece: its width on a 4:3 screen, in its heights") \
     X(TITLEBTN_R,   1.056f, "a title-screen button's end piece: how much wider than tall its texels are") \

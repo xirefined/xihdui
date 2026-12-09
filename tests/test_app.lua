@@ -299,6 +299,12 @@ t.case('a capture with a note: the words in note.txt beside it, a number first i
     t.eq(c[3], 30, 'a number first: its frames'); frames(61)
     t.eq(read(d .. '\\note.txt'), 'the arrow flickers\n', 'the rest the note')
     rmtree(d)
+    local line = { '/xh', 'capture', 'for', 'names', 'in' }   -- (Ashita's split stops at a "[": the line as typed is used)
+    line.raw = '/xh capture for names in [the chat] the gap is wide'
+    app.command(line)
+    c = called('xh_capture'); d = c[2]:match('^(.*)\\'); frames(31)
+    t.eq(read(d .. '\\note.txt'), 'for names in [the chat] the gap is wide\n', 'the note as typed, its brackets too')
+    rmtree(d)
     said = {}
     app.command({ '/xh', 'capture' })
     c = called('xh_capture'); d = c[2]:match('^(.*)\\')

@@ -62,16 +62,27 @@ def build(setno, gj, fitj, fpath, caps, extra):
     fnt, EM = ImageFont.truetype(fpath, int(round(size))), size / (R * SS)          # font, em size in texels
     singles = ''.join(c for c in list(glyphs) + list(EXTRA) if len(c) == 1)
     upem, adv, kern = kerning(fpath, singles)
+    # a sign the font has none of (the race list's male and female signs in the free fonts' TeX Gyre Heros) is drawn from
+    # Noto Sans Symbols 2 (shipped in fonts\free): with the font's own "no glyph" box it read "Hume \u25a1"
+    sym = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'free', 'NotoSansSymbols2-Regular.ttf')
+    fsym = ImageFont.truetype(sym, int(round(size))) if os.path.exists(sym) else None
+    nomark = fnt.getmask('\U0010fffd')
+    def lacks(ch):
+        m = fnt.getmask(ch)
+        return m.size == nomark.size and bytes(m) == bytes(nomark)
+    other = {c: fsym for c in singles if fsym is not None and c.strip() and ord(c) > 0x7f and lacks(c)}
+    if other: print('  from Noto Sans Symbols 2 (the font has none):', ' '.join('U+%04X' % ord(c) for c in other))
     T = EM / upem * XS                                                                # font units -> texels
     for word in (c for c in glyphs if len(c) > 1):                                   # a word on the sheet ("Miss!")
         adv[word] = fnt.getlength(word) / (R * SS) * XS / T
+    for c, f in other.items(): adv[c] = f.getlength(c) / (R * SS) * XS / T
 
     def render(ch):
         """fill coverage and ink coverage at R px per texel, with the pen origin (baseline, left) position in px"""
         W, H = int((CAPS * 1.2 * len(ch) + 30) * R * SS) // SS * SS, int((CAPS * 1.8 + 12) * R * SS) // SS * SS
         ox, oy = 12 * R * SS, int((CAPS * 1.35 + 6) * R * SS)
         img = Image.new('L', (W, H), 0)
-        ImageDraw.Draw(img).text((ox, oy), ch, font=fnt, fill=255, anchor='ls')
+        ImageDraw.Draw(img).text((ox, oy), ch, font=other.get(ch, fnt), fill=255, anchor='ls')
         img = img.transform(img.size, Image.AFFINE, (1 / XS, 0, ox - ox / XS, 0, 1 / YS, oy - oy / YS), resample=Image.BILINEAR)
         k = int(round(WEIGHT * R * SS))
         if k > 0: img = rank(img, 2 * k + 1, 'max')

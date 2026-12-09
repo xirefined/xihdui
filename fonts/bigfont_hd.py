@@ -74,8 +74,10 @@ def font_for(cell, ch):
     return cjk if cjk.has(ch) else None
 
 def on_baseline(ch):
-    """a letter set on a baseline (Latin, Greek, Cyrillic, digits, ASCII marks), not centred (kana, kanji, symbols)"""
-    if ord(ch) < 0x80: return ch != ' '
+    """a letter set on a baseline (Latin, Greek, Cyrillic, digits, ASCII marks), not centred (kana, kanji, symbols). The
+    square brackets are centred on the game's: its are as high above the capitals as below the baseline, where a font's
+    hang below it (the chat log's "[Eschan Warrior]": they sat low beside the name)"""
+    if ord(ch) < 0x80: return ch not in ' []'
     if 0xff01 <= ord(ch) <= 0xff5e: return on_baseline(chr(ord(ch) - 0xfee0))   # (full-width ASCII)
     n = unicodedata.name(ch, '')
     return any(n.startswith(s) for s in ('LATIN', 'GREEK', 'CYRILLIC'))

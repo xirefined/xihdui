@@ -71,6 +71,7 @@ ashita.events.register('command', 'command_cb', function (e)
     local c = args[1]:lower();
     if (c ~= '/xihdui' and c ~= '/xh') then return; end
     e.blocked = true;
+    args.raw = e.command;                    -- (the line as typed: a capture's note whole, Ashita's own split stops at a "[")
     queued[#queued + 1] = args;
 end);
 

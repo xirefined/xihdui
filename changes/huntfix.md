@@ -1,0 +1,11 @@
+- Numbers line up as the game sets them: the Status window's HP ends where the game's does again, as MP and TP do (with letter spacing it ran past them), and the slash in "1287/1287" sits evenly between the numbers instead of against the one after it.
+- The pink arrows in the quantity, price and auction boxes are muted and see-through again, as the game draws them (they had turned solid bright pink with the new submenu triangles).
+- "Back to Home Point" and other wide buttons drawn in pieces no longer keep a light strip on one piece of their top edge.
+- The Wide Scan arrow is as deep in colour and as opaque as the game's, its shading, animation and faint outline as before.
+- `/xh capture` keeps the whole note you type: on Ashita it was cut at a "[".
+- The square brackets round a name in the chat log are centred on it as the game's are, not hanging low beside it.
+- In the search list the level numbers (DRK99/SAM49) stand as tall as the job letters and level with them, not lower.
+- Menus whose columns the game lays out by skipping spaces (the Quests window's Sparks, Deeds, Unity Accolades) keep their gaps: "13850Unity" and "30Number" no longer run together, and their numbers end on the window's edge as the game's do.
+- With only the free fonts, the race list's male and female signs are drawn instead of empty boxes.
+- The auction's price, drawn in pieces round its cursor, is set as one number again: its pieces never found each other (the game's cells overlap by a pixel), so the orange digit ran into the one before it and the comma's gaps were uneven.
+- An equipment slot's count stands the same distance inside its square's right edge in every slot (the game puts one column's a pixel nearer the edge).
