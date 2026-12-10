@@ -386,15 +386,20 @@ function core.save(path)
     return true;
 end
 
--- the current settings as sentences, one per line, grouped
+-- a number as status writes it: up to two decimals, no trailing zeros (2, 1.5, 1.25)
+function core.num(x) return (('%.2f'):format(x):gsub('%.?0+$', '')); end
+
+-- the current settings, one "label: value" fragment per line, in the groups' order (/xh status all and the report): the
+-- words' explanations in brackets left out, the value kept
 function core.summary()
     local lines = {};
     for _, g in ipairs(core.groups) do
-        local parts = {};
         for _, s in ipairs(core.settings) do
-            if (s.group == g) then parts[#parts + 1] = ('%s %s'):format(s.label:lower(), s.words(core.values[s.key])); end
+            if (s.group == g) then
+                local words = s.words(core.values[s.key]):gsub('%s*%b()', '');
+                lines[#lines + 1] = ('%s: %s'):format(s.label:lower(), words);
+            end
         end
-        if (#parts > 0) then lines[#lines + 1] = ('%s: %s.'):format(g, table.concat(parts, '; ')); end
     end
     return lines;
 end

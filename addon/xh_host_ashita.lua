@@ -244,10 +244,11 @@ function host.make(addon, ui, imgui_module)
         width = function (file) local ini = read_ini(file); return ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0; end,
         write = boot_write,
     };
-    -- (the end of /xh status: Ashita's windows, imguiscale's)
+    -- (on /xh status's UI scale line: Ashita's windows, the size imguiscale gives them; no trailing zeros, as core.num)
     function H.status_lines()
         local im = imgui_state();
-        return { im.loaded and ('Ashita windows: imguiscale, %.2f.'):format(im.now) or 'Ashita windows: imguiscale is not loaded.' };
+        return { im.loaded and ('Ashita windows: %s.'):format((('%.2f'):format(im.now):gsub('%.?0+$', '')))
+                 or 'Ashita windows: imguiscale isn\'t loaded.' };
     end
     function H.settings_window() ui.open[1] = not ui.open[1]; end
     H.imgui_state, H.imgui_set, H.imgui_system = imgui_state, imgui_set, imgui_system;

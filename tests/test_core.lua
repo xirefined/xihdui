@@ -91,11 +91,19 @@ t.case('settings files from 0.1/0.2 load', function ()
     os.remove(path)
 end)
 
-t.case('the summary is one sentence per group', function ()
+t.case('the summary: one label: value fragment per setting', function ()
     core.reset_values()
     local lines = core.summary()
-    t.eq(#lines, #core.groups)
-    for _, l in ipairs(lines) do t.ok(l:find('^%u') and l:find('%.$'), 'sentence: ' .. l) end
+    t.eq(#lines, #core.settings)
+    for _, l in ipairs(lines) do
+        t.ok(l:find('^[%l%d][^:]*: ') and not l:find('%.$') and not l:match(': (.*)$'):find('(', 1, true) and #l <= 100, 'fragment: ' .. l)
+    end
+    t.eq(lines[1], 'xihdui enabled: on')
+end)
+
+t.case('numbers as status writes them: no trailing zeros', function ()
+    t.eq(core.num(2), '2'); t.eq(core.num(1.5), '1.5'); t.eq(core.num(1.25), '1.25'); t.eq(core.num(10), '10')
+    t.eq(core.num(0.5), '0.5'); t.eq(core.num(4 / 3), '1.33')
 end)
 
 t.case('the Square Enix preset only names real settings with valid values', function ()

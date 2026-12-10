@@ -6,7 +6,7 @@ it records every call the game makes for one frame (`addons\xihdui\captures`), w
 
 ## Load
 
-- `/addon reload xihdui`: one line, "[xihdui] <version> on. /xh for settings." (Windower: "[xihdui] <version> on. //xh for settings."). `/xh status` is at most 6 short lines, the first `xihdui <version> running, loaded at <time>.` (the version installed, the time of that reload); `/xh status all` adds the counters and every setting.
+- `/addon reload xihdui`: one line, "[xihdui] <version> on. /xh for settings." (Windower: "[xihdui] <version> on. //xh for settings."). `/xh status` is two or three short lines, the first `<version>, loaded at <HH:MM>.` (the version installed, the time of that reload); `/xh status all` adds the counters and every setting.
 - `/xh` opens the settings window; every tab draws; changing a setting changes the game at once and survives a
   reload.
 

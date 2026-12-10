@@ -154,34 +154,40 @@ local function uiscale()
                  or ('Bigger is bigger menus. It cannot change while the game runs here (an update may have changed the game\'s code): a new scale is saved in %s for the next start.'):format(H.scale.where) };
 end
 
--- What is in HD right now, in plain sentences (for /xh status and the Status tab of the settings window): the first line
--- as it always was, then at most 5 short lines a player needs. The counters and sizes behind them are status_all's.
+-- What is in HD right now, in short lines (for /xh status and the Status tab of the settings window): the build and when
+-- it loaded, then a line or two a player needs, a hint only when something needs doing. The counters and sizes behind
+-- them are status_all's.
 local loaded_at = nil;                           -- (the time app.load ran: the status's first line)
 local built = nil;                               -- (the version that built the HD files, read at load: a file not read every frame)
 local tuned = 0;                                 -- (look constants taken from tune.txt at load)
 local function status()
-    if (lib == nil) then return { 'xihdui is not running.' }; end
+    if (lib == nil) then return { 'Not running.' }; end
     local s, c = H.doubles(11), H.doubles(24);
     lib.xh_stats(s);
     lib.xh_canvas_stats(c);
     -- (first, the build running and since when: a picture or video of a fix is checked against the build that has it,
-    -- and a build installed without a reload is still the old one)
-    local lines = { ('xihdui %s running, loaded at %s.'):format(H.version, loaded_at or '?') };
+    -- and a build installed without a reload is still the old one; the chat's prefix names xihdui)
+    local lines = { ('%s, loaded at %s.'):format(H.version, loaded_at or '?') };
     if (core.values.active ~= 'on') then
-        lines[#lines + 1] = ('Off: the game is drawn as it is. Type %s on to switch it on.'):format(H.cmd);
+        lines[#lines + 1] = ('Off. Type %s on to switch it on.'):format(H.cmd);
     else
-        lines[#lines + 1] = s[0] == 1 and 'Names and numbers: in HD.' or 'Names and numbers: in HD once one is on screen.';
-        local menus = (c[2] == 1 and c[5] > 0) and 'in HD' or 'in HD once the game draws them';
+        local names, menus = s[0] == 1, c[2] == 1 and c[5] > 0;
+        if (names and menus) then lines[#lines + 1] = 'On: names, numbers and menus in HD.';
+        elseif (names) then lines[#lines + 1] = 'On: names and numbers in HD. Menus: once the game draws them.';
+        elseif (menus) then lines[#lines + 1] = 'On: menus in HD. Names and numbers: once one is on screen.';
+        else lines[#lines + 1] = 'On: names, numbers and menus in HD once the game draws them.'; end
         if (c[22] > 0) then
-            lines[#lines + 1] = ('Menus: %s, with %d drawing problems. Type %s canvaslog while they look wrong.'):format(menus, c[22], H.cmd);
-        else lines[#lines + 1] = ('Menus: %s.'):format(menus); end
+            lines[#lines + 1] = ('Menus: %d drawing problems. Type %s canvaslog while they look wrong.'):format(c[22], H.cmd);
+        end
     end
+    -- (the scales on one line: the UI scale, then the loader's own, Ashita's windows)
+    local scale = {};
     local w = H.window_size();
-    if (c[2] == 1 and c[3] > 0 and w > 0) then lines[#lines + 1] = ('UI scale: %.2f.'):format(w / c[3]); end
-    local more = H.status_lines and H.status_lines() or {};   -- (the loader's own: Ashita's windows, imguiscale)
-    for _, l in ipairs(more) do lines[#lines + 1] = l; end
+    if (c[2] == 1 and c[3] > 0 and w > 0) then scale[1] = ('UI scale: %s.'):format(core.num(w / c[3])); end
+    for _, l in ipairs(H.status_lines and H.status_lines() or {}) do scale[#scale + 1] = l; end
+    if (#scale > 0) then lines[#lines + 1] = table.concat(scale, ' '); end
     if (built ~= nil and built ~= H.version) then
-        lines[#lines + 1] = ('HD files: from xihdui %s. Type %s build to remake them.'):format(built, H.cmd);
+        lines[#lines + 1] = ('HD files: made by %s. Type %s build to remake them.'):format(built, H.cmd);
     end
     return lines;
 end
@@ -195,22 +201,23 @@ local function status_more()
     lib.xh_stats(s);
     lib.xh_canvas_stats(c);
     if (s[0] == 1) then
-        lines[#lines + 1] = ('The game\'s font sheet is drawn in HD; %d names and numbers laid out so far.'):format(s[9]);
+        lines[#lines + 1] = ('font sheet: in HD, %d names and numbers laid out'):format(s[9]);
     else
-        lines[#lines + 1] = 'The game\'s font sheet has not been drawn yet; it will be once a name is on screen.';
+        lines[#lines + 1] = 'font sheet: not drawn yet';
     end
     if (core.values.active ~= 'on') then
-        lines[#lines + 1] = 'xihdui is off: the game is drawn as if xihdui were not loaded.';
+        lines[#lines + 1] = 'menu canvas: not used, xihdui is off';
     elseif (c[2] == 1 and c[5] > 0) then
-        lines[#lines + 1] = ('Menus are drawn at %dx%d instead of %dx%d.'):format(c[5], c[6], c[3], c[4]);
+        lines[#lines + 1] = ('menu canvas: %dx%d, the game\'s %dx%d'):format(c[5], c[6], c[3], c[4]);
     else
-        lines[#lines + 1] = 'The menu canvas has not been seen yet; it will be found when the game next draws its menus.';
+        lines[#lines + 1] = 'menu canvas: not seen yet';
     end
-    if (c[22] > 0) then
-        lines[#lines + 1] = ('The menu canvas hit %d problems; %s canvaslog records two frames to look into them.'):format(c[22], H.cmd);
-    end
-    lines[#lines + 1] = uiscale()[1];
-    if (tuned > 0) then lines[#lines + 1] = ('%d look constant%s from tune.txt (%s tune lists them).'):format(tuned, tuned == 1 and '' or 's', H.cmd); end
+    if (c[22] > 0) then lines[#lines + 1] = ('menu canvas problems: %d'):format(c[22]); end
+    local w, h = H.window_size();
+    if (c[2] ~= 1 or c[3] <= 0) then lines[#lines + 1] = 'UI scale: not known until the game draws its menus';
+    elseif (w <= 0) then lines[#lines + 1] = ('UI scale: menus %dx%d, window size unreadable'):format(c[3], c[4]);
+    else lines[#lines + 1] = ('UI scale: %s, menus %dx%d, window %dx%d'):format(core.num(w / c[3]), c[3], c[4], w, h); end
+    if (tuned > 0) then lines[#lines + 1] = ('look constants from tune.txt: %d'):format(tuned); end
     return lines;
 end
 local STATUS_ALL = { status, status_more, core.summary };   -- (asked apart in the report: one failing leaves the others)
@@ -256,9 +263,9 @@ end
 -- one line: the main commands, and where every one is (the README's Commands: docs/commands.md lists each setting)
 local function help()
     local c = H.cmd;
-    -- (what this loader has: Windower has no settings window, so there the bare command lists the settings)
-    say(('%s %s; %s status | on | off | uiscale <n> | build | report. The full list: the README\'s Commands.'):format(c,
-        H.settings_window ~= nil and 'opens the settings window' or 'lists the settings', c));
+    -- (what this loader has: Windower has no settings window, so there the bare command gives the status)
+    say(('%s%s status | on | off | uiscale <n> | build | report. Every command is in the README\'s Commands.'):format(
+        H.settings_window ~= nil and (c .. ' opens the settings window. ') or '', c));
 end
 
 -- the version that built the HD files (xh_build.txt's first line, written by the build), or nil
@@ -433,7 +440,7 @@ end
 local function own_cmd(t) return ((' ' .. t):gsub(' /xh ', ' ' .. H.cmd .. ' '):sub(2)); end
 
 function app.load()
-    loaded_at = os.date('%H:%M:%S');
+    loaded_at = os.date('%H:%M');
     built, tuned = nil, 0;
     update.start('xirefined/xihdui');
     step('load'); remove_old_dlls(); step('old DLLs removed');
@@ -559,16 +566,15 @@ local function run(args)
     if (update.command({ cmd, args[3] and args[3]:lower() }, say)) then return; end
     if (cmd == 'build') then start_build(); return; end   -- (works when xihdui could not start: nothing built yet)
     if (cmd == 'report') then say(report.run({ name = 'xihdui', version = H.version, dir = dir, lines = report_lines() })); return; end
-    if (lib == nil) then warn('xihdui isn\'t running. The message from when it loaded says why.'); return; end
+    if (lib == nil) then warn('Not running. The message from when it loaded says why.'); return; end
     if (#args > 3) then value = table.concat(args, ' ', 3); end   -- (a value with spaces: a title)
     -- (a capture's note as typed, from the line itself where the loader gives it (Ashita: its split cut "for names in
     -- [the chat]" at the "["))
     if (cmd == 'capture' and type(args.raw) == 'string') then value = args.raw:match('^%s*%S+%s+%S+%s*(.-)%s*$') or value; end
     if (cmd == '' or cmd == 'settings' or cmd == 'config') then
         if (H.settings_window ~= nil) then H.settings_window();
-        else                                    -- (a loader with no settings window: every setting is a command)
-            for _, line in ipairs(core.summary()) do say(line); end
-            say(('Change one with %s <setting> <value>. The full list: the README\'s Commands.'):format(H.cmd));
+        else                                    -- (a loader with no settings window: the status; status all lists the settings)
+            for _, line in ipairs(status()) do say(line); end
         end
     elseif (cmd == 'uiscale') then   -- (the General page's slider, from chat)
         local st = uiscale_state();
@@ -583,7 +589,9 @@ local function run(args)
             say(uiscale_save(tonumber(value)));
         end
     elseif (cmd == 'status') then               -- (all: the counters and every setting too, as the report has them)
-        for _, line in ipairs((value or ''):lower() == 'all' and status_all() or status()) do say(line); end
+        local all = (value or ''):lower();
+        if (all ~= '' and all ~= 'all') then warn(('%s status takes all, or nothing.'):format(H.cmd)); return; end
+        for _, line in ipairs(all == 'all' and status_all() or status()) do say(line); end
     elseif (cmd == 'help') then
         help();
     elseif (cmd == 'tune') then                 -- (look constants tried without a build: tune.txt)

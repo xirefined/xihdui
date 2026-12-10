@@ -2,8 +2,8 @@
 
 Made from the addon's settings by `tools/gen_commands.lua`; don't edit by hand.
 
-These are Ashita's. On Windower each is `//xh` in place of `/xh`, with these differences: `//xh` lists the settings
-(there is no settings window), `//xh uiscale <n>` saves to Windower's `settings.xml`, `//xh report` writes `report.txt`
+These are Ashita's. On Windower each is `//xh` in place of `/xh`, with these differences: `//xh` gives the status
+(there is no settings window; `//xh status all` lists the settings), `//xh uiscale <n>` saves to Windower's `settings.xml`, `//xh report` writes `report.txt`
 only (no clipboard; xihdui's version and state, without the system's versions and graphics setup), and there is no
 `update` (no check for a newer release). See the README's "On Windower".
 
@@ -12,8 +12,8 @@ only (no clipboard; xihdui's version and state, without the system's versions an
 | Command | What it does |
 |---|---|
 | `/xh` | Opens the settings window |
-| `/xh status` | Says the build running and when it loaded, then in a few short lines whether names and menus are drawn in HD, the UI scale, and anything not working |
-| `/xh status all` | Says the same, then what a bug report needs: the counters, the menus' size, the look constants tried and every setting (`/xh report` holds the same) |
+| `/xh status` | Says the build running and when it loaded, then in a line or two whether names and menus are drawn in HD, the UI scale, and anything not working |
+| `/xh status all` | Says the same, then what a bug report needs, one `label: values` line each: the counters, the menus' size, the look constants tried and every setting (`/xh report` holds the same) |
 | `/xh uiscale` | Says the UI scale (how big the menus are) |
 | `/xh uiscale <n>` | Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file |
 | `/xh help` | Says the main commands in one line, and that this page lists them all |

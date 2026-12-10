@@ -76,7 +76,7 @@ made and how close it is to the game's: [ASSETS.md](../ASSETS.md).
 
 ## On Windower
 
-Everything above works on Windower too, with these differences: there's no settings window (`//xh` lists the settings and
+Everything above works on Windower too, with these differences: there's no settings window (`//xh status all` lists the settings and
 `//xh <setting> <value>` changes one), the menu hints follow the keyboard unless set to the controller, there's no check for a
 newer release, and the Ashita windows slider is Ashita's alone.
 

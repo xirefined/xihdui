@@ -52,7 +52,7 @@ and 4 to 8 are still the game's, enlarged. The full list, and what each needs: [
 4. Add `/addon load xihdui` to your Ashita script, right after `/load addons`, so it loads every time. That's the
    `.txt` file in Ashita's `scripts` folder that your launcher profile runs (often `default.txt`). If the game is
    already running, also type `/addon load xihdui`.
-5. Check it works: `/xh status` says **"Names and numbers: in HD"** and **"Menus: in HD"** once the game has drawn
+5. Check it works: `/xh status` says **"On: names, numbers and menus in HD"** once the game has drawn
    them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
 6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
    Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that
@@ -81,13 +81,13 @@ start any slower.
    first build takes several minutes.
 4. Add `lua load xihdui` to `Windower\scripts\init.txt`, so it loads every time. If the game is already running, also
    type `//lua load xihdui`.
-5. Check it works: `//xh status` says **"Names and numbers: in HD"** and **"Menus: in HD"** once the game has drawn
+5. Check it works: `//xh status` says **"On: names, numbers and menus in HD"** once the game has drawn
    them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
 6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
    Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that
    show only while it runs"**, type `//xh build`. xihdui reloads when the build is done, and the chat log is HD too.
 
-Windower has no settings window. `//xh` lists the settings, and `//xh <setting> <value>` changes one. The menu hints
+Windower has no settings window. `//xh status all` lists the settings, and `//xh <setting> <value>` changes one. The menu hints
 show the keyboard's keys, because Windower doesn't report the controller's buttons. To show your controller's buttons,
 type `//xh prompts controller`, and `//xh promptstyle playstation` (or `switch`) for a PlayStation or Switch
 controller.
@@ -155,7 +155,7 @@ Type `/xihdui` or `/xh` on Ashita, `//xihdui` or `//xh` on Windower.
 | `/xh report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
 | `/xh capture [what's wrong]` | Records a frame, for a bug report about something drawn wrong. Your words are saved with it |
 
-On Windower, `//xh` lists the settings instead of opening a window, and there's no update command. All the commands
+On Windower, `//xh` gives the status instead of opening a window, and there's no update command. All the commands
 and settings: [docs/commands.md](docs/commands.md).
 
 ## Settings
@@ -228,7 +228,7 @@ enough, and with both on they don't fight.
 | **"The build's window has not opened yet"** or **"Windows would not start the build"** | Run `addons\xihdui\build.cmd` yourself, then reload. If it happens every time, report it. |
 | **"The build's window was closed before it was done"** | Type `/xh build` to start it again, and leave its window open until it ends. |
 | **"The build stopped: ..."** | The build's window says why. If you can't fix it, open an [issue](https://github.com/xirefined/xihdui/issues) with what it printed. |
-| `/xh status` says **"Menus: in HD, with N drawing problems"** | While the menus look wrong, type `/xh canvaslog`. It records two frames in `canvas.log` in the addon folder. Attach that file to your report. |
+| `/xh status` says **"Menus: N drawing problems"** | While the menus look wrong, type `/xh canvaslog`. It records two frames in `canvas.log` in the addon folder. Attach that file to your report. |
 | Something is drawn wrong | While it's on screen, type `/xh capture`, and what's wrong if you like (`/xh capture the price digits overlap`). Zip the folder it names and attach it to your report, or share a link if it's over 25 MB. A capture holds everything on screen, chat and names too, so look before you share it. |
 | The game crashed | When the crash was in the game's graphics, xihdui writes a `.txt` and a `.dmp` file, named by the time, in `addons\xihdui\crashes`. Attach the `.txt` to your report. The `.dmp` holds part of the game's memory, chat and names too, so share it only privately, if the maintainer asks for it. |
 

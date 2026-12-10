@@ -131,26 +131,28 @@ t.case('commands: status, a setting kept in xihdui.cfg, an unknown one', functio
     said = {}
     app.command({ '/xh', 'status' })
     -- (first, the build running and since when: a picture of a fix is checked against the build that has it)
-    t.ok(said[1]:find('^xihdui 9%.9%.9 running, loaded at %d%d:%d%d:%d%d%.$') ~= nil, said[1])
-    t.eq(said[2], 'Names and numbers: in HD.')
-    t.eq(said[3], 'Menus: in HD.')
-    t.eq(said[4], 'UI scale: 2.00.', 'the UI scale said')
-    -- (MESSAGES.md: the first line, then at most 5 short ones; no settings, no counters)
-    t.ok(#said <= 6, 'status: at most 6 lines: ' .. table.concat(said, ' | '))
-    for _, l in ipairs(said) do t.ok(#l <= 100 and not l:find('%d+ names'), 'short, no counter: ' .. l) end
+    t.ok(said[1]:find('^9%.9%.9, loaded at %d%d:%d%d%.$') ~= nil, said[1])
+    t.eq(said[2], 'On: names, numbers and menus in HD.')
+    t.eq(said[3], 'UI scale: 2.', 'the UI scale said, no trailing zeros')
+    -- (the first line, then as few as can say it; no settings, no counters, one chat line each)
+    t.ok(#said <= 4, 'status: at most 4 lines: ' .. table.concat(said, ' | '))
+    for _, l in ipairs(said) do t.ok(#l <= 75 and not l:find('%d+ names'), 'short, no counter: ' .. l) end
     -- (status all: the same, then the counters and every setting, as the report has them)
     local short = said
     said = {}
     app.command({ '/xh', 'status', 'all' })
     for i, l in ipairs(short) do t.eq(said[i], l, 'status all starts with status') end
     local all = table.concat(said, '\n')
-    t.ok(all:find('42 names', 1, true) and all:find('UI scale 2.00: the menus are laid out at 1280x720', 1, true)
-        and all:find('Menus are drawn at 5120x2880 instead of 1280x720.', 1, true) and all:find('\nGeneral: ', 1, true)
-        and all:find('1 look constant from tune.txt', 1, true), all)
+    t.ok(all:find('42 names', 1, true) and all:find('UI scale: 2, menus 1280x720', 1, true)
+        and all:find('menu canvas: 5120x2880, the game\'s 1280x720', 1, true) and all:find('\nxihdui enabled: on', 1, true)
+        and all:find('look constants from tune.txt: 1', 1, true), all)
+    for i = #short + 1, #said do t.ok(#said[i] <= 100 and not said[i]:find('%.$'), 'a fragment, one line: ' .. said[i]) end
+    said = {}; app.command({ '/xh', 'status', 'nosuch' })
+    t.eq(last(warned), '/xh status takes all, or nothing.'); t.eq(#said, 0, 'no status after it')
     app.command({ '/xh', 'off' })
     t.ok((read(root .. '\\xihdui.cfg') or ''):find('active=off', 1, true) ~= nil, 'kept')
     said = {}; app.command({ '/xh', 'status' })
-    t.eq(said[2], 'Off: the game is drawn as it is. Type /xh on to switch it on.')
+    t.eq(said[2], 'Off. Type /xh on to switch it on.')
     app.command({ '/xh', 'on' })
     said = {}
     app.command({ '/xh', 'nosuch' })
@@ -275,12 +277,12 @@ end)
 t.case('help: one line of the main commands and where the rest are, as this loader has them', function ()
     said = {}; app.command({ '/xh', 'help' })
     t.eq(#said, 1, 'one line: ' .. table.concat(said, ' | '))
-    t.eq(said[1], '/xh opens the settings window; /xh status | on | off | uiscale <n> | build | report. The full list: the README\'s Commands.')
+    t.eq(said[1], '/xh opens the settings window. /xh status | on | off | uiscale <n> | build | report. Every command is in the README\'s Commands.')
     local win = H.settings_window
     H.settings_window = nil                                                     -- (as Windower's host says)
     said = {}; app.command({ '/xh', 'help' })
     H.settings_window = win
-    t.ok(#said == 1 and said[1]:find('/xh lists the settings;', 1, true) and not said[1]:find('window', 1, true), 'no settings window promised: ' .. said[1])
+    t.ok(#said == 1 and said[1]:find('^/xh status |') and not said[1]:find('window', 1, true), 'no settings window promised: ' .. said[1])
 end)
 
 t.case('a capture with a note: the words in note.txt beside it, a number first its frames', function ()

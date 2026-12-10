@@ -1,0 +1,6 @@
+- `/xh status` is shorter: one line for each part, and a hint only when something needs doing.
+- Its first line is the build and when it loaded, without seconds; the UI scale and the Ashita windows size share a line, with no trailing zeros (`UI scale: 2. Ashita windows: 1.5.`). The settings window's Status tab shows the same lines.
+- `/xh status all` writes its details and every setting as short `label: values` lines, one setting a line.
+- `/xh status` followed by a word other than `all` says `/xh status takes all, or nothing.`
+- `/xh help` ends "Every command is in the README's Commands.", and a command while xihdui isn't running says "Not running. The message from when it loaded says why."
+- On Windower, `//xh` alone gives the status; `//xh status all` lists the settings.

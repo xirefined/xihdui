@@ -121,16 +121,17 @@ t.case('a call waiting for its frame: nothing here waits; the command goes on on
     t.ok(table.concat(chat, ' '):find('pacing', 1, true) ~= nil or #chat > 0, 'and said: ' .. table.concat(chat, ' | '))
 end)
 
-t.case('commands: //xh lists the settings (no window), a setting kept, status, tune', function ()
-    t.ok(cmd():find('//xh <setting> <value>', 1, true) ~= nil, 'a bare //xh: the settings and how to change one')
+t.case('commands: //xh gives the status (no window), a setting kept, status, tune', function ()
+    chat = {}; events['addon command'](); events.prerender()
+    t.ok((chat[1] or ''):find(', loaded at ', 1, true) ~= nil, 'a bare //xh: the status: ' .. table.concat(chat, ' | '))
     cmd('wordspace', 'off')
     t.ok((read(root .. '\\xihdui.cfg') or ''):find('wordspace=off', 1, true) ~= nil, 'kept in xihdui.cfg')
     chat = {}; events['addon command']('status'); events.prerender()
-    t.ok((chat[1] or ''):find('^%[xihdui%] xihdui ' .. _addon.version:gsub('%.', '%%.') .. ' running, loaded at %d%d:%d%d:%d%d%.$') ~= nil, 'the build first: ' .. tostring(chat[1]))
-    t.ok(table.concat(chat, ' '):find('UI scale: 2.00.', 1, true) ~= nil, 'the scale from the DLL\'s window size')
+    t.ok((chat[1] or ''):find('^%[xihdui%] ' .. _addon.version:gsub('%.', '%%.') .. ', loaded at %d%d:%d%d%.$') ~= nil, 'the build first: ' .. tostring(chat[1]))
+    t.ok(table.concat(chat, ' '):find('UI scale: 2.', 1, true) ~= nil, 'the scale from the DLL\'s window size')
     t.ok(#chat <= 6, 'status: at most 6 lines: ' .. table.concat(chat, ' | '))
     chat = {}; events['addon command']('status', 'all'); events.prerender()
-    t.ok(#chat > 6 and table.concat(chat, '\n'):find('[xihdui] General: ', 1, true) ~= nil, 'status all: the settings too: ' .. table.concat(chat, ' | '))
+    t.ok(#chat > 6 and table.concat(chat, '\n'):find('[xihdui] xihdui enabled: on', 1, true) ~= nil, 'status all: the settings too: ' .. table.concat(chat, ' | '))
     t.eq(cmd('tune'):find('//xh tune NAME value', 1, true) ~= nil, true)
     t.eq(bound.xh_tunes, 's', 'a C string result')
     cmd('wordspace', 'on')
@@ -175,7 +176,7 @@ t.case('//xh report: report.txt holds no path, a caught error\'s cut to its file
     local rep = read(root .. '\\report.txt') or ''
     t.ok(rep:find('xihdui ' .. _addon.version .. ' (Windower)', 1, true) ~= nil, rep)
     t.ok(rep:find('? xh_app.lua:160: boom', 1, true) ~= nil and not rep:find('John', 1, true) and not rep:find('Users', 1, true), 'no path: ' .. rep)
-    t.ok(rep:find('General: ', 1, true) ~= nil, 'the settings, as status all has them')
+    t.ok(rep:find('xihdui enabled: on', 1, true) ~= nil, 'the settings, as status all has them')
     t.ok(said:find('^%[xihdui%] Report saved to report.txt') ~= nil, said)
     local scrub = require('xh_core').scrub
     for _, c in ipairs({
