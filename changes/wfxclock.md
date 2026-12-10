@@ -1,0 +1,2 @@
+- The Window Effect (windows opening and closing) keeps the game's pace at any frame rate on every loader: xihdui now times it by its own clock, not by the game's frame time, which some loaders keep in whole 60ths of a second.
+- With VanaCore's window effect speed above 1, xihdui leaves the effect's length to VanaCore instead of fighting it; windows then open at VanaCore's speed, in the game's coarser steps.

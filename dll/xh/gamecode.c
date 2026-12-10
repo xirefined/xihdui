@@ -2,27 +2,42 @@
 /* --- the game's Window Effect: its speed, and smooth at any frame rate --------------------------------------------
  * The game opens and closes a window over N steps, N one int in
  * FFXiMain (25 with the option on, 0 off), every window's opening and closing measured against it (p = steps done /
- * N). Each update takes away max(1, the frame's time in 60 Hz ticks, truncated): at more than 60 frames a second one
- * step a frame, so it runs faster than meant and in 25 coarse steps. xihdui calls its own function at the two places
- * that take steps away (opening, closing), in place of the game's time call there: the frame's own time, in ticks,
- * times WFX_M, its fraction carried to the next frame (the same for every window in a frame); and N kept at
- * 25 x WFX_M / the speed. So a window opens in the game's time (at 1x) at any frame rate, in many fine steps. The
- * game's time call is left alone everywhere else. Off (xihdui off, uninstalled): the game's bytes and N = 25 back. */
+ * N). Each update takes away the game's frame time in 60 Hz ticks ([its object + 0x28]); what that holds depends on
+ * what paces the game (the loader, TrueFPS, VanaCore: whole ticks, at least one, in some), so above 60 frames a second
+ * it can run faster than meant, and always in 25 coarse steps. xihdui calls its own function at the two places that
+ * take steps away (opening, closing), in place of the game's time call there: the last frame's length by xihdui's own
+ * clock (now_ms, from one Present to the next), in ticks, times WFX_M, its fraction carried to the next frame (the
+ * same for every window in a frame); and N kept at 25 x WFX_M / the speed. So a window opens in the game's time (at
+ * 1x) at any frame rate and under any loader, in many fine steps. The game's time call is left alone everywhere else.
+ * Another mod that writes N itself (VanaCore's window.effects.speed above 1 sets 25 / its speed every frame): xihdui
+ * leaves N to it and takes one step a tick, so the time is still real and that mod's speed holds (the steps coarse).
+ * Off (xihdui off, uninstalled): the game's bytes and N = 25 back. */
 #define WFX_M 4
 static int *g_wfx_n;                                /* the game's N (NULL: not found) */
 static uint8_t *g_wfx_site[2];                      /* the two calls of its time function (opening, closing) */
 static uint8_t g_wfx_orig[2][5]; static int g_wfx_on;
-static const float *const *g_wfx_time;              /* where its frame time lives: [*this + 0x28], in 60 Hz ticks */
 static float g_wfx_speed = 1, g_wfx_acc, g_wfx_d; static unsigned g_wfx_frame = ~0u;
+static double g_wfx_last = -1, g_wfx_ms = 1000.0 / 60;   /* now_ms() at the last Present; the last frame's length */
+static int g_wfx_wrote = -1, g_wfx_other;           /* N as xihdui last wrote it; another mod writes N (left to it) */
+static int wfx_m(void) { return g_wfx_other ? 1 : WFX_M; }
+/* at each Present: the frame's length (a first frame, or one after more than a second, as one tick) */
+static void wfx_clock(void) {
+    double t = now_ms();
+    g_wfx_ms = g_wfx_last >= 0 && t - g_wfx_last > 0 && t - g_wfx_last <= 1000 ? t - g_wfx_last : 1000.0 / 60;
+    g_wfx_last = t;
+}
 __attribute__((used)) static float __cdecl wfx_steps(void) {
     if (g_wfx_frame != g_frame) {                   /* (once a frame: every window opening this frame the same) */
         g_wfx_frame = g_frame;
-        float t = 1;
-        if (g_wfx_time && *g_wfx_time) t = *(const float *)((const uint8_t *)*g_wfx_time + 0x28);
-        if (!(t > 0) || t > 60) t = 1;
-        g_wfx_acc += t * WFX_M; g_wfx_d = floorf(g_wfx_acc); g_wfx_acc -= g_wfx_d;
+        g_wfx_acc += (float)(g_wfx_ms * 60.0 / 1000.0) * wfx_m(); g_wfx_d = floorf(g_wfx_acc); g_wfx_acc -= g_wfx_d;
     }
     return g_wfx_d;
+}
+/* (tests, test.c) frames frames of ms each, by the clock wfx_steps reads: the steps they take in all */
+EXPORT float xh_wfx_test(int frames, double ms) {
+    float n = 0;
+    for (int i = 0; i < frames; i++) { g_wfx_ms = ms; g_frame++; n += wfx_steps(); }
+    return n;
 }
 /* what the game's code calls: wfx_steps, edx kept (the game's own time function touches only eax, ecx and the FPU;
  * a compiled function may use edx too) */
@@ -51,10 +66,9 @@ static void wfx_find_all(void) {
     if (!g) return;
     g_wfx_n = *(int **)(g + 10);
     if (o && c) {
-        /* (the time function both call: "mov ecx, [its object]; fld [ecx+0x28] ...") */
+        /* (the time function both call, to be sure of the places: "mov ecx, [its object]; fld [ecx+0x28] ...") */
         const uint8_t *f = o + 5 + *(const int32_t *)(o + 1);
         if (f == c + 5 + *(const int32_t *)(c + 1) && f[0] == 0x8B && f[1] == 0x0D && f[6] == 0xD9 && f[7] == 0x41 && f[8] == 0x28) {
-            g_wfx_time = *(const float *const **)(f + 2);
             g_wfx_site[0] = o; g_wfx_site[1] = c;
             memcpy(g_wfx_orig[0], o, 5); memcpy(g_wfx_orig[1], c, 5);
         }
@@ -79,7 +93,7 @@ static void wfx_apply(int on) {
             memcpy(call + 1, &rel, 4);
             wfx_write(g_wfx_site[i], on ? call : g_wfx_orig[i]);
         }
-        g_wfx_on = on; g_wfx_acc = 0;
+        g_wfx_on = on; g_wfx_acc = 0; g_wfx_last = -1;
     }
-    if (!on && g_wfx_n && *g_wfx_n != 0 && *g_wfx_n != 25) *g_wfx_n = 25;
+    if (!on && g_wfx_n && *g_wfx_n != 0 && *g_wfx_n != 25 && !g_wfx_other) *g_wfx_n = 25;
 }

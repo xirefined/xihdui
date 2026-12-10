@@ -1019,6 +1019,21 @@ int main(int argc, char **argv) {
         if (h) CloseHandle(h);
     }
 
+    /* the Window Effect's steps by xihdui's clock: a second of frames takes 60 ticks of WFX_M (4) steps at any frame
+     * rate, the fraction carried (whatever the game's own frame time holds: some loaders keep it at whole ticks) */
+    {
+        float (*wfx)(int, double) = (void *)GetProcAddress(m, "xh_wfx_test");
+        CHECK(wfx != NULL, "xh_wfx_test exported");
+        if (wfx) {
+            static const int fps[] = { 30, 60, 93, 144, 240 };
+            for (int i = 0; i < 5; i++) {
+                float n = wfx(fps[i] * 10, 1000.0 / fps[i]);
+                CHECK(n >= 2399 && n <= 2401, "Window Effect at %d fps: 2400 steps in ten seconds (%.0f)", fps[i], n);
+            }
+            CHECK(wfx(1, 1000.0 / 144) <= 2, "Window Effect at 144 fps: at most 2 steps a frame");
+        }
+    }
+
     /* an addon reload to a new version: the old DLL stays loaded (still hooked here); the new one switches it off,
      * so only the new one draws */
     {

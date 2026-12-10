@@ -14,7 +14,7 @@ typedef struct {
     float winspeed;          /* the Window animation speed setting: 1 the game's, 0.5 to 4 */
     int32_t wfx_xh;        /* 1: the Window Effect advanced by xihdui (real time, WFX_M steps per 60 Hz tick) */
     int32_t wfx_n;           /* the Window Effect's length in steps as xihdui keeps it (0: the option off; -1: not found) */
-    int32_t wfx_steps_per_tick;   /* WFX_M while wfx_xh, else 0 */
+    int32_t wfx_steps_per_tick;   /* while wfx_xh, WFX_M (1 while another mod sets the length), else 0 */
     char version[16];        /* xihdui's version, from its file name ("0.12.3") */
     uint32_t hdart;          /* 1: xihdui's HD pictures shown (live, and its HD art on); 0: the game's own (ximap draws its
                               * map's points from xihdui's pack only then) */
@@ -40,18 +40,29 @@ static void state_write(int live) {
     g_st->seq = q; MemoryBarrier();
     g_st->abi = 1; g_st->size = sizeof *g_st; g_st->live = live; g_st->frame = g_frame;
     g_st->winspeed = g_wfx_speed; g_st->wfx_xh = live && g_wfx_on; g_st->wfx_n = g_wfx_n ? *g_wfx_n : -1;
-    g_st->wfx_steps_per_tick = live && g_wfx_on ? WFX_M : 0;
+    g_st->wfx_steps_per_tick = live && g_wfx_on ? wfx_m() : 0;
     if (live) memcpy(g_st->version, g_st_ver, sizeof g_st_ver);
     g_st->hdart = live && g_hdart;
     MemoryBarrier(); g_st->seq = q + 1;
 }
 
-/* each frame: N at what the speed (and the finer steps) want; 0 (the option off) left alone */
+static void chain_log_line(const char *line);
+/* each frame: the frame's length; N at what the speed (and the finer steps) want; 0 (the option off) left alone. N
+ * changed since xihdui wrote it, to neither the game's 25 nor 0 (the option turned on or off): another mod writes it
+ * (VanaCore's window.effects.speed), and from then on it is left to that mod, xihdui taking one step a tick */
 static void wfx_frame(void) {
-    if (!g_wfx_n || *g_wfx_n == 0) return;
+    wfx_clock();
+    if (!g_wfx_n || *g_wfx_n == 0) { g_wfx_wrote = -1; return; }
+    if (!g_wfx_other && g_wfx_wrote >= 0 && *g_wfx_n != g_wfx_wrote && *g_wfx_n != 25) {
+        g_wfx_other = 1;
+        char l[96]; snprintf(l, sizeof l, "Window Effect: another mod sets its length (%d, xihdui had %d): left to it\n", *g_wfx_n, g_wfx_wrote);
+        chain_log_line(l);
+    }
+    if (g_wfx_other) return;
     int want = (int)floorf(25.0f * (g_wfx_on ? WFX_M : 1) / g_wfx_speed + 0.5f);
     if (want < 1) want = 1;
     if (*g_wfx_n != want) *g_wfx_n = want;
+    g_wfx_wrote = want;
 }
 /* the Window Effect's speed (1 the game's) */
 EXPORT void xh_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
@@ -61,7 +72,7 @@ EXPORT void xh_winspeed(float k) { if (k >= 0.25f && k <= 8) g_wfx_speed = k; }
 EXPORT int xh_code_image(void *img, int on) {
     if (img != g_ffx_img) {
         if (g_wfx_on) return -1;
-        g_ffx_img = img; g_wfx_n = NULL; g_wfx_time = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL;
+        g_ffx_img = img; g_wfx_n = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL;
     }
     if (!g_wfx_on) { g_wfx_n = NULL; g_wfx_site[0] = g_wfx_site[1] = NULL; }   /* (looked for again: the code may have moved) */
     wfx_apply(on);
@@ -103,7 +114,6 @@ static void xp_gen_frame(void) {
 /* (tests) xiperf looked for and its count read now, as a frame would */
 EXPORT int xh_debug_xpgen(void) { if (!g_xp_gen) xp_gen_find(); xp_gen_frame(); return g_xp_gen != NULL; }
 
-static void chain_log_line(const char *line);
 static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
     render_run();                                /* (a call from Windower's thread, made here: render_call.h) */
     cr_note(CR_PRESENT, NULL, g_frame, 0);
