@@ -1,6 +1,22 @@
-# xihdui
+<div align="center">
 
-Draws FINAL FANTASY XI's text and interface at your screen's resolution, on Ashita v4 and Windower 4.
+# <img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/name-xihdui.png" alt="xihdui" height="84">
+
+**Draws FINAL FANTASY XI's text and interface at your screen's resolution, on Ashita v4 and Windower 4.**
+
+<a href="https://www.playonline.com/ff11us/"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/badge-ffxi.svg" alt="FINAL FANTASY XI"></a>
+<a href="https://www.ashitaxi.com/"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/badge-ashita.svg" alt="Ashita v4"></a>
+<a href="https://www.windower.net/"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/badge-windower.svg" alt="Windower 4"></a>
+<a href="LICENSE"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/badge-mit.svg" alt="License: MIT"></a>
+
+<a href="https://github.com/xirefined/xihdui/releases/latest"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/button-download.svg" alt="Download"></a>
+<a href="https://xirefined.com/#mod-xihdui"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/button-website.svg" alt="Website"></a>
+<a href="CHANGELOG.md"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/button-changelog.svg" alt="Changelog"></a>
+<a href="https://github.com/xirefined/xihdui/issues/new/choose"><img src="https://raw.githubusercontent.com/xirefined/xirefined-site/main/site/art/readme/button-bug.svg" alt="Report a bug"></a>
+
+</div>
+
+---
 
 <!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
 
