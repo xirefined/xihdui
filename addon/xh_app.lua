@@ -136,7 +136,7 @@ local function uiscale_save(scale)
     all[('%dx%d'):format(st.w, st.h)] = ('%dx%d'):format(mw, mh);
     sf = io.open(sp, 'wb');
     if (sf ~= nil) then sf:write(core.scales_text(all)); sf:close(); end
-    return ('UI scale %.2f saved in %s%s'):format(st.w / mw, st.file:match('[^\\/]+$'), st.live and '.' or '. It applies the next time the game starts.');
+    return ('UI scale: %s, saved in %s%s'):format(core.num(st.w / mw), st.file:match('[^\\/]+$'), st.live and '.' or '. It applies the next time the game starts.');
 end
 
 local function uiscale()
@@ -580,7 +580,7 @@ local function run(args)
         local st = uiscale_state();
         if (value == nil) then
             if (st == nil) then say(uiscale()[1]);
-            else say(('UI scale: %.2f. Bigger is bigger menus.'):format(st.now)); end
+            else say(('UI scale: %s. Bigger is bigger menus.'):format(core.num(st.now))); end
             if (st ~= nil and math.abs(st.next - st.now) > 0.01) then say(('Saved for the next start: %.2f.'):format(st.next)); end
         elseif (tonumber(value) == nil or tonumber(value) < 1) then
             warn(('UI scale takes 1 or more, bigger for bigger menus: %s uiscale 3.5.'):format(H.cmd));

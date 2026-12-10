@@ -181,7 +181,7 @@ t.case('the UI scale: the menus at it now, kept for the next start', function ()
     t.ok(c ~= nil and c[2] == 1024 and c[3] == 576, 'live: 1024x576')
     t.same(scale_written, { root .. '\\boot.ini', 1024, 576 }, 'kept where the host keeps it')
     t.ok((read(root .. '\\uiscale.cfg') or ''):find('2560x1440', 1, true) ~= nil, 'uiscale.cfg')
-    t.ok(last(said):find('UI scale 2.50 saved', 1, true) ~= nil, last(said))
+    t.ok(last(said):find('UI scale: 2.5, saved', 1, true) ~= nil, last(said))
 end)
 
 t.case('remote: off without its folder; with it, said who it is, ran its commands', function ()
