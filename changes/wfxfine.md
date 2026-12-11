@@ -1,0 +1,1 @@
+- The Window Effect (windows growing open and shrinking closed) moves in finer steps: a new one every frame at any screen's frame rate (before, frames above 240 FPS skipped some), and still fine at the fastest Window animation speed.

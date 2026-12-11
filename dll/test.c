@@ -1019,18 +1019,23 @@ int main(int argc, char **argv) {
         if (h) CloseHandle(h);
     }
 
-    /* the Window Effect's steps by xihdui's clock: a second of frames takes 60 ticks of WFX_M (4) steps at any frame
-     * rate, the fraction carried (whatever the game's own frame time holds: some loaders keep it at whole ticks) */
+    /* the Window Effect's steps by xihdui's clock: a second of frames takes 60 ticks of WFX_M (320) steps at any frame
+     * rate, the fraction carried (whatever the game's own frame time holds: some loaders keep it at whole ticks); and
+     * every frame takes at least one, far above any screen's rate */
     {
         float (*wfx)(int, double) = (void *)GetProcAddress(m, "xh_wfx_test");
         CHECK(wfx != NULL, "xh_wfx_test exported");
         if (wfx) {
-            static const int fps[] = { 30, 60, 93, 144, 240 };
-            for (int i = 0; i < 5; i++) {
+            static const int fps[] = { 30, 60, 93, 144, 240, 360, 1000, 4000 };
+            for (int i = 0; i < 8; i++) {
                 float n = wfx(fps[i] * 10, 1000.0 / fps[i]);
-                CHECK(n >= 2399 && n <= 2401, "Window Effect at %d fps: 2400 steps in ten seconds (%.0f)", fps[i], n);
+                CHECK(n >= 191999 && n <= 192001, "Window Effect at %d fps: 192000 steps in ten seconds (%.0f)", fps[i], n);
+                float least = 1e9f;
+                for (int f = 0; f < 50; f++) { float d = wfx(1, 1000.0 / fps[i]); if (d < least) least = d; }
+                CHECK(least >= 1, "Window Effect at %d fps: a step every frame (fewest %.0f)", fps[i], least);
             }
-            CHECK(wfx(1, 1000.0 / 144) <= 2, "Window Effect at 144 fps: at most 2 steps a frame");
+            float d = wfx(1, 1000.0 / 144);
+            CHECK(d >= 133 && d <= 134, "Window Effect at 144 fps: 133 or 134 steps a frame (%.0f)", d);
         }
     }
 

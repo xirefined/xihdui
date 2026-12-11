@@ -259,6 +259,15 @@ in this FFXiMain.dll) until a new version.
 | Window Effect: N, its length in steps | `neg eax; sbb eax, eax; and al, 0xE7; add eax, 25; mov [N], eax` (0x199542) | N's address from the `mov` |
 | Window Effect: opening | the time call, another call, `sub [esi+0x26], ax; cmp [esi+0x26], bp; jge` (0x11966c) | the time call is the one replaced; its function must start `mov ecx, [object]; fld [ecx+0x28]`, the same for both |
 | Window Effect: closing | the time call, another call, `sub [esi+0x64], ax; jmp` (0x1177a2) | as above |
+
+The Window Effect's steps: xihdui keeps N at 25 x 320 / the speed (8000 at 1x), so a window takes a new step every
+frame up to 19,200 FPS. The game holds each window's steps left in a 16-bit signed word set from N, and reads N only
+as (N - left) / N, sign-extended and divided in floating point (every reader of N in the 2026-11-02 client, read in
+the running game), so N may go up to 32767: 32000 at the slowest speed the DLL takes (0.25x). A frame's steps are
+kept to N, so one long frame can't wrap the game's 16-bit subtraction.
+
+| What | Pattern (2026-10-05 address) | Then |
+|---|---|---|
 | UI scale (`dll\uiscale.c`): the menus' layout rectangle | the menus' set-up: `mov [l], bx; mov [t], bx; mov [r], ax; mov [b], si` | the rectangle's address from the first `mov`; the menu manager is 0x7C before it |
 | UI scale: the graphics manager, the app object | the canvas taken to be bound (`mov edi, [eax+0x1E0]; mov ebp, [eax+0x1E8]`); the menu width's getter (`mov ax, [eax+0x14]; ret`) | their addresses from the `mov eax, [..]` before |
 | UI scale: a render texture and a depth surface made, a window moved, the chat log laid out | each function's first bytes | called |

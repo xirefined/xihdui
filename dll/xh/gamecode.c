@@ -11,8 +11,14 @@
  * 1x) at any frame rate and under any loader, in many fine steps. The game's time call is left alone everywhere else.
  * Another mod that writes N itself (VanaCore's window.effects.speed above 1 sets 25 / its speed every frame): xihdui
  * leaves N to it and takes one step a tick, so the time is still real and that mod's speed holds (the steps coarse).
- * Off (xihdui off, uninstalled): the game's bytes and N = 25 back. */
-#define WFX_M 4
+ * Off (xihdui off, uninstalled): the game's bytes and N = 25 back.
+ * WFX_M: as many steps as the game's numbers hold, so a step is never longer than a frame. Each window keeps its steps
+ * left in a 16-bit signed word (+0x26 opening, +0x64 closing, set from N), and the game reads them only as (N - left)
+ * / N, sign-extended to 32 bits and divided in floating point (FFXiMain +0x11AB14, +0x11B6E0, +0x11B5E0: the 2026-11-02
+ * client, read in the running game), so N may be up to 32767. At the slowest speed xihdui takes (0.25x) N is
+ * 100 x WFX_M: 320 keeps it at 32000. That is 19,200 steps a second, a new one every frame up to 19,200 FPS (4, before:
+ * 240 a second, and frames above 240 FPS took none). */
+#define WFX_M 320
 static int *g_wfx_n;                                /* the game's N (NULL: not found) */
 static uint8_t *g_wfx_site[2];                      /* the two calls of its time function (opening, closing) */
 static uint8_t g_wfx_orig[2][5]; static int g_wfx_on;
@@ -30,6 +36,8 @@ __attribute__((used)) static float __cdecl wfx_steps(void) {
     if (g_wfx_frame != g_frame) {                   /* (once a frame: every window opening this frame the same) */
         g_wfx_frame = g_frame;
         g_wfx_acc += (float)(g_wfx_ms * 60.0 / 1000.0) * wfx_m(); g_wfx_d = floorf(g_wfx_acc); g_wfx_acc -= g_wfx_d;
+        /* (a step past the whole length only ends the effect: kept to N, so the game's 16-bit sub can't wrap) */
+        if (g_wfx_n && *g_wfx_n > 0 && g_wfx_d > (float)*g_wfx_n) g_wfx_d = (float)*g_wfx_n;
     }
     return g_wfx_d;
 }
