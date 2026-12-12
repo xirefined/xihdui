@@ -190,6 +190,28 @@ if lp in ('u', 'v', 'one'):                                # (the coordinates: l
             if o.type == 'LIGHT': o.hide_render = True
         bg.inputs['Strength'].default_value = 0.0
         scene.cycles.use_denoising = False
+# Blender writes notes into the PNG it renders (the .blend's path on this PC, the date, the scene, render times): none
+# of it belongs in a picture that ships, so the stamps are off and any text left is taken out after the render
+for name in dir(scene.render):
+    if name.startswith('use_stamp'):
+        try: setattr(scene.render, name, False)
+        except (AttributeError, TypeError): pass   # (read-only in some versions)
 scene.render.filepath = out
 bpy.ops.render.render(write_still=True)
+
+def strip_png_text(path):
+    """The PNG without its text and Exif chunks; every other chunk, the pixels with them, byte for byte."""
+    import struct
+    d = open(path, 'rb').read()
+    if d[:8] != b'\x89PNG\r\n\x1a\n':
+        return
+    out_b, i = [d[:8]], 8
+    while i < len(d):
+        n = struct.unpack('>I', d[i:i + 4])[0]
+        if d[i + 4:i + 8] not in (b'tEXt', b'iTXt', b'zTXt', b'eXIf'):
+            out_b.append(d[i:i + 12 + n])
+        i += 12 + n
+    open(path, 'wb').write(b''.join(out_b))
+
+strip_png_text(out)
 print('rendered', out)

@@ -1,0 +1,2 @@
+- The metal ball picture (`ui/art/metal_ball.png`) no longer carries the notes Blender wrote into it, which held a file path from the machine it was rendered on. It looks the same: its pixels are unchanged.
+- For contributors: `ui/blender_ball.py` turns off Blender's render stamps and takes any text out of the PNG it writes, so a picture it renders carries nothing from your PC.
