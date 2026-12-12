@@ -1,23 +1,16 @@
 # Assets and provenance
 
-Every graphic and font xihdui draws or replaces: how its HD version is made, what it is made from, who or what made
-each part, its licence, and how closely it matches the game's own at the game's size. The tier table below is the
-summary; the sections before it describe each piece. How new or replacement assets are made and judged is in
-[docs\ASSET_RULES.md](docs/ASSET_RULES.md).
+Every graphic and font xihdui draws or replaces: how its HD version is made, what it is made from, who or what made each part, its licence, and how closely it matches the game's own at the game's size. The tier table below is the summary; the sections before it describe each piece. How new or replacement assets are made and judged is in [docs\ASSET_RULES.md](docs/ASSET_RULES.md).
 
 ## How AI was used
 
-- **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by
-  Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
+- **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
 - **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.**
-- **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read
-  from your install, never shipped), pictures people made and licensed (credited in the tier table), measured and redrawn,
-  rendered, tinted or enlarged by ordinary resampling.
+- **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read from your install, never shipped), pictures people made and licensed (credited in the tier table), measured and redrawn, rendered, tinted or enlarged by ordinary resampling.
 
 ## Tiers
 
-Each piece is rated by how its HD version was made, best first. A new or replacement piece must be made at a higher
-tier than the one it replaces (exceptions are decided by vote and recorded here, with the reason).
+Each piece is rated by how its HD version was made, best first. A new or replacement piece must be made at a higher tier than the one it replaces (exceptions are decided by vote and recorded here, with the reason).
 
 | Tier | Made | Means |
 |---|---|---|
@@ -29,16 +22,10 @@ tier than the one it replaces (exceptions are decided by vote and recorded here,
 | **F** | AI generated | made by an image-generating model. None; any would be listed here with its model |
 
 How a piece is rated:
-- **A piece made of parts takes its lowest part's tier**, and each part that can be told apart is listed with its own
-  (the map markers: the balls are A, the gems beside them on the same sheet C, listed apart).
-- **The game's art is a source, not ours.** Much of xihdui starts from Square Enix's pictures: colours measured, shapes
-  traced, or pictures enlarged. They are human made but never shipped; "from" names them so a tier never implies the
-  project owns them.
-- **Licence and "source in the repo"**: what the piece's source is licensed under, and whether that source is in this
-  repository (shipped) or read from your install (fonts, the game's files: never shipped).
-- **Match**: every piece that replaces one of the game's textures is reduced to the game's size and compared with it
-  (`tools\assetcheck.py`). A piece under the pass mark is listed until it is reworked or
-  accepted as it is (recorded, with the reason, in `tools\asset_registry.py`).
+- **A piece made of parts takes its lowest part's tier**, and each part that can be told apart is listed with its own (the map markers: the balls are A, the gems beside them on the same sheet C, listed apart).
+- **The game's art is a source, not ours.** Much of xihdui starts from Square Enix's pictures: colours measured, shapes traced, or pictures enlarged. They are human made but never shipped; "from" names them so a tier never implies the project owns them.
+- **Licence and "source in the repo"**: what the piece's source is licensed under, and whether that source is in this repository (shipped) or read from your install (fonts, the game's files: never shipped).
+- **Match**: every piece that replaces one of the game's textures is reduced to the game's size and compared with it (`tools\assetcheck.py`). A piece under the pass mark is listed until it is reworked or accepted as it is (recorded, with the reason, in `tools\asset_registry.py`).
 
 ## The code
 
@@ -54,8 +41,7 @@ How a piece is rated:
 
 ## What a release holds
 
-A release zip (`tools\release.sh`) holds only what xihdui may share; everything made from the game or from a font is
-made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy of the game and the fonts they choose.
+A release zip (`tools\release.sh`) holds only what xihdui may share; everything made from the game or from a font is made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy of the game and the fonts they choose.
 
 | In the release zip | Licence |
 |---|---|
@@ -80,20 +66,11 @@ made on the player's PC by `build.cmd` (`tools\build.py`), from their own copy o
 | `xh_help.bin` (the Help line's text) | the game's help lines (ROM\165\75.DAT) |
 | `build\` (the build's work: the game's textures as read, fits, previews), `ref\` (textures saved from memory) | the game |
 
-Why no made-with font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made
-with a font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and
-the pictures are made from Square Enix's textures. The free fonts' licences allow the fonts themselves to be shared.
+Why no made-with font and no built file is shipped: the fonts' licences (several are commercial) allow pictures made with a font, but not a set of its letters that can be put together into any text, which is what a glyph atlas is; and the pictures are made from Square Enix's textures. The free fonts' licences allow the fonts themselves to be shared.
 
-The game's textures are read from its DAT files by their names (`tools\game_refs.py`: menu2fon, the buttons, the
-cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives
-them to the graphics card. A few exist only in the game's memory (the big font's sheet, which the game builds; the
-windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list
-in `xh_harvest.txt`), and the next build uses it.
+The game's textures are read from its DAT files by their names (`tools\game_refs.py`: menu2fon, the buttons, the cursor, the bars, the compass, the windows' pieces, the title screen's sheets, ...), byte for byte as the game gives them to the graphics card. A few exist only in the game's memory (the big font's sheet, which the game builds; the windows' pieces in a second format): the DLL saves each the first time the game binds it (`ref\<name>.tex`, the list in `xh_harvest.txt`), and the next build uses it.
 
-Some pictures are read the same way from the player's PlayOnline, which comes with the game and keeps larger copies of
-several of its pictures (`ui\pol_icons.py`). Its interface pictures (`viewer\data\...\*.png`) are stored scrambled; the
-build unscrambles them as PlayOnline does, in memory, and never changes them. Nothing of PlayOnline's is shipped; without
-it, those pieces stay the game's own:
+Some pictures are read the same way from the player's PlayOnline, which comes with the game and keeps larger copies of several of its pictures (`ui\pol_icons.py`). Its interface pictures (`viewer\data\...\*.png`) are stored scrambled; the build unscrambles them as PlayOnline does, in memory, and never changes them. Nothing of PlayOnline's is shipped; without it, those pieces stay the game's own:
 
 | Piece | From PlayOnline | How |
 |---|---|---|
@@ -102,14 +79,7 @@ it, those pieces stay the game's own:
 | The warning triangle (the game's messages) | `pmlus\img_s\general\im03s.png`, 88 by 84 pixels | used as it is, in the game's triangle's place: a different drawing from the game's (round corners, a heavy outline), chosen for its sharpness |
 | The Friend List's online status (Online, Away, Invisible, the page) | `system\skins\onlinestatus0`, `1.png`, 64 pixels | not used: their proportions only (a thinner ring, a larger face), for the flat pictures drawn by `ui\flat_icons.py` |
 
-Four pieces are shipped ready-made: the HD security token, made from Square Enix's own
-product pictures on its support site, and a larger copy of the PlayOnline logo, and the
-FINAL FANTASY XI logo from its site (its background cut out, nothing else changed), and the title screen's expansion banners
-(each expansion's key art and logo, put together as the game's are; the Rise of the Zilart logo
-is a copy from LaunchBox, probably redrawn by a fan). All are Square Enix's; xihdui is
-free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be
-taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from
-the pictures when they are in `fonts\out\ref`).
+Four pieces are shipped ready-made: the HD security token, made from Square Enix's own product pictures on its support site, and a larger copy of the PlayOnline logo, and the FINAL FANTASY XI logo from its site (its background cut out, nothing else changed), and the title screen's expansion banners (each expansion's key art and logo, put together as the game's are; the Rise of the Zilart logo is a copy from LaunchBox, probably redrawn by a fan). All are Square Enix's; xihdui is free, needs the player's own copy of the game, and claims no rights to them. Square Enix may ask for any to be taken out, and it will be. The build places them as it does the rest (a developer's build makes the token again from the pictures when they are in `fonts\out\ref`).
 
 `tools\assetcheck.py` scores each HD asset against the game's, at the game's size (the Match column below).
 
@@ -117,10 +87,8 @@ the pictures when they are in `fonts\out\ref`).
 
 Words used in the "made" column:
 - **font**: letters rendered from the named font (human-made) by xihdui's code, at the game's size and place
-- **drawn**: drawn again from shapes (polygons, lines, discs, gradients, lit balls and cylinders) by the script
-  named, fitted to the game's pixels (positions measured from the game's texture, colours sampled from it)
-- **enlarged**: the game's own picture, enlarged by ordinary resampling (and, where said, smoothed or sharpened);
-  nothing drawn, nothing invented
+- **drawn**: drawn again from shapes (polygons, lines, discs, gradients, lit balls and cylinders) by the script named, fitted to the game's pixels (positions measured from the game's texture, colours sampled from it)
+- **enlarged**: the game's own picture, enlarged by ordinary resampling (and, where said, smoothed or sharpened); nothing drawn, nothing invented
 - **exact**: the game's own pixels repeated at a higher resolution (no change)
 - **provided**: from a human-made image named in the row, cut out and fitted by xihdui's code
 - **game's**: the game's own art or font, drawn by xihdui in a different place or way (moved, turned, re-timed)
@@ -225,12 +193,7 @@ Words used in the "made" column:
 
 ## Fonts
 
-Every font the build renders letters from. The made-with fonts are never shipped: the build reads each from your
-installed fonts (or the addon's `fonts\` folder). Where one is missing it uses the free font that comes with xihdui
-(`fonts\free`, recorded with their makers, sources and sha256 in `tools\asset_registry.py`, BUNDLED). Scored against the
-game with only the free fonts (made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7),
-"Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus.
-Which part gets which, and the three with no free font: [docs\fonts.md](docs/fonts.md).
+Every font the build renders letters from. The made-with fonts are never shipped: the build reads each from your installed fonts (or the addon's `fonts\` folder). Where one is missing it uses the free font that comes with xihdui (`fonts\free`, recorded with their makers, sources and sha256 in `tools\asset_registry.py`, BUNDLED). Scored against the game with only the free fonts (made-with in brackets): the big font 94.6 (97.2), window titles 90.3 (90.7), "Prev" and "Next" 89.2 (86.4), the music note 64.6 (79.9); the compass letters 94.3 (94.1) with Chorus. Which part gets which, and the three with no free font: [docs\fonts.md](docs/fonts.md).
 
 <!-- font table: written by tools\asset_table.py -->
 
@@ -255,9 +218,7 @@ Which part gets which, and the three with no free font: [docs\fonts.md](docs/fon
 
 ## What to redo next
 
-Where a hand-drawn picture would change the game most: how often the piece is seen, times how far it is from tier S,
-a little more when it matches the game poorly. "As is" means accepted as it stands; a higher tier may always replace a
-lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor plain shapes.
+Where a hand-drawn picture would change the game most: how often the piece is seen, times how far it is from tier S, a little more when it matches the game poorly. "As is" means accepted as it stands; a higher tier may always replace a lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor plain shapes.
 
 <!-- next table: written by tools\asset_table.py -->
 
@@ -286,8 +247,7 @@ lower one ([how](CONTRIBUTING.md)). Pieces drawn from fonts are not listed, nor 
 
 <!-- end of next table -->
 
-Nothing is drawn yet for the status icons and the campaign map. Everything that is still the game's, and when: the
-README's [Not everything is HD yet](README.md#not-everything-is-hd-yet).
+Nothing is drawn yet for the status icons and the campaign map. Everything that is still the game's, and when: the README's [Not everything is HD yet](README.md#not-everything-is-hd-yet).
 
 ## Tier table
 
@@ -476,43 +436,20 @@ Each awaits a decision (rework, or keep as is), recorded in `tools\asset_registr
 
 ## The marbled glass ball (`ui\art\sphere.png`)
 
-"Green Sphere 2 PNG" by clipartcotttage (https://www.deviantart.com/clipartcotttage/art/Green-Sphere-2-PNG-438615461),
-published on DeviantArt on 6 March 2014, licensed under the Creative Commons Attribution 3.0 License
-(https://creativecommons.org/licenses/by/3.0/). An 800x800 picture of a green marbled glass ball, lit from the upper
-left. Made by a person in 2014: not generated by AI.
+"Green Sphere 2 PNG" by clipartcotttage (https://www.deviantart.com/clipartcotttage/art/Green-Sphere-2-PNG-438615461), published on DeviantArt on 6 March 2014, licensed under the Creative Commons Attribution 3.0 License (https://creativecommons.org/licenses/by/3.0/). An 800x800 picture of a green marbled glass ball, lit from the upper left. Made by a person in 2014: not generated by AI.
 
-Changes made to it (as CC BY asks): xihdui tints it each game ball's colour (its light and shade kept, its glint
-toward white), resizes it (ordinary Lanczos resampling), and adds a thin outline in the game ball's own outline colour.
-It, the metal ball below and Kenney's Input Prompts are the only pictures in the release made by someone other than
-xihdui's code or Square Enix.
+Changes made to it (as CC BY asks): xihdui tints it each game ball's colour (its light and shade kept, its glint toward white), resizes it (ordinary Lanczos resampling), and adds a thin outline in the game ball's own outline colour. It, the metal ball below and Kenney's Input Prompts are the only pictures in the release made by someone other than xihdui's code or Square Enix.
 
-"Metal ball" by sannas66 (https://sketchfab.com/3d-models/metal-ball-b7bb027030134d90b2279f1153d121db), a 3D model
-licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Made by a person:
-not generated by AI. The model is in the repo (`ui\models\metal_ball.blend`, as downloaded), so the ball can be
-changed and rendered again: `ui\render_metal_ball.ps1` ([ui/models/README.md](https://github.com/xirefined/xihdui/blob/main/ui/models/README.md), in the repo only).
+"Metal ball" by sannas66 (https://sketchfab.com/3d-models/metal-ball-b7bb027030134d90b2279f1153d121db), a 3D model licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Made by a person: not generated by AI. The model is in the repo (`ui\models\metal_ball.blend`, as downloaded), so the ball can be changed and rendered again: `ui\render_metal_ball.ps1` ([ui/models/README.md](https://github.com/xirefined/xihdui/blob/main/ui/models/README.md), in the repo only).
 
-Changes made to it (as CC BY asks): rendered in Blender (`ui\blender_ball.py`: a white satin metal material,
-roughness 0.8, and lights of xihdui's own; the model's own textures and lighting not used) to `ui\art\metal_ball.png`; xihdui
-then maps that picture's shading through each game ball's own colours (the HP/MP/TP bars' end caps, the party MP
-bar's ends, the scroll bar's ball and its thumb's ends), resizes it and keeps its glints toward white. What the model gives is its shape;
-the material and the lights are xihdui's own, so these pieces are tier A on the strength of a fairly plain human-made
-model.
+Changes made to it (as CC BY asks): rendered in Blender (`ui\blender_ball.py`: a white satin metal material, roughness 0.8, and lights of xihdui's own; the model's own textures and lighting not used) to `ui\art\metal_ball.png`; xihdui then maps that picture's shading through each game ball's own colours (the HP/MP/TP bars' end caps, the party MP bar's ends, the scroll bar's ball and its thumb's ends), resizes it and keeps its glints toward white. What the model gives is its shape; the material and the lights are xihdui's own, so these pieces are tier A on the strength of a fairly plain human-made model.
 
 ## The item badges' balls (`ui\art\badge_ball.png`, `ui\art\badges\`)
 
-Rendered by xihdui's own scripts (`ui\blender_ball.py`, `ui\render_badges.ps1`) from Blender's built-in UV sphere:
-no one's model or picture, so nothing to credit, and tier B (made by code). The coat, the lights and the marbling are
-the script's; the letters printed on them are drawn again from the game's own badge letters, so their shapes are
-Square Enix's. MIT, as xihdui's code.
+Rendered by xihdui's own scripts (`ui\blender_ball.py`, `ui\render_badges.ps1`) from Blender's built-in UV sphere: no one's model or picture, so nothing to credit, and tier B (made by code). The coat, the lights and the marbling are the script's; the letters printed on them are drawn again from the game's own badge letters, so their shapes are Square Enix's. MIT, as xihdui's code.
 
 ## The nations' crests
 
-xihdui carries its own crests for five nations (`ui\art\crests`): Bastok's and Windurst's drawn in code after the game
-manual (`ui\crest_bastok.py`, `ui\crest_windurst.py`; MIT, the designs Square Enix's), Jeuno's and San d'Oria's from the
-printed PS2 game manual, Aht Urhgan's from a scan of a print (both Square Enix's). Adoulin and the Shadow Lord keep the
-game's own.
+xihdui carries its own crests for five nations (`ui\art\crests`): Bastok's and Windurst's drawn in code after the game manual (`ui\crest_bastok.py`, `ui\crest_windurst.py`; MIT, the designs Square Enix's), Jeuno's and San d'Oria's from the printed PS2 game manual, Aht Urhgan's from a scan of a print (both Square Enix's). Adoulin and the Shadow Lord keep the game's own.
 
-The player can use fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (https://vgen.co/fuzzyren, pay what
-you want) in their place, for all seven: get it from the artist, on the artist's terms, and put it in the addon's
-`flags` folder ([docs/flags.md](docs/flags.md)). None of it ships or is committed; credit fuzzyren wherever you show
-those pictures. `ui\crests.py` finds each nation's picture, fits it to the crest's square and scales it down.
+The player can use fuzzyren's "FFXI - Vana'diel nations/factions flag & emblems HD" (https://vgen.co/fuzzyren, pay what you want) in their place, for all seven: get it from the artist, on the artist's terms, and put it in the addon's `flags` folder ([docs/flags.md](docs/flags.md)). None of it ships or is committed; credit fuzzyren wherever you show those pictures. `ui\crests.py` finds each nation's picture, fits it to the crest's square and scales it down.

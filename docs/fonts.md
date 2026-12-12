@@ -1,8 +1,6 @@
 # Fonts for xihdui
 
-xihdui draws the game's letters again from fonts. **It comes with free ones, so you don't need to find any.** The fonts
-it was made with look closest to the game; any of those on your PC is used instead of the free one. They are commercial
-or come with Windows or Office, so they can't be included.
+xihdui draws the game's letters again from fonts. **It comes with free ones, so you don't need to find any.** The fonts it was made with look closest to the game; any of those on your PC is used instead of the free one. They are commercial or come with Windows or Office, so they can't be included.
 
 | Part | Made with | Where that comes from | Comes with xihdui |
 |---|---|---|---|
@@ -20,8 +18,7 @@ or come with Windows or Office, so they can't be included.
 
 ## The three you would have to find
 
-These have no free font that is close. Without theirs they keep the game's own letters, enlarged; everything else works.
-xihdui says in game when Georgia Bold Italic or Arial Black is missing, but not Mistral.
+These have no free font that is close. Without theirs they keep the game's own letters, enlarged; everything else works. xihdui says in game when Georgia Bold Italic or Arial Black is missing, but not Mistral.
 
 | Part | Font | Where |
 |---|---|---|
@@ -31,9 +28,7 @@ xihdui says in game when Georgia Bold Italic or Arial Black is missing, but not 
 
 ## How close they are
 
-Each letter against the game's own pixels, 1 being the same (over 400 fonts tried for each part). It is a guide only:
-the game's letters are small and hand-touched, their outline favours a bold font for the names, and its squeezed letters count
-against every font. Parts of a few letters only (the compass, the signs) are not here.
+Each letter against the game's own pixels, 1 being the same (over 400 fonts tried for each part). It is a guide only: the game's letters are small and hand-touched, their outline favours a bold font for the names, and its squeezed letters count against every font. Parts of a few letters only (the compass, the signs) are not here.
 
 | Part | Made with | Comes with xihdui | Closest of those tried |
 |---|---|---|---|
@@ -50,24 +45,16 @@ against every font. Parts of a few letters only (the compass, the signs) are not
 
 ## Choosing
 
-`/xh build` in game never asks: a part with no choice yet takes the recommended font, as Enter below does, and its
-window says so. To choose, run `build.cmd` from the addon folder.
+`/xh build` in game never asks: a part with no choice yet takes the recommended font, as Enter below does, and its window says so. To choose, run `build.cmd` from the addon folder.
 
-`build.cmd` shows what each part gets on your PC. Press Enter to build with that, or `c` to choose part by part: the font
-xihdui is made with, the free one, another font of yours (not tested, so it may look off), or none (the game's own
-letters).
+`build.cmd` shows what each part gets on your PC. Press Enter to build with that, or `c` to choose part by part: the font xihdui is made with, the free one, another font of yours (not tested, so it may look off), or none (the game's own letters).
 
 ## Adding a font later
 
-Install it as usual (right-click the file, Install), or put its .ttf or .otf file in `addons\xihdui\fonts`. The file's
-name doesn't matter: fonts are known by the name inside them. Then type `/xh build` or run `build.cmd`: a part that had
-the game's own letters or the free font only because this font was missing takes it. A part where you chose otherwise
-keeps your choice; `build.cmd --fonts ask` chooses again, part by part.
+Install it as usual (right-click the file, Install), or put its .ttf or .otf file in `addons\xihdui\fonts`. The file's name doesn't matter: fonts are known by the name inside them. Then type `/xh build` or run `build.cmd`: a part that had the game's own letters or the free font only because this font was missing takes it. A part where you chose otherwise keeps your choice; `build.cmd --fonts ask` chooses again, part by part.
 
-When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had
-chosen the free font, one of your own or none for that part.
+When a new version of xihdui is made with another font for a part, and that font is on your PC, the next build uses it, unless you had chosen the free font, one of your own or none for that part.
 
 ## Licences
 
-The free fonts are unchanged, in `addons\xihdui\builder\fonts\free`, each with its licence (SIL Open Font License, or
-GUST Font License for TeX Gyre) and where it is from. Every font's maker and licence: [ASSETS.md](../ASSETS.md#fonts).
+The free fonts are unchanged, in `addons\xihdui\builder\fonts\free`, each with its licence (SIL Open Font License, or GUST Font License for TeX Gyre) and where it is from. Every font's maker and licence: [ASSETS.md](../ASSETS.md#fonts).

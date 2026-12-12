@@ -20,22 +20,15 @@
 
 <!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
 
-The game draws its letters and menus small and stretches them to fit your screen, so they're soft. xihdui draws them
-again at your screen's resolution, from HD pictures it builds on your PC from your own game and fonts. No game file is
-changed. The 3D world, PlayOnline's screens and the windows of Ashita, Windower and other addons are left as they are.
+The game draws its letters and menus small and stretches them to fit your screen, so they're soft. xihdui draws them again at your screen's resolution, from HD pictures it builds on your PC from your own game and fonts. No game file is changed. The 3D world, PlayOnline's screens and the windows of Ashita, Windower and other addons are left as they are.
 
-It has been tested on Windows with Ashita and with Windower, at 16:9 and in a window at 4:3 and 21:9. Its drawing
-has also been checked on the game's Direct3D 8, DXVK, d3d8to9 and dgVoodoo2. Its build runs under Wine, but playing on
-Linux, Steam Deck or macOS isn't tested yet, nor is the Japanese game client.
+It has been tested on Windows with Ashita and with Windower, at 16:9 and in a window at 4:3 and 21:9. Its drawing has also been checked on the game's Direct3D 8, DXVK, d3d8to9 and dgVoodoo2. Its build runs under Wine, but playing on Linux, Steam Deck or macOS isn't tested yet, nor is the Japanese game client.
 
 ## What you get
 
-- Names and damage numbers are soft, and the game hides a name that sits even a little inside a wall. xihdui draws
-  both in sharp letters, damage numbers over names, and still shows a name up to 2 yalms inside a wall.
-- Menus, buttons, bars, the cursor and the title screens are stretched from a small picture. xihdui draws them at your
-  screen's resolution, and windows of types 1 and 3 with them.
-- The chat log and the Help line are soft too. xihdui draws them in sharp letters, Japanese included, after a second
-  build ([Install](#install), last step). The Help line scrolls smoothly at any frame rate.
+- Names and damage numbers are soft, and the game hides a name that sits even a little inside a wall. xihdui draws both in sharp letters, damage numbers over names, and still shows a name up to 2 yalms inside a wall.
+- Menus, buttons, bars, the cursor and the title screens are stretched from a small picture. xihdui draws them at your screen's resolution, and windows of types 1 and 3 with them.
+- The chat log and the Help line are soft too. xihdui draws them in sharp letters, Japanese included, after a second build ([Install](#install), last step). The Help line scrolls smoothly at any frame rate.
 - The game sets the size of its menus before it starts. With xihdui a slider makes them bigger or smaller as you play.
 - Menu hints such as "+ : Sort" show the button or key you use: Xbox, PlayStation or Switch buttons, or a key.
 
@@ -43,36 +36,24 @@ Everything xihdui does is in [docs/features.md](docs/features.md).
 
 ## Not everything is HD yet
 
-This is a preview release. Status icons, item icons, the Trust list's icons, the map pictures and windows of types 2
-and 4 to 8 are still the game's, enlarged. The full list, and what each needs: [docs/features.md](docs/features.md#not-hd-yet).
+This is a preview release. Status icons, item icons, the Trust list's icons, the map pictures and windows of types 2 and 4 to 8 are still the game's, enlarged. The full list, and what each needs: [docs/features.md](docs/features.md#not-hd-yet).
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/). The free fonts and the Python
-  the build needs come with xihdui.
+- [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/). The free fonts and the Python the build needs come with xihdui.
 - The English game client.
-- Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk.
-  Private servers have their own rules for addons, so check yours first.
+- Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk. Private servers have their own rules for addons, so check yours first.
 
 ## Install
 
 ### Ashita
 
-1. Download `xihdui-<version>.zip` from [Releases](https://github.com/xirefined/xihdui/releases). Take the zip under
-   Assets, not the green Code button.
-2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files
-   land in `addons\xihdui`.
-3. Run `addons\xihdui\build.cmd`. It makes the HD files from your game, and changes nothing in the game. When it shows
-   which font each part of the interface gets, press Enter to keep them, or choose your own (see [Fonts](#fonts)). The
-   first build takes several minutes.
-4. Add `/addon load xihdui` to your Ashita script, right after `/load addons`, so it loads every time. That's the
-   `.txt` file in Ashita's `scripts` folder that your launcher profile runs (often `default.txt`). If the game is
-   already running, also type `/addon load xihdui`.
-5. Check it works: `/xh status` says **"On: names, numbers and menus in HD"** once the game has drawn
-   them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
-6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
-   Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that
-   show only while it runs"**, type `/xh build`. xihdui reloads when the build is done, and the chat log is HD too.
+1. Download `xihdui-<version>.zip` from [Releases](https://github.com/xirefined/xihdui/releases). Take the zip under Assets, not the green Code button.
+2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files land in `addons\xihdui`.
+3. Run `addons\xihdui\build.cmd`. It makes the HD files from your game, and changes nothing in the game. When it shows which font each part of the interface gets, press Enter to keep them, or choose your own (see [Fonts](#fonts)). The first build takes several minutes.
+4. Add `/addon load xihdui` to your Ashita script, right after `/load addons`, so it loads every time. That's the `.txt` file in Ashita's `scripts` folder that your launcher profile runs (often `default.txt`). If the game is already running, also type `/addon load xihdui`.
+5. Check it works: `/xh status` says **"On: names, numbers and menus in HD"** once the game has drawn them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
+6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't. Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that show only while it runs"**, type `/xh build`. xihdui reloads when the build is done, and the chat log is HD too.
 
 Keep the line right after `/load addons`, before the other plugins:
 
@@ -83,76 +64,46 @@ Keep the line right after `/load addons`, before the other plugins:
 /load screenshot
 ```
 
-Loaded later in the script, xihdui leaves the game's logo and letters on the title screen for a second or two before
-they turn HD, because the game draws while the script waits for slower plugins. Loading it early doesn't make the game
-start any slower.
+Loaded later in the script, xihdui leaves the game's logo and letters on the title screen for a second or two before they turn HD, because the game draws while the script waits for slower plugins. Loading it early doesn't make the game start any slower.
 
 ### Windower
 
-1. Download `xihdui-<version>-windower.zip` from [Releases](https://github.com/xirefined/xihdui/releases). Take the
-   zip under Assets, not the green Code button.
+1. Download `xihdui-<version>-windower.zip` from [Releases](https://github.com/xirefined/xihdui/releases). Take the zip under Assets, not the green Code button.
 2. Extract it into your Windower folder, the one with `Windower.exe` in it. The files land in `addons\xihdui`.
-3. Run `addons\xihdui\build.cmd`. It makes the HD files from your game, and changes nothing in the game. When it shows
-   which font each part of the interface gets, press Enter to keep them, or choose your own (see [Fonts](#fonts)). The
-   first build takes several minutes.
-4. Add `lua load xihdui` to `Windower\scripts\init.txt`, so it loads every time. If the game is already running, also
-   type `//lua load xihdui`.
-5. Check it works: `//xh status` says **"On: names, numbers and menus in HD"** once the game has drawn
-   them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
-6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't.
-   Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that
-   show only while it runs"**, type `//xh build`. xihdui reloads when the build is done, and the chat log is HD too.
+3. Run `addons\xihdui\build.cmd`. It makes the HD files from your game, and changes nothing in the game. When it shows which font each part of the interface gets, press Enter to keep them, or choose your own (see [Fonts](#fonts)). The first build takes several minutes.
+4. Add `lua load xihdui` to `Windower\scripts\init.txt`, so it loads every time. If the game is already running, also type `//lua load xihdui`.
+5. Check it works: `//xh status` says **"On: names, numbers and menus in HD"** once the game has drawn them. If xihdui says something is missing instead, see [Troubleshooting](#troubleshooting).
+6. Build a second time, for the chat log. The game makes its letters only while it runs, so the first build can't. Play for a minute, and open the chat log and a few menus. When xihdui says **"Saved N of the game's pictures that show only while it runs"**, type `//xh build`. xihdui reloads when the build is done, and the chat log is HD too.
 
-Windower has no settings window. `//xh status all` lists the settings, and `//xh <setting> <value>` changes one. The menu hints
-show the keyboard's keys, because Windower doesn't report the controller's buttons. To show your controller's buttons,
-type `//xh prompts controller`, and `//xh promptstyle playstation` (or `switch`) for a PlayStation or Switch
-controller.
+Windower has no settings window. `//xh status all` lists the settings, and `//xh <setting> <value>` changes one. The menu hints show the keyboard's keys, because Windower doesn't report the controller's buttons. To show your controller's buttons, type `//xh prompts controller`, and `//xh promptstyle playstation` (or `switch`) for a PlayStation or Switch controller.
 
 ### Linux, Steam Deck and macOS
 
-Through Wine, Proton or CrossOver, install as above into the Ashita folder inside the game's prefix, and run the build
-there with `wine cmd /c build.cmd`. The build looks for fonts only in Windows' font folders, so put any font files you
-add in `addons\xihdui\fonts`. Under Wine 9.0 the build makes the same files as on Windows, only slower.
+Through Wine, Proton or CrossOver, install as above into the Ashita folder inside the game's prefix, and run the build there with `wine cmd /c build.cmd`. The build looks for fonts only in Windows' font folders, so put any font files you add in `addons\xihdui\fonts`. Under Wine 9.0 the build makes the same files as on Windows, only slower.
 
 ## Fonts
 
 xihdui draws the game's letters again from fonts, on your PC. You don't need to find any fonts.
 
-Free fonts come with it: Noto Sans JP, Noto Sans Symbols 2, and TeX Gyre Bonum, Chorus, Cursor, Heros and Heros Cn.
-With only these, every part is drawn but three (below). They come close to the fonts xihdui was made with. Compared
-letter by letter with the game's, on a scale where 1 is identical, each part's free font is within 0.03 of its
-made-with font. The music note is further off ([how close they are](docs/fonts.md#how-close-they-are)).
+Free fonts come with it: Noto Sans JP, Noto Sans Symbols 2, and TeX Gyre Bonum, Chorus, Cursor, Heros and Heros Cn. With only these, every part is drawn but three (below). They come close to the fonts xihdui was made with. Compared letter by letter with the game's, on a scale where 1 is identical, each part's free font is within 0.03 of its made-with font. The music note is further off ([how close they are](docs/fonts.md#how-close-they-are)).
 
-The build uses a made-with font in place of the free one when your PC has it. Segoe UI Semibold, Segoe UI Symbol and
-Courier New Bold come with Windows. Bookman Old Style Bold (window titles) and Monotype Corsiva (the compass letters)
-come with Microsoft Office. Helvetica Condensed Oblique (names) and FOT-Rodin Pro DB (Japanese) are sold. Nimbus Sans L
-(menus, the chat log's Latin letters) is free, from Ghostscript, but few Windows PCs have it. xihdui can't include any
-of these. Which part takes which: [docs/fonts.md](docs/fonts.md).
+The build uses a made-with font in place of the free one when your PC has it. Segoe UI Semibold, Segoe UI Symbol and Courier New Bold come with Windows. Bookman Old Style Bold (window titles) and Monotype Corsiva (the compass letters) come with Microsoft Office. Helvetica Condensed Oblique (names) and FOT-Rodin Pro DB (Japanese) are sold. Nimbus Sans L (menus, the chat log's Latin letters) is free, from Ghostscript, but few Windows PCs have it. xihdui can't include any of these. Which part takes which: [docs/fonts.md](docs/fonts.md).
 
-Three parts need a font of their own, because no free font is close. Without it you see the game's letters there,
-enlarged:
+Three parts need a font of their own, because no free font is close. Without it you see the game's letters there, enlarged:
 
-- the character list's details, the race names and the Change View hint need Mistral (or MistralMN), which comes with
-  Microsoft Office. xihdui doesn't say in game when it's missing.
+- the character list's details, the race names and the Change View hint need Mistral (or MistralMN), which comes with Microsoft Office. xihdui doesn't say in game when it's missing.
 - the GM sign needs Georgia Bold Italic, which comes with Windows. xihdui says so when it's missing.
 - the title screen's copyright line needs Arial Black, which comes with Windows. xihdui says so when it's missing.
 
-To add a font later, install it, or put its .ttf or .otf file in `addons\xihdui\fonts`. Then type `/xh build` or run
-`build.cmd`. A part that had the game's letters or a free font only because the font was missing takes it. A part
-where you chose otherwise keeps your choice. To choose again part by part, run `build.cmd --fonts ask`. A font you add
-needs your own licence for it. xihdui only reads it from your PC.
+To add a font later, install it, or put its .ttf or .otf file in `addons\xihdui\fonts`. Then type `/xh build` or run `build.cmd`. A part that had the game's letters or a free font only because the font was missing takes it. A part where you chose otherwise keeps your choice. To choose again part by part, run `build.cmd --fonts ask`. A font you add needs your own licence for it. xihdui only reads it from your PC.
 
 ## Update
 
 1. Download the new zip.
-2. Extract it where you extracted the first one, over the old files. Don't delete `addons\xihdui` first, because that
-   loses your HD files and font choices.
-3. If the game is running, type `/xh build` (Windower: `//xh build`). xihdui reloads as the new version when the build
-   is done. Otherwise run `addons\xihdui\build.cmd`, and the new version loads the next time you start the game.
+2. Extract it where you extracted the first one, over the old files. Don't delete `addons\xihdui` first, because that loses your HD files and font choices.
+3. If the game is running, type `/xh build` (Windower: `//xh build`). xihdui reloads as the new version when the build is done. Otherwise run `addons\xihdui\build.cmd`, and the new version loads the next time you start the game.
 
-Build again the same way after a game update. Your settings are kept. On Ashita, xihdui says in the chat log when a
-newer release is out. It checks GitHub at most once a day and reads only the version number. `/xh update off` turns the
-check off. Windower has no update check.
+Build again the same way after a game update. Your settings are kept. On Ashita, xihdui says in the chat log when a newer release is out. It checks GitHub at most once a day and reads only the version number. `/xh update off` turns the check off. Windower has no update check.
 
 ## Commands
 
@@ -171,24 +122,17 @@ Type `/xihdui` or `/xh` on Ashita, `//xihdui` or `//xh` on Windower.
 | `/xh report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
 | `/xh capture [what's wrong]` | Records a frame, for a bug report about something drawn wrong. Your words are saved with it |
 
-On Windower, `//xh` gives the status instead of opening a window, and there's no update command. All the commands
-and settings: [docs/commands.md](docs/commands.md).
+On Windower, `//xh` gives the status instead of opening a window, and there's no update command. All the commands and settings: [docs/commands.md](docs/commands.md).
 
 ## Settings
 
-xihdui keeps its settings in `addons\xihdui\xihdui.cfg`. On Ashita you change them in the settings window (`/xh`), on
-Windower with `//xh <setting> <value>`. Every setting, with its default, is in [docs/commands.md](docs/commands.md).
+xihdui keeps its settings in `addons\xihdui\xihdui.cfg`. On Ashita you change them in the settings window (`/xh`), on Windower with `//xh <setting> <value>`. Every setting, with its default, is in [docs/commands.md](docs/commands.md).
 
-The UI scale slider on the window's General page, or `/xh uiscale 3.5`, makes the menus bigger or smaller as you play.
-On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution. On Windower it's saved in
-`Windower\settings.xml`, as the UI scale of the profile you started the game with. Either way, the file as it was is
-kept beside it, ending `.xihdui-bak`.
+The UI scale slider on the window's General page, or `/xh uiscale 3.5`, makes the menus bigger or smaller as you play. On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution. On Windower it's saved in `Windower\settings.xml`, as the UI scale of the profile you started the game with. Either way, the file as it was is kept beside it, ending `.xihdui-bak`.
 
-On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every
-addon's settings window. Its System button follows Windows' display scale.
+On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every addon's settings window. Its System button follows Windows' display scale.
 
-xihdui draws its own nation crests for five nations. Adoulin's and the Shadow Lord's need fuzzyren's flag set, which
-isn't included and which you add yourself: see [docs/flags.md](docs/flags.md).
+xihdui draws its own nation crests for five nations. Adoulin's and the Shadow Lord's need fuzzyren's flag set, which isn't included and which you add yourself: see [docs/flags.md](docs/flags.md).
 
 ## Works with
 
@@ -221,9 +165,7 @@ lua load xikeys
 ```
 <!-- /xirefined:load -->
 
-[portfix](https://github.com/voetre/portfix) fixes things the PC port draws wrongly. It works alongside xihdui on
-Ashita and Windower, in either load order. Both can take the light rim off the menu buttons. Either one alone is
-enough, and with both on they don't fight.
+[portfix](https://github.com/voetre/portfix) fixes things the PC port draws wrongly. It works alongside xihdui on Ashita and Windower, in either load order. Both can take the light rim off the menu buttons. Either one alone is enough, and with both on they don't fight.
 
 ## Troubleshooting
 
@@ -248,10 +190,7 @@ enough, and with both on they don't fight.
 | Something is drawn wrong | While it's on screen, type `/xh capture`, and what's wrong if you like (`/xh capture the price digits overlap`). Zip the folder it names and attach it to your report, or share a link if it's over 25 MB. A capture holds everything on screen, chat and names too, so look before you share it. |
 | The game crashed | When the crash was in the game's graphics, xihdui writes a `.txt` and a `.dmp` file, named by the time, in `addons\xihdui\crashes`. Attach the `.txt` to your report. The `.dmp` holds part of the game's memory, chat and names too, so share it only privately, if the maintainer asks for it. |
 
-To report a problem, type `/xh report` and open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose).
-On Ashita the report is on your clipboard, so paste it in. On both loaders it's also saved in
-`addons\xihdui\report.txt`, which you can attach. On Ashita it holds the versions, your graphics setup and xihdui's
-state. On Windower it holds xihdui's version and state only. Neither holds paths or names.
+To report a problem, type `/xh report` and open a [new issue](https://github.com/xirefined/xihdui/issues/new/choose). On Ashita the report is on your clipboard, so paste it in. On both loaders it's also saved in `addons\xihdui\report.txt`, which you can attach. On Ashita it holds the versions, your graphics setup and xihdui's state. On Windower it holds xihdui's version and state only. Neither holds paths or names.
 
 ## Uninstall
 
@@ -259,13 +198,11 @@ state. On Windower it holds xihdui's version and state only. Neither holds paths
 2. Remove its line from your Ashita script (Windower: `scripts\init.txt`).
 3. Optional, on Ashita: delete `config\addons\xihdui` too. It holds the update check setting and its last answer.
 
-The UI scale you set stays in the game's settings: your Ashita boot file, or Windower's `settings.xml`. To put that file
-back as it was before xihdui first changed it, replace it with the copy beside it that ends in `.xihdui-bak`.
+The UI scale you set stays in the game's settings: your Ashita boot file, or Windower's `settings.xml`. To put that file back as it was before xihdui first changed it, replace it with the copy beside it that ends in `.xihdui-bak`.
 
 ## Build it yourself
 
-In WSL (Ubuntu: `sudo apt install gcc-mingw-w64-i686 luajit python3`), from a clone at a release tag (main holds
-changes waiting for the next release, and the packer refuses it):
+In WSL (Ubuntu: `sudo apt install gcc-mingw-w64-i686 luajit python3`), from a clone at a release tag (main holds changes waiting for the next release, and the packer refuses it):
 
 ```bash
 git checkout v<version>
@@ -273,26 +210,15 @@ py -3 tools/pybundle.py     # once, in Windows: the Python the zip carries, in b
 bash tools/release.sh       # in WSL: builds the DLLs, packs build/release/xihdui-<version>.zip and -windower.zip
 ```
 
-`bash tools/ci.sh` runs every check that needs no game. Building the HD files and comparing the screens needs the
-game: `python tools/dev.py setup`, then `check`, in a clone ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)). Releases
-are made on GitHub from main, by the "prepare release" workflow, which builds the same zips
-(`.github/workflows/prepare-release.yml`). More: [TECHNICAL.md](TECHNICAL.md#building-from-source).
+`bash tools/ci.sh` runs every check that needs no game. Building the HD files and comparing the screens needs the game: `python tools/dev.py setup`, then `check`, in a clone ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)). Releases are made on GitHub from main, by the "prepare release" workflow, which builds the same zips (`.github/workflows/prepare-release.yml`). More: [TECHNICAL.md](TECHNICAL.md#building-from-source).
 
 ## Contributing
 
-What's left to redraw is ranked, most seen first, in [ASSETS.md](ASSETS.md#what-to-redo-next). `try.cmd` shows a
-picture you draw in place in seconds, with no programming. For code, run `python tools/dev.py setup` in a clone. Both
-are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+What's left to redraw is ranked, most seen first, in [ASSETS.md](ASSETS.md#what-to-redo-next). `try.cmd` shows a picture you draw in place in seconds, with no programming. For code, run `python tools/dev.py setup` in a clone. Both are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 <!-- pinned issue: link "Art that needs a hand" here once it is posted -->
 
-How the xirefined addons work together (the hook chain, the shared state, the HD files other addons read):
-[docs/PROTOCOL.md](docs/PROTOCOL.md).
+How the xirefined addons work together (the hook chain, the shared state, the HD files other addons read): [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. No art is
-AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by
-sannas66 (CC BY 4.0). The security token, the PlayOnline logo, the title logo and the expansion banners are Square
-Enix's, and two icons are made from its work (the chest from the game's model, the ball from its logo's E). Every asset
-and its source: [ASSETS.md](ASSETS.md). How it works and how to build it from source: [TECHNICAL.md](TECHNICAL.md).
-Changes: [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. No art is AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by sannas66 (CC BY 4.0). The security token, the PlayOnline logo, the title logo and the expansion banners are Square Enix's, and two icons are made from its work (the chest from the game's model, the ball from its logo's E). Every asset and its source: [ASSETS.md](ASSETS.md). How it works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

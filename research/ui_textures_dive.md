@@ -1,12 +1,8 @@
 # The game's UI textures
 
-Where the interface's textures are in the game's DAT files, read from their headers (`fonts/ffxitex.py`) and from captures. Some
-entries were open questions when written; docs/features.md says what xihdui draws. Offsets point at the texture header's flag
-byte (0xA1).
+Where the interface's textures are in the game's DAT files, read from their headers (`fonts/ffxitex.py`) and from captures. Some entries were open questions when written; docs/features.md says what xihdui draws. Offsets point at the texture header's flag byte (0xA1).
 
-**Current Western set** = `ROM/119/51.DAT`. The same textures sit at the **same offsets** in `ROM/176/75` and
-`ROM/178/14` (the other Western languages) and in `ROM/91/15` (the JP set; there `menu2fon` is at 0x245810). Older
-copies are in `ROM/118/111` and `ROM/0/1`, at different offsets.
+**Current Western set** = `ROM/119/51.DAT`. The same textures sit at the **same offsets** in `ROM/176/75` and `ROM/178/14` (the other Western languages) and in `ROM/91/15` (the JP set; there `menu2fon` is at 0x245810). Older copies are in `ROM/118/111` and `ROM/0/1`, at different offsets.
 
 ## Table of finds
 
@@ -45,13 +41,11 @@ copies are in `ROM/118/111` and `ROM/0/1`, at different offsets.
 | 7k | "Congratulations!" (rainbow) | `hanabi_2text01` | 136/79 @0x7460 (also 372/35 @0x8460) | 256x64 DXT3 | found (event effect) |
 | 7l | Help/compose/message icons | `menu msgicon` | 119/51 @0x203ed0 | 64x64 DXT1 | found (icons, no words) |
 
-Other textures with words: `lvup`/`lvdw` banners, `titlwin`, `chmkfnt`,
-`ex*us` logos, `dg_font`, `keytop(hd)`, and the JP label sheets (`menufont`, `menu4fon`, `mn3`–`mn12font`).
+Other textures with words: `lvup`/`lvdw` banners, `titlwin`, `chmkfnt`, `ex*us` logos, `dg_font`, `keytop(hd)`, and the JP label sheets (`menufont`, `menu4fon`, `mn3`–`mn12font`).
 
 ## Evidence for the headers (item 1)
 
-The capture shows the canvas drawing 27 glyph quads from one 256x256 DXT3 texture. Each quad is 6–9 texels wide and
-7–10 tall, with these UVs:
+The capture shows the canvas drawing 27 glyph quads from one 256x256 DXT3 texture. Each quad is 6–9 texels wide and 7–10 tall, with these UVs:
 
 ```
 Say     S(190,161,8,10) a(22,175) y(236,175)
@@ -60,47 +54,26 @@ Status  S(190,161) t(190,173) a(22,175) t u(197,175) s(181,175)        (x2)
 Party   P(158,161) a r t y
 ```
 
-Cutting those rects out of `menu2fon` spells the words exactly. They also
-match the screen pixel for pixel. So the headers are **not** a sheet of
-pre-drawn words. They are run-time strings drawn glyph by glyph from `menu2fon` row (c).
+Cutting those rects out of `menu2fon` spells the words exactly. They also match the screen pixel for pixel. So the headers are **not** a sheet of pre-drawn words. They are run-time strings drawn glyph by glyph from `menu2fon` row (c).
 
 The upper half of `menu2fon` is empty in the Western set; the JP set fills it with words.
 
-The glyphs sit at fixed cells: caps A–X on y≈160–172, then "Y Z a–z" on y≈173–185, about 10.6 / 9.5 texels
-apart. The capture gives exact rects for 14 letters. The rest can be read off the sheet, or taken from a capture of
-more windows.
+The glyphs sit at fixed cells: caps A–X on y≈160–172, then "Y Z a–z" on y≈173–185, about 10.6 / 9.5 texels apart. The capture gives exact rects for 14 letters. The rest can be read off the sheet, or taken from a capture of more windows.
 
 ## What the text looks like, and font guesses
 
-* **Headers / "Target" / likely "Locked" (`menu2fon` c).** A very heavy slab serif with bracket-less square serifs,
-  low contrast and a big x-height. It is only slightly oblique: the sheet reads as italic at 4x, but on screen it
-  looks upright. White fill with a 1-texel grey/dark outline. Caps ~9–10 texels, x-height ~7.
-  Best guesses: **Rockwell Extra Bold / Rockwell Bold**, **Clarendon Bold**, or **ITC Lubalin Graph Demi**; at this
-  size Courier Bold made much heavier is also close. "Locked" uses the same
-  heavy slab in red, consistent with the same glyphs under a red vertex tint.
-* **Compass N E W S (`news`).** A calligraphic, chancery-style italic serif: swash N, tall narrow letters, thick
-  diagonals, little drop shadow. Grey/white, tinted red in game. Guess: **ITC Zapf Chancery Medium** or
-  **Monotype Corsiva**. The "Prev/Next" script in `colorbal` is the same calligraphic family.
-* **Item badges (`itemgenr`, `itm2genr`).** Tiny bold condensed sans in coloured roundels (Aug, Rare, Ex, Alt,
-  Tmp). Pixel-drawn; any condensed bold grotesque works.
+* **Headers / "Target" / likely "Locked" (`menu2fon` c).** A very heavy slab serif with bracket-less square serifs, low contrast and a big x-height. It is only slightly oblique: the sheet reads as italic at 4x, but on screen it looks upright. White fill with a 1-texel grey/dark outline. Caps ~9–10 texels, x-height ~7. Best guesses: **Rockwell Extra Bold / Rockwell Bold**, **Clarendon Bold**, or **ITC Lubalin Graph Demi**; at this size Courier Bold made much heavier is also close. "Locked" uses the same heavy slab in red, consistent with the same glyphs under a red vertex tint.
+* **Compass N E W S (`news`).** A calligraphic, chancery-style italic serif: swash N, tall narrow letters, thick diagonals, little drop shadow. Grey/white, tinted red in game. Guess: **ITC Zapf Chancery Medium** or **Monotype Corsiva**. The "Prev/Next" script in `colorbal` is the same calligraphic family.
+* **Item badges (`itemgenr`, `itm2genr`).** Tiny bold condensed sans in coloured roundels (Aug, Rare, Ex, Alt, Tmp). Pixel-drawn; any condensed bold grotesque works.
 * **"Mnt".** A 16x16 pixel badge, bold sans.
-* **"Congratulations!".** A rainbow-gradient rounded sans; looks like **Comic Sans / Tempus Sans**-type casual
-  lettering. Treat it as art.
-* **Pills, frames, backgrounds.** No text. Pills are a vertex-tinted grey capsule. Window types 1, 3 and 5 are
-  geometric (stripes, gradient), so they can be rebuilt as vectors. Types 2, 4, 6, 7 and 8 are painted (metal, stone,
-  marble, parchment, organic) and need a scaler or new art.
+* **"Congratulations!".** A rainbow-gradient rounded sans; looks like **Comic Sans / Tempus Sans**-type casual lettering. Treat it as art.
+* **Pills, frames, backgrounds.** No text. Pills are a vertex-tinted grey capsule. Window types 1, 3 and 5 are geometric (stripes, gradient), so they can be rebuilt as vectors. Types 2, 4, 6, 7 and 8 are painted (metal, stone, marble, parchment, organic) and need a scaler or new art.
 
 ## Not found / open
 
-* **"Downloading data..."**: there is no texture with these words in any ROM DAT. In the JP set the equivalent
-  (データダウンロード中…) is baked in `menufont` next to the •●● dots. The Western set keeps only the dots at the top
-  of `menu2fon`, so the English text is drawn from glyphs, most likely `menu2fon` row (c) (it may be `font moji`).
-  Needs a capture taken while zoning to confirm.
-* **"Locked"**: no word texture. The `menu2fon` glyphs plus `colorbal` arrows are inferred from the screenshot's
-  style only. Capture once with a monster locked on to confirm.
-* **HP/MP/TP labels in battle**: no dedicated texture exists. The 4K battle screenshots show no labels beside the
-  Commands-window gauges. The labels in the Status window are the small `font font` font (already handled).
-* **Theme mapping**: the order 0/14 → type 1 … 0/21 → type 8 comes from the game's table order and the
-  look of the screenshots. It has not been checked against the config setting by switching themes.
+* **"Downloading data..."**: there is no texture with these words in any ROM DAT. In the JP set the equivalent (データダウンロード中…) is baked in `menufont` next to the •●● dots. The Western set keeps only the dots at the top of `menu2fon`, so the English text is drawn from glyphs, most likely `menu2fon` row (c) (it may be `font moji`). Needs a capture taken while zoning to confirm.
+* **"Locked"**: no word texture. The `menu2fon` glyphs plus `colorbal` arrows are inferred from the screenshot's style only. Capture once with a monster locked on to confirm.
+* **HP/MP/TP labels in battle**: no dedicated texture exists. The 4K battle screenshots show no labels beside the Commands-window gauges. The labels in the Status window are the small `font font` font (already handled).
+* **Theme mapping**: the order 0/14 → type 1 … 0/21 → type 8 comes from the game's table order and the look of the screenshots. It has not been checked against the config setting by switching themes.
 * Campaign-map labels are not covered. The map art is `menumap conquest` 512x512.
 

@@ -1,5 +1,4 @@
-- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
-  README ("What you get"); the changes before it are in the sections below (0.18.0 and 0.18.1 were not published).
+- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the README ("What you get"); the changes before it are in the sections below (0.18.0 and 0.18.1 were not published).
 - Button shading "even" now also takes away the light, see-through rim along the top and left of menu buttons (the title and character screens', and in game), most visible over a bright background; it works alongside portfix's own fix.
 - The README's Works with says portfix runs alongside xihdui, and that their button rim fixes work together.
 - For contributors: ASSETS.md says xihdui carries its own crests for five nations, and fuzzyren's flags are the player's own option.
@@ -9,13 +8,10 @@
 - The title and character screens' buttons: no seams where the game joins a button's three pieces (the middle shaded the same all the way across).
 - The agreement screen's Accept and Decline: each its own button (they share a row, and were taken for one), so their words stay on them as the cursor moves between them.
 - For contributors: ASSETS.md's "How AI was used" reads on its own, and points to the tier table for credits.
-- The chosen title or character screen button pops up on hover as in the game, its word with it. The words sit where
-  the game puts them, and no longer jitter on a hovered button.
+- The chosen title or character screen button pops up on hover as in the game, its word with it. The words sit where the game puts them, and no longer jitter on a hovered button.
 - The update check costs a frame almost nothing once it is done: whether the release it found is newer than yours is worked out once, when it is read or found, not every frame, and whether you are in game is asked only while there is something to say (about 2 microseconds less a frame, in each of the suite's addons).
 - The male and female signs drawn again: on the character list traced from the game's brush strokes at their true weight, with the race names' own outline; on the window titles the same two made smaller (they were Segoe UI's).
-- Settings, Ashita windows: a System button beside the size slider makes the size follow your system's own display
-  scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's
-  `/imguiscale system`. Moving the slider sets a size of your own again.
+- Settings, Ashita windows: a System button beside the size slider makes the size follow your system's own display scale (on Windows: Settings, Display, Scale), also after a restart or on another monitor, through imguiscale's `/imguiscale system`. Moving the slider sets a size of your own again.
 - The submenu triangles drawn again: smooth, slightly rounded corners, one even white as the buttons' letters (no stripe at the back, no dark edge). With the button shading even they are solid over their shadows (the game adds them, so the shadow showed through), and the shadow is soft and near, as the letters' are.
 - The README says plainly what is not HD yet (the status icons, the campaign map, the pieces only enlarged), and has a Fonts section: the free fonts it comes with, how close they are, the fonts its look was made with (some commercial), the three parts that keep the game's letters without theirs, licences, and adding a font later.
 - For contributors: `tools/asset_issues.py` writes a GitHub issue for each piece of art to redo (the bundled rows one an icon, with each one's size and cell), the `gh` commands to post them and the pinned issue's body; it posts nothing.

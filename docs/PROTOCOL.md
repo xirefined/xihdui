@@ -1,21 +1,12 @@
 # How the suite's mods work together
 
-The suite's DLLs load into the same game process. xihdui, ximap, xiperf and xiwide hook the game's Direct3D device,
-often the same entries. xirange's and xikeys' DLLs (Windower only) hook nothing: xikeys' reads the game's memory, and
-xirange's writes the block other mods read (section 6). This is the contract between them: what each one exports or
-shares, and how the others are expected to use it. Any mod can follow it; nothing here needs a particular loader
-(Ashita or Windower).
+The suite's DLLs load into the same game process. xihdui, ximap, xiperf and xiwide hook the game's Direct3D device, often the same entries. xirange's and xikeys' DLLs (Windower only) hook nothing: xikeys' reads the game's memory, and xirange's writes the block other mods read (section 6). This is the contract between them: what each one exports or shares, and how the others are expected to use it. Any mod can follow it; nothing here needs a particular loader (Ashita or Windower).
 
-Three files carry the shared code: `dll/xi_chain.c` (the hook chain), `dll/xi_find.h` (finding the game's code and its
-Direct3D device) and `dll/render_call.h` (calls made on the render thread: section 9, with its test
-`dll/test_render_call.c`). xihdui's copies are the master; `python tools/suite.py sync` copies them into the other DLL
-repos and `python tools/suite.py check` reports any copy that differs. Change them in xihdui only.
+Three files carry the shared code: `dll/xi_chain.c` (the hook chain), `dll/xi_find.h` (finding the game's code and its Direct3D device) and `dll/render_call.h` (calls made on the render thread: section 9, with its test `dll/test_render_call.c`). xihdui's copies are the master; `python tools/suite.py sync` copies them into the other DLL repos and `python tools/suite.py check` reports any copy that differs. Change them in xihdui only.
 
 ## 1. The hook chain (`xi_chain.c`)
 
-Several DLLs replace the same entry of the game's `IDirect3DDevice8` vtable (DrawPrimitiveUP, SetTexture, Present...).
-The vtable holds one function; each hook calls the one it replaced. A DLL that simply put its old pointer back would cut
-out every hook placed after it, so the suite's DLLs answer three exports about their own hook functions:
+Several DLLs replace the same entry of the game's `IDirect3DDevice8` vtable (DrawPrimitiveUP, SetTexture, Present...). The vtable holds one function; each hook calls the one it replaced. A DLL that simply put its old pointer back would cut out every hook placed after it, so the suite's DLLs answer three exports about their own hook functions:
 
 | Export | Answer |
 |---|---|
@@ -23,33 +14,25 @@ out every hook placed after it, so the suite's DLLs answer three exports about t
 | `int xi_chain_relink(void *hook, void *next)` | 1 once `hook` calls `next` from now on; 0 if it is not one of this DLL's |
 | `int xi_chain_first(void *hook)` | optional: 1 while `hook` has to be called before any other hook in its slot |
 
-A hook is looked up by its address: the walker finds the module containing it (`GetModuleHandleEx` from an address) and
-asks that module's exports. A module without them ends the walk. Chains are walked at most 32 steps.
+A hook is looked up by its address: the walker finds the module containing it (`GetModuleHandleEx` from an address) and asks that module's exports. A module without them ends the walk. Chains are walked at most 32 steps.
 
 `xi_chain.c` provides the walks (all `static`, for the DLL that includes it):
 
-- **has** (`xi_chain_has(vtbl, slot, mine)`): 1 while `mine` is in the slot's chain, either on top or below hooks that
-  answer `xi_chain_next`.
+- **has** (`xi_chain_has(vtbl, slot, mine)`): 1 while `mine` is in the slot's chain, either on top or below hooks that answer `xi_chain_next`.
 - **place** (`xi_chain_place(vtbl, slot, mine, &my_next)`):
   - **last** (the default): `mine` goes on top of the vtable and is called first, calling what was there.
-  - **first**: when the hooks on top answer `xi_chain_first` with 1, `mine` goes just under the lowest of them, and that
-    hook is relinked to call `mine`.
+  - **first**: when the hooks on top answer `xi_chain_first` with 1, `mine` goes just under the lowest of them, and that hook is relinked to call `mine`.
   - `*my_next` is set before anything can call `mine`.
   - Placing a hook already in the chain does nothing. Placed again under a "first" hook, it would end up calling itself.
 - **unhook** (`xi_chain_unhook(vtbl, slot, mine, my_next)`):
   - On top: the vtable gets `my_next` back.
   - Below another hook: the hook that calls `mine` is relinked to call `my_next`, and `mine` is out of the chain.
-  - Returns 0 when a hook above it belongs to a DLL that cannot be asked. `mine` then has to stay in the chain as a
-    pass-through, calling `my_next`, until the game closes. A DLL that is reloaded keeps its old copy loaded for that
-    reason.
+  - Returns 0 when a hook above it belongs to a DLL that cannot be asked. `mine` then has to stay in the chain as a pass-through, calling `my_next`, until the game closes. A DLL that is reloaded keeps its old copy loaded for that reason.
 - **write** (`xi_chain_write(vtbl, slot, fn)`): the slot set, made writable for the write.
 
-With `XI_CHAIN_REGISTRY` defined before including it, `xi_chain.c` also keeps a table of the DLL's hooks
-(`xi_chain_register(hook, &next)`) and exports `xi_chain_next` and `xi_chain_relink` from it. A DLL with its own
-bookkeeping (xihdui) exports them itself.
+With `XI_CHAIN_REGISTRY` defined before including it, `xi_chain.c` also keeps a table of the DLL's hooks (`xi_chain_register(hook, &next)`) and exports `xi_chain_next` and `xi_chain_relink` from it. A DLL with its own bookkeeping (xihdui) exports them itself.
 
-Who is first: ximap's hooks read the game's own draws before xihdui replaces them, so ximap answers `xi_chain_first` for
-its working hooks, and xihdui, whichever loads last, goes in under them.
+Who is first: ximap's hooks read the game's own draws before xihdui replaces them, so ximap answers `xi_chain_first` for its working hooks, and xihdui, whichever loads last, goes in under them.
 
 ## 2. Finding the game's code (`xi_find.h`)
 
@@ -63,23 +46,14 @@ Patterns:
 
 - A pattern is hex bytes, with `?` or `??` for any byte, and spaces anywhere between bytes: `8b 44 24 08 e8 ? ? ? ? 85 c0`.
 - Its first byte must be fixed. It may be any length.
-- A pattern is taken only when it is there **exactly once**. Not there means another build of the game, or not the game.
-  More than once means it is not certain which one is meant. Either way the result is NULL, and the feature that wanted
-  it stays off without writing anything.
-- Use `?` only for the bytes that change with where the code sits: absolute addresses, and calls out of the function.
-  Keep offsets and constants. A game update that only moves the code then keeps it found, and one that changes the code
-  turns the feature off instead of patching the wrong place.
+- A pattern is taken only when it is there **exactly once**. Not there means another build of the game, or not the game. More than once means it is not certain which one is meant. Either way the result is NULL, and the feature that wanted it stays off without writing anything.
+- Use `?` only for the bytes that change with where the code sits: absolute addresses, and calls out of the function. Keep offsets and constants. A game update that only moves the code then keeps it found, and one that changes the code turns the feature off instead of patching the wrong place.
 
-The device: the game keeps its graphics object in a global, with the device at `+0x0C` in it. The global is found by the
-game's own code that reads it (two known sites; the second one is used if the first moved). The result is checked:
-IDirect3DDevice8's 97 vtable entries must be readable, and the first, the 62nd and the last must be in a loaded module's
-code. Otherwise `xi_device` returns NULL, as it does before the game has made its device.
+The device: the game keeps its graphics object in a global, with the device at `+0x0C` in it. The global is found by the game's own code that reads it (two known sites; the second one is used if the first moved). The result is checked: IDirect3DDevice8's 97 vtable entries must be readable, and the first, the 62nd and the last must be in a loaded module's code. Otherwise `xi_device` returns NULL, as it does before the game has made its device.
 
 ## 3. xihdui's shared state: `Local\xh_state_<pid>`
 
-xihdui creates a named file mapping, `Local\xh_state_<process id>` (4096 bytes), with this structure at its start. The
-copy of xihdui that is installed and on writes it every frame and whenever it changes. A copy that is turned off,
-uninstalled or replaced by a newer one writes `live` 0.
+xihdui creates a named file mapping, `Local\xh_state_<process id>` (4096 bytes), with this structure at its start. The copy of xihdui that is installed and on writes it every frame and whenever it changes. A copy that is turned off, uninstalled or replaced by a newer one writes `live` 0.
 
 | Offset | Type | Field | Meaning |
 |---|---|---|---|
@@ -95,19 +69,15 @@ uninstalled or replaced by a newer one writes `live` 0.
 | 36 | char[16] | `version` | xihdui's version, from its file name ("0.17.5") |
 | 52 | u32 | `hdart` | 1: xihdui's HD pictures are shown (`live`, and its HD art on); 0: the game's own. An addon drawing with xihdui's pack (ximap's map points) uses it only while this is 1 |
 
-Read it as a seqlock: read `seq`, copy the fields, read `seq` again, and use the copy only when both reads are the same
-even number. Fields are only ever added at the end (`size` grows); read only what `size` covers. ximap reads it to open
-and close its own window in step with the game's.
+Read it as a seqlock: read `seq`, copy the fields, read `seq` again, and use the copy only when both reads are the same even number. Fields are only ever added at the end (`size` grows); read only what `size` covers. ximap reads it to open and close its own window in step with the game's.
 
 ## 4. xihdui's HD files
 
-Both files are in xihdui's addon folder. They are built by xihdui's tools and are read whole at load. All numbers are
-little-endian.
+Both files are in xihdui's addon folder. They are built by xihdui's tools and are read whole at load. All numbers are little-endian.
 
 ### `xh_textures.bin`: the HD pictures
 
-xihdui finds the game's textures by their bytes and draws its HD picture in their place. ximap reads the same pack for
-sheets it draws itself, outside the game's canvas.
+xihdui finds the game's textures by their bytes and draws its HD picture in their place. ximap reads the same pack for sheets it draws itself, outside the game's canvas.
 
 | Part | Layout |
 |---|---|
@@ -115,13 +85,8 @@ sheets it draws itself, outside the game's canvas.
 | each entry | u32 game width, u32 game height, u32 game format (a D3DFORMAT or a DXT FourCC), u64 hash, i32 text set, u32 HD width, u32 HD height, u32 levels, then the levels |
 
 - **hash**: 64-bit FNV-1a over the game texture's level 0, row by row, each row's texel bytes only, with no pitch padding (the bytes the game uploads).
-- **text set**: -1 for a picture. 0 to 63: a sheet of letters xihdui draws itself from that glyph set (64 to 99 are
-  not used, and the DLL takes them as pictures). 100 and up mark
-  xihdui's special entries, among them 101 a faded copy of the entry before, 102 another picture drawn in its place, and
-  103 to 112 particular sheets. A reader that only wants pictures takes the **first** entry for a texture and skips the
-  copies after it.
-- **levels**: the mip levels, each `max(1, w >> l)` by `max(1, h >> l)` texels of BGRA rows. With 0x100 set, there is one
-  level of DXT5 blocks instead (16 bytes per 4×4 block).
+- **text set**: -1 for a picture. 0 to 63: a sheet of letters xihdui draws itself from that glyph set (64 to 99 are not used, and the DLL takes them as pictures). 100 and up mark xihdui's special entries, among them 101 a faded copy of the entry before, 102 another picture drawn in its place, and 103 to 112 particular sheets. A reader that only wants pictures takes the **first** entry for a texture and skips the copies after it.
+- **levels**: the mip levels, each `max(1, w >> l)` by `max(1, h >> l)` texels of BGRA rows. With 0x100 set, there is one level of DXT5 blocks instead (16 bytes per 4×4 block).
 
 ### `xh_glyphs.bin`: the letters
 
@@ -144,14 +109,11 @@ A glyph, 52 bytes in order:
 | 36–47 | f32 origin x, y in the slot (pixels, the pen at the baseline), f32 where the pen goes in the cell (texels from its left) to put the letter where the game's is |
 | 48–51 | u16 glyph set, u16 reserved |
 
-This file is xihdui's own format. Other mods should treat it as read-only and expect it to change with xihdui's major
-versions.
+This file is xihdui's own format. Other mods should treat it as read-only and expect it to change with xihdui's major versions.
 
 ## 5. Screen shape: xihdui and xiwide
 
-xiwide reshapes the 3D scene for wide screens: it changes perspective projections only, never the 2D. xihdui reshapes
-some of its own 2D drawing (the title screen's pictures, and its letters' proportions). The two never reshape the same
-thing, so neither has to ask the other, and today neither does.
+xiwide reshapes the 3D scene for wide screens: it changes perspective projections only, never the 2D. xihdui reshapes some of its own 2D drawing (the title screen's pictures, and its letters' proportions). The two never reshape the same thing, so neither has to ask the other, and today neither does.
 
 Both still export what they reshape, for any addon that wants to know:
 
@@ -161,30 +123,22 @@ Both still export what they reshape, for any addon that wants to know:
 | `float xw_aspect(void)` | xiwide | the screen shape xiwide projects the scene for; 0 while it is off |
 | `int xw_shapes(const char *what)` | xiwide | 1 for what xiwide reshapes now (`"3d"`), 0 otherwise |
 
-Nothing in the suite calls these today. xiwide doesn't look for xihdui's DLL, and xihdui doesn't look for xiwide's.
-Each DLL's own test checks its answers. A new caller finds the DLL among the loaded modules and asks the newest copy (a
-reload leaves the old copy loaded, switched off). A missing export means 0. The calls are cheap and safe to make every
-frame.
+Nothing in the suite calls these today. xiwide doesn't look for xihdui's DLL, and xihdui doesn't look for xiwide's. Each DLL's own test checks its answers. A new caller finds the DLL among the loaded modules and asks the newest copy (a reload leaves the old copy loaded, switched off). A missing export means 0. The calls are cheap and safe to make every frame.
 
 ## 6. Target distance: xihdui and xirange
 
-xirange measures the distance to the target. xihdui can show it in the Target window's row, or in place of the Network
-window's numbers; xirange then draws none of its own.
+xirange measures the distance to the target. xihdui can show it in the Target window's row, or in place of the Network window's numbers; xirange then draws none of its own.
 
 | Export | DLL | Answer |
 |---|---|---|
 | `int xh_distance_on(void)` | xihdui | 1 while xihdui shows the distance (installed, on, with the Target window's row or the Network window's distance on), whether or not that window is on screen now; 0 otherwise |
 | `unsigned xh_targetrow(void)` | xihdui | frames since xihdui last drew the distance: 0 or 1 means it is drawn now, more means it is not, and xirange draws its own; `0xFFFFFFFF` means never |
 
-Several xihdui copies may be loaded after reloads, and the newest is not always the one at work. xirange asks every
-loaded copy that has `xh_distance_on` and uses the one that answers 1. Copies without it (before 0.14.14) are judged by
-the newest one's `xh_targetrow`.
+Several xihdui copies may be loaded after reloads, and the newest is not always the one at work. xirange asks every loaded copy that has `xh_distance_on` and uses the one that answers 1. Copies without it (before 0.14.14) are judged by the newest one's `xh_targetrow`.
 
 ### xirange's shared block: `Local\xirange_<pid>`
 
-xirange writes what it measures each frame into a named file mapping, `Local\xirange_<process id>` (4096 bytes, made by
-xirange; 100 bytes used, little-endian, no padding). xihdui reads it at each Present for the next frame's distance row.
-The layout's reference is xirange's `TECHNICAL.md` ("The shared block"); this table follows it.
+xirange writes what it measures each frame into a named file mapping, `Local\xirange_<process id>` (4096 bytes, made by xirange; 100 bytes used, little-endian, no padding). xihdui reads it at each Present for the next frame's distance row. The layout's reference is xirange's `TECHNICAL.md` ("The shared block"); this table follows it.
 
 | Offset | Type | Field | Meaning |
 |---|---|---|---|
@@ -200,19 +154,14 @@ The layout's reference is xirange's `TECHNICAL.md` ("The shared block"); this ta
 | 92 | u32 | `flags` | bit 0: xirange's "Controlled by xihdui" setting (`by_xihdui`) is on |
 | 96 | u32 | `size` | the bytes laid out, 100 (0 from xirange before 0.2.5: read it as 96) |
 
-- Read it as a seqlock, as section 3's: read `seq`, copy, read `seq` again, and use the copy only when both are the same
-  even number. Check `magic`, `version` 1, and that `size` covers what you read.
-- `frame` unchanged for half a second means xirange has stopped. On unload it writes no target and `flags` 0, then lets
-  go of the mapping.
-- xihdui draws the distance only with `flags` bit 0 set and a target. While the mapping isn't there, it looks for it
-  again about once a second.
-- The layout is written down three times: `xr_share.lua` (xirange on Ashita), `dll/windower/xr_native.c` (xirange on
-  Windower) and xihdui's reader in `dll/xh/rows.c`. A change to it changes all three.
+- Read it as a seqlock, as section 3's: read `seq`, copy, read `seq` again, and use the copy only when both are the same even number. Check `magic`, `version` 1, and that `size` covers what you read.
+- `frame` unchanged for half a second means xirange has stopped. On unload it writes no target and `flags` 0, then lets go of the mapping.
+- xihdui draws the distance only with `flags` bit 0 set and a target. While the mapping isn't there, it looks for it again about once a second.
+- The layout is written down three times: `xr_share.lua` (xirange on Ashita), `dll/windower/xr_native.c` (xirange on Windower) and xihdui's reader in `dll/xh/rows.c`. A change to it changes all three.
 
 ## 7. Versions that work together
 
-The builds tested together on 2026-12-01 (main of each repo, as `tools/xiver.py build` names them). The first public
-release of each is made from these; at each release, put its version here.
+The builds tested together on 2026-12-01 (main of each repo, as `tools/xiver.py build` names them). The first public release of each is made from these; at each release, put its version here.
 
 | Mod | Tested together | What it needs from the others |
 |---|---|---|
@@ -224,19 +173,14 @@ release of each is made from these; at each release, put its version here.
 | imguiscale | 1.5.0.30 | nothing |
 | xikeys | 1.2.0.22 | nothing |
 
-Older versions still load beside newer ones. Where one side lacks an export or a field, the other falls back to
-working alone, as each section above describes. xihdui, ximap, xiperf and xiwide carry the shared `render_call.h` (section
+Older versions still load beside newer ones. Where one side lacks an export or a field, the other falls back to working alone, as each section above describes. xihdui, ximap, xiperf and xiwide carry the shared `render_call.h` (section
 9) from their builds of 2026-12-01 on.
 
 ## 8. Game sheet cells with more than one use
 
-A cell of a game texture can be drawn for more than one thing, in more than one tint, by the game, by xihdui or by
-ximap. xihdui's picture of that cell is what every one of them gets (ximap reads xihdui's pack: section 4), so it has
-to look right in each use. A cell listed here is changed only after it is checked in each use (`docs/ASSET_RULES.md`).
-This is the master table for the suite; ximap's side is in its `TECHNICAL.md` ("The game's sheets ximap draws").
+A cell of a game texture can be drawn for more than one thing, in more than one tint, by the game, by xihdui or by ximap. xihdui's picture of that cell is what every one of them gets (ximap reads xihdui's pack: section 4), so it has to look right in each use. A cell listed here is changed only after it is checked in each use (`docs/ASSET_RULES.md`). This is the master table for the suite; ximap's side is in its `TECHNICAL.md` ("The game's sheets ximap draws").
 
-Tints are the vertex colour as ARGB hex. On screen the game doubles them: colour = texel × tint × 2 / 255, and the same
-for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
+Tints are the vertex colour as ARGB hex. On screen the game doubles them: colour = texel × tint × 2 / 255, and the same for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
 
 | Sheet | Cell | Uses (who draws it) | Tint | xihdui's picture | Source |
 |---|---|---|---|---|---|
@@ -250,15 +194,11 @@ for alpha. Cells are texels on the game's sheet (x0,y0-x1,y1).
 | icons256 / wordtool | 243,82-253,94 | the triangle pointing left; the other "Locked" one | `c0808080`; `802121` | the sheet's own; "Locked" its own picture | capture scan |
 | icons256 / wordtool | the whole sheet | the software keyboard's and macro buttons' letters (glyph set 7) and the icons | `808080` | one picture for both (`tools/build.py`: the letters' sheet with the icons' triangles) | `tools/build.py` |
 
-A use not listed here is not known not to exist: before changing a cell, look for its draws in captures
-(`tools/probe.py`, or a scan of all captures) and add what turns up.
+A use not listed here is not known not to exist: before changing a cell, look for its draws in captures (`tools/probe.py`, or a scan of all captures) and add what turns up.
 
 ## 9. Calls made on the render thread (`render_call.h`)
 
-The game's device is not made for two threads, and neither loader runs all of an addon's Lua on the thread that draws:
-Windower runs it on a thread of its own, Ashita runs load, unload and commands on the thread the command came on. A
-DLL call from there that hooks the device, makes or lets go of its things, or runs the game's code is handed to the
-render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each include their copy):
+The game's device is not made for two threads, and neither loader runs all of an addon's Lua on the thread that draws: Windower runs it on a thread of its own, Ashita runs load, unload and commands on the thread the command came on. A DLL call from there that hooks the device, makes or lets go of its things, or runs the game's code is handed to the render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each include their copy):
 
 | Call | What it does |
 |---|---|
@@ -268,38 +208,18 @@ render thread with `render_call.h` (xihdui, ximap, xiperf and xiwide each includ
 | `render_settle(&job)` | the job, if still waiting, made now on the render thread (a load settles its own unload first) |
 | `render_run()` | for a DLL's own Present hook: what waits is made there |
 
-- **The boot hook.** Before a DLL's own hooks are in, a Present hook of the header's goes on top of the vtable for the
-  call, makes what waits at the next frame, and takes itself out while it is still on top. When another hook went over
-  it meanwhile, it stays in that chain for good, passing calls through and making later calls from there. It is never
-  put in a second time: it keeps one "next", and put in again it would call round the chain it is already in (ximap
-  0.31.0.3 crashed at boot that way). The slot is changed by compare-and-swap, and the DLL is pinned once the hook has
-  gone in.
-- **A hook cut out.** A hook of another DLL or program that is placed without compare-and-swap (it read the slot just
-  before the boot hook went in, and wrote itself in just after) cuts the boot hook out of the chain while it is still
-  marked in; so does a hook over it that stops calling down. So the header has 32 boot hooks, each with its own "next":
-  a call not taken in 0.5 s while none of its hooks is on top puts a fresh one on top, and the one waited on in vain
-  is not counted on until it runs again. None is ever put in twice. Hooks placed on the render thread by the suite's
-  DLLs read and write the slot without compare-and-swap too (`xi_chain_place`, ximap's install and restack), so a
-  boot hook going in from a Lua thread at that moment is what this covers.
-- **Walks stop at it.** The boot hook does not answer `xi_chain_next`, so a walk of the chain (section 1) ends there,
-  as at any hook of a DLL without the protocol. It is on top for at most a frame unless another hook goes over it.
-- **No waiting on Windower.** Windower's render thread may wait, in Windower's own hook, for an addon's Lua thread to
-  take an event (a key, a packet). A Lua thread waiting there for the next frame then held the game until its wait ran
-  out (frames of exactly 5 s at zone changes, 2026-12-01). So Windower's callers post (`render_post`) and never wait:
-  xihdui and ximap suspend the coroutine that needs a result and go on at a later prerender, xiperf the same, xiwide
-  asks again at each frame until its switch is made. With no frame, nothing waits; the work goes on when one comes.
-- **Never on the caller's thread.** A call is never made on the caller's thread, frame or not. A `render_call` the
-  render thread took just as its time ran out is waited for, as it is being made.
+- **The boot hook.** Before a DLL's own hooks are in, a Present hook of the header's goes on top of the vtable for the call, makes what waits at the next frame, and takes itself out while it is still on top. When another hook went over it meanwhile, it stays in that chain for good, passing calls through and making later calls from there. It is never put in a second time: it keeps one "next", and put in again it would call round the chain it is already in (ximap 0.31.0.3 crashed at boot that way). The slot is changed by compare-and-swap, and the DLL is pinned once the hook has gone in.
+- **A hook cut out.** A hook of another DLL or program that is placed without compare-and-swap (it read the slot just before the boot hook went in, and wrote itself in just after) cuts the boot hook out of the chain while it is still marked in; so does a hook over it that stops calling down. So the header has 32 boot hooks, each with its own "next": a call not taken in 0.5 s while none of its hooks is on top puts a fresh one on top, and the one waited on in vain is not counted on until it runs again. None is ever put in twice. Hooks placed on the render thread by the suite's DLLs read and write the slot without compare-and-swap too (`xi_chain_place`, ximap's install and restack), so a boot hook going in from a Lua thread at that moment is what this covers.
+- **Walks stop at it.** The boot hook does not answer `xi_chain_next`, so a walk of the chain (section 1) ends there, as at any hook of a DLL without the protocol. It is on top for at most a frame unless another hook goes over it.
+- **No waiting on Windower.** Windower's render thread may wait, in Windower's own hook, for an addon's Lua thread to take an event (a key, a packet). A Lua thread waiting there for the next frame then held the game until its wait ran out (frames of exactly 5 s at zone changes, 2026-12-01). So Windower's callers post (`render_post`) and never wait: xihdui and ximap suspend the coroutine that needs a result and go on at a later prerender, xiperf the same, xiwide asks again at each frame until its switch is made. With no frame, nothing waits; the work goes on when one comes.
+- **Never on the caller's thread.** A call is never made on the caller's thread, frame or not. A `render_call` the render thread took just as its time ran out is waited for, as it is being made.
 
 ## 10. Texture reuse: xiperf and the texture caches
 
-xiperf can hand a texture the game released back for the next one the game makes of its kind: the same address, size
-and format, with new content. An addon that keeps textures by address (xihdui's cache of which game textures have an HD
-picture) must look at them afresh when that happens.
+xiperf can hand a texture the game released back for the next one the game makes of its kind: the same address, size and format, with new content. An addon that keeps textures by address (xihdui's cache of which game textures have an HD picture) must look at them afresh when that happens.
 
 | Export | DLL | Answer |
 |---|---|---|
 | `unsigned xiperf_texpool_generation(void)` | xiperf | how many textures the pool has handed back so far: when it moves, an address seen before may be another texture now |
 
-xihdui looks for the export among the loaded modules now and then (until found), holds that DLL once found, reads the
-count each frame and, when it moves, forgets what it had found not to match. The call is cheap.
+xihdui looks for the export among the loaded modules now and then (until found), holds that DLL once found, reads the count each frame and, when it moves, forgets what it had found not to match. The call is cheap.
