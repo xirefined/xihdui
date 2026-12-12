@@ -65,10 +65,11 @@ extern void lua_settop(lua_State *L, int idx);
 /* --- the game's Direct3D 8 device (Windower gives its addons none): the game keeps its graphics object in a global,
  * the device at +0x0C in it; the global found by the game's own code that reads it (SetTexture(0, NULL) at the end of
  * a function; a second site if that one moved), as xiperf and ximap find it. Checked: its vtable's entries in
- * a loaded module's code. NULL before the game has made it. */
+ * code, a module's or code made at run time (VanaCore's d3d11 and d3d12 renderers: their device's methods are in no
+ * module; xi_find.h's xi_in_code). NULL before the game has made it. */
 static int code_at(const void *p) {
     MEMORY_BASIC_INFORMATION mi;
-    if (!p || !VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT || mi.Type != MEM_IMAGE) return 0;
+    if (!p || !VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT) return 0;
     return (mi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
 }
 static void *game_device(void) {

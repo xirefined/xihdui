@@ -49,7 +49,7 @@ Patterns:
 - A pattern is taken only when it is there **exactly once**. Not there means another build of the game, or not the game. More than once means it is not certain which one is meant. Either way the result is NULL, and the feature that wanted it stays off without writing anything.
 - Use `?` only for the bytes that change with where the code sits: absolute addresses, and calls out of the function. Keep offsets and constants. A game update that only moves the code then keeps it found, and one that changes the code turns the feature off instead of patching the wrong place.
 
-The device: the game keeps its graphics object in a global, with the device at `+0x0C` in it. The global is found by the game's own code that reads it (two known sites; the second one is used if the first moved). The result is checked: IDirect3DDevice8's 97 vtable entries must be readable, and the first, the 62nd and the last must be in a loaded module's code. Otherwise `xi_device` returns NULL, as it does before the game has made its device.
+The device: the game keeps its graphics object in a global, with the device at `+0x0C` in it. The global is found by the game's own code that reads it (two known sites; the second one is used if the first moved). The result is checked: IDirect3DDevice8's 97 vtable entries must be readable, and the first, the 62nd and the last must be in code: committed, executable memory, a loaded module's or code made at run time (VanaCore's d3d11 and d3d12 renderers give the game a device whose methods are in no module). Otherwise `xi_device` returns NULL, as it does before the game has made its device.
 
 ## 3. xihdui's shared state: `Local\xh_state_<pid>`
 

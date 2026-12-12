@@ -1,0 +1,2 @@
+- On Windower, xihdui now starts under VanaCore's D3D11 and D3D12 renderers. It said the game's graphics device was not found there.
+- For contributors: the suite's device finder (`dll/xi_find.h`) also takes a device whose methods are code made at run time, not only a loaded module's.
