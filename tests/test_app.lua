@@ -184,6 +184,23 @@ t.case('the UI scale: the menus at it now, kept for the next start', function ()
     t.ok(last(said):find('UI scale: 2.5, saved', 1, true) ~= nil, last(said))
 end)
 
+t.case('the UI scale where the loader changes it (VanaCore): its own, live, the game\'s code not needed', function ()
+    local keep_scale, keep_info = H.scale, answers.xh_uiscale_info
+    local applied
+    answers.xh_uiscale_info = function (u) u[0] = 0 end            -- (xihdui's own live change not found there)
+    H.scale = { where = "the loader's settings", where_short = "the loader's settings", not_found = 'not set', live = true,
+                file = function () return 'vanacore.ini' end, width = function () return 0 end,
+                write = function (_, w, h) scale_written = { 'vanacore.ini', w, h } end,
+                apply = function (w, h) applied = { w, h }; return true end }
+    calls = {}; scale_written = nil
+    app.command({ '/xh', 'uiscale', '2' })
+    t.same(applied, { 1280, 720 }, 'the loader\'s own, live: 1280x720')
+    t.eq(called('xh_uiscale'), nil, 'not xihdui\'s own')
+    t.same(scale_written, { 'vanacore.ini', 1280, 720 }, 'kept where the loader keeps it')
+    t.ok(last(said):find('UI scale: 2, saved in vanacore.ini.', 1, true) ~= nil, last(said))
+    H.scale, answers.xh_uiscale_info = keep_scale, keep_info
+end)
+
 t.case('remote: off without its folder; with it, said who it is, ran its commands', function ()
     frames(30)
     t.eq(read(root .. '\\remote\\4242.txt'), nil, 'no folder: nothing written')

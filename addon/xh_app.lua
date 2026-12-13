@@ -96,7 +96,7 @@ local function uiscale_state()
     if (c[2] ~= 1 or c[3] <= 0 or w <= 0) then return nil; end
     local st = { w = w, h = h, mw = c[3], mh = c[4], now = w / c[3], file = H.scale.file() };
     local u = H.doubles(8); lib.xh_uiscale_info(u);
-    st.live = u[0] == 1;                       -- (it can change as the game runs: the game's code found, its menus up)
+    st.live = u[0] == 1 or H.scale.live == true;   -- (it can change as the game runs: the game's code found, its menus up; or the loader changes it: VanaCore)
     if (st.live and u[1] > 0) then st.mw, st.mh, st.now = u[1], u[2], w / u[1]; end   -- (the game's own, at once)
     if (u[3] > 0) then st.start = w / u[3]; end   -- (what the game started at, once changed)
     -- (not 1: menus as big as the picture have no canvas of their own; and the menus 640x360 at the least: at 512x288
@@ -116,7 +116,9 @@ local function uiscale_live(scale)
     local st = uiscale_state();
     if (st == nil or not st.live) then return false; end
     scale = math.max(st.lo, math.min(st.hi, scale));
-    return lib.xh_uiscale(math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5)) == 1;
+    local mw, mh = math.floor(st.w / scale + 0.5), math.floor(st.h / scale + 0.5);
+    if (H.scale.apply ~= nil) then return H.scale.apply(mw, mh); end   -- (the loader's own: VanaCore's resolution.ui)
+    return lib.xh_uiscale(mw, mh) == 1;
 end
 
 -- keeps the menu resolution for a scale for the next start (where the host keeps it); returns what to say

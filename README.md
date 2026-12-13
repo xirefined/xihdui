@@ -128,7 +128,7 @@ On Windower, `//xh` gives the status instead of opening a window, and there's no
 
 xihdui keeps its settings in `addons\xihdui\xihdui.cfg`. On Ashita you change them in the settings window (`/xh`), on Windower with `//xh <setting> <value>`. Every setting, with its default, is in [docs/commands.md](docs/commands.md).
 
-The UI scale slider on the window's General page, or `/xh uiscale 3.5`, makes the menus bigger or smaller as you play. On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution. On Windower it's saved in `Windower\settings.xml`, as the UI scale of the profile you started the game with. Either way, the file as it was is kept beside it, ending `.xihdui-bak`.
+The UI scale slider on the window's General page, or `/xh uiscale 3.5`, makes the menus bigger or smaller as you play. On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution. On Windower it's saved in `Windower\settings.xml`, as the UI scale of the profile you started the game with. Either way, the file as it was is kept beside it, ending `.xihdui-bak`. Under VanaCore it's VanaCore's own interface resolution (`[ffxi] resolution.ui` in `vanacore.ini`, the same setting as /vana's UI resolution), which changes at once; a share of the window there ("50% of the game window") stays a share.
 
 On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every addon's settings window. Its System button follows Windows' display scale.
 
@@ -198,7 +198,7 @@ To report a problem, type `/xh report` and open a [new issue](https://github.com
 2. Remove its line from your Ashita script (Windower: `scripts\init.txt`).
 3. Optional, on Ashita: delete `config\addons\xihdui` too. It holds the update check setting and its last answer.
 
-The UI scale you set stays in the game's settings: your Ashita boot file, or Windower's `settings.xml`. To put that file back as it was before xihdui first changed it, replace it with the copy beside it that ends in `.xihdui-bak`.
+The UI scale you set stays in the game's settings: your Ashita boot file, Windower's `settings.xml`, or under VanaCore its `vanacore.ini`. To put that file back as it was before xihdui first changed it, replace it with the copy beside it that ends in `.xihdui-bak`.
 
 ## Build it yourself
 

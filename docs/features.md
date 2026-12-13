@@ -12,7 +12,7 @@ Everything, by where you see it. Settings are in `/xh` (each is also a command: 
 ## Menus and windows
 
 - **Drawn at your screen's resolution**, not stretched from the game's small picture, at any UI scale.
-- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved when you let go: on Ashita in your Ashita boot file, on Windower in Windower's `settings.xml`. xihdui also writes `uiscale.cfg` in its folder, one line for each screen size, for launcher scripts that switch screens.
+- **UI scale as you play**: a slider on the General page, or `/xh uiscale 3.5`. Saved when you let go: on Ashita in your Ashita boot file, on Windower in Windower's `settings.xml`, under VanaCore as its own interface resolution (`[ffxi] resolution.ui`), which it changes at once. xihdui also writes `uiscale.cfg` in its folder, one line for each screen size, for launcher scripts that switch screens.
 - **Ashita windows** (Ashita only): a slider on the General page sizes every addon's settings window, through [imguiscale](https://github.com/xirefined/imguiscale). Its System button follows your system's display scale.
 - **Letters**: menus, buttons, window titles, job and race abbreviations, the software keyboard, item counts. Labels fit their buttons at any spacing. An experimental setting, off by default, puts a space in a label wherever a capital letter follows a small one, as in "Master Levels".
 - **Windows**: types 1 and 3 (background and frame), the chat window's tabs, and how fast windows open and close. Types 2 and 4 to 8 are the game's, enlarged.

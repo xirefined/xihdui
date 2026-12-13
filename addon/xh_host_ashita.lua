@@ -244,6 +244,31 @@ function host.make(addon, ui, imgui_module)
         width = function (file) local ini = read_ini(file); return ini and ini['ffxi.registry'] and tonumber(ini['ffxi.registry']['0037']) or 0; end,
         write = boot_write,
     };
+    -- under VanaCore: the menus' size is its own [ffxi] resolution.ui, which it changes as the game runs (its Ashita layer
+    -- has no boot file, and xihdui's own live change does not find the game's code there); a share of the window
+    -- (window-50) is kept a share, as VanaCore's own window writes it, else a size
+    local V = rawget(_G, 'vana');
+    if (V ~= nil and type(V.config) == 'table' and V.config.get ~= nil and V.config.set ~= nil) then
+        local function ui_value(mw, mh)
+            local ok, cur = pcall(V.config.get, 'ffxi', 'resolution.ui');
+            local w = window_size();
+            if ((not ok or tostring(cur or ''):match('^%s*%d+%s*[xX]%s*%d+%s*$') == nil) and w > 0) then
+                return ('window-%d'):format(math.max(1, math.min(100, math.floor(100 * mw / w + 0.5))));
+            end
+            return ('%dx%d'):format(mw, mh);
+        end
+        local function set(mw, mh) return (pcall(V.config.set, 'ffxi', 'resolution.ui', ui_value(mw, mh))); end
+        H.scale = {
+            where = 'VanaCore\'s settings (its [ffxi] resolution.ui)',
+            where_short = 'VanaCore\'s settings',
+            not_found = 'Couldn\'t set VanaCore\'s [ffxi] resolution.ui, so the UI scale was not changed.',
+            live = true,                         -- (VanaCore changes it as the game runs)
+            file = function () return 'vanacore.ini'; end,
+            width = function () return 0; end,   -- (the next start's is the one now)
+            write = function (_, mw, mh) if (not set(mw, mh)) then return H.scale.not_found; end end,
+            apply = set,
+        };
+    end
     -- (on /xh status's UI scale line: Ashita's windows, the size imguiscale gives them; no trailing zeros, as core.num)
     function H.status_lines()
         local im = imgui_state();

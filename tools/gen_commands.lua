@@ -26,7 +26,7 @@ for _, c in ipairs({
     { '/xh status', 'Says the build running and when it loaded, then in a line or two whether names and menus are drawn in HD, the UI scale, and anything not working' },
     { '/xh status all', 'Says the same, then what a bug report needs, one `label: values` line each: the counters, the menus\' size, the look constants tried and every setting (`/xh report` holds the same)' },
     { '/xh uiscale', 'Says the UI scale (how big the menus are)' },
-    { '/xh uiscale <n>', 'Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file' },
+    { '/xh uiscale <n>', 'Changes the UI scale (bigger is bigger menus) and saves it in your Ashita boot file (under VanaCore: its `[ffxi] resolution.ui`)' },
     { '/xh help', 'Says the main commands in one line, and that this page lists them all' },
     { '/xh on', 'Turns xihdui on' },
     { '/xh off', 'Turns xihdui off' },
