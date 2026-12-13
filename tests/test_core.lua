@@ -163,6 +163,9 @@ end)
 
 t.case('the build: its command line, and what was saved since the last one', function ()
     t.eq(core.build_command([[C:\W\cmd.exe]], [[F:\My Games (x86) & more\addons\xihdui]]), [["C:\W\cmd.exe" /d /c ""F:\My Games (x86) & more\addons\xihdui\build.cmd" --from-game"]])
+    -- (the running game's folder, where the host knows it: VanaCore keeps addons away from the game's folder)
+    t.eq(core.build_command([[C:\W\cmd.exe]], [[V\addons\ashita\xihdui]], [[G:\FF XI\SquareEnix\FINAL FANTASY XI]]),
+         [["C:\W\cmd.exe" /d /c ""V\addons\ashita\xihdui\build.cmd" --from-game --game "G:\FF XI\SquareEnix\FINAL FANTASY XI""]])
     local function has(n) return n == 'bigfont' or n == 'corner' end
     t.eq(core.saved_since({ 'version 1', 'font names none -', 'missing bigfont', 'missing corner', 'missing win3bg' }, has), 2)
     t.eq(core.saved_since({ 'version 1' }, has), 0)

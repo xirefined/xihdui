@@ -1,0 +1,2 @@
+- On Ashita (and VanaCore), `/xh build` (and the build xihdui starts itself) takes the game's folder from the running game, so it finds the game under VanaCore and with launchers that keep it away from the addon's folder and PlayOnline's registry.
+- The README says how to install under VanaCore.

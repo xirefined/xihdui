@@ -182,6 +182,7 @@ local function imgui_system() AshitaCore:GetChatManager():QueueCommand(-1, '/img
 for _, d in ipairs({
     'uint32_t GetCurrentProcessId(void);',
     'uint32_t GetModuleFileNameA(void* mod, char* out, uint32_t n);',
+    'void* GetModuleHandleA(const char* name);',
 }) do pcall(ffi.cdef, d); end
 
 -- what xh_app.lua asks of Ashita: addon is the addon table (name, version, path); ui the settings window (xh_ui.lua)
@@ -224,6 +225,18 @@ function host.make(addon, ui, imgui_module)
     function H.exe_name()
         local buf = ffi.new('char[260]');
         return ffi.C.GetModuleFileNameA(nil, buf, 260) > 0 and ffi.string(buf):match('([^\\/]+)$') or '?';
+    end
+    -- the folder the running game's FFXiMain.dll came from (for the build: under VanaCore, or a launcher that keeps the
+    -- game away from the addon's folder and PlayOnline's registry, the build found no game), or nil
+    function H.game_dir()
+        local ok, d = pcall(function ()
+            local h = ffi.C.GetModuleHandleA('FFXiMain.dll');
+            if (h == nil) then return nil; end
+            local buf = ffi.new('char[520]');
+            local n = ffi.C.GetModuleFileNameA(h, buf, 520);
+            return n > 0 and (ffi.string(buf, n):gsub('[\\/][^\\/]+$', '')) or nil;
+        end);
+        return ok and d ~= '' and d or nil;
     end
     -- the game's entities (for the names hidden): yourself, and every one by its index (players have spawn flag 0x01)
     function H.self_index() return AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0); end

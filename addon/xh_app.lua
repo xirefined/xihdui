@@ -304,7 +304,7 @@ local harvest_wait, harvest_told = 0, 0;   -- textures the DLL waits to save for
 local harvest_seen, harvest_quiet = 0, 0;  -- saved ones seen, and checks since the last was (told once they stop coming)
 -- (not os.execute: the game waits for that, and froze for good when its command did not come back)
 local function run_build()
-    local line = core.build_command(os.getenv('ComSpec') or 'C:\\Windows\\System32\\cmd.exe', dir);
+    local line = core.build_command(os.getenv('ComSpec') or 'C:\\Windows\\System32\\cmd.exe', dir, H.game_dir and H.game_dir() or nil);
     return H.spawn(line, dir);
 end
 local function start_build()

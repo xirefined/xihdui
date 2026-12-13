@@ -423,7 +423,11 @@ core.install_errors = {
 
 -- the command line that runs the build in a window of its own (cmd.exe's path, the addon's folder): the whole line after /c
 -- is in quotes of its own, as cmd takes it, so a path with spaces, & or parentheses is one
-function core.build_command(comspec, dir)
+-- (game: the running game's folder, when the host knows it: the build then needn't look for it)
+function core.build_command(comspec, dir, game)
+    if (game ~= nil and game ~= '') then
+        return ('"%s" /d /c ""%s\\build.cmd" --from-game --game "%s""'):format(comspec, dir, game);
+    end
     return ('"%s" /d /c ""%s\\build.cmd" --from-game"'):format(comspec, dir);
 end
 

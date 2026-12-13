@@ -77,6 +77,17 @@ Loaded later in the script, xihdui leaves the game's logo and letters on the tit
 
 Windower has no settings window. `//xh status all` lists the settings, and `//xh <setting> <value>` changes one. The menu hints show the keyboard's keys, because Windower doesn't report the controller's buttons. To show your controller's buttons, type `//xh prompts controller`, and `//xh promptstyle playstation` (or `switch`) for a PlayStation or Switch controller.
 
+### VanaCore
+
+[VanaCore](https://github.com/CatsAndBoats/VanaCore) runs Ashita addons from its own `addons\ashita` folder.
+
+1. Download `xihdui-<version>.zip` (the Ashita one) from [Releases](https://github.com/xirefined/xihdui/releases).
+2. Extract it anywhere, then move its `addons\xihdui` folder into VanaCore's `addons\ashita` folder, so you have `VanaCore\addons\ashita\xihdui`.
+3. Add `/addon load xihdui` to `VanaCore\scripts\boot.txt`. VanaCore loads addons as your character logs in; to have the title screen in HD too, set `delay.login=0` under `[addons]` in `vanacore.ini`.
+4. Start the game and type `/xh build`. The build runs in its own window, takes the game's folder from the running game, and xihdui reloads when it's done. Then build a second time for the chat log, as in step 6 above.
+
+While xihdui is loaded, VanaCore's True Font leaves the letters to it. The UI scale slider sets VanaCore's own UI resolution.
+
 ### Linux, Steam Deck and macOS
 
 Through Wine, Proton or CrossOver, install as above into the Ashita folder inside the game's prefix, and run the build there with `wine cmd /c build.cmd`. The build looks for fonts only in Windows' font folders, so put any font files you add in `addons\xihdui\fonts`. Under Wine 9.0 the build makes the same files as on Windows, only slower.
