@@ -1,0 +1,1 @@
+- Under VanaCore, the settings window no longer shows the Ashita windows slider, and `/xh status` leaves out its size. imguiscale stays off there: VanaCore sizes addon windows itself, in /vana under Addons > Layout.

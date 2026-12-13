@@ -428,25 +428,28 @@ local function draw_tab(imgui, env, tb)
         return;
     end
     for _, sec in ipairs(tb.sections) do
-        head(imgui, sec.title);
-        if (sec.presets) then draw_presets(imgui, env);
-        elseif (sec.info) then   -- (lines to read, not settings: env[sec.info] gives them)
-            if (env[sec.info] ~= nil) then for _, line in ipairs(env[sec.info]()) do note(imgui, line); end end
-            if (sec.info == 'uiscale') then draw_uiscale(imgui, env); end
-            if (sec.info == 'imgui') then draw_imguiscale(imgui, env); end
-        else
-            if (sec.note) then note(imgui, sec.note); end
-            for _, k in ipairs(sec.keys) do
-                local s = core.by_key[k[1]];
-                if (s ~= nil and draw[s.kind] ~= nil) then
-                    local off = not core.usable(s.key);
-                    if (off and imgui.BeginDisabled ~= nil) then imgui.BeginDisabled(true); end
-                    local ok, err = pcall(draw[s.kind], imgui, env, labelled(s, k[2]));
-                    if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
-                    if (not ok) then error(err, 0); end
+        -- (Ashita windows: only where the loader sizes them through imguiscale; under VanaCore it gives no imgui_state)
+        if (sec.info ~= 'imgui' or env.imgui_state ~= nil) then
+            head(imgui, sec.title);
+            if (sec.presets) then draw_presets(imgui, env);
+            elseif (sec.info) then   -- (lines to read, not settings: env[sec.info] gives them)
+                if (env[sec.info] ~= nil) then for _, line in ipairs(env[sec.info]()) do note(imgui, line); end end
+                if (sec.info == 'uiscale') then draw_uiscale(imgui, env); end
+                if (sec.info == 'imgui') then draw_imguiscale(imgui, env); end
+            else
+                if (sec.note) then note(imgui, sec.note); end
+                for _, k in ipairs(sec.keys) do
+                    local s = core.by_key[k[1]];
+                    if (s ~= nil and draw[s.kind] ~= nil) then
+                        local off = not core.usable(s.key);
+                        if (off and imgui.BeginDisabled ~= nil) then imgui.BeginDisabled(true); end
+                        local ok, err = pcall(draw[s.kind], imgui, env, labelled(s, k[2]));
+                        if (off and imgui.EndDisabled ~= nil) then imgui.EndDisabled(); end
+                        if (not ok) then error(err, 0); end
+                    end
                 end
+                if (sec.preview) then draw_preview(imgui, env); end
             end
-            if (sec.preview) then draw_preview(imgui, env); end
         end
     end
 end

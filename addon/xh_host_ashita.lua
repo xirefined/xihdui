@@ -261,6 +261,9 @@ function host.make(addon, ui, imgui_module)
     -- has no boot file, and xihdui's own live change does not find the game's code there); a share of the window
     -- (window-50) is kept a share, as VanaCore's own window writes it, else a size
     local V = rawget(_G, 'vana');
+    -- under VanaCore imguiscale stays off (VanaCore sizes its own windows and scales any addon's in /vana, Addons >
+    -- Layout): no Ashita windows section, and no line for it in /xh status
+    local vanacore = V ~= nil;
     if (V ~= nil and type(V.config) == 'table' and V.config.get ~= nil and V.config.set ~= nil) then
         local function ui_value(mw, mh)
             local ok, cur = pcall(V.config.get, 'ffxi', 'resolution.ui');
@@ -284,12 +287,13 @@ function host.make(addon, ui, imgui_module)
     end
     -- (on /xh status's UI scale line: Ashita's windows, the size imguiscale gives them; no trailing zeros, as core.num)
     function H.status_lines()
+        if (vanacore) then return {}; end
         local im = imgui_state();
         return { im.loaded and ('Ashita windows: %s.'):format((('%.2f'):format(im.now):gsub('%.?0+$', '')))
                  or 'Ashita windows: imguiscale isn\'t loaded.' };
     end
     function H.settings_window() ui.open[1] = not ui.open[1]; end
-    H.imgui_state, H.imgui_set, H.imgui_system = imgui_state, imgui_set, imgui_system;
+    if (not vanacore) then H.imgui_state, H.imgui_set, H.imgui_system = imgui_state, imgui_set, imgui_system; end
     return H;
 end
 

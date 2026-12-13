@@ -281,6 +281,20 @@ t.case('Ashita windows: set once the slider is let go', function ()
     t.ok(not has(go(nil, false), 'slider', 'Size##imguiscale'), 'no slider without imguiscale')
 end)
 
+t.case('Ashita windows: no section where the loader gives no imgui_state (VanaCore: imguiscale stays off)', function ()
+    core.reset_values()
+    local e = env(mocklib()); ui.open[1] = true
+    local function go() local im = fake_imgui(); im.open_tabs['*'] = true; ui.render(im, e); return im end
+    e.imgui_state = function () return { loaded = true, now = 1.5 } end
+    e.imgui_set = function () end
+    local im = go()
+    t.ok(has(im, 'head', 'Ashita windows') and has(im, 'slider', 'Size##imguiscale'), 'shown with imguiscale\'s state')
+    e.imgui_state, e.imgui_set = nil, nil
+    im = go()
+    t.ok(not has(im, 'head', 'Ashita windows') and not has(im, 'slider', 'Size##imguiscale'), 'no heading, no slider')
+    t.ok(has(im, 'head', 'UI scale'), 'the other sections still drawn')
+end)
+
 t.case('Ashita windows: System asks imguiscale for the system\'s scale', function ()
     core.reset_values()
     local e = env(mocklib()); ui.open[1] = true

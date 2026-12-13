@@ -141,7 +141,7 @@ xihdui keeps its settings in `addons\xihdui\xihdui.cfg`. On Ashita you change th
 
 The UI scale slider on the window's General page, or `/xh uiscale 3.5`, makes the menus bigger or smaller as you play. On Ashita it's saved when you let go, in your Ashita boot file as the game's menu resolution. On Windower it's saved in `Windower\settings.xml`, as the UI scale of the profile you started the game with. Either way, the file as it was is kept beside it, ending `.xihdui-bak`. Under VanaCore it's VanaCore's own interface resolution (`[ffxi] resolution.ui` in `vanacore.ini`, the same setting as /vana's UI resolution), which changes at once; a share of the window there ("50% of the game window") stays a share.
 
-On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every addon's settings window. Its System button follows Windows' display scale.
+On Ashita, with [imguiscale](https://github.com/xirefined/imguiscale) loaded, a slider on the General page sizes every addon's settings window. Its System button follows Windows' display scale. Under VanaCore the slider isn't there: imguiscale stays off, and VanaCore sizes addon windows itself in /vana, under Addons > Layout.
 
 xihdui draws its own nation crests for five nations. Adoulin's and the Shadow Lord's need fuzzyren's flag set, which isn't included and which you add yourself: see [docs/flags.md](docs/flags.md).
 
