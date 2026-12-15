@@ -4,7 +4,7 @@ Every graphic and font xihdui draws or replaces: how its HD version is made, wha
 
 ## How AI was used
 
-- **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by Claude (Anthropic's Claude Code), and tested and reviewed in game by people.
+- **The code is AI-written.** All of xihdui's code (the DLL, the addon, every build script and tool) was written by Claude (Anthropic's Claude Code). How it's tested, and what the maintainer does: [docs/ai.md](docs/ai.md).
 - **No picture was made by an image-generating model, and none was enlarged by a learned upscaler.**
 - **The art is made by that code from human-made sources**: fonts from type foundries, the game's own pictures (read from your install, never shipped), pictures people made and licensed (credited in the tier table), measured and redrawn, rendered, tinted or enlarged by ordinary resampling.
 

@@ -24,16 +24,18 @@ version and the changelog to the release), prepare-release.yml (a release made o
 (the GitHub release for its tag). Each repo has the scripts they run: tools/ci.sh (its tests that run without the game)
 and its release script (tools/release.sh, or release.sh at the top), which packs only a release as made, skips with
 XIREFINED_CI set what needs the player's game, and leaves its zips in build/release.
+docs/ai.md (how AI is used and tested) is the same page in every repo; each README links it, so each release script
+packs it.
 A repo that isn't there is said and skipped."""
 import os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 SHARED = ('xireport.lua', 'xiupdate.lua', 'test_xireport.lua', 'lua51_check.lua', 'xiver.py', 'test_xiver.py', 'docscheck.py',
-          'checks.yml', 'prepare-release.yml', 'release.yml')
+          'ai.md', 'checks.yml', 'prepare-release.yml', 'release.yml')
 # the shared files a repo may lack, and where sync makes them (its tests: the same place in every repo)
 MADE = {'test_xireport.lua': 'tests/test_xireport.lua', 'lua51_check.lua': 'tests/lua51_check.lua',
-        'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py', 'docscheck.py': 'tools/docscheck.py',
+        'xiver.py': 'tools/xiver.py', 'test_xiver.py': 'tools/test_xiver.py', 'docscheck.py': 'tools/docscheck.py', 'ai.md': 'docs/ai.md',
         'checks.yml': '.github/workflows/checks.yml', 'prepare-release.yml': '.github/workflows/prepare-release.yml',
         'release.yml': '.github/workflows/release.yml', 'test_render_call.c': 'tests/test_render_call.c'}
 OTHERS = ('ximap', 'xirange', 'xiperf', 'xiwide', 'imguiscale', 'xikeys')

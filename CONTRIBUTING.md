@@ -12,11 +12,11 @@ Contributions of any size are accepted: pictures, fonts, bug reports, screenshot
 
 ## How things work here
 
-- **Sources are recorded.** Every picture's maker, source, licence and tier is in [ASSETS.md](ASSETS.md), with how AI was used: the code is written with AI (Claude) and tested in game; no art is made or enlarged by AI models.
+- **Sources are recorded.** Every picture's maker, source, licence and tier is in [ASSETS.md](ASSETS.md). No art is made or enlarged by AI models. The code is written by AI: [how AI is used and tested](docs/ai.md).
 - **Pieces are ranked by how they are made**, S (a person drew it) to F ([tiers](ASSETS.md#tiers)). A new piece may replace one of a lower tier. Exceptions are voted on ([rules](docs/ASSET_RULES.md#voting)).
 - **Each piece has a score**: how closely it matches the game's own picture at the game's size. A low score is allowed when the difference is intended and stated.
 - **Nothing more of Square Enix's is added**: the pictures listed as Square Enix's in [ASSETS.md](ASSETS.md) (the security token, the PlayOnline logo, the title logo, the expansion banners, the chest and the E ball) are the only ones, kept by the maintainer's decision. No font that can't be shared either. No screenshots of the game in commits either; attach them to issues and pull requests.
-- **The maintainer reviews every change**, and compares what changes on screen before it is merged.
+- **The maintainer looks at every change**, and compares what changes on screen before it is merged.
 
 ## Bugs
 

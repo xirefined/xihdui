@@ -24,6 +24,8 @@ The game draws its letters and menus small and stretches them to fit your screen
 
 It has been tested on Windows with Ashita and with Windower, at 16:9 and in a window at 4:3 and 21:9. Its drawing has also been checked on the game's Direct3D 8, DXVK, d3d8to9 and dgVoodoo2. Its build runs under Wine, but playing on Linux, Steam Deck or macOS isn't tested yet, nor is the Japanese game client.
 
+The code is written by AI (Claude, by Anthropic). The maintainer decides what gets made and what ships. Changes are tested before they ship, and what hasn't been tested yet is listed above. [How AI is used and tested](docs/ai.md)
+
 ## What you get
 
 - Names and damage numbers are soft, and the game hides a name that sits even a little inside a wall. xihdui draws both in sharp letters, damage numbers over names, and still shows a name up to 2 yalms inside a wall.
@@ -232,4 +234,4 @@ How the xirefined addons work together (the hook chain, the shared state, the HD
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. No art is AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by sannas66 (CC BY 4.0). The security token, the PlayOnline logo, the title logo and the expansion banners are Square Enix's, and two icons are made from its work (the chest from the game's model, the ball from its logo's E). Every asset and its source: [ASSETS.md](ASSETS.md). How it works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). The code is written by AI (Claude, by Anthropic). No art is AI-generated. Kenney's Input Prompts (CC0); "Green Sphere 2 PNG" by clipartcotttage (CC BY 3.0); "Metal ball" by sannas66 (CC BY 4.0). The security token, the PlayOnline logo, the title logo and the expansion banners are Square Enix's, and two icons are made from its work (the chest from the game's model, the ball from its logo's E). Every asset and its source: [ASSETS.md](ASSETS.md). How it works and how to build it from source: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
