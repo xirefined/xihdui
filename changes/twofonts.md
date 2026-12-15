@@ -1,0 +1,1 @@
+- With ximap loaded too, the game's font sheet and ximap's copy of it were each read in full again every frame. Both are remembered now.

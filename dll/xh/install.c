@@ -258,7 +258,7 @@ EXPORT int xh_install(void *dev, const char *atlas, const char *glyphs) {
     if (SUCCEEDED(IDirect3DDevice8_GetBackBuffer(g_dev, 0, D3DBACKBUFFER_TYPE_MONO, &s)) && s) { g_bb_w = surface_width(s); IDirect3DSurface8_Release(s); }
     if (SUCCEEDED(IDirect3DDevice8_GetRenderTarget(g_dev, &s)) && s) { g_rt_full = surface_width(s) >= g_bb_w; IDirect3DSurface8_Release(s); }
     neg_clear();
-    set_tex0(NULL); stage0_reset(NULL); g_font = NULL;
+    set_tex0(NULL); stage0_reset(NULL); g_font = g_font2 = NULL;
     /* After a soft uninstall our hooks are still in the chain (under another hook): patching again would loop
      * (ours -> theirs -> ours ...). They just start working again. */
     if (g_soft && *(void ***)g_dev == g_vtbl) {
@@ -325,6 +325,7 @@ EXPORT int xh_uninstall(void) {
     if (rebind) IDirect3DDevice8_SetTexture(g_dev, 0, g_tex0);   /* still held (set_tex0), so still alive */
     set_tex0(NULL); stage0_reset(NULL);          /* (nothing of ours noted as bound: the next install starts clean) */
     if (g_font) { IDirect3DBaseTexture8_Release(g_font); g_font = NULL; }
+    if (g_font2) { IDirect3DBaseTexture8_Release(g_font2); g_font2 = NULL; }
     if (g_log) { fclose(g_log); g_log = NULL; }
     if (g_cap) { fclose(g_cap); g_cap = NULL; }
     if (g_cap_next) { fclose(g_cap_next); g_cap_next = NULL; }

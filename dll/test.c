@@ -236,6 +236,16 @@ int main(int argc, char **argv) {
     if (have_dxt) {
         IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)fdxt);
         CHECK(bound(dev) == hd, "DXT3 copy of the sheet recognised too");
+        /* two sheets in turn, as with ximap's own copy of the game's (each was read again at every change, two full
+         * reads a frame: 12 to 14 ms a frame on a Mac under VanaCore with its front end's thread) */
+        double was[16], now[16]; int both = 1; stats(was);
+        for (int i = 0; i < 20; i++) {
+            IDirect3DDevice8_SetTexture(dev, 0, (IDirect3DBaseTexture8 *)(i & 1 ? fdxt : font));
+            both &= bound(dev) == hd;
+        }
+        stats(now);
+        CHECK(both, "two font sheets in turn: both swapped");
+        CHECK(now[3] - was[3] <= 1, "two font sheets in turn: not read again (%.0f reads in 20 changes)", now[3] - was[3]);
     }
 
     /* the menu canvas: a small render target */

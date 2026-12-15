@@ -36,10 +36,11 @@ static int is_font(IDirect3DBaseTexture8 *b) {
 static int recognise(IDirect3DBaseTexture8 *b) {
     if (!b) return 0;
     if (b == g_font) return 1;
+    if (b == g_font2) { g_font2 = g_font; g_font = b; return 1; }   /* (g_font: the one bound last) */
     if (neg_has(b)) return 0;
     if (is_font(b)) {
-        if (g_font) rel(g_font);   /* the game made a new one */
-        g_font = b; hold(g_font);
+        if (g_font2) rel(g_font2);   /* the game made a new one, or ximap has its own */
+        g_font2 = g_font; g_font = b; hold(g_font);
         return 1;
     }
     neg_add(b);

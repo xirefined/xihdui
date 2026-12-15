@@ -145,7 +145,12 @@ static HRESULT present_frame(IDirect3DDevice8 *self, const RECT *a, const RECT *
         /* only our reference left (the game released its sheet): let it go too */
         ULONG n = IDirect3DBaseTexture8_AddRef(g_font);
         rel(g_font);
-        if (n <= 2) { rel(g_font); g_font = NULL; }
+        if (n <= 2) { rel(g_font); g_font = g_font2; g_font2 = NULL; }
+    }
+    if ((g_frame & 255) == 64 && g_font2 && g_tex0 != g_font2) {   /* (the other one the same way) */
+        ULONG n = IDirect3DBaseTexture8_AddRef(g_font2);
+        rel(g_font2);
+        if (n <= 2) { rel(g_font2); g_font2 = NULL; }
     }
     if ((g_frame & 255) == 128) rcache_tidy();
     xp_gen_frame();

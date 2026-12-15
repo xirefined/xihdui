@@ -83,6 +83,8 @@ static IDirect3DTexture8 *g_hd;            /* our HD sheet */
 static uint8_t g_ref[0x10000];             /* the original sheet's DXT3 blocks, to recognise the game's texture */
 static IDirect3DBaseTexture8 *g_font;      /* the game's sheet, once recognised (we hold a reference: while the HD
                                               * sheet is bound in its place, nothing else keeps it alive for the game) */
+static IDirect3DBaseTexture8 *g_font2;     /* another texture that is the sheet too, held the same way: ximap makes its own
+                                              * copy, and with one remembered, each was read in full again every frame */
 static IDirect3DBaseTexture8 *g_tex0;      /* what the game bound on stage 0 (held: set_tex0) */
 static IDirect3DTexture8 *g_atlas;          /* our glyph atlas (below) */
 static void defer_draw(IDirect3DDevice8 *d); static int defer_leaving(IDirect3DDevice8 *d, IDirect3DSurface8 *rt);   /* the scene's damage numbers, drawn after its names */
