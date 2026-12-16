@@ -1,0 +1,1 @@
+- The software keyboard's letters all sit on one line, as the game's do. Before, each was centred on its key by itself, so an e or an m sat higher than the d or the l beside it.

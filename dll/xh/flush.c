@@ -218,10 +218,10 @@ static void flush_impl(IDirect3DDevice8 *d) {
         int art_run = g_hdart || (g_canvas_pass && net_area(g_run[0].v));
         /* a number on its own in a round button (the title music's 1-6): its ink on the button's middle (the game's
          * sits left of it, and a little high) */
-        /* a key of the software keyboard: its letter's ink on the key's middle (the game's sit where each letter's
-         * cell puts them, some well left or right); its shadow (drawn first, a quarter as opaque) two pixels down and
-         * right of it, as the game's. The period, comma and quotes stay as high as they sit in a letter: on the
-         * middle of a capital there. */
+        /* a key of the software keyboard: its letter's ink on the key's middle across (the game's sit where each
+         * letter's cell puts them, some well left or right), and all the keys' letters on one baseline, as the game's
+         * (each centred up and down too, an e or an m sat higher than the d or the l beside it); its shadow (drawn
+         * first, a quarter as opaque) two pixels down and right of it, as the game's. */
         int keyed = 0;
         if (g_canvas_pass && n == 1 && gd[0] >= 0 && g_gl[g_run[0].g].set == SET_MACRO) {
             const vtx_t *q = g_run[0].v;
@@ -233,8 +233,9 @@ static void flush_impl(IDirect3DDevice8 *d) {
             }
             if (bb) {
                 /* (KEY_SIZE: the letters against the game's; KEY_DX, KEY_DY: where the middle is, from the key's
-                 * picture's middle (the ball sits up and left in its sixteen texels, its shadow below it); KEY_LINE: 0,
-                 * each letter's ink on that middle; 1, all on one baseline, a capital's middle there, as typed text) */
+                 * picture's middle (the ball sits up and left in its sixteen texels, its shadow below it); KEY_LINE: 1,
+                 * all on one baseline, a capital's middle there, as typed text; 0, each letter's ink on that middle,
+                 * but for the period, comma and quotes) */
                 const glyph_t *G = &g_gl[gd[0]]; float k = 1.0f / g_R;
                 es[0] *= KEY_SIZE; ey[0] *= KEY_SIZE;
                 float sh = (q[0].c >> 24) < 0x50 ? 2.0f : 0, mx = bb[0] + KEY_DX + sh, my = bb[1] + KEY_DY + sh;
