@@ -1,2 +1,1 @@
-- The software keyboard's letters all sit on one line, as the game's do. Before, each was centred on its key by itself, so an e or an m sat higher than the d or the l beside it.
 - The title screen's buttons, the software keyboard and the bold rank letters are drawn in TeX Gyre Heros Bold, which comes with xihdui, instead of Segoe UI Semibold. It isn't an exact match for the game's font, which isn't known.
