@@ -202,7 +202,7 @@ Every font the build renders letters from. The made-with fonts are never shipped
 | TeX Gyre Heros Cn Bold Italic | GUST e-foundry, after URW's fonts | damage numbers | free (GUST Font License) | comes with xihdui | itself |
 | Helvetica Condensed Oblique | Linotype (Monotype) | names over characters, party names, the version underscore | commercial | bought (Linotype, MyFonts) | TeX Gyre Heros Cn Italic (GUST Font License, free); Nimbus Sans Narrow Oblique (URW, free) |
 | Nimbus Sans L Bold Italic | URW | menu labels and buttons, the macro book buttons | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Bold Italic (GUST Font License) |
-| Segoe UI Semibold | Microsoft | title screen button letters, the software keyboard, rank letters | commercial (Windows) | with Windows | TeX Gyre Heros Bold (GUST Font License): 0.88 alike, against 0.91 (2026-11-25) |
+| TeX Gyre Heros Bold | GUST e-foundry, after URW's fonts | title screen button letters, the software keyboard, rank letters | free (GUST Font License) | comes with xihdui | itself |
 | Nimbus Sans L Regular | URW | rank letters | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Regular (GUST Font License) |
 | Nimbus Sans L Bold Condensed | URW | the big font's Latin letters (the chat log, the Help line) | free (URW base 35, GPL with a font exception) | Ghostscript's fonts, Linux distributions | TeX Gyre Heros Cn Bold (GUST Font License) |
 | FOT-Rodin Pro DB | Fontworks | the big font's kana, kanji and symbols | commercial | bought (Fontworks LETS, Monotype) | Source Han Sans JP Medium or Noto Sans JP Medium (SIL Open Font License) |
@@ -255,7 +255,7 @@ Nothing is drawn yet for the status icons and the campaign map. Everything that 
 
 Pieces by tier: S 0, A 33, B 51, C 17, D 0, F 0.
 
-Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-15, xihdui 0.18.1.994.
+Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture; the pass mark is 85. A piece with several checks shows its lowest. "font" scores where the letters sit and how big, never their weight. Scores from 2026-12-16, xihdui 0.18.1.998.
 
 | Tier | Piece | Made | From | Licence | Source in the repo | Match | Notes |
 |---|---|---|---|---|---|---|---|
@@ -268,7 +268,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The Help line and the title screens' bottom line (scrolling, holding, fading) | game's | the big font's letters, below; timing by code |  | code | on screen only, no score of its own (the big font's letters are checked: bigfont) |  |
 | A | The big font's letters (chat log, Help line; Latin, kana, kanji) | font | Nimbus Sans L Condensed Bold (URW) for Latin, FOT-Rodin Pro DB (Fontworks) for kana and kanji; cells it cannot name are Square Enix's (from your install, not shipped), enlarged | installed fonts | no | 97 (font) |  |
 | A | Character list information (name, World, Race, Job, Level, Area), the race names as pictures | font | Mistral (Monotype/ITC) | installed font | no | 95 (font) |  |
-| A | Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold (Microsoft) | installed font | no | 100 (font) |  |
+| A | Title screen button letters ("Select Character", "Accept") | font | TeX Gyre Heros Bold (GUST), not an exact match: the game's own font isn't known | comes with xihdui | no | 100 (font) |  |
 | A | Title letters, job and race abbreviations, rank letters and digits on the window title sheet | font | Bookman Old Style Bold, slanted, and Courier New Bold (Monotype); Nimbus Sans L (URW) | installed fonts | no | 93 (font) |  |
 | A | The PlayOnline logo | provided | a larger copy of the logo (Square Enix's), its trademark sign left out |  | ui\art\playonline.png | 7 | decided: as is (2026-10-27) |
 | A | GEO and RUN | font | Courier New Bold (Monotype); the Japanese labels around them Square Enix's (from your install, not shipped), enlarged | installed font | no | 99 (font) |  |
@@ -290,7 +290,7 @@ Match: the native-size check (`tools\assetcheck.py`), 100 the game's own picture
 | A | The title screen's expansion banners, and two more (Rhapsodies of Vana'diel, The Voracious Resurgence) | provided | each expansion's key art and logo, Square Enix's (the Rise of the Zilart logo a redrawn copy from LaunchBox), in the crop and fade the game's have |  | ui\art\banners.png | 87 | on purpose: the logos one size, centred, their TM beside them; the three Abyssea ones one picture |
 | A | The title screen's copyright line | font | Arial Black (Monotype) | installed font | no | 94 (font) |  |
 | A | The title screen's logo | provided | the logo from Square Enix's site, its background cut out (Affinity); used as it is (black letters, TM) |  | ui\art\logo.png | 60 | decided: as is (2026-11-24) |
-| A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | Segoe UI Semibold (Microsoft), as the title screen's button letters | installed font | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
+| A | The software keyboard's letters, accented letters and symbols (the text-input sheet) | font | TeX Gyre Heros Bold (GUST), as the title screen's button letters | comes with xihdui | no | with the title screen's button letters, the same letters (their check: titlelabels) |  |
 | A | The conquest map's region balls (a grey and a tan one on the small icon sheet) | sphere | "Green Sphere 2 PNG" by clipartcotttage; Square Enix's (from your install, not shipped) balls' colours | CC BY 3.0 | ui\art\sphere.png | with the small icon sheet they are on (its check: icons128) |  |
 | B | The ellipsis after a shortened name | drawn | three discs, the names' period's size |  | code | on screen only, no score of its own |  |
 | B | The fraction slash (33/50) | drawn | a stroke as thick as the digits' stems |  | code | on screen only, no score of its own |  |
