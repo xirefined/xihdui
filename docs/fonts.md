@@ -7,7 +7,7 @@ xihdui draws the game's letters again from fonts. **It comes with free ones, so 
 | Names over characters, party names | Helvetica Condensed Oblique | commercial (Linotype) | TeX Gyre Heros Cn Italic |
 | Damage numbers | TeX Gyre Heros Cn Bold Italic | free (GUST): comes with xihdui | the same |
 | Menu labels and buttons, the number on a chat tab | Nimbus Sans L Bold Italic | free (Ghostscript, Linux distributions) | TeX Gyre Heros Bold Italic |
-| Title screen buttons, the software keyboard | Segoe UI Semibold | with Windows | TeX Gyre Heros Bold |
+| Title screen buttons, the software keyboard | TeX Gyre Heros Bold (not an exact match, see below) | free (GUST): comes with xihdui | the same |
 | Rank letters | Nimbus Sans L Regular | free (Ghostscript, Linux distributions) | TeX Gyre Heros Regular |
 | Chat log and Help line | Nimbus Sans L Bold Condensed | free (Ghostscript, Linux distributions) | TeX Gyre Heros Cn Bold |
 | Japanese in the chat log and Help line | FOT-Rodin Pro DB | commercial (Fontworks) | Noto Sans JP Medium |
@@ -35,13 +35,15 @@ Each letter against the game's own pixels, 1 being the same (over 400 fonts trie
 | Names | Helvetica Condensed Oblique: 0.85 | TeX Gyre Heros Cn Italic: 0.86 | (bold fonts: 0.90-0.91; see above) |
 | Damage numbers | TeX Gyre Heros Cn Bold Italic: 0.91 | the same | Nimbus Sans L Bold Condensed, slanted: 0.93 |
 | Menu labels | Nimbus Sans L Bold Italic: 0.84 | TeX Gyre Heros Bold Italic: 0.84 | Rodin Pro UB, slanted: 0.87 |
-| Title screen buttons | Segoe UI Semibold: 0.91 | TeX Gyre Heros Bold: 0.88 | Rodin Pro B: 0.92 |
+| Title screen buttons, the software keyboard | TeX Gyre Heros Bold: 0.88 | the same | Rodin Pro B: 0.92 |
 | Chat log, Help line | Nimbus Sans L Bold Condensed: 0.91 | TeX Gyre Heros Cn Bold: 0.91 | Arial Rounded MT Bold: 0.92 |
 | Japanese | FOT-Rodin Pro DB: 0.88 | Noto Sans JP Medium: 0.85 | the first |
 | Window titles | Bookman Old Style Bold, slanted: 0.96 | TeX Gyre Bonum Bold, slanted: 0.95 | the first |
 | Abbreviations | Courier New Bold: 0.92 | TeX Gyre Cursor Bold: 0.91 | the first |
 | Character list | Mistral: 0.97 | none | the first (MistralMN: 0.96) |
 | Rank letters | Nimbus Sans L Regular: 0.93 | TeX Gyre Heros Regular: 0.93 | Cascadia Mono: 0.95 |
+
+The font of the title screen's buttons and the software keyboard is not known (the two share their letters). None of the fonts tried is an exact match, TeX Gyre Heros Bold included: it was chosen by eye, and a few others score a little higher.
 
 ## Choosing
 

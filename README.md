@@ -100,7 +100,7 @@ xihdui draws the game's letters again from fonts, on your PC. You don't need to 
 
 Free fonts come with it: Noto Sans JP, Noto Sans Symbols 2, and TeX Gyre Bonum, Chorus, Cursor, Heros and Heros Cn. With only these, every part is drawn but three (below). They come close to the fonts xihdui was made with. Compared letter by letter with the game's, on a scale where 1 is identical, each part's free font is within 0.03 of its made-with font. The music note is further off ([how close they are](docs/fonts.md#how-close-they-are)).
 
-The build uses a made-with font in place of the free one when your PC has it. Segoe UI Semibold, Segoe UI Symbol and Courier New Bold come with Windows. Bookman Old Style Bold (window titles) and Monotype Corsiva (the compass letters) come with Microsoft Office. Helvetica Condensed Oblique (names) and FOT-Rodin Pro DB (Japanese) are sold. Nimbus Sans L (menus, the chat log's Latin letters) is free, from Ghostscript, but few Windows PCs have it. xihdui can't include any of these. Which part takes which: [docs/fonts.md](docs/fonts.md).
+The build uses a made-with font in place of the free one when your PC has it. Segoe UI Symbol and Courier New Bold come with Windows. Bookman Old Style Bold (window titles) and Monotype Corsiva (the compass letters) come with Microsoft Office. Helvetica Condensed Oblique (names) and FOT-Rodin Pro DB (Japanese) are sold. Nimbus Sans L (menus, the chat log's Latin letters) is free, from Ghostscript, but few Windows PCs have it. xihdui can't include any of these. Which part takes which: [docs/fonts.md](docs/fonts.md).
 
 Three parts need a font of their own, because no free font is close. Without it you see the game's letters there, enlarged:
 

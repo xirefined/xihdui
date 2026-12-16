@@ -26,7 +26,7 @@ ROLES = [
     Role('menu', 'menu labels and buttons (the small font), the number on a chat tab', 'Nimbus Sans L Bold Italic',
          ['nimbussanlbolditalic', 'nimbussanslbolditalic', 'nimbussansbolditalic'], 'TeX Gyre Heros Bold Italic', ['texgyreherosbolditalic'], GYRE,
          required=True),
-    Role('labels', 'title screen button letters, the software keyboard, rank letters', 'Segoe UI Semibold', ['segoeuisemibold'],
+    Role('labels', 'title screen button letters, the software keyboard, rank letters', 'TeX Gyre Heros Bold', ['texgyreherosbold'],   # (not the game's own font, which isn't known: docs\fonts.md)
          'TeX Gyre Heros Bold', ['texgyreherosbold'], GYRE),
     Role('regular', 'rank letters', 'Nimbus Sans L Regular', ['nimbussanlregular', 'nimbussanslregular', 'nimbussansregular'],
          'TeX Gyre Heros Regular', ['texgyreherosregular'], GYRE),

@@ -104,7 +104,7 @@ Words used in the "made" column:
 | Character list information (the name, World, Race, Job, Level, Area) | font | Mistral (the game's own lettering), `fonts\charinfo_font.py` maps the game's sheet |
 | The race names drawn as pictures (Hume, Elvaan, Mithra, Tarutaru, Galka) | font | Mistral, each word fitted to the game's own box for it (its height, never wider), grey with a dark outline as the game's (`fonts\charinfo_art.py`, at 4x) |
 | The female and male signs beside them | drawn | traced from the game's own as vector outlines at their true weight (its brush strokes kept: how much of each texel is fill, never thickened), the edge smoothed along it; grey with the race names' own outline round them, drawn by the same step (`ui\gender_signs.py`, `fonts\charinfo_art.py`) |
-| Title screen button letters ("Select Character", "Accept") | font | Segoe UI Semibold, `fonts\label_font.py` maps the game's sheet |
+| Title screen button letters ("Select Character", "Accept") | font | TeX Gyre Heros Bold (not an exact match: the game's own font isn't known), `fonts\label_font.py` maps the game's sheet |
 | The underscore in the title screen's version (ver.30261006_0) | font | the names' font |
 | The ellipsis after a shortened name | drawn | three discs the size of the names' font's period, spaced |
 | The fraction slash (33/50) | drawn | a stroke as thick as the names' digits' stems |
@@ -118,7 +118,7 @@ Words used in the "made" column:
 |---|---|---|
 | Title letters (when xihdui does not draw them itself) | font | Bookman Old Style Bold, slanted; the accented letters too |
 | Job and race abbreviations, their digits, slash, brackets ("[BRD99/DNC55]Mit") | font | Courier New Bold, on the letters' baseline; the digits a little taller (as the game's), [ and ] one size, a race starting where the game's does (clear of the "]") |
-| Rank letters (J E F G D ?) | font | Segoe UI Semibold and Nimbus Sans L Regular |
+| Rank letters (J E F G D ?) | font | TeX Gyre Heros Bold and Nimbus Sans L Regular |
 | The italic digits ("Window 1") | font | Nimbus Sans L Bold Italic (the menu font), narrower, further over and bolder: the game's are bold sans, and as heavy as the word beside them |
 | Male and female signs | drawn | the character list's two signs made smaller, each fitted into the game's with its outline (`ui\menu2fon_extras.py`) |
 | The four "Downloading data" dots | drawn | discs at the game's centres, sizes, shade and opacity |
@@ -186,7 +186,7 @@ Words used in the "made" column:
 | The blue map dot (players, on the map screen and ximap's map) | drawn | the bars' end-cap ball (`ui\hud.py` ball), in a party member's name's light cyan rather than the game ball's navy |
 | The character creator's slanted line | drawn | an anti-aliased line with the game's dark edges and light core |
 | The nations' crests (the Profile's flags, and the small crests by names) | drawn and provided | xihdui's own for five nations (`ui\art\crests`, below); fuzzyren's HD flag set in their place when the player puts it in the addon's `flags` folder (none of it ships): the picture with its background and border fitted whole to the crest's square and scaled down smoothly (`ui\crests.py`). A nation with neither keeps the game's own crest |
-| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in Segoe UI Semibold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
+| The software keyboard (the text-input sheet) | font / enlarged | its letters, accented letters and symbols in TeX Gyre Heros Bold, as the title screen's buttons; its arrows and lone accents the game's, sharpened |
 | The rest of the small icon sheet (the icons not redrawn above) | enlarged | |
 | Security token (the title screen's "Secured") | provided | two product pictures of the token from Square Enix's support site ([its security token FAQ](https://support.na.square-enix.com/faqarticle.php?kid=82836&id=496&la=1); not committed, read from `fonts\out\ref`; the HD token made from them is `ui\art\token.png`): the front view (its LCD empty) cut from its flat background, key ring and the stub's silver end left off; a label's arrow drawn across it covered with the same place in the second picture (scaled and moved onto the first where they match best, blended in); a smooth edge; fitted to the game's box at its opacity, a touch darker |
 | The rest of each HUD sheet (orbs, "Prev"/"Next", the gil coin, the kana sheet, ...) | enlarged | |
