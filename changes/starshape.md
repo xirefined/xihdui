@@ -1,0 +1,2 @@
+- With VanaCore, and on Windower without a nameplate addon, the Job Mastery stars over names have their own shape on a wide screen (they were stretched sideways). An icon pack's stars are left as they are.
+- The README's VanaCore settings put the Job Mastery stars at the game's own size, spacing and place too.

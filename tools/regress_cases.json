@@ -111,6 +111,7 @@
   {"name": "widescan_arrow", "capture": "widescan_arrow", "why": "Wide Scan's tracking arrow paler and greyer than the game's cyan", "regions": {"bug": [52.6, 236.7, 89.4, 265.7]}},
   {"name": "chat_brackets", "capture": "chat_brackets", "why": "chat log: the square brackets round a name sat low beside it (the font's hang below the baseline; the game's are centred on the capitals)", "regions": {"bug": [10.5, 314.3, 94.7, 326.1]}},
   {"name": "search_levels", "capture": "search_levels", "why": "search list: the level numbers (DRK99/SAM49) shorter than the job letters and a texel low", "regions": {"bug": [21.0, 42.1, 99.9, 71.0]}},
-  {"name": "quests_columns", "capture": "quests_columns", "why": "Quests window: the game skips spaces to lay out its columns; set one after the other, 13850Unity and 30Number ran together and the numbers ended short of the window's edge", "regions": {"bug": [15.8, 136.8, 242.0, 184.1]}}
+  {"name": "quests_columns", "capture": "quests_columns", "why": "Quests window: the game skips spaces to lay out its columns; set one after the other, 13850Unity and 30Number ran together and the numbers ended short of the window's edge", "regions": {"bug": [15.8, 136.8, 242.0, 184.1]}},
+  {"name": "mastery_stars", "capture": "mastery_stars", "settings": ["shape=true"], "why": "VanaCore and Windower: the Job Mastery stars stretched with the screen, 1.78 times as wide as tall at 16:9 (the icons beside names were not)", "regions": {"stars": [181.5, 131.5, 286.7, 160.4]}}
  ]
 }

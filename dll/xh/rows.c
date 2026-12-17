@@ -153,6 +153,19 @@ static int star_quad(const vtx_t *q) {
     return IDirect3DBaseTexture8_GetType(g_tex0) == D3DRTYPE_TEXTURE &&
            SUCCEEDED(IDirect3DTexture8_GetLevelDesc((IDirect3DTexture8 *)g_tex0, 0, &td)) && td.Width == 256 && td.Height == 256;
 }
+/* A star in its picture's shape (its cell is square), as icon_width does an icon beside the name: without Ashita's Nameplate
+ * plugin (Windower, VanaCore) the game stretches the stars to the screen too, 1.78 times as wide as tall at 16:9. The game
+ * draws them straight after their name, at its depth, the three centred on its middle (2026-12-17: so in each of 45 captures),
+ * and they narrow about it, the distances between them too. Left as they are: a star with no such name, and another
+ * picture than the game's own (an icon pack's may be drawn narrow, for the stretch). */
+static int star_shape(const vtx_t *q, vtx_t *o) {
+    float w = q[1].x - q[0].x, h = q[2].y - q[0].y, mid = g_nm_mid, z = g_nm_z; unsigned f = g_nm_frame;
+    if (g_nrun) { mid = (g_run[0].v[0].x + g_run[g_nrun - 1].v[1].x) * 0.5f; z = g_run[0].v[0].z; f = g_frame; }   /* (its name not drawn yet) */
+    if (w <= 0 || h <= 0 || fabsf(w - h) < 0.5f || f != g_frame || fabsf(q[0].z - z) > 1e-5f) return 0;
+    if (!replacement(g_tex0)) return 0;
+    for (int i = 0; i < 4; i++) { o[i] = q[i]; o[i].x = mid + (q[i].x - mid) * h / w; }
+    return 1;
+}
 
 static void lit_box(IDirect3DDevice8 *d);
 /* the software keyboard's key icons on the text-input sheet (256 by 256; ui/keymarks.py draws the same cells): Backspace's

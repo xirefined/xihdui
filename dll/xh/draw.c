@@ -29,6 +29,9 @@ static HRESULT dpup(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, con
     cap_up(pt, count, game, stride, nverts(pt, count));
     if (!g_stars && !g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) &&
         is_quad((const vtx_t *)data) && star_quad((const vtx_t *)data)) return D3D_OK;
+    vtx_t star[4];
+    if (!g_canvas_pass && pt == D3DPT_TRIANGLESTRIP && count == 2 && stride == sizeof(vtx_t) && is_quad((const vtx_t *)data) &&
+        star_quad((const vtx_t *)data) && star_shape((const vtx_t *)data, star)) data = star;
     g_big_q = NULL;
     int bt_last = g_bt_last; g_bt_last = -1;
     log_draw(self, "DPUP", pt, count, data, stride, 0, 0);

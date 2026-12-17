@@ -6,7 +6,7 @@ Everything, by where you see it. Settings are in `/xh` (each is also a command: 
 
 - **Names** in sharp letters at any distance, with the font's spacing or Square Enix's. Their size, spacing, letter shape and which are shown (all, none, not yours, not players', not NPCs') are settings.
 - **Names near walls stay readable**: a name a little inside a wall still shows; one behind a building doesn't. How far is a setting.
-- **Icons beside names** follow the name's size or their own. Most are drawn again: the GM sign, the new adventurer's "?", the "!" in a glass ball, the linkpearl, the blue "i", the three dots, the star, the chest, the flags, the team marks and more. Nine are still the game's, enlarged smoothly: the bazaar sack, the two hands, the green and the blue shield, the sword and shield, the sword, the horned face, the orange gem and the grey ring. Job Mastery stars can be hidden.
+- **Icons beside names** follow the name's size or their own. Most are drawn again: the GM sign, the new adventurer's "?", the "!" in a glass ball, the linkpearl, the blue "i", the three dots, the star, the chest, the flags, the team marks and more. Nine are still the game's, enlarged smoothly: the bazaar sack, the two hands, the green and the blue shield, the sword and shield, the sword, the horned face, the orange gem and the grey ring. Job Mastery stars keep their own shape on a wide screen, and can be hidden.
 - **Damage numbers** in sharp letters and the game's colours, always over names, with their own size and spacing.
 
 ## Menus and windows
