@@ -38,6 +38,8 @@ static float big_step(int code, int next, float w) {
 static double g_stats_runs, g_stats_glyphs;
 
 typedef struct { int g; IDirect3DBaseTexture8 *tex; DWORD aref; float bl; vtx_t v[4]; } elem_t;
+/* The scene's last name, for its stars: the middle the game centred it on, its depth, the frame (flush_impl) */
+static float g_nm_mid, g_nm_z; static unsigned g_nm_frame = ~0u;
 /* g: glyph index, or -1 for anything else: from the sheet (tex NULL), or an icon with its own texture (held a ref);
  * bl: the glyph's baseline on screen (NAN for spaces and anything without one) */
 static elem_t g_run[MAXRUN];

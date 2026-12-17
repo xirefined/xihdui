@@ -90,7 +90,7 @@ Windower has no settings window. `//xh status all` lists the settings, and `//xh
 
 While xihdui is loaded, VanaCore's True Font leaves the letters to it. The UI scale slider sets VanaCore's own UI resolution.
 
-VanaCore also styles the names over characters, and its defaults make the icons beside them (a linkshell's pearl, a new adventurer's `?`) less than half their size. For names and icons at the game's own size and spacing, add these lines to the `[graphics]` section of `vanacore.ini`, then restart the game:
+VanaCore also styles the names over characters, and its defaults make the icons beside them (a linkshell's pearl, a new adventurer's `?`) less than half their size, and the Job Mastery stars small and close together. For names and icons at the game's own size and spacing, add these lines to the `[graphics]` section of `vanacore.ini`, then restart the game:
 
 ```ini
 nameplates=stretched
@@ -101,6 +101,10 @@ nameplates.pearl.x=0
 nameplates.pearl.y=0
 nameplates.bazaar.x=0
 nameplates.bazaar.y=0
+nameplates.stars.size=1
+nameplates.stars.spacing=100
+nameplates.stars.x=0
+nameplates.stars.y=0
 ```
 
 ### Linux, Steam Deck and macOS

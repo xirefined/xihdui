@@ -143,6 +143,7 @@ static void flush_impl(IDirect3DDevice8 *d) {
     if (g_canvas_pass && !g_net_window && (in_nbox(g_run[0].v, 4) || (net_area(g_run[0].v) && (g_run[0].v[0].c >> 24) == 0x90))) {
         release_run(n); g_run_dir = 0; g_run_sort = 0; g_in_flush = 0; return;
     }
+    if (!g_canvas_pass) { g_nm_mid = (g_run[0].v[0].x + g_run[n - 1].v[1].x) * 0.5f; g_nm_z = g_run[0].v[0].z; g_nm_frame = g_frame; }   /* (its stars: star_shape) */
     /* a name the settings hide (in the scene; its icon too): not drawn, neither the game's nor ours */
     if (!g_canvas_pass && (g_hide_all || g_hide_n)) {
         char t[64]; int k = 0, set = -1;

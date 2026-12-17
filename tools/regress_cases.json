@@ -43,6 +43,7 @@
    "regions": {"tabs": [8, 20, 255, 34]}},
   {"name": "port_bastok", "capture": "port_bastok", "why": "0.14.4: a square full-screen effect taken for the menu canvas (menus not HD)",
    "regions": {"whole": null, "chat": [20, 500, 1120, 568], "map": [15, 255, 205, 495]}},
+  {"name": "mastery_stars", "capture": "mastery_stars", "settings": ["shape=true"], "why": "VanaCore and Windower: the Job Mastery stars stretched with the screen, 1.78 times as wide as tall at 16:9 (the icons beside names were not)", "regions": {"stars": [181.5, 131.5, 286.7, 160.4]}},
   {"name": "title_screen", "capture": "title_screen", "why": "the title screen's buttons and letters",
    "regions": {"whole": null, "buttons": [330, 300, 680, 400]}},
   {"name": "command_menu", "capture": "command_menu", "why": "the submenu triangles, the menu buttons",
