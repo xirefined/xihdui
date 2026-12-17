@@ -1,0 +1,1 @@
+- The README lists the VanaCore settings that show names and the icons beside them at the game's own size and spacing with xihdui.
