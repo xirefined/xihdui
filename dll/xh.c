@@ -97,6 +97,7 @@ int xh_canvas_uninstall(void);
 void xh_canvas_enable(int on);
 int xh_canvas_redirecting(void);
 float xh_canvas_k(void);
+float xh_canvas_screen(void);
 void xh_canvas_size(UINT *w, UINT *h);
 float xh_canvas_stretch(void);
 float xh_screen_aspect(void);

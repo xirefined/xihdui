@@ -966,6 +966,8 @@ EXPORT void xh_canvas_stats(double *o) {
 /* for xh.c: the canvas is being drawn into the shadow right now (so the UI is drawn at kx times its size) */
 int xh_canvas_redirecting(void) { return g_active && g_redir; }
 float xh_canvas_k(void) { return g_kx; }
+/* a pixel of the game's canvas on the screen (the canvas k times it, reduced to the screen); 0: not known yet */
+float xh_canvas_screen(void) { return g_cw ? (float)g_bb_w / g_cw : 0; }
 /* how much wider than tall a canvas pixel is on the screen (1: square; the canvas fills the screen, whatever its shape) */
 float xh_canvas_stretch(void) { return g_cw && g_ch && g_bb_w && g_bb_h ? ((float)g_bb_w / g_cw) / ((float)g_bb_h / g_ch) : 1; }
 float xh_screen_aspect(void) { return g_bb_w && g_bb_h ? (float)g_bb_w / g_bb_h : 16 / 9.0f; }

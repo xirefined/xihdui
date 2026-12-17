@@ -68,7 +68,7 @@ xihdui is a preview, and much of the interface is redrawn, but not all of it. In
 | Windows of types 2 and 4 to 8 (their backgrounds and frames) | every window, when you choose one of these window styles in Config | always | Not planned. Only types 1 and 3 are drawn again. The others are painted art. |
 | The Trust list's role icons (the coloured swords) | the Trust list | always | Not planned. |
 | The map pictures (zone, region and world maps) | the map screen | always | Not planned. The map's markers, your arrowhead and Wide Scan's arrow are HD. |
-| The hand cursor, the arrows and the lone accents | the software keyboard | always | The hand is not planned. The arrows and accents are enlarged and sharpened. |
+| The hand cursor and the lone accents | the software keyboard | always | The hand is not planned. The accents are enlarged and sharpened. |
 | A few small icons | choosing a spell's target | always | Not planned yet. |
 | The pieces that are only enlarged: the compass ring; nine nameplate icons (the bazaar sack, the two hands, the green and the blue shield, the sword and shield, the sword, the horned face, the orange gem and the grey ring) and the small linkpearl; the coin beside Current Gil; the map's square gems and red X; the rest of the icon sheets (the kana sheet and others) | where each is drawn | always | Wanted: a hand-drawn version of each ([What to redo next](../ASSETS.md#what-to-redo-next)). |
 | The few chat log characters no font has (ƒ ˆ ˜ and the game's placeholders) | the chat log, rarely | always | Enlarged. |

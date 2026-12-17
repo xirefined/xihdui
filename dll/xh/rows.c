@@ -155,6 +155,57 @@ static int star_quad(const vtx_t *q) {
 }
 
 static void lit_box(IDirect3DDevice8 *d);
+/* the software keyboard's key icons on the text-input sheet (256 by 256; ui/keymarks.py draws the same cells): Backspace's
+ * arrow, Enter's, Tab's (the other way round for its second), the list key's page and the lines in it */
+static int key_icon(float u0, float v0, float u1, float v1) {
+    static const float C[5][4] = { { 213, 247, 225, 253 }, { 226, 247, 239, 253 }, { 234, 221, 249, 228 }, { 206, 130, 216, 140 }, { 232, 88, 239, 96 } };
+    for (int i = 0; i < 5; i++)
+        if (fabsf(u0 * 256 - C[i][0]) < 0.6f && fabsf(v0 * 256 - C[i][1]) < 0.6f && fabsf(u1 * 256 - C[i][2]) < 0.6f && fabsf(v1 * 256 - C[i][3]) < 0.6f) return 1;
+    return 0;
+}
+/* The list key's icon as bars on whole screen pixels: the page's four sides (its quad: 10 by 12 of the game's pixels), or the
+ * three lines (theirs: 7 by 8, 4 right and 2 down of the page's corner, drawn before it). The game stretches the page's cell
+ * taller, not the lines', and both land between pixels: as textures no two lines came out alike. Here every side and line is
+ * as thick, the four gaps down the page are equal, and the page is as near its height as that allows, centred on its place.
+ * Whole pixels of the screen, not of the canvas (k times the game's, then reduced to the screen): a canvas pixel a bar
+ * covers in part is drawn that much opaque, as pieces of their own; a shadow's (soft: many copies) are whole.
+ * The pieces (their number; 0: not this icon) are drawn from a solid texel, the page's left side (ui/keymarks.py). */
+#define LIST_MAX 36                                    /* (four bars, each 3 by 3: its edges, its middle) */
+static int edges(float a, float b, float at[4], float cov[3]) {   /* a to b, cut where its covered pixels change: the pieces */
+    float ia = ceilf(a - 0.01f), ib = floorf(b + 0.01f); int n = 0;
+    if (ia > ib) { at[0] = ib; at[1] = ia; cov[0] = b - a; return 1; }
+    at[0] = ia;
+    if (ia - a > 0.01f) { at[0] = ia - 1; at[1] = ia; cov[n++] = ia - a; }
+    if (ib > ia) { at[n + 1] = ib; cov[n++] = 1; }
+    if (b - ib > 0.01f) { at[n + 1] = ib + 1; cov[n++] = b - ib; }
+    return n;
+}
+static int list_icon(const vtx_t *q, int soft, vtx_t out[LIST_MAX][4]) {
+    float w = q[1].x - q[0].x, h = q[2].y - q[0].y, u = fminf(q[0].u, q[1].u) * 256, v = q[0].v * 256;
+    float k = xh_canvas_k(), s = xh_canvas_screen();   /* (a pixel of the game's: on the canvas, on the screen) */
+    int page = fabsf(u - 206) < 0.6f && fabsf(v - 130) < 0.6f, lines = fabsf(u - 232) < 0.6f && fabsf(v - 88) < 0.6f;
+    if (!(page && fabsf(w - 10) < 0.1f && fabsf(h - 12) < 0.1f) && !(lines && fabsf(w - 7) < 0.1f && fabsf(h - 8) < 0.1f)) return 0;
+    if (s <= 0) return 0;
+    float x = (q[0].x - (lines ? 4 : 0) + 0.5f) * s, y = (q[0].y - (lines ? 2 : 0) + 0.5f) * s;   /* (the page's corner, on the screen) */
+    int t = max_i(1, (int)lroundf(s)), gap = max_i(1, (int)lroundf((12 * s - 5 * t) / 4)), H = 5 * t + 4 * gap;
+    int x0 = (int)lroundf(x), x1 = (int)lroundf(x + 10 * s), y0 = (int)lroundf(y + (12 * s - H) * 0.5f), y1 = y0 + H, n = 0, m = 0;
+    int b[4][4];
+#define BAR(a, c, d, e) (b[n][0] = (a), b[n][1] = (c), b[n][2] = (d), b[n][3] = (e), n++)
+    if (page) { BAR(x0, y0, x1, y0 + t); BAR(x0, y1 - t, x1, y1); BAR(x0, y0 + t, x0 + t, y1 - t); BAR(x1 - t, y0 + t, x1, y1 - t); }
+    else for (int i = 1; i <= 3; i++) BAR((int)lroundf(x + 4.6f * s), y0 + i * (t + gap), x1 - t, y0 + i * (t + gap) + t);
+#undef BAR
+    for (int i = 0; i < n; i++) {
+        float ax[4], ay[4], cx[3], cy[3], r = k / s; int nx = 1, ny = 1;
+        if (soft) { ax[0] = b[i][0] * r; ax[1] = b[i][2] * r; ay[0] = b[i][1] * r; ay[1] = b[i][3] * r; cx[0] = cy[0] = 1; }
+        else { nx = edges(b[i][0] * r, b[i][2] * r, ax, cx); ny = edges(b[i][1] * r, b[i][3] * r, ay, cy); }
+        for (int c = 0; c < nx; c++) for (int d = 0; d < ny; d++, m++) for (int j = 0; j < 4; j++) {
+            vtx_t *o = &out[m][j]; *o = q[j]; o->u = 206.5f / 256; o->v = 135.0f / 256;
+            o->x = ax[c + (j & 1)] / k - 0.5f; o->y = ay[d + (j >> 1)] / k - 0.5f;
+            o->c = (o->c & 0xffffff) | ((DWORD)((o->c >> 24) * cx[c] * cy[d] + 0.5f) << 24);
+        }
+    }
+    return m;
+}
 static HRESULT __stdcall hk_DPUP(IDirect3DDevice8 *self, D3DPRIMITIVETYPE pt, UINT count, const void *data, UINT stride) {
     if (!g_active || g_soft || g_gone) return ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     HRESULT hr = dpup(self, pt, count, data, stride);

@@ -586,15 +586,16 @@ def run(a):
     # the title screen letters' sheet (set 7, "wordtool") is the icons' texture too, and xihdui uses the first picture
     # for a texture: the letters' one, with the triangles from the icons' (texels 240-256, 80-108, 4 a texel). It is
     # the label sheet at half size only in places: its text-entry grid and the software keyboard's symbols (accents,
-    # arrows, the guillemets, Enter's arrow) are its own. Wherever its texels differ from the label sheet's halved,
+    # the guillemets) are its own, its key icons drawn (ui\keymarks.py). Wherever its texels differ from the label sheet's halved,
     # its own, enlarged (the label sheet's there showed other symbols on the keyboard's keys)
     def wordtool():
         from PIL import Image
         im = Image.open(U('titlelabels')).convert('RGBA'); ic = Image.open(U('icons256')).convert('RGBA')
-        if stale(['wordtool'], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels')]):
+        if stale(['wordtool'], [U('titlelabels'), U('icons256'), ref('wordtool'), ref('titlelabels'), uip('keymarks')]):
             import numpy as np
             sys.path.insert(0, os.path.join(here, '..', 'ui'))
             from icons128 import enlarged
+            from keymarks import draw as key_icons
             from textures import load as load_tex
             wt, _ = load_tex(ref('wordtool')); tl, _ = load_tex(ref('titlelabels'))
             half = tl.astype(np.float32).reshape(tl.shape[0] // 2, 2, tl.shape[1] // 2, 2, 4).mean((1, 3))
@@ -613,7 +614,7 @@ def run(a):
             base = np.asarray(im).copy()
             m = np.repeat(np.repeat(own, k, 0), k, 1)
             base[m] = mine[m]
-            im = Image.fromarray(base, 'RGBA')
+            im = Image.fromarray(key_icons(base), 'RGBA')      # (the keyboard's arrows and list icon: drawn)
             im.paste(ic.crop((960, 320, 1024, 432)), (960, 320)); im.save(U('wordtool')); put_drawn(['wordtool'])
     if ('text7', 'wordtool') in used and hasref('icons256'):
         if soft([U('wordtool')], wordtool):          # (not made: the letters' picture alone stands for the texture)

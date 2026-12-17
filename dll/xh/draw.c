@@ -941,10 +941,11 @@ game:
         int black = ((c >> 16) & 255) <= 0x10 && ((c >> 8) & 255) <= 0x10 && (c & 255) <= 0x10;
         DWORD op = rs(self, D3DRS_BLENDOP);
         /* (a submenu triangle: the icon sheet's cells 243-253 by 95-107, or 82-94 for the one pointing left, untinted; the
-         * software keyboard's icons are shadowed the same way and keep the game's look. The quantity and price boxes' arrows
+         * software keyboard's icons (key_icon) are shadowed the same way. The quantity and price boxes' arrows
          * are those cells too, tinted pink (0x804141): they keep the game's look, muted and see-through) */
         int tri = g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].w == 256 && fabsf(u0 * 256 - 243) < 0.6f &&
                   fabsf(u1 * 256 - 253) < 0.6f && (fabsf(v0 * 256 - 95) < 0.6f || fabsf(v0 * 256 - 82) < 0.6f) && (c & 0xffffff) == 0x808080;
+        tri = tri || (g_bound_repl >= 0 && g_bound_repl < g_nrepl && g_repl[g_bound_repl].text == SET_MACRO && (c & 0xffffff) == 0x808080 && key_icon(u0, v0, u1, v1));
         if ((dst == D3DBLEND_INVSRCALPHA && black) || (dst == D3DBLEND_ONE && op == D3DBLENDOP_REVSUBTRACT && tri)) {
             rimshadow_t *r = &g_rimsh[g_nrimsh++ & 31];
             *r = (rimshadow_t){ g_bound0, g_frame, x0, y0, x1, y1, u0, v0, u1, v1, op == D3DBLENDOP_REVSUBTRACT };
@@ -956,8 +957,9 @@ game:
                 float dx = r->x0 - x0, dy = r->y0 - y0;
                 rim_body = r->frame == g_frame && r->tex == g_bound0 && fabsf(r->x1 - r->x0 - w) <= crop && fabsf(r->y1 - r->y0 - h) <= crop &&
                            /* (its shadow 2 of the game's pixels right and down: a quarter of a full piece's height, more of a
-                            * piece drawn a texel row shorter, the middle of "Back to Home Point" (15 of 16): 0.3) */
-                           dx > 0 && dy > 0 && dx <= h * 0.3f && dy <= h * 0.3f && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
+                            * piece drawn a texel row shorter, the middle of "Back to Home Point" (15 of 16): 0.3;
+                            * of a key's icon, 6 tall, a third) */
+                           dx > 0 && dy > 0 && dx <= h * (r->sub ? 0.4f : 0.3f) && dy <= h * (r->sub ? 0.4f : 0.3f) && fabsf(r->u0 - u0) < 1e-3f && fabsf(r->v0 - v0) < 1e-3f &&
                            fabsf(r->u1 - u1) < 0.05f && fabsf(r->v1 - v1) < 0.05f;
                 if (rim_body && r->sub) rim_body = 2;
             }
@@ -1043,9 +1045,13 @@ game:
      * right and down: the labels' shadows too), as faint black copies over a disc round there, blended over the button
      * (the game takes it away from the scene instead: over a solid shape its copies all add up, nearly black and grey) */
     HRESULT hr = D3D_OK;                         /* (set by every pass; the first always runs) */
+    vtx_t bars[LIST_MAX][4]; int nbars = soft_sh || rim_body == 2 ? list_icon(data, soft_sh, bars) : 0;   /* (the keyboard's list icon: bars, not its texture) */
     if (soft_sh) {
         const float TR = 1.2f, TA = 0.022f;              /* (a disc 1.2 of the game's pixels round; each copy 0.022 opaque: judged beside the labels) */
-        const vtx_t *q0 = data; float px = fabsf(q0[2].y - q0[0].y) / 12.0f, r = TR * px;   /* (its cell: 12 of the game's pixels tall) */
+        const vtx_t *q0 = data; float px = fabsf(q0[2].y - q0[0].y) / 12.0f;   /* (its cell: 12 of the game's pixels tall) */
+        if (key_icon(fminf(q0[0].u, q0[1].u), fminf(q0[0].v, q0[2].v), fmaxf(q0[0].u, q0[1].u), fmaxf(q0[0].v, q0[2].v)))
+            px = fabsf(q0[1].x - q0[0].x) / (fabsf(q0[1].u - q0[0].u) * 256);   /* (a key's icon, each its own height: a texel a pixel across) */
+        float r = TR * px;
         DWORD fade = q0[0].c >> 24, a = (DWORD)(TA * 255 * fade / 0x31 + 0.5f);   /* (the game's 0x31: a menu fading fades it) */
         if (a > 255) a = 255;
         blend_t was = blend_set(self, D3DBLEND_INVSRCALPHA);
@@ -1054,13 +1060,16 @@ game:
         for (int j = -3; j <= 3; j++) for (int k = -3; k <= 3; k++) {
             float dx = k / 3.0f, dy = j / 3.0f;
             if (dx * dx + dy * dy > 1.0001f) continue;
-            memcpy(sc, data, sizeof sc);
-            for (int i = 0; i < 4; i++) { sc[i].x += dx * r; sc[i].y += dy * r; sc[i].c = a << 24; }
-            hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, sc, stride);
+            for (int b = 0; b < (nbars ? nbars : 1); b++) {
+                memcpy(sc, nbars ? bars[b] : data, sizeof sc);
+                for (int i = 0; i < 4; i++) { sc[i].x += dx * r; sc[i].y += dy * r; sc[i].c = a << 24; }
+                hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, sc, stride);
+            }
         }
         g_own++; IDirect3DDevice8_SetRenderState(self, D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT); g_own--;
         blend_put(self, was);
-    } else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
+    } else if (nbars) for (int b = 0; b < nbars; b++) hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, bars[b], stride);
+    else hr = ORIG(DPUP_t, V_DPUP)(self, pt, count, data, stride);
     if (tab_blend) blend_put(self, tb);
     if (rim_body) blend_put(self, rb);
     if (faded || pointpic || gametri) ORIG(SetTex_t, V_SETTEX)(self, 0, g_bound0);

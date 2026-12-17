@@ -1,0 +1,2 @@
+- The software keyboard's key icons (Backspace, Enter, Tab and the list key) are drawn sharp, as the letters beside them are, instead of the game's enlarged.
+- Those icons are solid, with a soft shadow: their shadow no longer shows through them. The list key's lines are one thickness, evenly spaced, at every resolution.
