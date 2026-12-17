@@ -1117,7 +1117,9 @@ static HRESULT __stdcall hk_SetTransform(IDirect3DDevice8 *self, D3DTRANSFORMSTA
 static HRESULT __stdcall hk_SetViewport(IDirect3DDevice8 *self, const D3DVIEWPORT8 *vp) {
     if (!g_active || g_soft || g_gone) return ORIG(SetVP_t, V_SETVP)(self, vp);
     if (vp) cap("W %lu %lu %lu %lu %g %g\n", vp->X, vp->Y, vp->Width, vp->Height, vp->MinZ, vp->MaxZ);
-    FLUSH(self); return ORIG(SetVP_t, V_SETVP)(self, vp); }
+    D3DVIEWPORT8 now;                                        /* (set to what it is already: the text goes on) */
+    if (!(g_nrun && vp && SUCCEEDED(IDirect3DDevice8_GetViewport(self, &now)) && !memcmp(&now, vp, sizeof now))) FLUSH(self);
+    return ORIG(SetVP_t, V_SETVP)(self, vp); }
 /* state changes draw the collected name first, unless they set what is already set */
 static HRESULT __stdcall hk_SetRenderState(IDirect3DDevice8 *self, D3DRENDERSTATETYPE st, DWORD v) {
     if (!g_active || g_soft || g_gone) return ORIG(SetRS_t, V_SETRS)(self, st, v);
@@ -1147,7 +1149,11 @@ static HRESULT __stdcall hk_SetTextureStageState(IDirect3DDevice8 *self, DWORD s
 typedef HRESULT(__stdcall *SetPS_t)(IDirect3DDevice8 *, DWORD);
 static HRESULT __stdcall hk_SetPixelShader(IDirect3DDevice8 *self, DWORD h) {
     if (!g_active || g_soft || g_gone) return ORIG(SetPS_t, V_SETPS)(self, h);
-    cap("P %lu\n", (unsigned long)h); FLUSH(self); return ORIG(SetPS_t, V_SETPS)(self, h);
+    cap("P %lu\n", (unsigned long)h);
+    DWORD now = ~0u;                                         /* (the same: VanaCore's damage numbers "always on top" set every state again
+                                                              * before each digit, and a number came apart) */
+    if (!(g_nrun && SUCCEEDED(IDirect3DDevice8_GetPixelShader(self, &now)) && now == h)) FLUSH(self);
+    return ORIG(SetPS_t, V_SETPS)(self, h);
 }
 static HRESULT __stdcall hk_SetVertexShader(IDirect3DDevice8 *self, DWORD h) {
     if (!g_active || g_soft || g_gone) return ORIG(SetVS_t, V_SETVS)(self, h);

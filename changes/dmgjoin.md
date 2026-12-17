@@ -1,0 +1,1 @@
+- With VanaCore's "Always on top" for damage numbers, a number's digits stand together again: VanaCore draws each on its own, and they were spread far apart.
