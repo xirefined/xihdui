@@ -666,6 +666,15 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
         float w = G->fs[2] * k * es[i];
         px[i] = (ar + bl) * 0.5f - w * 0.5f + G->ox * k * es[i];
     }
+    /* a number's comma ("155,000"): as much room before it as after it, by the digits' feet, where it stands. (They lean:
+     * in the font's spacing it stood at the foot of the one after it, 10 pixels from the one before and 5 from that) */
+    for (int i = 1; i + 1 < n; i++) {
+        int c = gd[i], a = gd[i - 1], b = gd[i + 1];
+        if (c < 0 || g_gl[c].cp != ',' || !run_digit(i - 1, n) || !run_digit(i + 1, n) || a < 0 || b < 0 ||
+            g_inkl[a] > g_inkr[a] || g_inkl[b] > g_inkr[b] || g_inkl[c] > g_inkr[c]) continue;
+        float r = px[i - 1] + (g_inkr[a] - g_gl[a].ox) * k * es[i - 1], l = px[i + 1] + (g_inkl[b] - g_gl[b].ox) * k * es[i + 1];
+        px[i] = (r + l) * 0.5f - ((g_inkl[c] + g_inkr[c]) * 0.5f - g_gl[c].ox) * k * es[i];
+    }
     /* (an ellipsis's gap closed: the run's ink centred on the game's run, so it stays evenly between what the game
      * drew either side, the loading line's circles. Not moved right by the gap: in Square Enix's spacing the letters
      * already fill the game's width, and the ellipsis ran into the big circle after it) */
