@@ -244,8 +244,20 @@ static int same_mtile(const vtx_t *a, const vtx_t *b) {
     return ta < 0 || tb < 0 || ta == tb;
 }
 
+/* A number being set a digit at a time (the auction's price): the digit under the cursor is orange, the rest white. One
+ * number all the same: as pieces, one for each colour, its digits moved as the cursor did. */
+static int num_glyph(int gi) {
+    if (gi < 0) return 0;
+    int cp = g_gl[gi].cp;
+    return g_gl[gi].kind == K_SPACE || (g_gl[gi].kind == K_CELL && g_gl[gi].set == 0 && cp >= '0' && cp <= '9') || cp == ',';   /* (the comma is the small font's) */
+}
+static int num_cursor(DWORD a, int ga, DWORD b, int gb) {
+    DWORD ca = a & 0xffffff, cb = b & 0xffffff;
+    return g_canvas_pass && (a >> 24) == (b >> 24) && ((ca == 0xa06040 && cb == 0x808080) || (ca == 0x808080 && cb == 0xa06040)) && num_glyph(ga) && num_glyph(gb);
+}
+
 static int menu_next(const elem_t *last, const vtx_t *q, int gi, float bl) {
-    if (q[0].c != last->v[0].c || fabsf(q[0].z - last->v[0].z) > 1e-5f) return 0;
+    if ((q[0].c != last->v[0].c && !num_cursor(q[0].c, gi, last->v[0].c, last->g)) || fabsf(q[0].z - last->v[0].z) > 1e-5f) return 0;
     if (gi >= 0 && g_gl[gi].set == SET_MACRO && !same_mtile(last->v, q)) return 0;   /* (another button's name) */
     if (gi < 0 || last->g < 0)                              /* something not in the tables: only exactly after */
         return g_run_dir >= 0 && fabsf(q[0].x - last->v[1].x) < 0.05f && fabsf(q[0].y - last->v[0].y) < 0.05f;

@@ -548,7 +548,9 @@ static float layout_menu(int n, int ref, float *px, float *es, float *ey, int *g
             if (g_canvas_pass && i == 0 && j == n && n <= 2 && gd[i] >= 0 && gd[j - 1] >= 0 && g_gl[gd[i]].cp >= '0' && g_gl[gd[i]].cp <= '9') {
                 const vtx_t *q = g_run[i].v;
                 for (int b = 0; b < NIBOX; b++) {
-                    const spot_t *B = &g_ibox[b];
+                    /* (from the oldest: an item has two, its tile and its picture a pixel to the right, and in the list's own
+                     * order the one found changed as the list came round: the count went a pixel to and fro) */
+                    const spot_t *B = &g_ibox[(g_nibox + b) % NIBOX];
                     if (B->frame != g_frame || gl < B->x - 3 || gr > B->x + 19 || q[0].y < B->y - 2 || q[2].y > B->y + 18) continue;
                     const glyph_t *G0 = &g_gl[gd[i]], *G1 = &g_gl[gd[j - 1]];
                     float L = start + rel[i] - G0->ox * k * es[i], R = start + rel[j - 1] + (G1->is[2] - G1->ox) * k * es[j - 1];

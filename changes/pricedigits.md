@@ -1,0 +1,2 @@
+- A price being set (the auction house) keeps its digits in place as the cursor moves along it: they slid by up to four pixels, with a gap beside the orange digit.
+- An item's count in a list no longer jitters by a pixel (the "12" on a stack in Sales Status).
