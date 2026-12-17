@@ -527,8 +527,14 @@ static int replay(int argc, char **argv) {
                     char *q = p + 2 + used;
                     DWORD *wds = (DWORD *)vbuf;
                     for (unsigned i = 0; i < nv * stride / 4; i++) wds[i] = strtoul(q, &q, 16);
-                    if (on_bb && g_sc != 1 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW)
-                        for (unsigned i = 0; i < nv; i++) { float *v = (float *)(vbuf + i * stride); v[0] = (v[0] + 0.5f) * g_sc - 0.5f; v[1] = (v[1] + 0.5f) * g_sc - 0.5f; }
+                    if (on_bb && g_sc != 1 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW) {
+                        /* (the menu canvas's copy to the screen, the one draw the game makes from 0,0 to the screen's size, not
+                         * half a pixel up and left: from 0,0 on this screen too, as there. Scaled by its pixel edges it began
+                         * between pixels, where xihdui does not put it right: the menus a third of a pixel off, and softer) */
+                        const float *q0 = (const float *)vbuf, *q3 = (const float *)(vbuf + 3 * stride);
+                        float half = nv == 4 && q0[0] == 0 && q0[1] == 0 && q3[0] == (float)CW && q3[1] == (float)(CW * 9 / 16) ? 0 : 0.5f;
+                        for (unsigned i = 0; i < nv; i++) { float *v = (float *)(vbuf + i * stride); v[0] = (v[0] + half) * g_sc - half; v[1] = (v[1] + half) * g_sc - half; }
+                    }
                     if (scene && copy && on_bb && nv == 4 && (fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW) {
                         const float *v0 = (const float *)vbuf, *v3 = (const float *)(vbuf + 3 * stride);
                         if (fabsf(v3[0] - v0[0]) > BW * 0.9f && fabsf(v3[1] - v0[1]) > BH * 0.9f) { if (!e) break; *e = 10; p = e + 1; continue; }
